@@ -27,7 +27,7 @@ workflows:
         - 'actions/setup-go@v7'
         - 'actions/upload-artifact@v7'
         - 'sigstore/cosign-installer@v3'
-        - 'sigstore/cosign-installer@v4.1.2'
+        - 'sigstore/cosign-installer@v4.1.4'
     '.github/workflows/scope-union.yml':
         - 'actions/checkout@v7'
         - 'sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532'
@@ -35,7 +35,7 @@ workflows:
         - 'actions/checkout@v7'
         - 'actions/download-artifact@v8'
         - 'actions/upload-artifact@v7'
-        - 'sigstore/cosign-installer@v4.1.2'
+        - 'sigstore/cosign-installer@v4.1.4'
     '.github/workflows/test.yml':
         - 'actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8'
         - 'actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6'
@@ -53,7 +53,7 @@ workflows:
         - 'actions/setup-go@v7'
         - 'actions/setup-node@v7'
         - 'actions/upload-artifact@v7'
-        - 'anchore/sbom-action@v0.24.3'
+        - 'anchore/sbom-action@v0.24.4'
         - 'anchore/scan-action@v7'
         - 'aquasecurity/tfsec-sarif-action@v0.1.4'
         - 'aquasecurity/trivy-action@v0.36.0'
@@ -126,9 +126,9 @@ dependencies:
         commit: 'sha1-cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         owner_id: 44036562
         repo_id: 192625955
-    'anchore/sbom-action@v0.24.3':
-        ref: 'v0.24.3'
-        commit: 'sha1-66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c'
+    'anchore/sbom-action@v0.24.4':
+        ref: 'v0.24.4'
+        commit: 'sha1-dfcb83b97731532d72be422cbc51ee64adb6fd56'
         owner_id: 16208487
         repo_id: 399925381
     'anchore/scan-action@v7':
@@ -192,9 +192,9 @@ dependencies:
         commit: 'sha1-398d4b0eeef1380460a10c8013a76f728fb906ac'
         owner_id: 71096353
         repo_id: 351211695
-    'sigstore/cosign-installer@v4.1.2':
-        ref: 'v4.1.2'
-        commit: 'sha1-6f9f17788090df1f26f669e9d70d6ae9567deba6'
+    'sigstore/cosign-installer@v4.1.4':
+        ref: 'v4.1.4'
+        commit: 'sha1-881c63bd87e38389154debd8331404ce7ca8a3ab'
         owner_id: 71096353
         repo_id: 351211695
     'vulnesis/cli@v0.0.1':
