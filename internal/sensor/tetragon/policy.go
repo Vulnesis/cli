@@ -27,7 +27,7 @@ import (
 
 // PolicyName is the TracingPolicy's name, and how the sensor recognises the
 // events it causes.
-const PolicyName = "vulnetix-exec-block"
+const PolicyName = "vulnesis-exec-block"
 
 // Hook is the kernel function the policy overrides.
 const Hook = "security_bprm_creds_for_exec"
@@ -108,7 +108,7 @@ func Render(feeds []feed.Loaded) (Rendered, error) {
 		"kind":       "TracingPolicy",
 		"metadata": map[string]any{
 			"name":   PolicyName,
-			"labels": map[string]string{"app.kubernetes.io/managed-by": "vulnetix-sensor"},
+			"labels": map[string]string{"app.kubernetes.io/managed-by": "vulnesis-sensor"},
 		},
 		"spec": map[string]any{
 			"kprobes": []map[string]any{{

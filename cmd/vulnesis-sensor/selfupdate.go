@@ -243,7 +243,7 @@ func selfTest(path, tag string) error {
 // for a manual rollback. The rename replaces a running binary without "text
 // file busy".
 func swapBinary(src, target string) error {
-	tmp, err := os.CreateTemp(filepath.Dir(target), ".vulnetix-sensor.*")
+	tmp, err := os.CreateTemp(filepath.Dir(target), ".vulnesis-sensor.*")
 	if err != nil {
 		return err
 	}

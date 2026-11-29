@@ -49,7 +49,7 @@ mainSteps:
         - SECRET="$(aws secretsmanager get-secret-value --secret-id '{{ CredentialsSecret }}' --query SecretString --output text)"
         - ORG="$(printf '%s' "$SECRET" | python3 -c 'import json,sys; print(json.load(sys.stdin)["orgId"])')"
         - KEY="$(printf '%s' "$SECRET" | python3 -c 'import json,sys,hmac,hashlib; d=json.load(sys.stdin); print(hmac.new(d["secret"].encode(), d["orgId"].encode(), hashlib.sha256).hexdigest())')"
-        - printf 'VULNETIX_ORG_ID=%s\nVULNETIX_API_KEY=%s\n' "$ORG" "$KEY" > /etc/vulnetix-sensor.env
-        - curl -fsSL 'https://raw.githubusercontent.com/Vulnesis/cli/{{ Version }}/deploy/sensor/install.sh' -o /tmp/vulnetix-sensor-install.sh
-        - sh /tmp/vulnetix-sensor-install.sh '{{ Version }}' '{{ FeedUrl }}' '{{ FeedKey }}' '{{ Mode }}' '{{ Listen }}' '{{ Upstream }}'
-        - rm -f /tmp/vulnetix-sensor-install.sh
+        - printf 'VULNETIX_ORG_ID=%s\nVULNETIX_API_KEY=%s\n' "$ORG" "$KEY" > /etc/vulnesis-sensor.env
+        - curl -fsSL 'https://raw.githubusercontent.com/Vulnesis/cli/{{ Version }}/deploy/sensor/install.sh' -o /tmp/vulnesis-sensor-install.sh
+        - sh /tmp/vulnesis-sensor-install.sh '{{ Version }}' '{{ FeedUrl }}' '{{ FeedKey }}' '{{ Mode }}' '{{ Listen }}' '{{ Upstream }}'
+        - rm -f /tmp/vulnesis-sensor-install.sh

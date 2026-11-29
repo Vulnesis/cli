@@ -17,7 +17,7 @@ import (
 )
 
 // DefaultDir is where an enrolled sensor keeps its credential and config.
-const DefaultDir = "/etc/vulnetix-sensor"
+const DefaultDir = "/etc/vulnesis-sensor"
 
 const (
 	credentialFile = "credential"

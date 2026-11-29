@@ -45,8 +45,8 @@ To refuse those execs in the kernel, render a Tetragon policy from your feeds
 and apply it yourself:
 
 ```sh
-vulnesis-sensor tetragon-policy --feed <url> > vulnetix-exec-block.yaml
-kubectl apply -f vulnetix-exec-block.yaml
+vulnesis-sensor tetragon-policy --feed <url> > vulnesis-exec-block.yaml
+kubectl apply -f vulnesis-exec-block.yaml
 ```
 
 Only Sigma rules in block mode whose one selection tests `Image` (exact,
@@ -233,7 +233,7 @@ vulnesis auth login --store home
 sudo vulnesis-sensor enroll --from-cli-login
 
 # no person: an MDM pushes the integration's private key and runs
-sudo vulnesis-sensor enroll --mdm-key /etc/vulnetix/mdm.key --integration <uuid> --kid k1
+sudo vulnesis-sensor enroll --mdm-key /etc/vulnesis/mdm.key --integration <uuid> --kid k1
 
 # or download, verify and enroll in one step
 curl -fsSL https://raw.githubusercontent.com/Vulnesis/cli/main/deploy/sensor/install.sh | sudo sh -s -- --enroll --from-cli-login
@@ -249,12 +249,12 @@ Enroll writes:
 
 | Path | What |
 |---|---|
-| `/etc/vulnetix-sensor/credential` | The device credential (`Sensor <deviceUuid>:<secret>`, or an ApiKey for `user-key` and `org-key` profiles), JSON, root only (0600). The service reads it through systemd `LoadCredential=`, so the sensor still runs as a dynamic user. |
-| `/etc/vulnetix-sensor/config.json` | The profile and its config. The running sensor writes later pulls to `/var/lib/vulnetix-sensor/config.json`; the newer of the two is used. |
+| `/etc/vulnesis-sensor/credential` | The device credential (`Sensor <deviceUuid>:<secret>`, or an ApiKey for `user-key` and `org-key` profiles), JSON, root only (0600). The service reads it through systemd `LoadCredential=`, so the sensor still runs as a dynamic user. |
+| `/etc/vulnesis-sensor/config.json` | The profile and its config. The running sensor writes later pulls to `/var/lib/vulnesis-sensor/config.json`; the newer of the two is used. |
 | `/usr/local/bin/vulnesis-sensor` | The binary, copied there if enroll ran from somewhere else. |
-| `/etc/systemd/system/vulnetix-sensor.service` | The sensor, `--config-dir /etc/vulnetix-sensor`. `/etc/vulnetix-sensor.env` is still read when present, and credentials in it win over the device credential. |
-| `/etc/systemd/system/vulnetix-sensor-guard.{service,timer}` | Runs `vulnesis-sensor guard-check` as root every minute. |
-| `/etc/polkit-1/rules.d/50-vulnetix-sensor.rules` | Hardened and locked only. |
+| `/etc/systemd/system/vulnesis-sensor.service` | The sensor, `--config-dir /etc/vulnesis-sensor`. `/etc/vulnesis-sensor.env` is still read when present, and credentials in it win over the device credential. |
+| `/etc/systemd/system/vulnesis-sensor-guard.{service,timer}` | Runs `vulnesis-sensor guard-check` as root every minute. |
+| `/etc/polkit-1/rules.d/50-vulnesis-sensor.rules` | Hardened and locked only. |
 
 The profile's config is the default for every sensor flag; a flag in the
 unit's `ExecStart` wins. A change to the mode, hold time or feeds is applied
@@ -290,7 +290,7 @@ sudo vulnesis-sensor uninstall  # --code <code> when the profile is locked
 `uninstall` tells the site (a locked device's code is checked before anything
 stops), sends `goodbye` with reason `uninstall`, then removes the units, the
 polkit rule, the credential and the config. The binary and the sensor key in
-`/var/lib/vulnetix-sensor` are left. Running `enroll` again on an enrolled
+`/var/lib/vulnesis-sensor` are left. Running `enroll` again on an enrolled
 host is safe: the site revokes the old credential and issues a new one for the
 same device.
 
@@ -304,10 +304,10 @@ login` writes. Every release attaches `vulnesis-sensor-linux-amd64` and
 | Compute | File |
 |---|---|
 | EC2 | `ssm-document.yaml` (SSM Run Command or a State Manager association), which runs `install.sh` |
-| EMR | `install.sh` as a bootstrap action, after writing `/etc/vulnetix-sensor.env` |
+| EMR | `install.sh` as a bootstrap action, after writing `/etc/vulnesis-sensor.env` |
 | ECS on Fargate or EC2 | `ecs-sidecar.json`: the sensor in front of the app in the same task |
 | EKS | `kubernetes-sidecar.yaml`: the sensor as a sidecar in the pod; `kubernetes-node-daemonset.yaml`: one per node beside Tetragon, for process starts |
-| Lambda | The layer `vulnesis-sensor-lambda-layer-<arch>.zip` from the release (or `lambda/build-layer.sh`), with `AWS_LAMBDA_EXEC_WRAPPER=/opt/vulnetix/wrapper`. See below. |
+| Lambda | The layer `vulnesis-sensor-lambda-layer-<arch>.zip` from the release (or `lambda/build-layer.sh`), with `AWS_LAMBDA_EXEC_WRAPPER=/opt/vulnesis/wrapper`. See below. |
 
 Build the container image with `deploy/sensor/Dockerfile`; no image is
 published yet.
@@ -326,7 +326,7 @@ Add the layer, then set on the function:
 
 | Variable | Value |
 |---|---|
-| `AWS_LAMBDA_EXEC_WRAPPER` | `/opt/vulnetix/wrapper` |
+| `AWS_LAMBDA_EXEC_WRAPPER` | `/opt/vulnesis/wrapper` |
 | `VULNETIX_SENSOR_FEEDS` | comma-separated feed URLs |
 | `VULNETIX_FEED_KEY` | the feeds' public key |
 | `VULNETIX_SENSOR_MODE` | `monitor`, `guard` or `enforce` |
@@ -352,13 +352,13 @@ the event still lands in the hold queue for your decision on later ones.
 --host-root /                  where the host filesystem is mounted
 --feed <ref>                   repeatable; a feed URL, catalog:<id> or org:<uuid>
 --feed-key <base64>            Ed25519 public key the feeds are signed with
---state-dir /var/lib/vulnetix-sensor
+--state-dir /var/lib/vulnesis-sensor
 --endpoint https://www.vulnetix.com/api/site
 --offline                      load rules, report nothing
 --forward siem                 copy every DNS and egress decision to Guardian
 --siem-token gdn_...           Guardian ingest token (default: VULNETIX_SIEM_TOKEN)
 --siem-url <url>               Guardian events route (default: VULNETIX_SIEM_URL, else ingest.vulnetix.com)
---config-dir /etc/vulnetix-sensor   an enrolled sensor's credential and profile config
+--config-dir /etc/vulnesis-sensor   an enrolled sensor's credential and profile config
 ```
 
 Subcommands:
@@ -371,7 +371,7 @@ status       [-o text|json] [--config-dir <dir>] [--state-dir <dir>]
 config       [--config-dir <dir>] [--state-dir <dir>]
 uninstall    [--code <code>] [--config-dir <dir>] [--state-dir <dir>] [--endpoint <url>]
 goodbye      --reason signal|stop|uninstall|upgrade [--detail <text>]
-guard-check  run by vulnetix-sensor-guard.timer
+guard-check  run by vulnesis-sensor-guard.timer
 inventory    [--root /]
 run          <sensor flags> -- <command>
 tetragon-policy --feed <url> [--feed-key <base64>]

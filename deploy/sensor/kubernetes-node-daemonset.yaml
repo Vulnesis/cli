@@ -52,6 +52,6 @@ spec:
         - name: host
           hostPath: { path: /, type: Directory }
         - name: state
-          hostPath: { path: /var/lib/vulnetix-sensor, type: DirectoryOrCreate }
+          hostPath: { path: /var/lib/vulnesis-sensor, type: DirectoryOrCreate }
       tolerations:
         - operator: Exists

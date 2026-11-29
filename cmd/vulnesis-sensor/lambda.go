@@ -64,7 +64,7 @@ func lambdaExtensionCmd(_ []string) error {
 
 	// /tmp is the only writable place in Lambda; the key lives as long as the
 	// execution environment, which is what a sensor in Lambda is.
-	sensorKey, err := host.SensorKey("/tmp/vulnetix-sensor")
+	sensorKey, err := host.SensorKey("/tmp/vulnesis-sensor")
 	if err != nil {
 		return err
 	}

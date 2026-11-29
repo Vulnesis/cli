@@ -55,7 +55,7 @@ type commonFlags struct {
 func defineCommon(fs *flag.FlagSet) commonFlags {
 	return commonFlags{
 		configDir: fs.String("config-dir", provision.DefaultDir, "where the sensor credential and profile config are kept"),
-		stateDir:  fs.String("state-dir", "/var/lib/vulnetix-sensor", "where the sensor keeps its key"),
+		stateDir:  fs.String("state-dir", "/var/lib/vulnesis-sensor", "where the sensor keeps its key"),
 		endpoint:  fs.String("endpoint", "", "Vulnetix site API (default: the endpoint the device enrolled with, else "+brand.URL(provision.DefaultEndpoint)+")"),
 	}
 }
@@ -114,7 +114,7 @@ func defineEnrollFlags(fs *flag.FlagSet) *enrollOptions {
 // sensor as a service.
 //
 //	sudo vulnesis-sensor enroll --from-cli-login
-//	sudo vulnesis-sensor enroll --mdm-key /etc/vulnetix/mdm.key --integration <uuid> --kid k1
+//	sudo vulnesis-sensor enroll --mdm-key /etc/vulnesis/mdm.key --integration <uuid> --kid k1
 func enrollCmd(args []string) error {
 	fs := flag.NewFlagSet("vulnesis-sensor enroll", flag.ContinueOnError)
 	o := defineEnrollFlags(fs)
@@ -326,7 +326,7 @@ func installBinary(target string) (string, error) {
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return "", err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(target), ".vulnetix-sensor.*")
+	tmp, err := os.CreateTemp(filepath.Dir(target), ".vulnesis-sensor.*")
 	if err != nil {
 		return "", err
 	}

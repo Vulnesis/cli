@@ -32,7 +32,7 @@ the Resolve Platform.
 | [Install script](./docs/curl.md) | Linux, macOS | `curl -fsSL https://cli.vulnes.is/install.sh \| sh` |
 | [Homebrew](./docs/homebrew.md) | Linux, macOS | `brew install vulnesis/tap/vulnesis` |
 | [Scoop](./docs/scoop.md) | Windows | `scoop bucket add vulnesis https://github.com/Vulnesis/scoop-bucket; scoop install vulnesis/vulnesis` |
-| [Nix](./docs/nix.md) | Linux, macOS | `nix profile install github:Vulnesis/cli` |
+| [Nix](./docs/nix.md) | Linux, macOS | `nix profile install github:Vulnesis/cli#vulnesis` |
 | [Go install](./docs/go-install.md) | All | `go install github.com/vulnesis/cli@latest` |
 | [Binary download](./docs/curl.md) | All | [GitHub Releases](https://github.com/Vulnesis/cli/releases/latest) |
 | [From source](./docs/from-source.md) | All | `go build -o vulnesis .` |
@@ -84,24 +84,24 @@ permissions:
   contents: read
 
 jobs:
-  vulnetix:
+  vulnesis:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: Vulnesis/cli@v0
+      - uses: Vulnesis/cli@v0.0.1
         with:
           task: sca
           org-id: ${{ secrets.VULNETIX_ORG_ID }}
           api-key: ${{ secrets.VULNETIX_API_KEY }}
 ```
 
-`@v0` installs the newest v0 release. The action checks the binary's SHA-256 and, by default,
+`@v0.0.1` installs that release; `@v0` follows the newest v0 release. The action checks the binary's SHA-256 and, by default,
 installs cosign and verifies the release's signed provenance (`verify-provenance: true`).
 
 To upload a report you already have:
 
 ```yaml
-- uses: Vulnesis/cli@v0
+- uses: Vulnesis/cli@v0.0.1
   with:
     org-id: ${{ secrets.VULNETIX_ORG_ID }}
     api-key: ${{ secrets.VULNETIX_API_KEY }}
@@ -132,7 +132,7 @@ The `task` input takes:
 | `config-plan` | Plan Platform IaC documents and comment the plan on the pull request |
 | `config-apply` | Apply Platform IaC documents |
 
-Most tasks also have their own action, such as `Vulnesis/cli/sca@v0`, with artifact, attestation and
+Most tasks also have their own action, such as `Vulnesis/cli/sca@v0.0.1`, with artifact, attestation and
 release steps. See [docs/github-actions.md](./docs/github-actions.md) for every input and
 [docs/GHA_COMMAND.md](./docs/GHA_COMMAND.md) for uploading workflow artifacts.
 

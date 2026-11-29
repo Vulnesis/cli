@@ -14,7 +14,7 @@
         "--egress-listen", "127.0.0.1:3128",
         "--feed", "https://vulnetix.com/feeds/<org>/<feed>",
         "--feed-key", "<base64 Ed25519 public key>",
-        "--state-dir", "/tmp/vulnetix-sensor"
+        "--state-dir", "/tmp/vulnesis-sensor"
       ],
       "secrets": [
         { "name": "VULNETIX_ORG_ID", "valueFrom": "arn:aws:secretsmanager:<region>:<account>:secret:vulnetix/sensor:orgId::" },
@@ -25,7 +25,7 @@
       "memoryReservation": 64,
       "logConfiguration": {
         "logDriver": "awslogs",
-        "options": { "awslogs-group": "/ecs/vulnetix-sensor", "awslogs-region": "<region>", "awslogs-stream-prefix": "sensor" }
+        "options": { "awslogs-group": "/ecs/vulnesis-sensor", "awslogs-region": "<region>", "awslogs-stream-prefix": "sensor" }
       }
     },
     {

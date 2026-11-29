@@ -36,10 +36,10 @@ func failureBackoff(failures int) time.Duration {
 const staleUpdateAge = time.Hour
 
 // sweepStaleUpdates removes leftover .vulnetix-update.* directories and
-// .vulnetix-sensor.* temporary binaries older than staleUpdateAge from dir.
+// .vulnesis-sensor.* temporary binaries older than staleUpdateAge from dir.
 func sweepStaleUpdates(dir string, now time.Time) int {
 	removed := 0
-	for _, pattern := range []string{".vulnetix-update.*", ".vulnetix-sensor.*"} {
+	for _, pattern := range []string{".vulnetix-update.*", ".vulnetix-sensor.*", ".vulnesis-sensor.*"} {
 		matches, _ := filepath.Glob(filepath.Join(dir, pattern))
 		for _, m := range matches {
 			info, err := os.Lstat(m)

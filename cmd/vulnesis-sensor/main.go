@@ -173,7 +173,7 @@ func defineFlags(fs *flag.FlagSet) *options {
 		upstream:     fs.String("upstream", "", "the workload the inbound proxy forwards to, e.g. http://127.0.0.1:8081"),
 		egressListen: fs.String("egress-listen", "", "address the outbound proxy listens on, e.g. 127.0.0.1:3128 (set HTTPS_PROXY to it)"),
 		feedKey:      fs.String("feed-key", defaultFeedKey(), "base64 Ed25519 public key feeds are signed with (default: VULNETIX_FEED_KEY, else the key pinned at build); without one every rule reports and never blocks"),
-		stateDir:     fs.String("state-dir", "/var/lib/vulnetix-sensor", "where the sensor keeps its key"),
+		stateDir:     fs.String("state-dir", "/var/lib/vulnesis-sensor", "where the sensor keeps its key"),
 		endpoint:     fs.String("endpoint", brand.URL(uplink.DefaultEndpoint), "Vulnetix site API"),
 		offline:      fs.Bool("offline", false, "run without reporting to Vulnetix (rules still load from the feeds)"),
 		showVersion:  fs.Bool("version", false, "print the version and exit"),
@@ -203,7 +203,7 @@ func defineFlags(fs *flag.FlagSet) *options {
 // rules it could not express. Nothing is applied: review it, then kubectl
 // apply it.
 //
-//	vulnesis-sensor tetragon-policy --feed <url> > vulnetix-exec-block.yaml
+//	vulnesis-sensor tetragon-policy --feed <url> > vulnesis-exec-block.yaml
 func tetragonPolicyCmd(args []string) error {
 	fs := flag.NewFlagSet("vulnesis-sensor tetragon-policy", flag.ContinueOnError)
 	var feeds multi

@@ -19,10 +19,10 @@ func TestRenderUnitsStandard(t *testing.T) {
 	files := RenderUnits(Config{Protection: Standard}, "/usr/local/bin/vulnesis-sensor")
 	svc := unitByName(files, ServiceUnit)
 	for _, want := range []string{
-		"LoadCredential=credential:/etc/vulnetix-sensor/credential",
-		"ExecStart=/usr/local/bin/vulnesis-sensor --config-dir /etc/vulnetix-sensor",
-		"EnvironmentFile=-/etc/vulnetix-sensor.env",
-		"DynamicUser=yes", "StateDirectory=vulnetix-sensor", "Restart=always", "Type=simple",
+		"LoadCredential=credential:/etc/vulnesis-sensor/credential",
+		"ExecStart=/usr/local/bin/vulnesis-sensor --config-dir /etc/vulnesis-sensor",
+		"EnvironmentFile=-/etc/vulnesis-sensor.env",
+		"DynamicUser=yes", "StateDirectory=vulnesis-sensor", "Restart=always", "Type=simple",
 		"AmbientCapabilities=CAP_NET_BIND_SERVICE CAP_SYS_PTRACE CAP_DAC_READ_SEARCH\n",
 		"CapabilityBoundingSet=CAP_NET_BIND_SERVICE CAP_SYS_PTRACE CAP_DAC_READ_SEARCH\n",
 		"NoNewPrivileges=yes", "ProtectSystem=strict",
@@ -39,13 +39,13 @@ func TestRenderUnitsStandard(t *testing.T) {
 	if unitByName(files, PolkitRuleName) != "" {
 		t.Error("standard writes no polkit rule")
 	}
-	if !strings.Contains(unitByName(files, GuardServiceUnit), "guard-check --config-dir /etc/vulnetix-sensor") {
+	if !strings.Contains(unitByName(files, GuardServiceUnit), "guard-check --config-dir /etc/vulnesis-sensor") {
 		t.Error("the guard runs guard-check")
 	}
 	// A release that cannot start cannot run its own guard, so the previous binary
 	// checks first; the dash makes its absence (a first install) harmless.
 	guard := unitByName(files, GuardServiceUnit)
-	pre := strings.Index(guard, "ExecStartPre=-/usr/local/bin/vulnesis-sensor.prev --guard-rescue --config-dir /etc/vulnetix-sensor")
+	pre := strings.Index(guard, "ExecStartPre=-/usr/local/bin/vulnesis-sensor.prev --guard-rescue --config-dir /etc/vulnesis-sensor")
 	if pre < 0 || pre > strings.Index(guard, "ExecStart=/usr/local/bin/vulnesis-sensor guard-check") {
 		t.Errorf("the guard runs the previous binary's rescue before guard-check:\n%s", guard)
 	}
@@ -95,7 +95,7 @@ func TestRenderUnitsHardened(t *testing.T) {
 		}
 		for _, want := range []string{
 			`"org.freedesktop.systemd1.manage-units"`, `"org.freedesktop.systemd1.manage-unit-files"`,
-			`subject.user == "root"`, `"vulnetix-sensor.service"`, `"vulnetix-sensor-guard."`, "polkit.Result.NO",
+			`subject.user == "root"`, `"vulnesis-sensor.service"`, `"vulnesis-sensor-guard."`, "polkit.Result.NO",
 		} {
 			if !strings.Contains(rule.Content, want) {
 				t.Errorf("%+v: polkit rule lacks %s", c.cfg, want)

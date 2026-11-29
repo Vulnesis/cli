@@ -1,5 +1,5 @@
 #!/bin/sh
-# AWS_LAMBDA_EXEC_WRAPPER=/opt/vulnetix/wrapper
+# AWS_LAMBDA_EXEC_WRAPPER=/opt/vulnesis/wrapper
 #
 # Points the function's runtime at the sensor's Runtime API proxy, so every
 # HTTP invocation is inspected before the handler runs. With
