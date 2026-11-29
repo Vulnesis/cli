@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 func TestLivenessSendsAFailedDialAsStatusZero(t *testing.T) {

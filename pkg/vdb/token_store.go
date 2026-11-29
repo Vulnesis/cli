@@ -10,13 +10,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/vulnetix/cli/v4/pkg/auth"
+	"github.com/vulnesis/cli/pkg/auth"
 )
 
 // The exchanged JWT is shared by every Client holding the same credentials.
 //
 // A scan builds several clients (quality gate, cli.sca, suppressions, insights,
-// finalize) and each used to keep its own token, so one `vulnetix sca` paid for
+// finalize) and each used to keep its own token, so one `vulnesis sca` paid for
 // five /auth/token round trips before it had sent anything useful. The token is
 // a function of the credentials and the endpoint, not of the client, so it is
 // cached under that key: in memory for the life of the process, and on disk

@@ -5,7 +5,7 @@ description: "Publish gosec, Semgrep, Trivy, Grype, Checkov, KICS and other scan
 ---
 
 {{< callout type="info" >}}
-This page is generated from the same catalog `vulnetix gha setup` writes from, so every
+This page is generated from the same catalog `vulnesis gha setup` writes from, so every
 example here is the exact job the command produces. Regenerate with `just gen-gha-setup`.
 {{< /callout >}}
 
@@ -18,9 +18,9 @@ first-party Vulnetix scans.
 From inside the repository:
 
 ```sh
-vulnetix gha setup --list        # what is available
-vulnetix gha setup gosec         # write the workflow
-vulnetix gha setup trivy-fs      # add another; the first is kept
+vulnesis gha setup --list        # what is available
+vulnesis gha setup gosec         # write the workflow
+vulnesis gha setup trivy-fs      # add another; the first is kept
 ```
 
 That writes `.github/workflows/vulnetix-scanners.yml`. Set two repository
@@ -31,7 +31,7 @@ secrets and push:
 | `VULNETIX_ORG_ID` | your organisation uuid |
 | `VULNETIX_API_KEY` | an API key for that organisation |
 
-After the run, `vulnetix gha status` reports what landed.
+After the run, `vulnesis gha status` reports what landed.
 
 ## How it fits together
 
@@ -65,7 +65,7 @@ than a corrupt one.
 
 ## Versions
 
-The Vulnetix CLI is installed **unpinned**: `install.sh` resolves the latest
+The Vulnesis CLI is installed **unpinned**: `install.sh` resolves the latest
 release, so a workflow written today keeps working without anyone coming back
 to bump a version.
 
@@ -4095,8 +4095,8 @@ Setting up several tools produces one file. This is `gosec`, `semgrep` and
 `trivy-fs` together, verbatim:
 
 ```yaml
-# Managed by `vulnetix gha setup`.
-# Re-run `vulnetix gha setup <tool>` to add a scanner; edits here are overwritten.
+# Managed by `vulnesis gha setup`.
+# Re-run `vulnesis gha setup <tool>` to add a scanner; edits here are overwritten.
 #
 # Each scanner runs independently and uploads its report as a workflow
 # artifact. The publish job then hands every artifact to Vulnetix in one go,
@@ -4231,10 +4231,10 @@ jobs:
       VULNETIX_API_KEY: ${{ secrets.VULNETIX_API_KEY }}
     steps:
       - uses: actions/checkout@v7
-      - name: Install Vulnetix CLI
+      - name: Install Vulnesis CLI
         run: |
           curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 \
-            -o "$RUNNER_TEMP/vulnetix-install.sh" https://cli.vulnetix.com/install.sh
+            -o "$RUNNER_TEMP/vulnetix-install.sh" https://cli.vulnes.is/install.sh
           sh "$RUNNER_TEMP/vulnetix-install.sh" --install-dir "$HOME/.local/bin"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Publish scanner reports
@@ -4245,7 +4245,7 @@ jobs:
             echo "::warning::VULNETIX_ORG_ID and VULNETIX_API_KEY are not set for this repository, so the scanners ran but nothing was published. Add both as repository secrets."
             exit 0
           fi
-          vulnetix gha upload --org-id "$VULNETIX_ORG_ID" --json --no-banner --no-progress
+          vulnesis gha upload --org-id "$VULNETIX_ORG_ID" --json --no-banner --no-progress
 ```
 
 ## Self-hosted runners
@@ -4261,9 +4261,9 @@ non-zero when a report fails to publish, and `gha status` reports what the run
 actually recorded:
 
 ```sh
-vulnetix gha status                    # the current run, inside a workflow
-vulnetix gha status --run-id 30178087483
-vulnetix gha status --json
+vulnesis gha status                    # the current run, inside a workflow
+vulnesis gha status --run-id 30178087483
+vulnesis gha status --json
 ```
 
 Each tool appears with its own name, version, category and finding counts. A

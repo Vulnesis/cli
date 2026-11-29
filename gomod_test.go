@@ -8,7 +8,7 @@ import (
 )
 
 // TestGoModKeepsGoInstallWorking guards the documented `go install
-// github.com/vulnetix/cli/v4@latest` channel. go install refuses a module
+// github.com/vulnesis/cli@latest` channel. go install refuses a module
 // whose go.mod has an exclude or replace directive ("must not contain
 // directives that would cause it to be interpreted differently than if it
 // were the main module"). An exclude added for a local proxy that refuses an

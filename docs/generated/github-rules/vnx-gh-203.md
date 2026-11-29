@@ -9,7 +9,7 @@ description: "Stale reviews are not dismissed and approval of the last push is n
 
 An author can get a harmless change approved, then push different code and merge on the old approval.
 
-**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-862](https://cwe.mitre.org/data/definitions/862.html) | **Command:** `vulnetix gha settings`
+**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-862](https://cwe.mitre.org/data/definitions/862.html) | **Command:** `vulnesis gha settings`
 
 **Needs:** repo, branches. Without them the rule is reported as not evaluated.
 

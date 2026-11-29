@@ -2,7 +2,7 @@
 
 Last Updated: 2026-07-23
 
-`vulnetix analyze` sends its dependency graph to vdb-api through `POST /v2/cli.insights`.
+`vulnesis analyze` sends its dependency graph to vdb-api through `POST /v2/cli.insights`.
 The API persists the graph and rejects malformed edges, so the CLI must only emit nodes
 that are real local findings from the repository.
 
@@ -34,7 +34,7 @@ whose name matches the `joinKey`.
 
 ```mermaid
 sequenceDiagram
-    participant Analyze as vulnetix analyze
+    participant Analyze as vulnesis analyze
     participant Dockerfile as Dockerfile parser
     participant API as vdb-api /v2/cli.insights
 

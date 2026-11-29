@@ -9,10 +9,10 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/scanopts"
-	"github.com/vulnetix/cli/v4/internal/upload"
-	"github.com/vulnetix/cli/v4/pkg/auth"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/scanopts"
+	"github.com/vulnesis/cli/internal/upload"
+	"github.com/vulnesis/cli/pkg/auth"
 )
 
 var (
@@ -37,21 +37,21 @@ The format is detected from the file's content, not its name: checkov and kics
 both write "results.sarif". Reports Vulnetix's own scanners wrote are refused,
 because the subcommand that produced one published it when it ran.
 
-In GitHub Actions prefer 'vulnetix gha upload', which publishes every report a
+In GitHub Actions prefer 'vulnesis gha upload', which publishes every report a
 workflow run produced in a single call.
 
 Examples:
   # Publish a third-party tool's report
-  vulnetix upload --file gosec.sarif
+  vulnesis upload --file gosec.sarif
 
   # Publish every report in a directory
-  vulnetix upload --dir ./reports
+  vulnesis upload --dir ./reports
 
   # Publish with an explicit org
-  vulnetix upload --file grype.cdx.json --org-id UUID
+  vulnesis upload --file grype.cdx.json --org-id UUID
 
   # JSON output
-  vulnetix upload --json`,
+  vulnesis upload --json`,
 	// Reject an unknown --format before reading the file or contacting the API.
 	// Previously the value was forwarded verbatim and only the server objected.
 	PreRunE: func(cmd *cobra.Command, args []string) error {
@@ -65,7 +65,7 @@ func runUpload(cmd *cobra.Command, args []string) error {
 	t := ctx.Term
 
 	if _, err := auth.LoadCredentials(); err != nil {
-		return fmt.Errorf("authentication required: %w\nRun 'vulnetix auth login' to authenticate", err)
+		return fmt.Errorf("authentication required: %w\nRun 'vulnesis auth login' to authenticate", err)
 	}
 	if uploadOrgID != "" {
 		if _, err := uuid.Parse(uploadOrgID); err != nil {
@@ -111,7 +111,7 @@ func runUpload(cmd *cobra.Command, args []string) error {
 		found, ok := upload.FindVulnetixDir()
 		if !ok {
 			ctx.Logger.Result(display.WarningMark(t) + " No .vulnetix/ directory found.\n" +
-				"Run 'vulnetix scan' to generate artifacts, then 'vulnetix upload'.\n" +
+				"Run 'vulnesis scan' to generate artifacts, then 'vulnesis upload'.\n" +
 				"Or use --file to specify a file directly.")
 			return nil
 		}
@@ -129,7 +129,7 @@ func runUpload(cmd *cobra.Command, args []string) error {
 
 	if len(files) == 0 {
 		ctx.Logger.Result(display.WarningMark(t) + fmt.Sprintf(" No uploadable artifacts found in %s.\n", discoverDir) +
-			"Run 'vulnetix scan' to generate artifacts, then 'vulnetix upload'.\n" +
+			"Run 'vulnesis scan' to generate artifacts, then 'vulnesis upload'.\n" +
 			"Or use --file to specify a file directly.")
 		return nil
 	}

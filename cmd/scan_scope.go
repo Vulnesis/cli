@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/sast"
-	"github.com/vulnetix/cli/v4/internal/scan"
+	"github.com/vulnesis/cli/internal/sast"
+	"github.com/vulnesis/cli/internal/scan"
 )
 
 // A scoped scan is one leg of a repository: `sast --language python` or

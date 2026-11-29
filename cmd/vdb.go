@@ -18,17 +18,17 @@ import (
 	"github.com/alecthomas/chroma/v2/lexers"
 	"github.com/alecthomas/chroma/v2/styles"
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/analytics"
-	"github.com/vulnetix/cli/v4/internal/config"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/memory"
-	"github.com/vulnetix/cli/v4/internal/purl"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/brand"
-	"github.com/vulnetix/cli/v4/pkg/cache"
-	"github.com/vulnetix/cli/v4/pkg/tty"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/analytics"
+	"github.com/vulnesis/cli/internal/config"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/purl"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
+	"github.com/vulnesis/cli/pkg/cache"
+	"github.com/vulnesis/cli/pkg/tty"
+	"github.com/vulnesis/cli/pkg/vdb"
 	"gopkg.in/yaml.v3"
 )
 
@@ -84,7 +84,7 @@ The VDB API provides comprehensive vulnerability intelligence from multiple auth
 including MITRE CVE, NIST NVD, CISA KEV, and many others.
 
 Authentication (recommended):
-  vulnetix auth login        # interactive setup — saves to ~/.vulnetix/credentials.json
+  vulnesis auth login        # interactive setup — saves to ~/.vulnetix/credentials.json
 
 Credential sources (checked in order):
   1. Command-line flags (--org-id + --api-key or --secret)
@@ -101,23 +101,23 @@ API version:
   be removed in a future release.
 
 Flag patterns:
-  vulnetix vdb ecosystems --org-id UUID --api-key KEY      # Direct API Key
-  vulnetix vdb ecosystems --org-id UUID --secret KEY        # SigV4
-  vulnetix vdb ecosystems -V v1                             # Force legacy v1 surface
+  vulnesis vdb ecosystems --org-id UUID --api-key KEY      # Direct API Key
+  vulnesis vdb ecosystems --org-id UUID --secret KEY        # SigV4
+  vulnesis vdb ecosystems -V v1                             # Force legacy v1 surface
 
 Examples:
   # Get information about a vulnerability (CVE, GHSA, PYSEC, ZDI, and 70+ more formats)
-  vulnetix vdb vuln CVE-2021-44228
-  vulnetix vdb vuln GHSA-jfh8-c2jp-5v3q
+  vulnesis vdb vuln CVE-2021-44228
+  vulnesis vdb vuln GHSA-jfh8-c2jp-5v3q
 
   # List available ecosystems
-  vulnetix vdb ecosystems
+  vulnesis vdb ecosystems
 
   # Get versions for a product
-  vulnetix vdb product express
+  vulnesis vdb product express
 
   # Get vulnerabilities for a package
-  vulnetix vdb vulns express`,
+  vulnesis vdb vulns express`,
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 		printBanner(cmd)
 		// Initialize display context with correct output mode
@@ -201,9 +201,9 @@ Accepts 78+ identifier formats. Common examples:
   SNYK-JAVA-ORGCLOJURE-5740378 (Snyk)
 
 Examples:
-  vulnetix vdb vuln CVE-2021-44228
-  vulnetix vdb vuln GHSA-jfh8-c2jp-5v3q
-  vulnetix vdb vuln CVE-2021-44228 --output json`,
+  vulnesis vdb vuln CVE-2021-44228
+  vulnesis vdb vuln GHSA-jfh8-c2jp-5v3q
+  vulnesis vdb vuln CVE-2021-44228 --output json`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cveID := args[0]
@@ -269,13 +269,13 @@ Subcommands:
   types     List exploit type classifications
 
 Examples:
-  vulnetix vdb exploits CVE-2021-44228
-  vulnetix vdb exploits CVE-2021-44228 --limit 500
-  vulnetix vdb exploits CVE-2021-44228 --limit 100 --offset 100
-  vulnetix vdb exploits GHSA-jfh8-c2jp-5v3q
-  vulnetix vdb exploits search --severity CRITICAL --limit 10
-  vulnetix vdb exploits sources
-  vulnetix vdb exploits types`,
+  vulnesis vdb exploits CVE-2021-44228
+  vulnesis vdb exploits CVE-2021-44228 --limit 500
+  vulnesis vdb exploits CVE-2021-44228 --limit 100 --offset 100
+  vulnesis vdb exploits GHSA-jfh8-c2jp-5v3q
+  vulnesis vdb exploits search --severity CRITICAL --limit 10
+  vulnesis vdb exploits sources
+  vulnesis vdb exploits types`,
 	Args: cobra.ArbitraryArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if len(args) != 1 {
@@ -320,10 +320,10 @@ Filters:
   --sort         Sort order (recent, epss, severity, maturity)
 
 Examples:
-  vulnetix vdb exploits search --severity CRITICAL --limit 10
-  vulnetix vdb exploits search --source metasploit --in-kev
-  vulnetix vdb exploits search -q "log4j" --sort maturity
-  vulnetix vdb exploits search --ecosystem npm --min-epss 0.9`,
+  vulnesis vdb exploits search --severity CRITICAL --limit 10
+  vulnesis vdb exploits search --source metasploit --in-kev
+  vulnesis vdb exploits search -q "log4j" --sort maturity
+  vulnesis vdb exploits search --ecosystem npm --min-epss 0.9`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		params := vdb.ExploitSearchParams{}
 		params.Ecosystem, _ = cmd.Flags().GetString("ecosystem")
@@ -373,9 +373,9 @@ Subcommands:
   distributions   List supported Linux distributions for fix advisories
 
 Examples:
-  vulnetix vdb fixes CVE-2021-44228
-  vulnetix vdb fixes CVE-2021-44228
-  vulnetix vdb fixes distributions`,
+  vulnesis vdb fixes CVE-2021-44228
+  vulnesis vdb fixes CVE-2021-44228
+  vulnesis vdb fixes distributions`,
 	Args: cobra.ArbitraryArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if len(args) != 1 {
@@ -424,11 +424,11 @@ Event types: source, exploit, score-change, patch, advisory, scorecard
 Accepts any supported vulnerability identifier (CVE, GHSA, PYSEC, ZDI, SNYK, and 70+ more).
 
 Examples:
-  vulnetix vdb timeline CVE-2021-44228
-  vulnetix vdb timeline CVE-2021-44228 --include exploit,source
-  vulnetix vdb timeline CVE-2021-44228 --exclude score-change
-  vulnetix vdb timeline CVE-2021-44228 --scores-limit 10
-  vulnetix vdb timeline CVE-2021-44228 --output json`,
+  vulnesis vdb timeline CVE-2021-44228
+  vulnesis vdb timeline CVE-2021-44228 --include exploit,source
+  vulnesis vdb timeline CVE-2021-44228 --exclude score-change
+  vulnesis vdb timeline CVE-2021-44228 --scores-limit 10
+  vulnesis vdb timeline CVE-2021-44228 --output json`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		identifier := args[0]
@@ -479,8 +479,8 @@ var versionsCmd = &cobra.Command{
 	Long: `List all known versions for a package across ecosystems.
 
 Examples:
-  vulnetix vdb versions express
-  vulnetix vdb versions express --output json`,
+  vulnesis vdb versions express
+  vulnesis vdb versions express --output json`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		packageName := args[0]
@@ -511,9 +511,9 @@ Subcommands:
   issuances   List GCVE issuance identifiers by calendar month
 
 Examples:
-  vulnetix vdb gcve --start 2024-01-01 --end 2024-01-31
-  vulnetix vdb gcve --start 2024-01-01 --end 2024-12-31 --output json
-  vulnetix vdb gcve issuances --year 2025 --month 3`,
+  vulnesis vdb gcve --start 2024-01-01 --end 2024-01-31
+  vulnesis vdb gcve --start 2024-01-01 --end 2024-12-31 --output json
+  vulnesis vdb gcve issuances --year 2025 --month 3`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		start, _ := cmd.Flags().GetString("start")
 		end, _ := cmd.Flags().GetString("end")
@@ -544,9 +544,9 @@ var gcveIssuancesCmd = &cobra.Command{
 	Long: `Retrieve a paginated list of GCVE issuance identifiers (GCVE-VVD-YYYY-NNNN) published in a given calendar month.
 
 Examples:
-  vulnetix vdb gcve issuances --year 2025 --month 3
-  vulnetix vdb gcve issuances --year 2025 --month 3 --output json
-  vulnetix vdb gcve issuances --year 2025 --month 3 --limit 50 --offset 100`,
+  vulnesis vdb gcve issuances --year 2025 --month 3
+  vulnesis vdb gcve issuances --year 2025 --month 3 --output json
+  vulnesis vdb gcve issuances --year 2025 --month 3 --limit 50 --offset 100`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		year, _ := cmd.Flags().GetInt("year")
 		month, _ := cmd.Flags().GetInt("month")
@@ -587,8 +587,8 @@ var ecosystemsCmd = &cobra.Command{
 	Long: `List all available package ecosystems in the VDB.
 
 Examples:
-  vulnetix vdb ecosystems
-  vulnetix vdb ecosystems --output json`,
+  vulnesis vdb ecosystems
+  vulnesis vdb ecosystems --output json`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		client := newVDBClient()
 
@@ -633,16 +633,16 @@ If an ecosystem is also specified, scopes the query to that ecosystem.
 
 Examples:
   # List all versions
-  vulnetix vdb product express
+  vulnesis vdb product express
 
   # Get specific version
-  vulnetix vdb product express 4.17.1
+  vulnesis vdb product express 4.17.1
 
   # Get specific version scoped to ecosystem
-  vulnetix vdb product express 4.17.1 npm
+  vulnesis vdb product express 4.17.1 npm
 
   # With pagination
-  vulnetix vdb product express --limit 50 --offset 100`,
+  vulnesis vdb product express --limit 50 --offset 100`,
 	Args: cobra.MinimumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		productName := args[0]
@@ -741,9 +741,9 @@ var vulnsCmd = &cobra.Command{
 	Long: `Retrieve all known vulnerabilities for a specific package.
 
 Examples:
-  vulnetix vdb vulns express
-  vulnetix vdb vulns express --limit 50
-  vulnetix vdb vulns express --output json`,
+  vulnesis vdb vulns express
+  vulnesis vdb vulns express --limit 50
+  vulnesis vdb vulns express --output json`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		packageName := args[0]
@@ -788,8 +788,8 @@ var specCmd = &cobra.Command{
 The /spec endpoint is public and does not require authentication.
 
 Examples:
-  vulnetix vdb spec
-  vulnetix vdb spec --output json > vdb-spec.json`,
+  vulnesis vdb spec
+  vulnesis vdb spec --output json > vdb-spec.json`,
 	// Override parent's PersistentPreRunE — spec is public, no auth required
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 		printBanner(cmd)
@@ -852,9 +852,9 @@ func printRateLimit(client *vdb.Client) {
 		return
 	}
 	if vdbCommunityMode {
-		fmt.Fprintln(os.Stderr, "Auth: Unauthenticated Community (run 'vulnetix auth login' for higher rate limits)")
+		fmt.Fprintln(os.Stderr, "Auth: Unauthenticated Community (run 'vulnesis auth login' for higher rate limits)")
 	} else if client.UsingFallback {
-		fmt.Fprintln(os.Stderr, "Auth: Switched to Community (quota exhausted — run 'vulnetix auth login' for higher quota)")
+		fmt.Fprintln(os.Stderr, "Auth: Switched to Community (quota exhausted — run 'vulnesis auth login' for higher quota)")
 	}
 	if client.LastCacheStatus != "" {
 		status := strings.ToUpper(client.LastCacheStatus)
@@ -1278,8 +1278,8 @@ var sourcesCmd = &cobra.Command{
 	Long: `List all vulnerability data sources tracked by the VDB.
 
 Examples:
-  vulnetix vdb sources
-  vulnetix vdb sources --output json`,
+  vulnesis vdb sources
+  vulnesis vdb sources --output json`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		client := newVDBClient()
@@ -1309,7 +1309,7 @@ Subcommands:
   types   List vulnerability metric/scoring types
 
 Examples:
-  vulnetix vdb metrics types`,
+  vulnesis vdb metrics types`,
 }
 
 // metricTypesCmd lists vulnerability metric/scoring types
@@ -1319,8 +1319,8 @@ var metricTypesCmd = &cobra.Command{
 	Long: `List all vulnerability metric and scoring types tracked by the VDB.
 
 Examples:
-  vulnetix vdb metrics types
-  vulnetix vdb metrics types --output json`,
+  vulnesis vdb metrics types
+  vulnesis vdb metrics types --output json`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		client := newVDBClient()
@@ -1347,8 +1347,8 @@ var exploitSourcesCmd = &cobra.Command{
 	Long: `List all exploit intelligence sources tracked by the VDB.
 
 Examples:
-  vulnetix vdb exploits sources
-  vulnetix vdb exploits sources --output json`,
+  vulnesis vdb exploits sources
+  vulnesis vdb exploits sources --output json`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		client := newVDBClient()
@@ -1375,8 +1375,8 @@ var exploitTypesCmd = &cobra.Command{
 	Long: `List all exploit type classifications tracked by the VDB.
 
 Examples:
-  vulnetix vdb exploits types
-  vulnetix vdb exploits types --output json`,
+  vulnesis vdb exploits types
+  vulnesis vdb exploits types --output json`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		client := newVDBClient()
@@ -1403,8 +1403,8 @@ var fixDistributionsCmd = &cobra.Command{
 	Long: `List all supported Linux distributions for fix advisories in the VDB.
 
 Examples:
-  vulnetix vdb fixes distributions
-  vulnetix vdb fixes distributions --output json`,
+  vulnesis vdb fixes distributions
+  vulnesis vdb fixes distributions --output json`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		client := newVDBClient()
@@ -1440,11 +1440,11 @@ Supported identifier formats:
   CNVD-2024-02713        China National Vulnerability DB
 
 Examples:
-  vulnetix vdb traffic-filters CVE-2021-44228
-  vulnetix vdb traffic-filters GHSA-jfh8-c2jp-5v3q
-  vulnetix vdb traffic-filters CVE-2021-44228 -o json
-  vulnetix vdb traffic-filters CVE-2021-44228 --limit 10
-  vulnetix vdb traffic-filters CVE-2021-44228`,
+  vulnesis vdb traffic-filters CVE-2021-44228
+  vulnesis vdb traffic-filters GHSA-jfh8-c2jp-5v3q
+  vulnesis vdb traffic-filters CVE-2021-44228 -o json
+  vulnesis vdb traffic-filters CVE-2021-44228 --limit 10
+  vulnesis vdb traffic-filters CVE-2021-44228`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		identifier := args[0]
@@ -1485,9 +1485,9 @@ var idsCmd = &cobra.Command{
 	Long: `Retrieve a paginated list of distinct CVE identifiers published in the given calendar month.
 
 Examples:
-  vulnetix vdb ids 2024 3
-  vulnetix vdb ids 2024 3 --limit 50
-  vulnetix vdb ids 2024 3 --output json`,
+  vulnesis vdb ids 2024 3
+  vulnesis vdb ids 2024 3 --limit 50
+  vulnesis vdb ids 2024 3 --output json`,
 	Args: cobra.ExactArgs(2),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		year, err := strconv.Atoi(args[0])
@@ -1526,9 +1526,9 @@ var searchCmd = &cobra.Command{
 	Long: `Search for CVE identifiers matching a given prefix (case-insensitive).
 
 Examples:
-  vulnetix vdb search CVE-2024-1
-  vulnetix vdb search CVE-2024-1 --limit 50
-  vulnetix vdb search CVE-2024-1 --output json`,
+  vulnesis vdb search CVE-2024-1
+  vulnesis vdb search CVE-2024-1 --limit 50
+  vulnesis vdb search CVE-2024-1 --output json`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		prefix := args[0]
@@ -1575,10 +1575,10 @@ Dispatch logic:
   - No version (default)       → list product versions
 
 Examples:
-  vulnetix vdb purl "pkg:npm/express@4.17.1"
-  vulnetix vdb purl "pkg:maven/org.apache.commons/commons-lang3@3.12.0"
-  vulnetix vdb purl "pkg:pypi/requests" --vulns
-  vulnetix vdb purl "pkg:golang/github.com/go-chi/chi/v5@5.0.8" -o json`,
+  vulnesis vdb purl "pkg:npm/express@4.17.1"
+  vulnesis vdb purl "pkg:maven/org.apache.commons/commons-lang3@3.12.0"
+  vulnesis vdb purl "pkg:pypi/requests" --vulns
+  vulnesis vdb purl "pkg:golang/github.com/go-chi/chi/v5@5.0.8" -o json`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		p, err := purl.Parse(args[0])
@@ -1695,8 +1695,8 @@ var statusCmd = &cobra.Command{
   - Authentication status (method, org ID, verified OK/error)
 
 Examples:
-  vulnetix vdb status
-  vulnetix vdb status --output json`,
+  vulnesis vdb status
+  vulnesis vdb status --output json`,
 	Args: cobra.NoArgs,
 	// Own PersistentPreRunE overrides parent vdbCmd's — soft-loads creds (no error if absent)
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
@@ -1863,8 +1863,8 @@ Subcommands:
   search   Full-text search across packages
 
 Examples:
-  vulnetix vdb packages search express
-  vulnetix vdb packages search lodash --ecosystem npm`,
+  vulnesis vdb packages search express
+  vulnesis vdb packages search lodash --ecosystem npm`,
 }
 
 // packagesSearchCmd performs full-text search across packages
@@ -1874,9 +1874,9 @@ var packagesSearchCmd = &cobra.Command{
 	Long: `Search for packages by name across all ecosystems.
 
 Examples:
-  vulnetix vdb packages search express
-  vulnetix vdb packages search lodash --ecosystem npm --limit 20
-  vulnetix vdb packages search log4j --output json`,
+  vulnesis vdb packages search express
+  vulnesis vdb packages search lodash --ecosystem npm --limit 20
+  vulnesis vdb packages search log4j --output json`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		query := args[0]
@@ -1923,7 +1923,7 @@ Subcommands:
   clear   Remove all cached responses
 
 Examples:
-  vulnetix vdb cache clear`,
+  vulnesis vdb cache clear`,
 }
 
 // cacheClearCmd removes all cached VDB responses
@@ -1935,7 +1935,7 @@ var cacheClearCmd = &cobra.Command{
 This forces the next API call to fetch fresh data from the server.
 
 Examples:
-	  vulnetix vdb cache clear`,
+	  vulnesis vdb cache clear`,
 	// Override parent's PersistentPreRunE — cache clear needs no auth
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 		initDisplayContext(cmd, display.ModeText)
@@ -1966,8 +1966,8 @@ Shows database coverage, severity distribution, enrichment rates, exploit and
 malware counts, and the top 10 CWEs and vendors by CVE volume.
 
 Examples:
-  vulnetix vdb summary
-  vulnetix vdb summary --output json`,
+  vulnesis vdb summary
+  vulnesis vdb summary --output json`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		client := newVDBClient()

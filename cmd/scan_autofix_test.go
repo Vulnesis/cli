@@ -8,10 +8,10 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	autofix "github.com/vulnetix/cli/v4/internal/fix"
-	"github.com/vulnetix/cli/v4/internal/memory"
-	"github.com/vulnetix/cli/v4/internal/scan"
-	"github.com/vulnetix/cli/v4/internal/triage"
+	autofix "github.com/vulnesis/cli/internal/fix"
+	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/internal/triage"
 )
 
 func TestRecordAutofixMemoryEventsCreatesFixedRecord(t *testing.T) {

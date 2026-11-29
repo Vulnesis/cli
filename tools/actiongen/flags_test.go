@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/cmd"
+	"github.com/vulnesis/cli/cmd"
 )
 
 // splitArgv separates a command's subcommand path from the flags in it.
@@ -29,7 +29,7 @@ func requireFlags(t *testing.T, who string, path, flags []string) {
 	for _, f := range flags {
 		ok, err := cmd.CommandAcceptsFlag(path, f)
 		if err != nil {
-			t.Errorf("%s: vulnetix %s: %v", who, strings.Join(path, " "), err)
+			t.Errorf("%s: vulnesis %s: %v", who, strings.Join(path, " "), err)
 			return
 		}
 		if !ok {
@@ -135,7 +135,7 @@ func TestScanActionsMatchCommandsSh(t *testing.T) {
 	}
 }
 
-// publish.sh runs `vulnetix gha publish <target>` with flags of its own.
+// publish.sh runs `vulnesis gha publish <target>` with flags of its own.
 func TestPublishScriptFlagsAreAccepted(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("..", "..", "action-lib", "publish.sh"))
 	if err != nil {

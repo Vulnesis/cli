@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 var (
@@ -34,13 +34,13 @@ vulnerability — including each technique's mitigations, detections, and
 D3FEND counter-techniques.
 
 Per-CVE:
-  vulnetix vdb attack-techniques get CVE-2021-44228
+  vulnesis vdb attack-techniques get CVE-2021-44228
 
 Cross-CVE search by technique:
-  vulnetix vdb attack-techniques list --technique T1190
-  vulnetix vdb attack-techniques list --tactic execution --tactic lateral-movement
-  vulnetix vdb attack-techniques list --capec CAPEC-242 --domain Enterprise
-  vulnetix vdb attack-techniques list --derived-by vulnetix --q "remote code"`,
+  vulnesis vdb attack-techniques list --technique T1190
+  vulnesis vdb attack-techniques list --tactic execution --tactic lateral-movement
+  vulnesis vdb attack-techniques list --capec CAPEC-242 --domain Enterprise
+  vulnesis vdb attack-techniques list --derived-by vulnesis --q "remote code"`,
 }
 
 var attackTechniquesGetCmd = &cobra.Command{

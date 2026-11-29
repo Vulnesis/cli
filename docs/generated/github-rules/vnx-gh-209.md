@@ -9,7 +9,7 @@ description: "Workflows may create and approve pull requests."
 
 A workflow token that can approve pull requests satisfies a one-approval rule on its own: one compromised workflow opens and approves its own change.
 
-**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-862](https://cwe.mitre.org/data/definitions/862.html) | **Command:** `vulnetix gha settings`
+**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-862](https://cwe.mitre.org/data/definitions/862.html) | **Command:** `vulnesis gha settings`
 
 **Needs:** repo, actions policy. Without them the rule is reported as not evaluated.
 

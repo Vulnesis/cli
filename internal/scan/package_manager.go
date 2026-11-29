@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// A package-manager scope narrows `vulnetix sca` to the manifests of some package
+// A package-manager scope narrows `vulnesis sca` to the manifests of some package
 // managers, so a repository can run one job per manager. Every detected file has
 // at most one manager, so legs never overlap; `--not-package-manager` naming the
 // other legs' managers picks up the rest, which includes committed SBOMs and the

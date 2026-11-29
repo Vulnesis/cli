@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 var (
@@ -39,17 +39,17 @@ var snortRulesCmd = &cobra.Command{
 	Long: `Snort/Suricata IDS signatures attached to CVEs.
 
 Per-CVE:
-  vulnetix vdb snort-rules get CVE-2021-44228
+  vulnesis vdb snort-rules get CVE-2021-44228
 
 Search across the catalogue:
-  vulnetix vdb snort-rules list --technique T1190 --severity high
-  vulnetix vdb snort-rules list --classtype web-application-attack --protocol http
-  vulnetix vdb snort-rules list --dst-port '$HTTP_PORTS' --match-content "log4j"
-  vulnetix vdb snort-rules list --source emergingthreats --tag exploit
-  vulnetix vdb snort-rules list --since 2026-01-01T00:00:00Z --sort severity
+  vulnesis vdb snort-rules list --technique T1190 --severity high
+  vulnesis vdb snort-rules list --classtype web-application-attack --protocol http
+  vulnesis vdb snort-rules list --dst-port '$HTTP_PORTS' --match-content "log4j"
+  vulnesis vdb snort-rules list --source emergingthreats --tag exploit
+  vulnesis vdb snort-rules list --since 2026-01-01T00:00:00Z --sort severity
 
 Output as raw .rules-file syntax instead of JSON:
-  vulnetix vdb snort-rules list --technique T1059 --format rules`,
+  vulnesis vdb snort-rules list --technique T1059 --format rules`,
 }
 
 var snortRulesGetCmd = &cobra.Command{

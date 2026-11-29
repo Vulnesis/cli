@@ -28,7 +28,7 @@ const maxCacheFile = 64 << 10
 // ErrSocialLogin means Kiro is signed in with GitHub or Google. Those logins
 // refresh through Kiro's own auth service rather than AWS SSO-OIDC, so the
 // gateway cannot use them.
-var ErrSocialLogin = errors.New("Kiro is signed in with GitHub or Google; only AWS Builder ID and IAM Identity Center sign-ins can be used — run `vulnetix ai-firewall kiro login` without --import")
+var ErrSocialLogin = errors.New("Kiro is signed in with GitHub or Google; only AWS Builder ID and IAM Identity Center sign-ins can be used — run `vulnesis ai-firewall kiro login` without --import")
 
 // CachePath returns the Kiro IDE's token file under home.
 func CachePath(home string) string {
@@ -179,7 +179,7 @@ var sqliteQuery = runSQLite
 func runSQLite(db, query string) ([]byte, error) {
 	bin, err := exec.LookPath("sqlite3")
 	if err != nil {
-		return nil, errors.New("reading kiro-cli's sign-in needs the sqlite3 command; install it, or run `vulnetix ai-firewall kiro login` without --import")
+		return nil, errors.New("reading kiro-cli's sign-in needs the sqlite3 command; install it, or run `vulnesis ai-firewall kiro login` without --import")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()

@@ -9,9 +9,9 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/brand"
-	pfw "github.com/vulnetix/cli/v4/pkg/packagefirewall"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
+	pfw "github.com/vulnesis/cli/pkg/packagefirewall"
 )
 
 var (
@@ -40,7 +40,7 @@ type pfwEcosystemState struct {
 	Path string `json:"path"`
 }
 
-// pfwStatusDoc is `vulnetix package-firewall status -o json`. Keys are stable.
+// pfwStatusDoc is `vulnesis package-firewall status -o json`. Keys are stable.
 type pfwStatusDoc struct {
 	ProxyHost   string              `json:"proxyHost"`
 	Ecosystems  []pfwEcosystemState `json:"ecosystems"`
@@ -60,8 +60,8 @@ No credential, token or file content is printed. --offline skips the add-on
 lookup (entitlement "unknown").
 
 Examples:
-  vulnetix package-firewall status
-  vulnetix package-firewall status -o json --offline`,
+  vulnesis package-firewall status
+  vulnesis package-firewall status -o json --offline`,
 	Args: cobra.NoArgs,
 	RunE: runPackageFirewallStatus,
 }

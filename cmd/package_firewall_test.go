@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	pfw "github.com/vulnetix/cli/v4/pkg/packagefirewall"
+	pfw "github.com/vulnesis/cli/pkg/packagefirewall"
 )
 
 func TestUpsertNetrcMachine(t *testing.T) {

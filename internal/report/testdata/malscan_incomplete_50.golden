@@ -9,5 +9,5 @@
    home caches   ~/.npm, ~/go/pkg/mod and the other caches, which your tools install from next time
 
  NEXT
-   vulnetix malscan --fetch-definitions
-   vulnetix malscan --include-home
+   vulnesis malscan --fetch-definitions
+   vulnesis malscan --include-home

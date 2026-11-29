@@ -20,5 +20,5 @@
                matched   package name and version
 
  NEXT
-   vulnetix fix                      apply 1 upgrade
-   vulnetix sca --explain requests   why each advisory applies, with the evidence
+   vulnesis fix                      apply 1 upgrade
+   vulnesis sca --explain requests   why each advisory applies, with the evidence

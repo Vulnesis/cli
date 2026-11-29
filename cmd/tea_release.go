@@ -23,8 +23,8 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/github"
-	"github.com/vulnetix/cli/v4/pkg/tea"
+	"github.com/vulnesis/cli/internal/github"
+	"github.com/vulnesis/cli/pkg/tea"
 )
 
 func newTeaReleaseCommand() *cobra.Command {
@@ -36,7 +36,7 @@ func newTeaReleaseCommand() *cobra.Command {
 Intended as the final step of a release pipeline:
 
     - name: Publish transparency data
-      run: vulnetix tea release dist/*.cdx.json dist/*.spdx.json vex.json
+      run: vulnesis tea release dist/*.cdx.json dist/*.spdx.json vex.json
 
 Inside GitHub Actions the product name, version and release date are read from
 the environment (GITHUB_REPOSITORY, GITHUB_REF_NAME) unless given explicitly.
@@ -309,7 +309,7 @@ func runTeaRelease(cmd *cobra.Command, args []string) error {
 	}
 	collection, err := c.PublishCollection(ctx, release.UUID, tea.UpdateReason{
 		Type:    reason,
-		Comment: fmt.Sprintf("Published by the Vulnetix CLI for %s %s", in.Product, in.Version),
+		Comment: fmt.Sprintf("Published by the Vulnesis CLI for %s %s", in.Product, in.Version),
 	})
 	if err != nil {
 		return teaFail(err)
@@ -400,8 +400,8 @@ func runTeaRelease(cmd *cobra.Command, args []string) error {
 		// up with a public SBOM describing a release nobody can reach.
 		fmt.Fprintf(os.Stderr,
 			"\nNothing is readable by anyone else yet. To publish it:\n"+
-				"  vulnetix tea share %s --visibility public   # evidence\n"+
-				"  vulnetix tea share %s --visibility public   # downloads\n",
+				"  vulnesis tea share %s --visibility public   # evidence\n"+
+				"  vulnesis tea share %s --visibility public   # downloads\n",
 			product.UUID, component.UUID)
 	}
 	return nil

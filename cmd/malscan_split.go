@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/vulnetix/cli/v4/internal/ecosystems"
+	"github.com/vulnesis/cli/internal/ecosystems"
 	"github.com/vulnetix/malscan-engine/badnet"
 	"github.com/vulnetix/malscan-engine/iocscan"
 )

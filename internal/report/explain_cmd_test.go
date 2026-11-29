@@ -24,17 +24,17 @@ func TestExplainCommandReproducesTheRun(t *testing.T) {
 	}
 	for _, tc := range []struct{ got, want string }{
 		{explainCommand(o, codeScanner("iac", o), "CIGNA-S3-001", "cigna-s3-001"),
-			"vulnetix iac --rule Vulnetix/opa-cigna-tf --path infra --exclude 'testdata/**' --explain CIGNA-S3-001"},
+			"vulnesis iac --rule Vulnetix/opa-cigna-tf --path infra --exclude 'testdata/**' --explain CIGNA-S3-001"},
 		// A path query loads every pack that fired there, once each.
 		{explainCommand(o, "iac", "main.tf", "AVD-AWS-0086", "CIGNA-S3-001", "AVD-AWS-0086"),
-			"vulnetix iac --rule Vulnetix/opa-aquasecurity-trivy --rule Vulnetix/opa-cigna-tf --path infra --exclude 'testdata/**' --explain main.tf"},
+			"vulnesis iac --rule Vulnetix/opa-aquasecurity-trivy --rule Vulnetix/opa-cigna-tf --path infra --exclude 'testdata/**' --explain main.tf"},
 		// An embedded rule needs no pack; a scanner with no replay gets no flags.
-		{explainCommand(o, codeScanner("sast", o), "VNX-GO-001", "VNX-GO-001"), "vulnetix sast --explain VNX-GO-001"},
-		{explainCommand(o, packageScanner(o), "requests"), "vulnetix sca --path infra --explain requests"},
+		{explainCommand(o, codeScanner("sast", o), "VNX-GO-001", "VNX-GO-001"), "vulnesis sast --explain VNX-GO-001"},
+		{explainCommand(o, packageScanner(o), "requests"), "vulnesis sca --path infra --explain requests"},
 		// Repeating the run loads every pack it loaded.
 		{rerunCommand(o, "-v"),
-			"vulnetix scan --rule Vulnetix/opa-aquasecurity-trivy --rule Vulnetix/opa-cigna-tf --path infra --exclude 'testdata/**' -v"},
-		{strictCommand(Options{Command: "report"}), "vulnetix sca --strict"},
+			"vulnesis scan --rule Vulnetix/opa-aquasecurity-trivy --rule Vulnetix/opa-cigna-tf --path infra --exclude 'testdata/**' -v"},
+		{strictCommand(Options{Command: "report"}), "vulnesis sca --strict"},
 	} {
 		if tc.got != tc.want {
 			t.Errorf("got  %s\nwant %s", tc.got, tc.want)
@@ -54,7 +54,7 @@ func TestPackageExplainNamesTheScanner(t *testing.T) {
 		}
 	}
 	out := RenderPackages(fullReport(), Options{Command: "scan"}, plainTerm(110, true))
-	if !strings.Contains(out, "vulnetix sca --explain") || strings.Contains(out, "vulnetix scan --explain") {
+	if !strings.Contains(out, "vulnesis sca --explain") || strings.Contains(out, "vulnesis scan --explain") {
 		t.Errorf("a dependency explain should name sca:\n%s", out)
 	}
 }

@@ -4,9 +4,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/cdx"
-	"github.com/vulnetix/cli/v4/internal/license"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/cdx"
+	"github.com/vulnesis/cli/internal/license"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // storedLicensesTimeout bounds the API lookup; past it the scan resolves the

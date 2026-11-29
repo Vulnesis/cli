@@ -14,8 +14,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/tea"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/tea"
 )
 
 // ── harness ─────────────────────────────────────────────────────────────────
@@ -367,7 +367,7 @@ func TestTea401Messages(t *testing.T) {
 		teaRedirect(t, f)
 		_, _, err := runTea(t, "--catalogue", "public", "products")
 		if err == nil || !strings.Contains(err.Error(), "rejected your API key") ||
-			!strings.Contains(err.Error(), "vulnetix auth login") {
+			!strings.Contains(err.Error(), "vulnesis auth login") {
 			t.Errorf("err = %v", err)
 		}
 	})
@@ -378,7 +378,7 @@ func TestTea401Messages(t *testing.T) {
 		teaRedirect(t, f)
 		_, _, err := runTea(t, "--catalogue", "public", "products")
 		if err == nil || !strings.Contains(err.Error(), "community credential") ||
-			!strings.Contains(err.Error(), "vulnetix auth login") {
+			!strings.Contains(err.Error(), "vulnesis auth login") {
 			t.Errorf("err = %v", err)
 		}
 	})

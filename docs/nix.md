@@ -5,6 +5,6 @@ This documentation has moved to **[docs.vulnes.is/cli/get-started/install](https
 ## Quick Start
 
 ```bash
-nix profile install github:Vulnesis/cli
-vulnetix auth login
+nix profile install github:Vulnesis/cli#vulnesis
+vulnesis auth login
 ```

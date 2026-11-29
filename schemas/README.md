@@ -10,7 +10,7 @@ Edit here, never in `internal/analyze/schemas/`. A drift check runs in CI.
 
 | File | `$id` | Purpose |
 |---|---|---|
-| `vulnetix-analyze-report.schema.json` | `https://vulnetix.com/schemas/vulnetix-analyze-report.schema.json` | Output of `vulnetix analyze`: the repository's tech-stack graph, its cross-repo join keys, and every metric with the evidence behind it. |
+| `vulnetix-analyze-report.schema.json` | `https://vulnetix.com/schemas/vulnetix-analyze-report.schema.json` | Output of `vulnesis analyze`: the repository's tech-stack graph, its cross-repo join keys, and every metric with the evidence behind it. |
 
 The report schema `$ref`s the vendored schemas below rather than restating them, so evidence is emitted in
 the open format that already exists for it: file-and-line findings are SARIF, security assertions are

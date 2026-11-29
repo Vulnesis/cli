@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/ghainit"
+	"github.com/vulnesis/cli/internal/ghainit"
 	"gopkg.in/yaml.v3"
 )
 
@@ -49,14 +49,14 @@ workflow spends it only where it publishes. Scanners get the token off pull
 requests only. A scanner run as an extra's prior step gets none, because it
 only writes the file the extra reads.
 
-Refs are written as @v4. Run gh actions-lock afterwards to narrow them to exact
+Refs are written as @v0. Run gh actions-lock afterwards to narrow them to exact
 tags and lock them; --check ignores refs, so a locked workflow stays current.
 
 --check writes nothing and exits 1 when the file on disk differs from what the
 policy renders, which is the drift check for a workflow.`,
-	Example: `  vulnetix gha init
-  vulnetix gha init --triggers pr --runner vulnetix-local
-  vulnetix gha init --check`,
+	Example: `  vulnesis gha init
+  vulnesis gha init --triggers pr --runner vulnetix-local
+  vulnesis gha init --check`,
 	Args:          cobra.MaximumNArgs(1),
 	SilenceUsage:  true,
 	SilenceErrors: false,
@@ -95,7 +95,7 @@ policy renders, which is the drift check for a workflow.`,
 				return fmt.Errorf("%s: %w", ghainit.WorkflowPath, readErr)
 			}
 			if ghainit.Normalize(string(existing)) != ghainit.Normalize(rendered) {
-				return fmt.Errorf("%s is out of date: run vulnetix gha init", ghainit.WorkflowPath)
+				return fmt.Errorf("%s is out of date: run vulnesis gha init", ghainit.WorkflowPath)
 			}
 			fmt.Fprintf(cmd.OutOrStdout(), "%s is current\n", ghainit.WorkflowPath)
 			return nil
@@ -144,7 +144,7 @@ func init() {
 	ghaInitCmd.Flags().BoolVar(&ghaInitCheck, "check", false, "Exit 1 when the workflow on disk differs from what the policy renders; write nothing")
 	ghaInitCmd.Flags().BoolVar(&ghaInitDryRun, "dry-run", false, "Print the workflow and write nothing")
 	ghaInitCmd.Flags().BoolVar(&ghaInitForce, "force", false, "Replace a vulnetix.yml this command did not write")
-	ghaInitCmd.Flags().StringVar(&ghaInitRef, "ref", "v4", "Ref the workflow's Vulnetix actions use")
+	ghaInitCmd.Flags().StringVar(&ghaInitRef, "ref", "v0", "Ref the workflow's Vulnesis actions use")
 	ghaInitCmd.Flags().StringVar(&ghaInitTriggers, "triggers", "", "With no policy file: pr, push or belai")
 	ghaInitCmd.Flags().StringVar(&ghaInitRunner, "runner", "vulnetix-local", "With no policy file: self-hosted runner label; empty uses ubuntu-latest")
 	ghaCmd.AddCommand(ghaInitCmd)

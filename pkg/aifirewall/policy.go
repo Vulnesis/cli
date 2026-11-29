@@ -534,7 +534,7 @@ func Plan(desired PolicyFile, server ServerState) []Change {
 		changes = append(changes, Change{
 			Kind: KindProvider, Op: OpDrift, Target: slug,
 			Detail: action + " on the server, not in this file (prune never clears a provider: " +
-				"run 'vulnetix ai-firewall policy provider " + slug + " --clear')",
+				"run 'vulnesis ai-firewall policy provider " + slug + " --clear')",
 		})
 	}
 
@@ -712,7 +712,7 @@ func Export(org string, server ServerState, providerCatalog []string) ([]byte, e
 	}
 	header := "# Vulnetix AI Firewall policy, exported from the org's current state.\n" +
 		"# Provider keys are never exported: the server does not return them.\n" +
-		"# Apply with: vulnetix ai-firewall apply\n"
+		"# Apply with: vulnesis ai-firewall apply\n"
 	return append([]byte(header), body...), nil
 }
 

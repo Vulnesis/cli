@@ -7,7 +7,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// CommandPaths lists every runnable command, as words after `vulnetix`.
+// CommandPaths lists every runnable command, as words after `vulnesis`.
 func CommandPaths() []string {
 	var out []string
 	var walk func(c *cobra.Command, prefix string)

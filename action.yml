@@ -1,6 +1,6 @@
-name: 'Vulnetix CLI Action'
-description: 'Vulnetix security scanning for GitHub Actions: one action with a task input. Granular actions live beside it, such as Vulnetix/cli/sast/python and Vulnetix/cli/sca/npm'
-author: 'Vulnetix'
+name: 'Vulnesis CLI Action'
+description: 'Vulnesis security scanning for GitHub Actions: one action with a task input. Granular actions live beside it, such as Vulnesis/cli/sast/python and Vulnesis/cli/sca/npm'
+author: 'Vulnesis'
 branding:
   icon: 'shield'
   color: 'red'
@@ -11,19 +11,19 @@ inputs:
     required: false
     default: ''
   version:
-    description: 'Release of the Vulnetix CLI to install. Empty installs the release this action ref was cut from, which is what a lock file or a SHA pin expects. An exact tag (v4.0.0), a major channel (v4) or latest float instead'
+    description: 'Release of the Vulnesis CLI to install. Empty installs the release this action ref was cut from, which is what a lock file or a SHA pin expects. An exact tag (v0.0.1), a major channel (v0) or latest float instead'
     required: false
     default: ''
   binary-path:
-    description: 'Path to an already-built vulnetix binary to use instead of downloading a release, for example one built earlier in the same job'
+    description: 'Path to an already-built vulnesis binary to use instead of downloading a release, for example one built earlier in the same job'
     required: false
     default: ''
   verify-provenance:
-    description: 'Verify the downloaded CLI against the signed SLSA provenance of its release with cosign, which this action installs: true or false. Every v4 release is signed; set false to install a v3 release that has no provenance.sigstore.json. The SHA-256 checksum is checked either way'
+    description: 'Verify the downloaded CLI against the signed SLSA provenance of its release with cosign, which this action installs: true or false. Every release is signed; set false to skip the provenance check. The SHA-256 checksum is checked either way'
     required: false
     default: 'true'
   task:
-    description: 'Task to perform: info, upload, gha (gha-upload), tea-release, config-plan, config-apply, or any subdirectory action: scan, sca, sast, secrets, iac, containers, license, malscan, analyze, cbom, aibom, sbom, jail. The subdirectory actions (Vulnetix/cli/sca@v3) offer the artifact, attestation and release steps as well'
+    description: 'Task to perform: info, upload, gha (gha-upload), tea-release, config-plan, config-apply, or any subdirectory action: scan, sca, sast, secrets, iac, containers, license, malscan, analyze, cbom, aibom, sbom, jail. The subdirectory actions (Vulnesis/cli/sca@v0) offer the artifact, attestation and release steps as well'
     required: false
     default: 'info'
   api-key:
@@ -110,7 +110,7 @@ inputs:
     default: 'false'
 outputs:
   result:
-    description: 'Result of the Vulnetix CLI execution'
+    description: 'Result of the Vulnesis CLI execution'
     value: ${{ steps.vulnetix-run.outputs.result }}
   summary:
     description: 'Summary of what ran'
@@ -145,7 +145,7 @@ runs:
       if: inputs.verify-provenance == 'true' && inputs.binary-path == ''
       uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
 
-    - name: Setup Vulnetix CLI
+    - name: Setup Vulnesis CLI
       shell: bash
       env:
         VX_VERSION: ${{ inputs.version }}
@@ -164,12 +164,12 @@ runs:
         VULNETIX_ORG_ID: ${{ inputs.org-id }}
         VULNETIX_API_KEY: ${{ inputs.api-key }}
         VULNETIX_API_TOKEN: ${{ inputs.api-token }}
-      run: vulnetix auth verify
+      run: vulnesis auth verify
 
     # The same runner the subdirectory actions use (action-lib/run.sh). Every
     # input arrives as an environment variable; the command is an argv array,
     # never eval, and no expression is interpolated into a script.
-    - name: Run Vulnetix CLI
+    - name: Run Vulnesis CLI
       id: vulnetix-run
       shell: bash
       env:

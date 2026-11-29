@@ -1,6 +1,6 @@
 package cmd
 
-// `vulnetix analyze` — the org tech-stack graph and the evidence-backed repo report.
+// `vulnesis analyze` — the org tech-stack graph and the evidence-backed repo report.
 //
 // Two outputs, one command:
 //
@@ -29,12 +29,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/vulnetix/cli/v4/internal/analyze"
-	"github.com/vulnetix/cli/v4/internal/artifacts"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/analyze"
+	"github.com/vulnesis/cli/internal/artifacts"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 var analyzeCmd = &cobra.Command{
@@ -272,7 +272,7 @@ func uploadInsights(cmd *cobra.Command, report *analyze.Report, body []byte, sil
 
 	creds, err := auth.LoadCredentials()
 	if err != nil || creds == nil {
-		return fail("not authenticated. Run `vulnetix auth` to store the analysis and see it in the graph")
+		return fail("not authenticated. Run `vulnesis auth` to store the analysis and see it in the graph")
 	}
 	if auth.IsCommunity(creds) {
 		return fail("the community plan does not store analysis runs")

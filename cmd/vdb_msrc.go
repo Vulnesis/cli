@@ -15,8 +15,8 @@ var msrcCmd = &cobra.Command{
 	Short: "Microsoft Security Response Center patch-tuesday rollups",
 	Long: `Microsoft Security Response Center monthly Patch Tuesday rollups.
 
-  vulnetix vdb msrc patch-tuesdays
-  vulnetix vdb msrc patch-tuesday 2026-04`,
+  vulnesis vdb msrc patch-tuesdays
+  vulnesis vdb msrc patch-tuesday 2026-04`,
 }
 
 var msrcListCmd = &cobra.Command{

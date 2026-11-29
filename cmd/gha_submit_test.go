@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/Vulnesis/vdb-sca-match/sarif"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // newTestSubmitter builds a submitter that publishes nothing, which is enough to

@@ -4,9 +4,9 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/scaview"
-	"github.com/vulnetix/cli/v4/internal/tui"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/scaview"
+	"github.com/vulnesis/cli/internal/tui"
 )
 
 // glyphs are the symbols the renderers draw with. Each has a plain-ASCII twin so

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"github.com/vulnetix/cli/v4/internal/scan"
+	"github.com/vulnesis/cli/internal/scan"
 )
 
 func TestEditableManifestForMapsLockToSiblingManifest(t *testing.T) {

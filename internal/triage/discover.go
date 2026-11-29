@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/vulnetix/cli/v4/internal/memory"
+	"github.com/vulnesis/cli/internal/memory"
 )
 
 // CDXVuln is a minimal representation of a vulnerability in a CycloneDX BOM.

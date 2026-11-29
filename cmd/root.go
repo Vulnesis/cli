@@ -10,16 +10,16 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/vulnetix/cli/v4/internal/analytics"
-	"github.com/vulnetix/cli/v4/internal/artifacts"
-	"github.com/vulnetix/cli/v4/internal/buildinfo"
-	"github.com/vulnetix/cli/v4/internal/config"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/update"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/brand"
-	"github.com/vulnetix/cli/v4/pkg/cache"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/analytics"
+	"github.com/vulnesis/cli/internal/artifacts"
+	"github.com/vulnesis/cli/internal/buildinfo"
+	"github.com/vulnesis/cli/internal/config"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/update"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
+	"github.com/vulnesis/cli/pkg/cache"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 var (
@@ -35,9 +35,9 @@ var (
 	noAnalytics   bool
 
 	// Build metadata (injected via ldflags)
-	version   = "1.0.0"   // -X github.com/vulnetix/cli/v4/cmd.version=
-	commit    = "unknown" // -X github.com/vulnetix/cli/v4/cmd.commit=
-	buildDate = "unknown" // -X github.com/vulnetix/cli/v4/cmd.buildDate=
+	version   = "1.0.0"   // -X github.com/vulnesis/cli/cmd.version=
+	commit    = "unknown" // -X github.com/vulnesis/cli/cmd.commit=
+	buildDate = "unknown" // -X github.com/vulnesis/cli/cmd.buildDate=
 )
 
 // Packages below cmd cannot import it, but internal/cdx has to name a real
@@ -115,28 +115,28 @@ func checkForUpdateMessage() (string, bool) {
 		return "", false
 	}
 	return fmt.Sprintf(
-		"\nUpdate available: v%s → v%s\nRun 'vulnetix update' to update.\n",
+		"\nUpdate available: v%s → v%s\nRun 'vulnesis update' to update.\n",
 		current, latest,
 	), true
 }
 
 // rootCmd represents the base command when called without any subcommands
 var rootCmd = &cobra.Command{
-	Use: "vulnetix",
+	Use: brand.Program,
 	// Setting Version makes Cobra register `--version`, which the install docs
-	// have always told users to run. `vulnetix version` remains the richer
+	// have always told users to run. `vulnesis version` remains the richer
 	// report (commit, build date, module versions).
 	Version: version,
-	Short:   "Vulnetix CLI: scan code and dependencies, then fix what is affected",
-	Long: `Vulnetix scans a repository for vulnerable dependencies (sca), code flaws (sast),
+	Short:   "Vulnesis CLI: scan code and dependencies, then fix what is affected",
+	Long: `Vulnesis scans a repository for vulnerable dependencies (sca), code flaws (sast),
 secrets, IaC and container misconfigurations, licences and malware, and tells you
 which findings affect the version you run and what to change. It queries the
 Vulnetix Vulnerability Database (vdb). With an account, upload sends reports to the
 Resolve Platform and gha publishes them to GitHub.
 
 Start with:
-  vulnetix auth login     sign in, or skip it to scan in community mode
-  vulnetix scan           scan the current directory
+  vulnesis auth login     sign in, or skip it to scan in community mode
+  vulnesis scan           scan the current directory
 
 Docs: ` + brand.URL("https://docs.vulnetix.com/cli/"),
 	PersistentPreRun: func(cmd *cobra.Command, args []string) {
@@ -181,7 +181,7 @@ func runInfoTask(cmd *cobra.Command) error {
 	progress := ctx.Progress("Authentication healthcheck", 6)
 
 	var b strings.Builder
-	b.WriteString(display.Bold(t, "Vulnetix CLI "+displayVersion()) + "\n")
+	b.WriteString(display.Bold(t, "Vulnesis CLI "+displayVersion()) + "\n")
 	b.WriteString(display.Muted(t, fmt.Sprintf("Platform: %s", config.DetectPlatform())) + "\n")
 	b.WriteString("\n" + display.Subheader(t, "Authentication Sources") + "\n")
 
@@ -302,7 +302,7 @@ func runInfoTask(cmd *cobra.Command) error {
 	progress.Complete("authentication healthcheck complete")
 
 	if !anyFound {
-		b.WriteString("\n" + display.Muted(t, "No credentials configured. Run 'vulnetix auth login' to get started.") + "\n")
+		b.WriteString("\n" + display.Muted(t, "No credentials configured. Run 'vulnesis auth login' to get started.") + "\n")
 	}
 
 	ctx.Logger.Result(b.String())
@@ -415,8 +415,8 @@ func Execute() error {
 	// Suppress cobra's default error printing — we handle it in main.
 	rootCmd.SilenceErrors = true
 	rootCmd.SilenceUsage = true
-	// Match `vulnetix version --short`, which prints the bare version.
-	// Cobra's default template prefixes "vulnetix version ".
+	// Match `vulnesis version --short`, which prints the bare version.
+	// Cobra's default template prefixes "vulnesis version ".
 	rootCmd.SetVersionTemplate("{{.Version}}\n")
 	stopProfiles := startProfiles(os.Getenv("VULNETIX_PPROF_DIR"))
 	err := rootCmd.Execute()

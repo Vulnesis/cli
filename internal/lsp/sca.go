@@ -13,12 +13,12 @@ import (
 
 	"github.com/Vulnesis/vdb-sca-match/parse"
 
-	"github.com/vulnetix/cli/v4/internal/cdx"
-	"github.com/vulnetix/cli/v4/internal/lsp/anchor"
-	"github.com/vulnetix/cli/v4/internal/scan"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/cache"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/cdx"
+	"github.com/vulnesis/cli/internal/lsp/anchor"
+	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/cache"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // scaChunkSize is how many purls go in one cli.sca request.

@@ -9,7 +9,7 @@ description: "A repository-level secret (not an environment secret) is read by a
 
 Repository secrets are available to every job. When a pull_request_target, issue_comment or workflow_run workflow reads one, any flaw in that workflow exposes it; an environment secret would add a gate.
 
-**Severity:** High | **Confidence:** medium | **CWE:** [CWE-200](https://cwe.mitre.org/data/definitions/200.html), [CWE-668](https://cwe.mitre.org/data/definitions/668.html) | **Command:** `vulnetix gha settings`
+**Severity:** High | **Confidence:** medium | **CWE:** [CWE-200](https://cwe.mitre.org/data/definitions/200.html), [CWE-668](https://cwe.mitre.org/data/definitions/668.html) | **Command:** `vulnesis gha settings`
 
 **Needs:** repo. Without them the rule is reported as not evaluated.
 

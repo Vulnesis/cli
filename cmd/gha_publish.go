@@ -1,6 +1,6 @@
 package cmd
 
-// `vulnetix gha publish <target>` publishes into GitHub in GitHub's own
+// `vulnesis gha publish <target>` publishes into GitHub in GitHub's own
 // formats. It is independent of `gha upload`, which sends to Vulnetix: a run
 // that is not signed in to Vulnetix (community mode) still publishes to
 // GitHub, and a failure on one side only warns on the other.
@@ -18,10 +18,10 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/artifacts"
-	"github.com/vulnetix/cli/v4/internal/github"
-	"github.com/vulnetix/cli/v4/internal/pipeline"
-	"github.com/vulnetix/cli/v4/internal/sast"
+	"github.com/vulnesis/cli/internal/artifacts"
+	"github.com/vulnesis/cli/internal/github"
+	"github.com/vulnesis/cli/internal/pipeline"
+	"github.com/vulnesis/cli/internal/sast"
 )
 
 var ghaPublishCmd = &cobra.Command{
@@ -84,8 +84,8 @@ GitHub's line-hash fingerprint where they lack one, and each run keeps its
 
 Needs permissions: security-events: write (and actions: read on a private
 repository).`,
-	Example: `  vulnetix gha publish code-scanning
-  vulnetix gha publish code-scanning --sarif .vulnetix/sast.sarif --sarif .vulnetix/sca.sarif`,
+	Example: `  vulnesis gha publish code-scanning
+  vulnesis gha publish code-scanning --sarif .vulnetix/sast.sarif --sarif .vulnetix/sca.sarif`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		files := csSARIF
@@ -393,8 +393,8 @@ dependencies. The correlator vulnetix/<workflow>/<job> makes the next run's
 snapshot replace this one.
 
 Needs permissions: contents: write.`,
-	Example: `  vulnetix gha publish dependency-graph
-  vulnetix gha publish dependency-graph --sbom build/app.cdx.json`,
+	Example: `  vulnesis gha publish dependency-graph
+  vulnesis gha publish dependency-graph --sbom build/app.cdx.json`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		sbom := dgSBOM
@@ -511,9 +511,9 @@ nothing is published by accident. An asset that already exists is an error
 unless --clobber replaces it.
 
 Needs permissions: contents: write.`,
-	Example: `  vulnetix gha publish release-assets --tag v1.2.3 .vulnetix/sbom.cdx.json
-  vulnetix sca --artifact-manifest "$RUNNER_TEMP/vx.jsonl"
-  vulnetix gha publish release-assets --tag "$GITHUB_REF_NAME" --manifest "$RUNNER_TEMP/vx.jsonl" --clobber`,
+	Example: `  vulnesis gha publish release-assets --tag v1.2.3 .vulnetix/sbom.cdx.json
+  vulnesis sca --artifact-manifest "$RUNNER_TEMP/vx.jsonl"
+  vulnesis gha publish release-assets --tag "$GITHUB_REF_NAME" --manifest "$RUNNER_TEMP/vx.jsonl" --clobber`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return runReleaseAssetsPublish(cmd.Context(), releaseAssetsOptions{
 			Repo: raRepo, Tag: raTag, Files: args, Manifest: raManifest, Clobber: raClobber, Create: raCreate,

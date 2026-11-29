@@ -1,6 +1,6 @@
-# `vulnetix analyze` — feature roadmap
+# `vulnesis analyze` — feature roadmap
 
-This is the feature catalogue for `vulnetix analyze`. It contains no scores, no dates, and no effort
+This is the feature catalogue for `vulnesis analyze`. It contains no scores, no dates, and no effort
 estimates. It exists to record **what the feature does, and every way the prior art has done it**, so that
 when we build each piece we build it knowing what everyone else learned first.
 

@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/scan"
+	"github.com/vulnesis/cli/internal/scan"
 )
 
 func resolveTransitive(fc *FixCandidate, groups []scan.ManifestGroup) {

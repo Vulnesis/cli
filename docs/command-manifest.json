@@ -4137,7 +4137,7 @@
       ]
     },
     "update": {
-      "short": "Update Vulnetix CLI to the latest version",
+      "short": "Update Vulnesis CLI to the latest version",
       "flags": [
         "artifact-manifest",
         "disable-memory",
@@ -8621,7 +8621,7 @@
       ]
     },
     "version": {
-      "short": "Print the version number of Vulnetix CLI",
+      "short": "Print the version number of Vulnesis CLI",
       "flags": [
         "artifact-manifest",
         "disable-memory",
@@ -8719,8 +8719,8 @@
         "vex"
       ]
     },
-    "vulnetix": {
-      "short": "Vulnetix CLI: scan code and dependencies, then fix what is affected",
+    "vulnesis": {
+      "short": "Vulnesis CLI: scan code and dependencies, then fix what is affected",
       "flags": [
         "artifact-manifest",
         "disable-memory",

@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 var (
@@ -26,8 +26,8 @@ var vexCmd = &cobra.Command{
 organisation's uploaded VEX documents. Used during triage to deprioritise
 findings the vendor has marked not_affected.
 
-  vulnetix vdb vex get CVE-2021-44228
-  vulnetix vdb vex list --status not_affected --supplier "Red Hat"`,
+  vulnesis vdb vex get CVE-2021-44228
+  vulnesis vdb vex list --status not_affected --supplier "Red Hat"`,
 }
 
 var vexGetCmd = &cobra.Command{

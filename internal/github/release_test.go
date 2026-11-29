@@ -26,11 +26,11 @@ func TestFetchReleaseByTag(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	rel, err := FetchReleaseByTag(context.Background(), "tok", srv.URL, "Vulnetix/cli", "v1.2.3")
+	rel, err := FetchReleaseByTag(context.Background(), "tok", srv.URL, "Vulnesis/cli", "v1.2.3")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if gotPath != "/repos/Vulnetix/cli/releases/tags/v1.2.3" {
+	if gotPath != "/repos/Vulnesis/cli/releases/tags/v1.2.3" {
 		t.Errorf("path %q", gotPath)
 	}
 	if gotAuth != "Bearer tok" {
@@ -50,7 +50,7 @@ func TestFetchReleaseByTag_NotFound(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	_, err := FetchReleaseByTag(context.Background(), "tok", srv.URL, "Vulnetix/cli", "v9.9.9")
+	_, err := FetchReleaseByTag(context.Background(), "tok", srv.URL, "Vulnesis/cli", "v9.9.9")
 	if err == nil {
 		t.Fatal("want an error for a release that does not exist")
 	}

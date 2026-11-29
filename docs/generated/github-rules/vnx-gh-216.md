@@ -9,7 +9,7 @@ description: "A repository webhook has no secret, or disables TLS verification."
 
 Webhooks often drive deployments. Without a signing secret anyone can forge an event; without TLS verification the payload (and anything it triggers) can be intercepted or altered.
 
-**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-345](https://cwe.mitre.org/data/definitions/345.html), [CWE-295](https://cwe.mitre.org/data/definitions/295.html) | **Command:** `vulnetix gha settings`
+**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-345](https://cwe.mitre.org/data/definitions/345.html), [CWE-295](https://cwe.mitre.org/data/definitions/295.html) | **Command:** `vulnesis gha settings`
 
 **Needs:** webhooks. Without them the rule is reported as not evaluated.
 

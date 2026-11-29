@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/lsp/protocol"
-	"github.com/vulnetix/cli/v4/internal/scaview"
+	"github.com/vulnesis/cli/internal/lsp/protocol"
+	"github.com/vulnesis/cli/internal/scaview"
 )
 
 // SourceSCA is the Diagnostic.source for dependency findings.

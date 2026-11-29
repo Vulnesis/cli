@@ -11,12 +11,12 @@ import (
 	"github.com/spf13/cobra"
 
 	cyclonedx "github.com/Vulnetix/vdb-cyclonedx"
-	"github.com/vulnetix/cli/v4/internal/artifacts"
-	"github.com/vulnetix/cli/v4/internal/cdx"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/imagesrc"
-	"github.com/vulnetix/cli/v4/internal/sysinv"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/artifacts"
+	"github.com/vulnesis/cli/internal/cdx"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/imagesrc"
+	"github.com/vulnesis/cli/internal/sysinv"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // imageCmd inventories one container image and records it for container
@@ -41,9 +41,9 @@ is not connected, uses your docker credentials as before. That request names the
 registry and repository, so --no-upload and community runs do not make it.
 
 Examples:
-  vulnetix image node:20.11.1-alpine3.19
-  vulnetix image ghcr.io/acme/api:2026.10.27 --platform linux/arm64
-  vulnetix image ./api.tar --output api.cdx.json --no-upload`,
+  vulnesis image node:20.11.1-alpine3.19
+  vulnesis image ghcr.io/acme/api:2026.10.27 --platform linux/arm64
+  vulnesis image ./api.tar --output api.cdx.json --no-upload`,
 	Args: cobra.ExactArgs(1),
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 		printBanner(cmd)
@@ -144,7 +144,7 @@ func runImage(cmd *cobra.Command, args []string) error {
 		return nil
 	}
 	if vdbCreds == nil {
-		fmt.Fprintln(os.Stderr, "No credentials: nothing recorded. Run `vulnetix auth login`, or pass --no-upload.")
+		fmt.Fprintln(os.Stderr, "No credentials: nothing recorded. Run `vulnesis auth login`, or pass --no-upload.")
 		return nil
 	}
 	client := vdb.NewClientFromCredentials(vdbCreds)

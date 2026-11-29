@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/scaview"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/scaview"
 )
 
 // Views are the names `--view` accepts. "table" is the legacy eighteen-column

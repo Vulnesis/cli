@@ -9,8 +9,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/report"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/report"
 )
 
 func malscanReportFrom(res *malscanResult) report.MalscanReport {

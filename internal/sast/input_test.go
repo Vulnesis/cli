@@ -219,7 +219,7 @@ func TestLoadFileContents_SkipsBinary(t *testing.T) {
 }
 
 // TestBuildScanInput_ExcludesGitDirectory locks in that git's own metadata
-// directory never reaches the rule engine. `vulnetix scan` used to walk it and
+// directory never reaches the rule engine. `vulnesis scan` used to walk it and
 // report findings such as VNX-1054 against .git/hooks/*.sample — sample hooks
 // that git itself ships, that never execute, and that no user can fix.
 func TestBuildScanInput_ExcludesGitDirectory(t *testing.T) {

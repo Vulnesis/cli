@@ -1,5 +1,5 @@
 // Package analytics provides Google Analytics 4 (GA4) Measurement Protocol
-// integration for server-side event tracking from the Vulnetix CLI.
+// integration for server-side event tracking from the Vulnesis CLI.
 //
 // This uses the same GA4 property (G-NWBJE5RS0Q) as the Vulnetix website,
 // enabling unified analytics across the web app and CLI.

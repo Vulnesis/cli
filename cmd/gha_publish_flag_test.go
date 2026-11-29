@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/internal/pipeline"
+	"github.com/vulnesis/cli/internal/pipeline"
 )
 
 // Every scan-family command a generated action wraps takes --github-publish.
@@ -19,7 +19,7 @@ func TestScanCommandsAcceptGitHubPublish(t *testing.T) {
 		for _, flag := range []string{"github-publish", "github-publish-dry-run"} {
 			ok, err := CommandAcceptsFlag([]string{name}, flag)
 			if err != nil || !ok {
-				t.Errorf("vulnetix %s does not accept --%s (err %v)", name, flag, err)
+				t.Errorf("vulnesis %s does not accept --%s (err %v)", name, flag, err)
 			}
 		}
 	}

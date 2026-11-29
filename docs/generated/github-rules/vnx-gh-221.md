@@ -9,7 +9,7 @@ description: "SECURITY.md, CODEOWNERS or a Dependabot configuration is absent."
 
 SECURITY.md is the reporting route, CODEOWNERS names who must review sensitive paths, and a Dependabot configuration keeps dependencies — including pinned actions — updated. Each missing file removes one of those controls.
 
-**Severity:** Low | **Confidence:** high | **CWE:** [CWE-1059](https://cwe.mitre.org/data/definitions/1059.html) | **Command:** `vulnetix gha settings`
+**Severity:** Low | **Confidence:** high | **CWE:** [CWE-1059](https://cwe.mitre.org/data/definitions/1059.html) | **Command:** `vulnesis gha settings`
 
 **Needs:** repo, repo files. Without them the rule is reported as not evaluated.
 

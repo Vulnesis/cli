@@ -15,10 +15,10 @@ import (
 	"os"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/scan"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/brand"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // qualityGateOverridePointers bundles pointers to the nine scan-time control

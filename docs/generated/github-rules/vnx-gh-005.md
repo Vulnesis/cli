@@ -9,7 +9,7 @@ description: "A workflow_run job downloads artifacts produced by a fork-triggere
 
 Artifacts uploaded by a pull_request run are written by the pull request's code. A workflow_run job that downloads them into the working directory lets that code overwrite scripts, configuration or binaries the privileged job then uses.
 
-**Severity:** High | **Confidence:** medium | **CWE:** [CWE-494](https://cwe.mitre.org/data/definitions/494.html), [CWE-345](https://cwe.mitre.org/data/definitions/345.html) | **Command:** `vulnetix gha workflows`
+**Severity:** High | **Confidence:** medium | **CWE:** [CWE-494](https://cwe.mitre.org/data/definitions/494.html), [CWE-345](https://cwe.mitre.org/data/definitions/345.html) | **Command:** `vulnesis gha workflows`
 
 **Mappings:** T1195.002
 

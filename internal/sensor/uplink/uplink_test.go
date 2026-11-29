@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/addongate"
-	"github.com/vulnetix/cli/v4/pkg/auth"
+	"github.com/vulnesis/cli/internal/sensor/addongate"
+	"github.com/vulnesis/cli/pkg/auth"
 )
 
 type recorder struct {

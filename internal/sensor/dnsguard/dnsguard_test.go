@@ -8,10 +8,10 @@ import (
 
 	"golang.org/x/net/dns/dnsmessage"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/decide"
-	"github.com/vulnetix/cli/v4/internal/sensor/engine"
-	"github.com/vulnetix/cli/v4/internal/sensor/feed"
-	"github.com/vulnetix/cli/v4/internal/sensor/uplink"
+	"github.com/vulnesis/cli/internal/sensor/decide"
+	"github.com/vulnesis/cli/internal/sensor/engine"
+	"github.com/vulnesis/cli/internal/sensor/feed"
+	"github.com/vulnesis/cli/internal/sensor/uplink"
 )
 
 func query(t *testing.T, name string) []byte {

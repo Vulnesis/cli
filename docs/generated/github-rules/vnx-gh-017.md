@@ -9,7 +9,7 @@ description: "A run: step prints a secret, relying on log masking to hide it."
 
 Masking only redacts exact matches. Encoded, split or transformed output (base64, JSON, a substring, a multi-line value) is printed in clear to a log readable by everyone with read access.
 
-**Severity:** Medium | **Confidence:** medium | **CWE:** [CWE-532](https://cwe.mitre.org/data/definitions/532.html) | **Command:** `vulnetix gha workflows`
+**Severity:** Medium | **Confidence:** medium | **CWE:** [CWE-532](https://cwe.mitre.org/data/definitions/532.html) | **Command:** `vulnesis gha workflows`
 
 ## Remediation
 

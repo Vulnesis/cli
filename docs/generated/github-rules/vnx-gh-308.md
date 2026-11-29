@@ -9,7 +9,7 @@ description: "Workflows across the organisation may create and approve pull requ
 
 Repositories inherit this permission; a workflow token can then satisfy one-approval rules by approving its own pull request.
 
-**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-862](https://cwe.mitre.org/data/definitions/862.html) | **Command:** `vulnetix gha org`
+**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-862](https://cwe.mitre.org/data/definitions/862.html) | **Command:** `vulnesis gha org`
 
 **Needs:** org. Without them the rule is reported as not evaluated.
 

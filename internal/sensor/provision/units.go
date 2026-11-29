@@ -9,17 +9,17 @@ import (
 
 // Unit names.
 const (
-	ServiceUnit      = "vulnetix-sensor.service"
-	GuardServiceUnit = "vulnetix-sensor-guard.service"
-	GuardTimerUnit   = "vulnetix-sensor-guard.timer"
-	PolkitRuleName   = "50-vulnetix-sensor.rules"
+	ServiceUnit      = "vulnesis-sensor.service"
+	GuardServiceUnit = "vulnesis-sensor-guard.service"
+	GuardTimerUnit   = "vulnesis-sensor-guard.timer"
+	PolkitRuleName   = "50-vulnesis-sensor.rules"
 )
 
 // DefaultBinPath is where enroll installs the binary.
-const DefaultBinPath = "/usr/local/bin/vulnetix-sensor"
+const DefaultBinPath = "/usr/local/bin/vulnesis-sensor"
 
 // LegacyEnvFile is install.sh's credential file, still read when present.
-const LegacyEnvFile = "/etc/vulnetix-sensor.env"
+const LegacyEnvFile = "/etc/vulnesis-sensor.env"
 
 // WatchdogSec is the hardened unit's watchdog; the sensor pings at half of it.
 const WatchdogSec = 30
@@ -33,7 +33,7 @@ type File struct {
 
 // UnitOptions says where the files go. The zero value is the real system.
 type UnitOptions struct {
-	ConfigDir string // default /etc/vulnetix-sensor
+	ConfigDir string // default /etc/vulnesis-sensor
 	UnitDir   string // default /etc/systemd/system
 	PolkitDir string // default /etc/polkit-1/rules.d
 }
@@ -98,7 +98,7 @@ func RenderUnits(cfg Config, binPath string, opts ...UnitOptions) []File {
 	refuseStop := hardened && !cfg.UserMayStop()
 
 	var svc strings.Builder
-	fmt.Fprintf(&svc, "# Written by vulnetix-sensor enroll (protection: %s). Edits are replaced by\n# the guard when the profile changes; change the profile in the console.\n", level)
+	fmt.Fprintf(&svc, "# Written by vulnesis-sensor enroll (protection: %s). Edits are replaced by\n# the guard when the profile changes; change the profile in the console.\n", level)
 	svc.WriteString("[Unit]\nDescription=Vulnetix runtime sensor\nAfter=network-online.target\nWants=network-online.target\n")
 	if hardened {
 		svc.WriteString("StartLimitIntervalSec=0\n")
@@ -117,7 +117,7 @@ func RenderUnits(cfg Config, binPath string, opts ...UnitOptions) []File {
 	fmt.Fprintf(&svc, "ExecStart=%s --config-dir %s\n", binPath, o.ConfigDir)
 	svc.WriteString(`Restart=always
 RestartSec=5
-StateDirectory=vulnetix-sensor
+StateDirectory=vulnesis-sensor
 DynamicUser=yes
 # CAP_SYS_PTRACE and CAP_DAC_READ_SEARCH let the in-use package inventory
 # read which packages other users' processes map (/proc/<pid>/maps and the
@@ -134,7 +134,7 @@ MemoryMax=256M
 WantedBy=multi-user.target
 `)
 
-	guardSvc := fmt.Sprintf(`# Written by vulnetix-sensor enroll.
+	guardSvc := fmt.Sprintf(`# Written by vulnesis-sensor enroll.
 [Unit]
 Description=Vulnetix sensor guard: keeps the sensor's units in step with its profile
 After=network-online.target
@@ -156,7 +156,7 @@ EnvironmentFile=-%s
 `, binPath, o.ConfigDir, binPath, o.ConfigDir, LegacyEnvFile)
 
 	var timer strings.Builder
-	timer.WriteString("# Written by vulnetix-sensor enroll.\n[Unit]\nDescription=Run the Vulnetix sensor guard every minute\n")
+	timer.WriteString("# Written by vulnesis-sensor enroll.\n[Unit]\nDescription=Run the Vulnesis sensor guard every minute\n")
 	if refuseStop {
 		timer.WriteString("RefuseManualStop=yes\n")
 	}
@@ -188,7 +188,7 @@ WantedBy=timers.target
 // on files), so that action is refused for every unit to anyone but root:
 // on a hardened host, an administrator changes unit files with sudo.
 func PolkitRule(level string) string {
-	return fmt.Sprintf(`// Written by vulnetix-sensor enroll (protection: %s).
+	return fmt.Sprintf(`// Written by vulnesis-sensor enroll (protection: %s).
 // Only root may manage the Vulnetix sensor and its guard.
 polkit.addRule(function(action, subject) {
     if (subject.user == "root") {
@@ -196,13 +196,13 @@ polkit.addRule(function(action, subject) {
     }
     if (action.id == "org.freedesktop.systemd1.manage-units") {
         var unit = action.lookup("unit") || "";
-        if (unit == "vulnetix-sensor.service" || unit.indexOf("vulnetix-sensor-guard.") == 0) {
+        if (unit == "vulnesis-sensor.service" || unit.indexOf("vulnesis-sensor-guard.") == 0) {
             return polkit.Result.NO;
         }
     }
     if (action.id == "org.freedesktop.systemd1.manage-unit-files") {
         var unit = action.lookup("unit") || "";
-        if (unit == "" || unit == "vulnetix-sensor.service" || unit.indexOf("vulnetix-sensor-guard.") == 0) {
+        if (unit == "" || unit == "vulnesis-sensor.service" || unit.indexOf("vulnesis-sensor-guard.") == 0) {
             return polkit.Result.NO;
         }
     }

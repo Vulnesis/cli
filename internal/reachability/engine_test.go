@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/internal/treesitter"
+	"github.com/vulnesis/cli/internal/treesitter"
 )
 
 func TestEngineRunsJavaScriptQuery(t *testing.T) {

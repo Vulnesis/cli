@@ -2,7 +2,7 @@
 # Kubernetes). The Service targets the sensor's port; the sensor forwards to
 # the app on localhost and is the app's egress proxy.
 #
-#   kubectl create secret generic vulnetix-sensor \
+#   kubectl create secret generic vulnesis-sensor \
 #     --from-literal=VULNETIX_ORG_ID=<org> --from-literal=VULNETIX_API_KEY=<hmac>
 #
 # Build the sensor image from deploy/sensor/Dockerfile and push it to your
@@ -19,8 +19,8 @@ spec:
       labels: { app: web }
     spec:
       containers:
-        - name: vulnetix-sensor
-          image: <your registry>/vulnetix-sensor:<version>  # built from deploy/sensor/Dockerfile
+        - name: vulnesis-sensor
+          image: <your registry>/vulnesis-sensor:<version>  # built from deploy/sensor/Dockerfile
           args:
             - --mode=guard
             - --listen=:8080
@@ -31,7 +31,7 @@ spec:
             - --feed-key=<base64 Ed25519 public key>
             - --state-dir=/state
           envFrom:
-            - secretRef: { name: vulnetix-sensor }
+            - secretRef: { name: vulnesis-sensor }
           ports:
             - { name: http, containerPort: 8080 }
           readinessProbe:

@@ -12,15 +12,15 @@ import (
 
 	cyclonedx "github.com/Vulnetix/vdb-cyclonedx"
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/artifacts"
-	"github.com/vulnetix/cli/v4/internal/cbom"
-	"github.com/vulnetix/cli/v4/internal/cdx"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/memory"
-	"github.com/vulnetix/cli/v4/internal/scanopts"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/artifacts"
+	"github.com/vulnesis/cli/internal/cbom"
+	"github.com/vulnesis/cli/internal/cdx"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/scanopts"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 var cbomCmd = &cobra.Command{
@@ -57,12 +57,12 @@ from a later scan is marked resolved and attested in
 .vulnetix/vex-cbom.openvex.json. Pass --disable-memory to turn this off.
 
 Examples:
-  vulnetix cbom                                   # pretty summary; writes .vulnetix/cbom.cdx.json
-  vulnetix cbom ./service -o json                 # print detections as JSON
-  vulnetix cbom -o cyclonedx-json                 # print CycloneDX to stdout (still saved to file)
-  vulnetix cbom --no-certs --no-deps              # source + config only
-  vulnetix cbom --fail-on quantum-vulnerable      # gate CI on quantum-vulnerable crypto
-  vulnetix cbom --catalog ./extra-algos.json      # extend the builtin catalog`,
+  vulnesis cbom                                   # pretty summary; writes .vulnetix/cbom.cdx.json
+  vulnesis cbom ./service -o json                 # print detections as JSON
+  vulnesis cbom -o cyclonedx-json                 # print CycloneDX to stdout (still saved to file)
+  vulnesis cbom --no-certs --no-deps              # source + config only
+  vulnesis cbom --fail-on quantum-vulnerable      # gate CI on quantum-vulnerable crypto
+  vulnesis cbom --catalog ./extra-algos.json      # extend the builtin catalog`,
 	Args:         cobra.MaximumNArgs(1),
 	RunE:         runCBOM,
 	SilenceUsage: true,
@@ -180,7 +180,7 @@ func runCBOM(cmd *cobra.Command, args []string) error {
 		// Say what was withheld. A quietly smaller inventory is indistinguishable
 		// from a scan that found less.
 		if pass.Suppressed > 0 {
-			fmt.Fprintf(os.Stdout, "\n%d crypto asset(s) skipped by ignore rules (vulnetix ignore list).\n", pass.Suppressed)
+			fmt.Fprintf(os.Stdout, "\n%d crypto asset(s) skipped by ignore rules (vulnesis ignore list).\n", pass.Suppressed)
 		}
 	}
 

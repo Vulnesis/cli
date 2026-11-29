@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/vulnetix/cli/v4/internal/scan"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 func TestEnrichCliEnvForSCAResolvesSourceFilesFromScanRoot(t *testing.T) {

@@ -9,7 +9,7 @@ description: "uses: owner/repo@<sha> # vX.Y.Z, but vX.Y.Z resolves to a differen
 
 Reviewers and update bots read the version comment, not the SHA. A SHA that does not match its comment either predates an update that only changed the comment, or was swapped deliberately to run a different commit under a trusted-looking version.
 
-**Severity:** High | **Confidence:** high | **CWE:** [CWE-345](https://cwe.mitre.org/data/definitions/345.html), [CWE-451](https://cwe.mitre.org/data/definitions/451.html) | **Command:** `vulnetix gha actions`
+**Severity:** High | **Confidence:** high | **CWE:** [CWE-345](https://cwe.mitre.org/data/definitions/345.html), [CWE-451](https://cwe.mitre.org/data/definitions/451.html) | **Command:** `vulnesis gha actions`
 
 **Needs:** action refs. Without them the rule is reported as not evaluated.
 

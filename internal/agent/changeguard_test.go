@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/testutils"
+	"github.com/vulnesis/cli/internal/testutils"
 )
 
 func TestClassifyGitCommand(t *testing.T) {

@@ -35,7 +35,7 @@ qualifies.
 Do **not** name the ApiKey `VULNETIX_API_TOKEN`. That variable holds a *Bearer token* and sits at the top of the
 credential precedence chain, so an ApiKey stored under that name is sent as a bearer credential and rejected.
 
-None of these examples run `vulnetix auth login`. Environment variables authenticate on their own and persist
+None of these examples run `vulnesis auth login`. Environment variables authenticate on their own and persist
 nothing; a login step on an ephemeral runner writes a plaintext credentials file into the workspace for no benefit.
 
 ## What the validator does and does not check

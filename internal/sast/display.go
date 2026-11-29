@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/display"
+	"github.com/vulnesis/cli/internal/display"
 )
 
 // PrintPrettySummary prints a styled SAST findings table to stdout.

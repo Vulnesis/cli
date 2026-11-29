@@ -1,6 +1,6 @@
 # The Vulnetix runtime sensor image. Build from the repository root:
 #
-#   docker build -f deploy/sensor/Dockerfile --build-arg VERSION=v3.130.0 -t vulnetix-sensor .
+#   docker build -f deploy/sensor/Dockerfile --build-arg VERSION=v3.130.0 -t vulnesis-sensor .
 #
 # The binary is static (no CGO), so the final image is distroless with no
 # shell, and it runs as a non-root user.
@@ -14,9 +14,9 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION} -X main.pinnedFeedKey=${FEED_PUBLIC_KEY}" \
-    -o /out/vulnetix-sensor ./cmd/vulnetix-sensor
+    -o /out/vulnesis-sensor ./cmd/vulnesis-sensor
 
 FROM gcr.io/distroless/static-debian12:nonroot
-COPY --from=build /out/vulnetix-sensor /usr/local/bin/vulnetix-sensor
+COPY --from=build /out/vulnesis-sensor /usr/local/bin/vulnesis-sensor
 USER 65532:65532
-ENTRYPOINT ["/usr/local/bin/vulnetix-sensor"]
+ENTRYPOINT ["/usr/local/bin/vulnesis-sensor"]

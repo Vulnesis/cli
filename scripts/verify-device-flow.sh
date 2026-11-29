@@ -191,7 +191,7 @@ read -rp "  Press Enter to launch the CLI..." _
 (
     cd "${CLI_DIR}"
     VULNETIX_WEB_URL="${WEB_URL}" go run . auth login --verbose --store project
-) || fail "vulnetix auth login failed"
+) || fail "vulnesis auth login failed"
 pass "CLI login completed"
 
 # ─────────────────────────────────────────────────────────────────────────────

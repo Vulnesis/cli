@@ -6,8 +6,8 @@ import (
 	"sync"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // requireV2 guards the commands that exist only on the v2 API. v2 is the default,
@@ -15,7 +15,7 @@ import (
 // message says how to leave it rather than asking for a flag they never needed.
 func requireV2(cmdName string) error {
 	if normalizeAPIVersion(vdbAPIVersion) != "/v2" {
-		return fmt.Errorf("vdb %s is only available on the v2 API, and -V v1 (legacy, deprecated) was selected\n\nDrop -V v1; v2 is the default:\n  vulnetix vdb %s <vuln-id>", cmdName, cmdName)
+		return fmt.Errorf("vdb %s is only available on the v2 API, and -V v1 (legacy, deprecated) was selected\n\nDrop -V v1; v2 is the default:\n  vulnesis vdb %s <vuln-id>", cmdName, cmdName)
 	}
 	return nil
 }
@@ -61,8 +61,8 @@ var v2WorkaroundsCmd = &cobra.Command{
 	Long: `Retrieve workaround information for a vulnerability from the V2 API.
 
 Examples:
-  vulnetix vdb workarounds CVE-2021-44228
-  vulnetix vdb workarounds CVE-2021-44228 --output json`,
+  vulnesis vdb workarounds CVE-2021-44228
+  vulnesis vdb workarounds CVE-2021-44228 --output json`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if err := requireV2("workarounds"); err != nil {
@@ -91,8 +91,8 @@ var v2AdvisoriesCmd = &cobra.Command{
 	Long: `Retrieve advisory data for a vulnerability from the V2 API.
 
 Examples:
-  vulnetix vdb advisories CVE-2021-44228
-  vulnetix vdb advisories CVE-2021-44228 --output json`,
+  vulnesis vdb advisories CVE-2021-44228
+  vulnesis vdb advisories CVE-2021-44228 --output json`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if err := requireV2("advisories"); err != nil {
@@ -125,8 +125,8 @@ var v2CweGuidanceCmd = &cobra.Command{
 	Long: `Retrieve CWE-based remediation guidance for a vulnerability from the V2 API.
 
 Examples:
-  vulnetix vdb cwe guidance CVE-2021-44228
-  vulnetix vdb cwe guidance CVE-2021-44228 --output json`,
+  vulnesis vdb cwe guidance CVE-2021-44228
+  vulnesis vdb cwe guidance CVE-2021-44228 --output json`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if err := requireV2("cwe guidance"); err != nil {
@@ -164,9 +164,9 @@ var v2AffectedCmd = &cobra.Command{
 	Long: `Retrieve affected product and package data from the V2 API.
 
 Examples:
-  vulnetix vdb affected CVE-2021-44228
-  vulnetix vdb affected CVE-2021-44228 --ecosystem npm
-  vulnetix vdb affected CVE-2021-44228 --output json`,
+  vulnesis vdb affected CVE-2021-44228
+  vulnesis vdb affected CVE-2021-44228 --ecosystem npm
+  vulnesis vdb affected CVE-2021-44228 --output json`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if err := requireV2("affected"); err != nil {
@@ -195,8 +195,8 @@ var v2ScorecardCmd = &cobra.Command{
 	Long: `Retrieve the vulnerability scorecard from the V2 API.
 
 Examples:
-  vulnetix vdb scorecard CVE-2021-44228
-  vulnetix vdb scorecard CVE-2021-44228 --output json`,
+  vulnesis vdb scorecard CVE-2021-44228
+  vulnesis vdb scorecard CVE-2021-44228 --output json`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if err := requireV2("scorecard"); err != nil {
@@ -223,8 +223,8 @@ var v2ScorecardSearchCmd = &cobra.Command{
 	Long: `Search OpenSSF Scorecards by repository name.
 
 Examples:
-  vulnetix vdb scorecard search openssl
-  vulnetix vdb scorecard search github.com/openssl/openssl --output json`,
+  vulnesis vdb scorecard search openssl
+  vulnesis vdb scorecard search github.com/openssl/openssl --output json`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if err := requireV2("scorecard search"); err != nil {
@@ -259,11 +259,11 @@ The plan includes prioritized actions, severity assessment, SSVC decision,
 fix availability, and optionally CWE guidance and verification steps.
 
 Examples:
-  vulnetix vdb remediation plan CVE-2021-44228
-  vulnetix vdb remediation plan CVE-2021-44228 --include-guidance
-  vulnetix vdb remediation plan CVE-2021-44228 --ecosystem npm --package-name log4j
-  vulnetix vdb remediation plan CVE-2021-44228 --purl "pkg:maven/org.apache.logging.log4j/log4j-core@2.25.4"
-  vulnetix vdb remediation plan CVE-2021-44228 --include-guidance --include-verification-steps --output json`,
+  vulnesis vdb remediation plan CVE-2021-44228
+  vulnesis vdb remediation plan CVE-2021-44228 --include-guidance
+  vulnesis vdb remediation plan CVE-2021-44228 --ecosystem npm --package-name log4j
+  vulnesis vdb remediation plan CVE-2021-44228 --purl "pkg:maven/org.apache.logging.log4j/log4j-core@2.25.4"
+  vulnesis vdb remediation plan CVE-2021-44228 --include-guidance --include-verification-steps --output json`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if err := requireV2("remediation plan"); err != nil {
@@ -309,12 +309,12 @@ Templates contain placeholders for account-specific values that you fill in
 to match your infrastructure resources.
 
 Examples:
-  vulnetix vdb cloud-locators --vendor amazon --product s3
-  vulnetix vdb cloud-locators --vendor microsoft --product storage
-  vulnetix vdb cloud-locators --vendor google --product compute
-  vulnetix vdb cloud-locators --vendor cloudflare --product workers
-  vulnetix vdb cloud-locators --vendor oracle --product compute
-  vulnetix vdb cloud-locators --vendor amazon --product cloudfront --output json`,
+  vulnesis vdb cloud-locators --vendor amazon --product s3
+  vulnesis vdb cloud-locators --vendor microsoft --product storage
+  vulnesis vdb cloud-locators --vendor google --product compute
+  vulnesis vdb cloud-locators --vendor cloudflare --product workers
+  vulnesis vdb cloud-locators --vendor oracle --product compute
+  vulnesis vdb cloud-locators --vendor amazon --product cloudfront --output json`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if err := requireV2("cloud-locators"); err != nil {
 			return err

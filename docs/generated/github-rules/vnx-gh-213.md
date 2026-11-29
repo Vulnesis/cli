@@ -9,7 +9,7 @@ description: "Vulnerable dependencies, including pinned actions, are not raised 
 
 SHA-pinned actions only stay safe if something updates them. Security updates open the fix as a pull request as soon as an advisory is published.
 
-**Severity:** Low | **Confidence:** high | **CWE:** [CWE-1104](https://cwe.mitre.org/data/definitions/1104.html) | **Command:** `vulnetix gha settings`
+**Severity:** Low | **Confidence:** high | **CWE:** [CWE-1104](https://cwe.mitre.org/data/definitions/1104.html) | **Command:** `vulnesis gha settings`
 
 **Needs:** repo, security and analysis. Without them the rule is reported as not evaluated.
 

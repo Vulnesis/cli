@@ -18,7 +18,7 @@ import (
 	"strconv"
 	"sync"
 
-	"github.com/vulnetix/cli/v4/internal/filecache"
+	"github.com/vulnesis/cli/internal/filecache"
 )
 
 const graphCacheVersion = 1

@@ -100,7 +100,7 @@ jobs:
           fi
           echo "workflow_sha=$workflow_sha" >> "$GITHUB_OUTPUT"
           case "$signer" in
-            Vulnetix/cli/.github/workflows/slsa-provenance.yml@*|Vulnesis/cli/.github/workflows/slsa-provenance.yml@*) ;;
+            Vulnesis/cli/.github/workflows/slsa-provenance.yml@*) ;;
             *) echo "::error::unexpected signing workflow: $signer"; exit 1 ;;
           esac
 

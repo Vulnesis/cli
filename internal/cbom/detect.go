@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	cdx "github.com/Vulnetix/vdb-cyclonedx"
-	"github.com/vulnetix/cli/v4/internal/sast"
+	"github.com/vulnesis/cli/internal/sast"
 )
 
 const (

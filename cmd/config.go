@@ -10,11 +10,11 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
-	"github.com/vulnetix/cli/v4/internal/display"
-	autofix "github.com/vulnetix/cli/v4/internal/fix"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/brand"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/display"
+	autofix "github.com/vulnesis/cli/internal/fix"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 type packageFirewallRequestKind string
@@ -40,7 +40,7 @@ var configSetCmd = &cobra.Command{
 	Short: "Set Vulnetix configuration",
 	Long: `Change one setting at a time from the command line.
 
-The declarative path is documents in .vulnetix/config/ with 'vulnetix config
+The declarative path is documents in .vulnetix/config/ with 'vulnesis config
 plan', 'config apply' and 'config export'. Of these commands, quality-gate,
 eol-policy and the policy form of package-firewall are aliases of 'config
 apply': they use the config engine and fall back to the legacy endpoint, with a
@@ -89,10 +89,10 @@ func newConfigSetPackageFirewallCommand() *cobra.Command {
 		Long: `Set Vulnetix Package Firewall policy thresholds or ecosystem mirror records.
 
 Mirror form:
-  vulnetix config set package-firewall <ecosystem> <url> [--priority N] [--enable | --disable]
+  vulnesis config set package-firewall <ecosystem> <url> [--priority N] [--enable | --disable]
 
 Policy form:
-  vulnetix config set package-firewall --cvss-threshold 7 --block-malware --cooldown-days 3`,
+  vulnesis config set package-firewall --cvss-threshold 7 --block-malware --cooldown-days 3`,
 		Args: cobra.RangeArgs(0, 2),
 		RunE: runConfigSetPackageFirewall,
 	}
@@ -146,7 +146,7 @@ func runConfigSetPackageFirewall(cmd *cobra.Command, args []string) error {
 			}
 			return renderPackageFirewallAfterEngine(cmd, built.Config)
 		}
-		fmt.Fprintf(cmd.ErrOrStderr(), "Deprecated: the legacy package-firewall endpoint will be removed; declare a PackageFirewallPolicy document in .vulnetix/config/ and run 'vulnetix config apply'.\nUsing the legacy endpoint: %s.\n", reason)
+		fmt.Fprintf(cmd.ErrOrStderr(), "Deprecated: the legacy package-firewall endpoint will be removed; declare a PackageFirewallPolicy document in .vulnetix/config/ and run 'vulnesis config apply'.\nUsing the legacy endpoint: %s.\n", reason)
 	}
 
 	client, err := newPackageFirewallConfigClient(cmd)
@@ -184,7 +184,7 @@ func runConfigSetPackageFirewall(cmd *cobra.Command, args []string) error {
 func newPackageFirewallConfigClient(cmd *cobra.Command) (*vdb.Client, error) {
 	creds, err := auth.LoadCredentials()
 	if err != nil {
-		return nil, fmt.Errorf("authentication required: %w\nRun 'vulnetix auth login' to authenticate", err)
+		return nil, fmt.Errorf("authentication required: %w\nRun 'vulnesis auth login' to authenticate", err)
 	}
 	client := vdb.NewClientFromCredentials(creds)
 	client.APIVersion = "/v2"
@@ -342,14 +342,14 @@ func newConfigSetEolPolicyCommand() *cobra.Command {
 		Long: `Set the org-wide End-of-Life (EOL) severity quality-gate policy. Each EOL
 proximity bucket maps a dependency to a finding severity during SCA scans.
 
-  vulnetix config set eol-policy --this-quarter-severity high --retired-severity critical
+  vulnesis config set eol-policy --this-quarter-severity high --retired-severity critical
 
 Buckets are relative to standard calendar quarters (Q1 Jan–Mar … Q4 Oct–Dec).
 A severity of "skip" disables findings for that bucket. Setting any policy
 opts the org in to synthetic EOL findings.
 
 Deprecated: declare a QualityGate document in .vulnetix/config/ and run
-'vulnetix config apply'. This command now sends the same document to the
+'vulnesis config apply'. This command now sends the same document to the
 config engine, and uses the legacy endpoint when the engine refuses the
 credential or the change (unsetting with 'null').`,
 		Args: cobra.NoArgs,
@@ -415,16 +415,16 @@ func newConfigSetQualityGateCommand() *cobra.Command {
 CLI scans. A set org value overrides the corresponding scan flag — org policy
 always wins — so use this to enforce a baseline across every CI pipeline.
 
-  vulnetix config set quality-gate --severity high --block-malware true --cooldown 3
+  vulnesis config set quality-gate --severity high --block-malware true --cooldown 3
 
 Each flag takes a value; only the flags you pass are updated and the rest keep
 their stored value. Pass 'null' as a flag's value to unset that setting entirely
 for the org — members then fall back to their own scan flags / builtin defaults:
 
-  vulnetix config set quality-gate --severity null --cooldown null
+  vulnesis config set quality-gate --severity null --cooldown null
 
 Deprecated: declare a QualityGate document in .vulnetix/config/ and run
-'vulnetix config apply'. This command now sends the same document to the
+'vulnesis config apply'. This command now sends the same document to the
 config engine, and uses the legacy endpoint when the engine refuses the
 credential or the change (unsetting with 'null').`,
 		Args: cobra.NoArgs,
@@ -938,8 +938,8 @@ var configGetCmd = &cobra.Command{
 	Long: `Show one setting as the console renders it. These are read commands and
 stay as they are.
 
-To read configuration as code, use 'vulnetix config export' (YAML, HCL or a
-script); 'vulnetix config plan' compares a repository with the live state.`,
+To read configuration as code, use 'vulnesis config export' (YAML, HCL or a
+script); 'vulnesis config plan' compares a repository with the live state.`,
 }
 
 func init() {

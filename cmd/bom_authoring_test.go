@@ -10,7 +10,7 @@ import (
 	cyclonedx "github.com/Vulnetix/vdb-cyclonedx"
 	"github.com/spf13/cobra"
 
-	"github.com/vulnetix/cli/v4/internal/scanopts"
+	"github.com/vulnesis/cli/internal/scanopts"
 )
 
 // resetAuthoringFlags puts the customisation flags back to unset, because flag

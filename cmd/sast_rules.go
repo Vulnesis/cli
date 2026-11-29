@@ -6,14 +6,14 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/sast"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/sast"
 )
 
 // handleSASTRuleListing serves --list-default-rules for whichever command was
 // invoked. Every command that registers the flag (scan, sast, secrets,
 // containers, iac — see addSASTFlags) routes through here: the flag used to be
-// implemented in scanCmd.RunE only, so `vulnetix sast --list-default-rules` ran a
+// implemented in scanCmd.RunE only, so `vulnesis sast --list-default-rules` ran a
 // full scan and printed nothing.
 //
 // Returns handled=true when the listing was printed and the caller should return

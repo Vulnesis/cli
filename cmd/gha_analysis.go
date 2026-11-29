@@ -15,13 +15,13 @@ import (
 	"github.com/Vulnesis/vdb-sca-match/ghaudit"
 	"github.com/Vulnesis/vdb-sca-match/sarif"
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/analyze/forge"
-	"github.com/vulnetix/cli/v4/internal/artifacts"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/ghtasks"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/sast"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/analyze/forge"
+	"github.com/vulnesis/cli/internal/artifacts"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/ghtasks"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/sast"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // The gha analysis tasks: GitHub posture checks from the shared engine
@@ -107,7 +107,7 @@ func newGHATaskCmd(spec ghaTaskSpec) *cobra.Command {
 	c := &cobra.Command{
 		Use:   spec.use,
 		Short: spec.short,
-		Long:  spec.long + "\n\nExamples:\n  vulnetix gha " + name + "\n  vulnetix gha " + name + " --repo acme/api --format sarif --output gh.sarif\n  vulnetix gha " + name + " --fail-on high",
+		Long:  spec.long + "\n\nExamples:\n  vulnesis gha " + name + "\n  vulnesis gha " + name + " --repo acme/api --format sarif --output gh.sarif\n  vulnesis gha " + name + " --fail-on high",
 		Args:  cobra.MaximumNArgs(1),
 		// Credentials are only needed to publish; analysis runs without them.
 		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
@@ -413,7 +413,7 @@ func countAtLeast(rep *ghaudit.Report, sev ghaudit.Severity) int {
 func ghaTaskUpload(ctx context.Context, stderr io.Writer, log *sarif.Log, root string) error {
 	client := newCliClient()
 	if client == nil {
-		return fmt.Errorf("no Vulnetix client: run 'vulnetix auth login' or set VULNETIX_ORG_ID and VULNETIX_API_KEY")
+		return fmt.Errorf("no Vulnetix client: run 'vulnesis auth login' or set VULNETIX_ORG_ID and VULNETIX_API_KEY")
 	}
 	var git *gitctx.GitContext
 	if root != "" {

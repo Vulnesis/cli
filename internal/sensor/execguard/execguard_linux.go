@@ -5,7 +5,7 @@
 //
 // It is for where there is no eBPF: Fargate, gVisor-less containers that may
 // not load BPF, any host where the sensor cannot run privileged. The sensor
-// becomes the workload's entrypoint (vulnetix-sensor run -- <command>), puts
+// becomes the workload's entrypoint (vulnesis-sensor run -- <command>), puts
 // a seccomp filter on the workload that sends every execve and execveat to
 // the sensor through a user notification, and answers each one: continue, or
 // refuse with EPERM. Every other system call runs at full speed; only program
@@ -63,7 +63,7 @@ func MaybeChild() {
 		return
 	}
 	if err := child(fdText); err != nil {
-		fmt.Fprintln(os.Stderr, "vulnetix-sensor: exec guard:", err)
+		fmt.Fprintln(os.Stderr, "vulnesis-sensor: exec guard:", err)
 		os.Exit(126)
 	}
 }

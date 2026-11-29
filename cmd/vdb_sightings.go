@@ -21,8 +21,8 @@ var sightingsCmd = &cobra.Command{
 
 Headlines: firstObservation, lastObservation, daysSinceLastSeen.
 
-  vulnetix vdb sightings CVE-2024-12847
-  vulnetix vdb sightings CVE-2021-44228 -o sightings.json`,
+  vulnesis vdb sightings CVE-2024-12847
+  vulnesis vdb sightings CVE-2021-44228 -o sightings.json`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cveID := strings.ToUpper(strings.TrimSpace(args[0]))

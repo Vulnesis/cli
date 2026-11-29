@@ -175,7 +175,7 @@ func TestUpdatePrebuilt_Success(t *testing.T) {
 	release := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		fmt.Fprintf(w, `{"tag_name":"v1.3.0","assets":[{"name":"vulnetix-linux-amd64","browser_download_url":%q}]}`, asset.URL)
+		fmt.Fprintf(w, `{"tag_name":"v1.3.0","assets":[{"name":"vulnesis-linux-amd64","browser_download_url":%q}]}`, asset.URL)
 	}))
 	defer release.Close()
 
@@ -217,7 +217,7 @@ func TestUpdatePrebuilt_WindowsRename(t *testing.T) {
 	release := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		fmt.Fprintf(w, `{"tag_name":"v1.3.0","assets":[{"name":"vulnetix-windows-amd64.exe","browser_download_url":%q}]}`, asset.URL)
+		fmt.Fprintf(w, `{"tag_name":"v1.3.0","assets":[{"name":"vulnesis-windows-amd64.exe","browser_download_url":%q}]}`, asset.URL)
 	}))
 	defer release.Close()
 

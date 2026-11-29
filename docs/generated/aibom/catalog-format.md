@@ -7,8 +7,8 @@ description: "The detection catalog schema, and how to extend or override it wit
 All AIBOM detection is driven by a declarative catalog so it can be maintained over time without code changes. The builtin catalog is embedded in the binary (`internal/aibom/catalog/*.json`). You can extend or replace it at runtime:
 
 ```bash
-vulnetix aibom --catalog ./my-rules.json          # merge over the builtin (override by id)
-vulnetix aibom --catalog ./only.json --no-builtin-catalog   # replace entirely
+vulnesis aibom --catalog ./my-rules.json          # merge over the builtin (override by id)
+vulnesis aibom --catalog ./only.json --no-builtin-catalog   # replace entirely
 ```
 
 A catalog file is JSON with any of the top-level sections: `tools`, `libraries`, `model_families`, `infrastructure`. The `infrastructure` section drives the IaC pass — see [AI Infrastructure (IaC)](../infrastructure/) for its rule tables; its `runtimes`/`crds`/`terraform_signals` entries override by `id`, `workload_env_signals` by `env`, and a non-empty scalar list (e.g. `model_env_vars`) **replaces** the builtin list.

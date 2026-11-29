@@ -15,7 +15,7 @@ import (
 // package.json. A member without a sibling lock is therefore not unlocked: its
 // lock is the root's, and the root is the nearest ancestor that declares the
 // member as a workspace (package.json "workspaces", lerna.json "packages" or
-// pnpm-workspace.yaml "packages") and holds a lockfile (Vulnetix/cli#177).
+// pnpm-workspace.yaml "packages") and holds a lockfile (Vulnesis/cli#177).
 
 // NpmWorkspace describes the workspace root that owns a member package.json.
 type NpmWorkspace struct {

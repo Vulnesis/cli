@@ -5,12 +5,12 @@ import (
 	"os"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/update"
+	"github.com/vulnesis/cli/internal/update"
 )
 
 var updateCmd = &cobra.Command{
 	Use:   "update",
-	Short: "Update Vulnetix CLI to the latest version",
+	Short: "Update Vulnesis CLI to the latest version",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		// Refuse early if built from source
 		method := update.DetectInstallMethod(version, commit)

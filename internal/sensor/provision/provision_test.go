@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/addongate"
+	"github.com/vulnesis/cli/internal/sensor/addongate"
 )
 
 func TestEnrollMessageIsTheContractsLines(t *testing.T) {

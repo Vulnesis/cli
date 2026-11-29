@@ -10,7 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
-	"github.com/vulnetix/cli/v4/internal/testutils"
+	"github.com/vulnesis/cli/internal/testutils"
 )
 
 // executeCommand executes a cobra command and captures its output.
@@ -87,7 +87,7 @@ func TestRootCommand(t *testing.T) {
 			name:                 "Version command",
 			args:                 []string{"version"},
 			expectError:          false,
-			expectOutputContains: "Vulnetix CLI v",
+			expectOutputContains: "Vulnesis CLI v",
 		},
 	}
 

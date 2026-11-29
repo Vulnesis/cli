@@ -4,11 +4,11 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/memory"
-	"github.com/vulnetix/cli/v4/internal/sast"
-	"github.com/vulnetix/cli/v4/internal/suppress"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/sast"
+	"github.com/vulnesis/cli/internal/suppress"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // Local suppression reporting. Every finding an ignore rule or a nosec comment

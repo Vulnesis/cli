@@ -19,7 +19,7 @@ variables:
 .vulnetix-install:
   - apk add --no-cache bash ca-certificates curl tar
   - curl -fsSL https://cli.vulnetix.com/install.sh | sh -s -- --install-dir /usr/local/bin --version "$VULNETIX_VERSION"
-  - vulnetix auth verify
+  - vulnesis auth verify
 
 .vulnetix-base:
   image: $VULNETIX_IMAGE

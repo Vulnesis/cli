@@ -129,7 +129,7 @@ func TestAFailedRollbackStillMarksTheReleaseBad(t *testing.T) {
 func TestUpdateSkipReasonNeedsAWritableDirectory(t *testing.T) {
 	skipIfModesAreBypassed(t)
 	dir := t.TempDir()
-	bin := filepath.Join(dir, "vulnetix-sensor")
+	bin := filepath.Join(dir, "vulnesis-sensor")
 	if err := os.WriteFile(bin, []byte("x"), 0o755); err != nil {
 		t.Fatal(err)
 	}

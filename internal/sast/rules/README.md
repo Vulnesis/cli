@@ -1,6 +1,6 @@
 # Vulnetix SAST Rules
 
-This directory contains Rego-based SAST (Static Application Security Testing) rules for the Vulnetix CLI tool.
+This directory contains Rego-based SAST (Static Application Security Testing) rules for the Vulnesis CLI tool.
 Each rule is designed to detect specific security vulnerabilities in source code.
 
 ## Rule Structure
@@ -88,4 +88,4 @@ Many rules are derived from the OWASP Application Security Verification Standard
 
 ## Usage
 
-These rules are used by the Vulnetix CLI tool during SAST scanning to identify potential security vulnerabilities in source code.
+These rules are used by the Vulnesis CLI tool during SAST scanning to identify potential security vulnerabilities in source code.

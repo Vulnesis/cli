@@ -1,4 +1,4 @@
-module github.com/vulnetix/cli/v4
+module github.com/vulnesis/cli
 
 go 1.25.0
 

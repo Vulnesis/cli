@@ -10,14 +10,14 @@ import (
 
 	cyclonedx "github.com/Vulnetix/vdb-cyclonedx"
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/artifacts"
-	"github.com/vulnetix/cli/v4/internal/bom"
-	"github.com/vulnetix/cli/v4/internal/cdx"
-	"github.com/vulnetix/cli/v4/internal/cdxsign"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/license"
-	"github.com/vulnetix/cli/v4/internal/scan"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/artifacts"
+	"github.com/vulnesis/cli/internal/bom"
+	"github.com/vulnesis/cli/internal/cdx"
+	"github.com/vulnesis/cli/internal/cdxsign"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/license"
+	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -64,7 +64,7 @@ Three passes, each independently skippable:
 
   licences  resolve components whose licence is absent or NOASSERTION, through
             deps.dev, the ecosystem registries and GitHub — the same resolvers
-            'vulnetix license' uses
+            'vulnesis license' uses
   vulns     attach known vulnerabilities from the Vulnetix VDB as CycloneDX
             vulnerability entries, with ratings, EPSS and KEV context
   vex       apply VEX statements from --vex, so the document carries the
@@ -81,10 +81,10 @@ because this machine is what made these claims; any signature on the input is
 preserved as an external reference rather than discarded.
 
 Examples:
-  vulnetix bom enrich sbom.spdx.json -o enriched.cdx.json
-  vulnetix bom enrich sbom.cdx.json -o enriched.cdx.json --vex vendor.openvex.json
-  vulnetix bom enrich sbom.cdx.json -o enriched.cdx.json --no-vulns
-  vulnetix bom enrich sbom.cdx.json -o enriched.cdx.json --keep-original --sign`,
+  vulnesis bom enrich sbom.spdx.json -o enriched.cdx.json
+  vulnesis bom enrich sbom.cdx.json -o enriched.cdx.json --vex vendor.openvex.json
+  vulnesis bom enrich sbom.cdx.json -o enriched.cdx.json --no-vulns
+  vulnesis bom enrich sbom.cdx.json -o enriched.cdx.json --keep-original --sign`,
 	Args:         cobra.ExactArgs(1),
 	RunE:         runBOMEnrich,
 	SilenceUsage: true,
@@ -216,7 +216,7 @@ func runBOMEnrichPass(cmd *cobra.Command, opts BOMEnrichOptions) (*BOMEnrichResu
 
 // enrichLicenses resolves components whose licence is absent or NOASSERTION.
 //
-// Reuses license.DetectLicenses, the same resolver `vulnetix license` uses, so
+// Reuses license.DetectLicenses, the same resolver `vulnesis license` uses, so
 // an enriched document's licences agree with what a scan of the same tree would
 // report. A component whose licence was already stated is left alone: the
 // document's own claim is better evidence than a registry lookup.

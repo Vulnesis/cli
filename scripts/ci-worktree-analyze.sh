@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs `vulnetix analyze` against a git worktree, in the layout that crashed it.
+# Runs `vulnesis analyze` against a git worktree, in the layout that crashed it.
 #
 # A repository checked out as a worktree differs from a clone in two ways that
 # matter here: `.git` is a file pointing at the real gitdir rather than a

@@ -9,7 +9,7 @@ description: "Committed credentials are neither blocked at push time nor alerted
 
 Push protection stops a credential before it reaches history; secret scanning finds the ones that got through. Without either, a leaked key is found first by whoever is looking.
 
-**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-798](https://cwe.mitre.org/data/definitions/798.html) | **Command:** `vulnetix gha settings`
+**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-798](https://cwe.mitre.org/data/definitions/798.html) | **Command:** `vulnesis gha settings`
 
 **Needs:** repo, security and analysis. Without them the rule is reported as not evaluated.
 

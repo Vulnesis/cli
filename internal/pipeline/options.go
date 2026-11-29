@@ -1,12 +1,12 @@
 package pipeline
 
 import (
-	"github.com/vulnetix/cli/v4/internal/cdx"
-	"github.com/vulnetix/cli/v4/internal/fix"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/sast"
-	"github.com/vulnetix/cli/v4/internal/scan"
-	"github.com/vulnetix/cli/v4/internal/triage"
+	"github.com/vulnesis/cli/internal/cdx"
+	"github.com/vulnesis/cli/internal/fix"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/sast"
+	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/internal/triage"
 )
 
 // Options is everything an analysis run needs, as named fields.

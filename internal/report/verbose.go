@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/scaview"
-	"github.com/vulnetix/cli/v4/internal/versions"
+	"github.com/vulnesis/cli/internal/scaview"
+	"github.com/vulnesis/cli/internal/versions"
 )
 
 // renderAdvisoryDetail is what -v adds under a package: each advisory with its

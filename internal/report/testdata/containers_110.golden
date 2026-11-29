@@ -20,7 +20,7 @@
              internal/sast/containerfile_test.go  1 finding
 
  NEXT
-   vulnetix containers --explain docker-compose.yml  the 1 problem on this image, with the lines
-   vulnetix containers --explain Dockerfile          the 3 problems on this image, with the lines
-   vulnetix containers -v                            every finding with each rule id, nothing folded
-   vulnetix containers --show tests                  rank test files with the rest
+   vulnesis containers --explain docker-compose.yml  the 1 problem on this image, with the lines
+   vulnesis containers --explain Dockerfile          the 3 problems on this image, with the lines
+   vulnesis containers -v                            every finding with each rule id, nothing folded
+   vulnesis containers --show tests                  rank test files with the rest

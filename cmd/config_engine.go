@@ -15,9 +15,9 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
-	"github.com/vulnetix/cli/v4/internal/artifacts"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/platformiac"
+	"github.com/vulnesis/cli/internal/artifacts"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/platformiac"
 )
 
 // Config-as-code against the server: plan, apply and export. Documents are
@@ -226,7 +226,7 @@ func (in *configInput) mask(s string) string {
 // gitops:<owner/repo> from GITHUB_REPOSITORY (Actions) or the repository's
 // GitHub remote. The repo is lowercased because GitHub names are not case
 // sensitive but the engine compares managers exactly: a checkout whose remote
-// says vulnetix/cli and an Actions run that says Vulnetix/cli must be the same
+// says vulnetix/cli and an Actions run that says Vulnesis/cli must be the same
 // manager, or each would block the other with managed_by_other.
 func detectConfigManager(flag, dir string) (string, error) {
 	if m := strings.TrimSpace(flag); m != "" {
@@ -392,9 +392,9 @@ manager cannot be changed, and --prune only deletes objects this manager owns.
 
 Exit status: 0 when the plan can be applied, 3 when it has blocking
 conditions, 2 for a usage error, 1 for anything else.`,
-		Example: `  vulnetix config plan
-  vulnetix config plan -f .vulnetix/config/quality-gate.yaml -o json
-  vulnetix config plan --manager gitops:acme/platform-config --prune`,
+		Example: `  vulnesis config plan
+  vulnesis config plan -f .vulnetix/config/quality-gate.yaml -o json
+  vulnesis config plan --manager gitops:acme/platform-config --prune`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if output != "text" && output != "json" {
@@ -437,7 +437,7 @@ func newConfigApplyCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "apply",
 		Short: "Apply config-as-code documents to the organization",
-		Long: `Plan the documents (as 'vulnetix config plan' does), show the plan, ask
+		Long: `Plan the documents (as 'vulnesis config plan' does), show the plan, ask
 for confirmation, then apply exactly that plan.
 
 The engine applies a plan only while its planHash still matches the live
@@ -445,7 +445,7 @@ state, in one transaction. If anything changed since the plan was made, apply
 refuses (HTTP 409) and nothing is written; plan again and review.
 
 Confirmation is skipped with --auto-approve, or with --plan-hash naming the
-plan you reviewed (from 'vulnetix config plan -o json'); apply then refuses if
+plan you reviewed (from 'vulnesis config plan -o json'); apply then refuses if
 the fresh plan has a different hash. Without a terminal one of the two is
 required.
 
@@ -454,9 +454,9 @@ conditions, 2 for a usage error, 1 for anything else, including a 409 and an
 apply the server answered with 207: everything was applied except the objects
 whose write failed (phase Failed), which are listed. Plan again to see what is
 left.`,
-		Example: `  vulnetix config apply
-  vulnetix config apply --auto-approve
-  vulnetix config apply --plan-hash 3f1c...`,
+		Example: `  vulnesis config apply
+  vulnesis config apply --auto-approve
+  vulnesis config apply --plan-hash 3f1c...`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			s, err := newConfigSession(cmd, &c)
@@ -529,7 +529,7 @@ func explainConfigApplyError(err error, a configAuth) error {
 	if errors.As(err, &he) {
 		switch he.Status {
 		case 409:
-			msg := "the configuration changed after this plan was made (someone applied or edited it), so nothing was applied; run 'vulnetix config plan' again and review"
+			msg := "the configuration changed after this plan was made (someone applied or edited it), so nothing was applied; run 'vulnesis config plan' again and review"
 			if p := planFromHTTPError(err); p != nil {
 				msg += fmt.Sprintf(" (the fresh plan: %s)", summaryLine(p.Summary))
 			}
@@ -656,14 +656,14 @@ func newConfigExportCommand() *cobra.Command {
 
   yaml  vulnetix.com/v1 documents for .vulnetix/config/
   hcl   Terraform resources with import blocks, so adopting shows no changes
-  sh    a bash script that runs 'vulnetix config apply -f -' with the YAML inline
+  sh    a bash script that runs 'vulnesis config apply -f -' with the YAML inline
 
 Secrets are never exported; they come back as valueFrom.env placeholders.
 With -f the documents given are rendered instead of the live state (a draft),
 which converts YAML to HCL or a script without applying anything.`,
-		Example: `  vulnetix config export > .vulnetix/config/all.yaml
-  vulnetix config export --kind QualityGate --format hcl -o quality-gate.tf
-  vulnetix config export -f .vulnetix/config --format sh`,
+		Example: `  vulnesis config export > .vulnetix/config/all.yaml
+  vulnesis config export --kind QualityGate --format hcl -o quality-gate.tf
+  vulnesis config export -f .vulnetix/config --format sh`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			switch format {

@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/display"
+	"github.com/vulnesis/cli/internal/display"
 )
 
 // ecosystemCmd is the parent for ecosystem-scoped subcommands
@@ -14,9 +14,9 @@ var ecosystemCmd = &cobra.Command{
 	Long: `Query packages and groups within a specific ecosystem.
 
 Examples:
-  vulnetix vdb ecosystem package npm express
-  vulnetix vdb ecosystem package npm express --versions
-  vulnetix vdb ecosystem group maven org.apache.commons commons-lang3`,
+  vulnesis vdb ecosystem package npm express
+  vulnesis vdb ecosystem package npm express --versions
+  vulnesis vdb ecosystem group maven org.apache.commons commons-lang3`,
 }
 
 // ecosystemPackageCmd retrieves package info scoped to an ecosystem
@@ -27,9 +27,9 @@ var ecosystemPackageCmd = &cobra.Command{
 Use --versions to retrieve version information instead.
 
 Examples:
-  vulnetix vdb ecosystem package npm express
-  vulnetix vdb ecosystem package npm express --versions
-  vulnetix vdb ecosystem package pypi requests --output json`,
+  vulnesis vdb ecosystem package npm express
+  vulnesis vdb ecosystem package npm express --versions
+  vulnesis vdb ecosystem package pypi requests --output json`,
 	Args: cobra.ExactArgs(2),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ecosystem := args[0]
@@ -70,8 +70,8 @@ var ecosystemGroupCmd = &cobra.Command{
 within a specific ecosystem.
 
 Examples:
-  vulnetix vdb ecosystem group maven org.apache.commons commons-lang3
-  vulnetix vdb ecosystem group maven com.google.guava guava --output json`,
+  vulnesis vdb ecosystem group maven org.apache.commons commons-lang3
+  vulnesis vdb ecosystem group maven com.google.guava guava --output json`,
 	Args: cobra.ExactArgs(3),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ecosystem := args[0]

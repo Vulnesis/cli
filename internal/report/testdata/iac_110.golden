@@ -23,8 +23,8 @@
              infra/testdata/x.tf  1 finding
 
  NEXT
-   vulnetix iac --explain k8s/api.yaml      the 1 problem on Deployment/api, with the lines
-   vulnetix iac --explain infra/storage.tf  the 4 problems on aws_s3_bucket.logs, with the lines
-   vulnetix iac --explain VNX-DOCKER-005    why it matters, and every place it fires
-   vulnetix iac -v                          every finding with each rule id, nothing folded
-   vulnetix iac --show tests                rank test files with the rest
+   vulnesis iac --explain k8s/api.yaml      the 1 problem on Deployment/api, with the lines
+   vulnesis iac --explain infra/storage.tf  the 4 problems on aws_s3_bucket.logs, with the lines
+   vulnesis iac --explain VNX-DOCKER-005    why it matters, and every place it fires
+   vulnesis iac -v                          every finding with each rule id, nothing folded
+   vulnesis iac --show tests                rank test files with the rest

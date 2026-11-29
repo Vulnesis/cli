@@ -108,8 +108,8 @@ func TestCodeGroupsByRule(t *testing.T) {
 		"15 need action", "1 can wait", "2 in tests", "1 vendored",
 		"NEEDS ACTION", "15 in 4 files", "internal/lsp/server.go", "+ 1 more file",
 		"IN TESTS", "VNX-GO-014 2", "VENDORED", "schemas/third_party/",
-		"vulnetix sast --explain VNX-GO-014", "vulnetix sast -v",
-		"vulnetix sast --show tests", "vulnetix sast --exclude schemas/third_party/",
+		"vulnesis sast --explain VNX-GO-014", "vulnesis sast -v",
+		"vulnesis sast --show tests", "vulnesis sast --exclude schemas/third_party/",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)
@@ -130,7 +130,7 @@ func TestCodeGroupsByRule(t *testing.T) {
 	if !ok {
 		t.Fatal("explain found nothing")
 	}
-	for _, want := range []string{"WHERE", "IN TESTS", "+ 7 more in this file", "vulnetix sast --explain VNX-GO-014 -v"} {
+	for _, want := range []string{"WHERE", "IN TESTS", "+ 7 more in this file", "vulnesis sast --explain VNX-GO-014 -v"} {
 		if !strings.Contains(ex, want) {
 			t.Errorf("explain missing %q in:\n%s", want, ex)
 		}

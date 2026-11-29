@@ -11,14 +11,14 @@ key='.runs[].results[]|[.ruleId,.locations[0].physicalLocation.artifactLocation.
 fail=0
 
 cd "$sast_dir" || exit 2
-vulnetix sast "${flags[@]}" >/dev/null 2>&1
+vulnesis sast "${flags[@]}" >/dev/null 2>&1
 jq -r "$key" .vulnetix/sast.sarif | sort >"$tmp/full"
 langs=(python go javascript java php csharp shell ruby rust c-cpp kotlin)
 for l in "${langs[@]}"; do
-  vulnetix sast "${flags[@]}" --language "$l" >/dev/null 2>&1
+  vulnesis sast "${flags[@]}" --language "$l" >/dev/null 2>&1
   [ -f ".vulnetix/sast.$l.sarif" ] && jq -r "$key" ".vulnetix/sast.$l.sarif" >>"$tmp/legs"
 done
-vulnetix sast "${flags[@]}" --not-language "$(IFS=,; echo "${langs[*]}")" >/dev/null 2>&1
+vulnesis sast "${flags[@]}" --not-language "$(IFS=,; echo "${langs[*]}")" >/dev/null 2>&1
 for f in .vulnetix/sast.not-*.sarif; do [ -f "$f" ] && jq -r "$key" "$f" >>"$tmp/legs"; done
 sort "$tmp/legs" -o "$tmp/legs"
 echo "sast: full $(wc -l <"$tmp/full"), legs $(wc -l <"$tmp/legs")"
@@ -29,7 +29,7 @@ if ! diff -q "$tmp/full" "$tmp/legs" >/dev/null; then
 fi
 
 cd "$sca_dir" || exit 2
-list() { vulnetix sca --no-banner --disable-memory --no-progress --depth 6 --dry-run --show-detected "$@" 2>&1 | grep -E '^  [^ ]+ +[a-z]' | awk '{print $1}' | sort -u; }
+list() { vulnesis sca --no-banner --disable-memory --no-progress --depth 6 --dry-run --show-detected "$@" 2>&1 | grep -E '^  [^ ]+ +[a-z]' | awk '{print $1}' | sort -u; }
 list >"$tmp/sca-full"
 managers=(bun bundler cargo cocoapods composer go gradle hex maven npm nuget pip pipenv pnpm poetry pub swift uv yarn)
 for m in "${managers[@]}"; do list --package-manager "$m" >>"$tmp/sca-legs"; done

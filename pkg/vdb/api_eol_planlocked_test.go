@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/pkg/auth"
+	"github.com/vulnesis/cli/pkg/auth"
 )
 
 // EOL records not sourced from endoflife.date are Pro. Below Pro the VDB

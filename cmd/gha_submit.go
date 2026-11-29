@@ -1,6 +1,6 @@
 package cmd
 
-// Per-file publishing for `vulnetix gha upload`.
+// Per-file publishing for `vulnesis gha upload`.
 //
 // Every file inside a workflow artifact is classified, validated, decomposed and
 // then posted to the typed /v2/cli.* endpoint that matches what it is. That is
@@ -25,9 +25,9 @@ import (
 	"github.com/Vulnesis/vdb-sca-match/sarif"
 	cyclonedx "github.com/Vulnetix/vdb-cyclonedx"
 
-	"github.com/vulnetix/cli/v4/internal/cdx"
-	"github.com/vulnetix/cli/v4/internal/upload"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/cdx"
+	"github.com/vulnesis/cli/internal/upload"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // ghaMaxResults is the server's per-request cap; larger reports are chunked.
@@ -161,7 +161,7 @@ func (s *ghaSubmitter) publishSARIF(res ghaFileResult, artifactName string, data
 	s.logf("  %s/%s -> %s", artifactName, res.File, sum.String())
 
 	// A report this CLI produced was already persisted by the scan that produced
-	// it — `vulnetix sast` posts to /v2/cli.sast before its SARIF is ever
+	// it — `vulnesis sast` posts to /v2/cli.sast before its SARIF is ever
 	// uploaded as an artifact. vulnetix.yml's publish job collects those same
 	// artifacts, so republishing here would create a second ScannerRun for every
 	// first-party scan and double every finding count.
@@ -223,7 +223,7 @@ func (s *ghaSubmitter) publishSARIF(res ghaFileResult, artifactName string, data
 // credentials get enrichment without persistence by design, and the CLI falls
 // back to the shared community credential whenever a real one cannot be read.
 const notPersistedReason = "accepted but not recorded: the request authenticated as the shared community credential, " +
-	"so no scan was stored. Set VULNETIX_ORG_ID and VULNETIX_API_KEY, or run 'vulnetix auth login'."
+	"so no scan was stored. Set VULNETIX_ORG_ID and VULNETIX_API_KEY, or run 'vulnesis auth login'."
 
 // postSARIFChunks sends the document, splitting large ones so no single request
 // exceeds the server's body limit. Chunk 0 creates the run and snapshot; the
@@ -378,7 +378,7 @@ func chunkGHASARIF(log *sarif.Log) []ghaChunk {
 
 // publishCycloneDX extracts the package inventory from a third-party SBOM and
 // submits it through the SCA path, so a syft or trivy SBOM produces the same
-// Dependency, Finding and IngestionSnapshot rows a `vulnetix sca` run does.
+// Dependency, Finding and IngestionSnapshot rows a `vulnesis sca` run does.
 func (s *ghaSubmitter) publishCycloneDX(res ghaFileResult, artifactName string, data []byte) ghaFileResult {
 	// Heal the known malformed-field classes before validating. Scanners emit
 	// documents their own schema rejects (ScanCode's unexpanded opam URL
@@ -403,7 +403,7 @@ func (s *ghaSubmitter) publishCycloneDX(res ghaFileResult, artifactName string, 
 	res.Category = string(sarif.CategorySCA)
 	res.CategoryWhy = "format:cyclonedx"
 
-	// Same reasoning as the SARIF path: `vulnetix sca` already posted this
+	// Same reasoning as the SARIF path: `vulnesis sca` already posted this
 	// inventory to /v2/cli.sca before writing .vulnetix/sbom.cdx.json.
 	if isVulnetixOwnTool(meta.ToolName) {
 		res.Status = "skipped"

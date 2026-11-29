@@ -6,10 +6,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/memory"
-	"github.com/vulnetix/cli/v4/internal/scan"
-	"github.com/vulnetix/cli/v4/internal/versions"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/internal/versions"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 func init() {

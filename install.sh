@@ -4,10 +4,10 @@ set -e
 
 INSTALL_DIR="${INSTALL_DIR:-/usr/local/bin}"
 VERSION="${VERSION:-latest}"
-BINARY_NAME="vulnetix"
+BINARY_NAME="vulnesis"
 GITHUB_REPO="Vulnesis/cli"
 GITHUB_BASE="https://github.com/${GITHUB_REPO}/releases"
-DOCS_URL="https://docs.vulnetix.com/cli/"
+DOCS_URL="https://docs.vulnes.is/cli/"
 INSECURE_SKIP_VERIFY="${VULNETIX_INSECURE_SKIP_VERIFY:-0}"
 REQUIRE_PROVENANCE="${VULNETIX_REQUIRE_PROVENANCE:-0}"
 
@@ -21,12 +21,11 @@ REQUIRE_PROVENANCE="${VULNETIX_REQUIRE_PROVENANCE:-0}"
 PROVENANCE_ASSET="provenance.sigstore.json"
 PROVENANCE_TYPE="slsaprovenance1"
 PROVENANCE_ISSUER="https://token.actions.githubusercontent.com"
-# The repository moved from Vulnetix/cli to Vulnesis/cli on 2026-11-24. Releases
-# from v4.26.2 are signed by Vulnesis/cli's workflow; earlier ones by Vulnetix/cli's.
-# Each is tried in turn, and the repository claim must match the same owner.
-PROVENANCE_REPOSITORIES="Vulnesis/cli Vulnetix/cli"
+# Every release is signed by Vulnesis/cli's workflow. Each repository listed is
+# tried in turn, and the repository claim must match the same owner.
+PROVENANCE_REPOSITORIES="Vulnesis/cli"
 # The provenance job signs a few minutes after the release is published (one to
-# nine minutes across the v4 releases so far), so a release resolved from latest
+# nine minutes so far), so a release resolved from latest
 # or a channel in that window has no bundle yet. With provenance required, the
 # installer waits up to ten minutes for it.
 PROVENANCE_WAIT_TRIES="${VULNETIX_PROVENANCE_WAIT_TRIES:-20}"
@@ -62,7 +61,7 @@ Usage: install.sh [options]
 Options:
   --install-dir DIR       Installation directory (default: /usr/local/bin)
   --version VERSION       Version to install, e.g. v1.2.3, or a major channel
-                          such as v3 for the newest v3 release (default: latest)
+                          such as v0 for the newest v0 release (default: latest)
   --require-provenance    Fail unless cosign is on PATH and the release's signed
                           SLSA provenance verifies for the downloaded binary
   --insecure-skip-verify  Install without checking the SHA-256 checksum or the
@@ -92,10 +91,10 @@ Analytics:
   The installed CLI honours the same variables and --no-analytics.
 
 Examples:
-  curl -fsSL https://cli.vulnetix.com/install.sh | sh
-  curl -fsSL https://cli.vulnetix.com/install.sh | sh -s -- --install-dir ~/.local/bin
-  curl -fsSL https://cli.vulnetix.com/install.sh | sh -s -- --version v1.2.3
-  curl -fsSL https://cli.vulnetix.com/install.sh | sh -s -- --require-provenance
+  curl -fsSL https://cli.vulnes.is/install.sh | sh
+  curl -fsSL https://cli.vulnes.is/install.sh | sh -s -- --install-dir ~/.local/bin
+  curl -fsSL https://cli.vulnes.is/install.sh | sh -s -- --version v1.2.3
+  curl -fsSL https://cli.vulnes.is/install.sh | sh -s -- --require-provenance
 
 Docs: ${DOCS_URL}
 EOF
@@ -267,9 +266,9 @@ resolve_latest_tag() {
 # resolve_major_tag prints the newest stable vMAJOR.x.y release, or nothing.
 #
 # The latest release answers it when it belongs to that major, which is the
-# usual case and needs no token. An older major (v3 once v4 ships) is read
+# usual case and needs no token. An older major (v0 once v1 ships) is read
 # from the tag list: git ls-remote when git is present, else the releases API.
-# Prereleases (v3.1.0-rc.1) never match.
+# Prereleases (v0.1.0-rc.1) never match.
 resolve_major_tag() {
   local channel="$1"
   local major="${channel#v}"
@@ -461,7 +460,6 @@ verify_provenance() {
     rm -f "$TMP_BUNDLE"
     if [ "$REQUIRE_PROVENANCE" = "1" ]; then
       echo "error: this release has no ${PROVENANCE_ASSET} and --require-provenance is set, refusing to install" >&2
-      echo "error: every v4 release has one, some v3 releases do not; pin one that does" >&2
       exit 1
     fi
     echo "warn: this release has no ${PROVENANCE_ASSET}; installing on the checksum alone" >&2
@@ -509,7 +507,7 @@ install_client_id() {
 # ---------------------------------------------------------------------------
 
 main() {
-  echo "vulnetix installer"
+  echo "vulnesis installer"
   echo "------------------"
 
   # Detect environment
@@ -553,9 +551,8 @@ main() {
   # That is not hypothetical: a 90 MB binary takes long enough to download that
   # a release landing mid-transfer is an ordinary event on an active project,
   # and the failure it produces accuses us of shipping a tampered binary.
-  # A bare major (v3) is a channel: the newest stable release of that major.
-  # It is what the GitHub Action installs by default, so a workflow pinned to
-  # Vulnetix/cli@v3 keeps a v3 binary after v4 ships.
+  # A bare major (v0) is a channel: the newest stable release of that major,
+  # so a workflow pinned to Vulnesis/cli@v0 keeps a v0 binary after v1 ships.
   case "$VERSION" in
     v[0-9]|v[0-9][0-9]|[0-9]|[0-9][0-9])
       CHANNEL="v${VERSION#v}"
@@ -646,9 +643,9 @@ main() {
   echo "      $BINARY_NAME scan          scan the current directory"
   echo ""
   echo "docs: ${DOCS_URL}"
-  echo "      agentic use cases: https://www.vulnetix.com/articles/bypassing-scanners"
+  echo "      agentic use cases: https://www.vulnes.is/articles/bypassing-scanners"
   echo ""
-  echo "Thanks for installing Vulnetix CLI -- Vulnetix Team"
+  echo "Thanks for installing Vulnesis CLI -- Vulnesis Team"
 
   # Fire-and-forget install beacon (respects opt-out; never blocks or fails install).
   # The client id is random per install, so GA4 counts installs, not platforms.

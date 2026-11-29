@@ -13,7 +13,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/memory"
+	"github.com/vulnesis/cli/internal/memory"
 )
 
 // Rule is the normalized form a Set matches against. It is produced from a

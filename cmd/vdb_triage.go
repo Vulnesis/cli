@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 var (
@@ -38,16 +38,16 @@ publication date. Designed to answer 'what became actionable since
 yesterday?' in one query.
 
 Daily critical-and-exploited pull:
-  vulnetix vdb triage --min-epss 0.7 --in-kev --severity high --limit 50
+  vulnesis vdb triage --min-epss 0.7 --in-kev --severity high --limit 50
 
 Recently published, critical, no fix yet (sort by publication):
-  vulnetix vdb triage --min-cvss 9.0 --since 2026-05-01T00:00:00Z --sort published
+  vulnesis vdb triage --min-cvss 9.0 --since 2026-05-01T00:00:00Z --sort published
 
 KEV due-date sweep — what's overdue?:
-  vulnetix vdb triage --in-kev --sort kev-due --limit 100
+  vulnesis vdb triage --in-kev --sort kev-due --limit 100
 
 CSV for ticketing import:
-  vulnetix vdb triage --min-epss 0.5 --severity high --format csv -o triage.csv`,
+  vulnesis vdb triage --min-epss 0.5 --severity high --format csv -o triage.csv`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		filterFlags := []string{
 			"min-epss", "min-epss-percentile", "min-cess", "min-cvss",

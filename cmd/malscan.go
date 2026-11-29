@@ -1,6 +1,6 @@
 package cmd
 
-// `vulnetix malscan` runs the malscan-engine's malicious-package detection
+// `vulnesis malscan` runs the malscan-engine's malicious-package detection
 // routines IN-PROCESS against the project's local dependency install/cache dirs
 // (node_modules, .venv/site-packages, vendor, ~/.cargo, …). Unlike --block-malware
 // on the sca path — which defers to the backend's periodic pipelines — this scans
@@ -34,11 +34,11 @@ import (
 	"github.com/vulnetix/malscan-engine/detect"
 	"github.com/vulnetix/malscan-engine/iocscan"
 
-	"github.com/vulnetix/cli/v4/internal/artifacts"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/ecosystems"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/memory"
+	"github.com/vulnesis/cli/internal/artifacts"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/ecosystems"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/memory"
 )
 
 const (
@@ -93,15 +93,15 @@ engine releases without recompiling. Pass --feeds with --fetch-definitions to
 use a custom feeds.json source/parser mapping for the badnet blocklist refresh.
 
 Examples:
-  vulnetix malscan                       # pretty findings; writes .vulnetix/malscan.sarif
-  vulnetix malscan ./app -o json         # detections as JSON
-  vulnetix malscan --include-home        # also scan ~/.npm, ~/go/pkg/mod, …
-  vulnetix malscan --include-system      # the whole machine: system installs, every home, /usr/bin, /opt
-  vulnetix malscan --include-system --system-root /proc/1234/root   # a running container's filesystem
-  vulnetix malscan -o sarif              # print SARIF to stdout (still saved + uploaded)
-  vulnetix malscan --no-ioc-feeds        # skip the STIX network fetch (detect/badhash only)
-  vulnetix malscan --fetch-definitions   # refresh local threat-intel definitions, then exit
-  vulnetix malscan --fetch-definitions --feeds ./feeds.json`,
+  vulnesis malscan                       # pretty findings; writes .vulnetix/malscan.sarif
+  vulnesis malscan ./app -o json         # detections as JSON
+  vulnesis malscan --include-home        # also scan ~/.npm, ~/go/pkg/mod, …
+  vulnesis malscan --include-system      # the whole machine: system installs, every home, /usr/bin, /opt
+  vulnesis malscan --include-system --system-root /proc/1234/root   # a running container's filesystem
+  vulnesis malscan -o sarif              # print SARIF to stdout (still saved + uploaded)
+  vulnesis malscan --no-ioc-feeds        # skip the STIX network fetch (detect/badhash only)
+  vulnesis malscan --fetch-definitions   # refresh local threat-intel definitions, then exit
+  vulnesis malscan --fetch-definitions --feeds ./feeds.json`,
 	Args: cobra.MaximumNArgs(1),
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 		printBanner(cmd)
@@ -393,7 +393,7 @@ func malscanDefinitionsDir() string {
 // runFetchDefinitions downloads the upstream threat-intel feeds, rebuilds the
 // local badnet definitions in dir, and reports a summary. It merges with any
 // existing definitions so a transiently-unreachable feed never drops indicators.
-// Subsequent `vulnetix malscan` runs load dir as an overlay on the engine's
+// Subsequent `vulnesis malscan` runs load dir as an overlay on the engine's
 // embedded set — so customers stay current between engine releases without
 // recompiling malscan-engine.
 func runFetchDefinitions(dir, feedsFile string) error {
@@ -440,7 +440,7 @@ func runFetchDefinitions(dir, feedsFile string) error {
 	}
 	v4, v6, d, e := set.Counts()
 	fmt.Fprintf(os.Stdout, "Definitions updated: ipv4=%d ipv6=%d domains=%d emails=%d (%d files changed)\n", v4, v6, d, e, changed)
-	fmt.Fprintf(os.Stdout, "%d feeds ok, %d failed — future `vulnetix malscan` runs will use these definitions.\n", ok, failed)
+	fmt.Fprintf(os.Stdout, "%d feeds ok, %d failed — future `vulnesis malscan` runs will use these definitions.\n", ok, failed)
 
 	// Also refresh the STIX side: force-refetch the vulnetix.com index/feeds AND
 	// the TweetFeed base from remote (bypassing the tmp cache) and rewrite the

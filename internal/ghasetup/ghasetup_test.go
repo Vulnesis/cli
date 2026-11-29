@@ -103,7 +103,7 @@ func TestThirdPartyStepsArePinned(t *testing.T) {
 	}
 }
 
-// The Vulnetix CLI is deliberately NOT pinned. A pinned CLI is how a fleet ends
+// The Vulnesis CLI is deliberately NOT pinned. A pinned CLI is how a fleet ends
 // up spread across three versions with nobody noticing.
 func TestRenderInstallsTheCliUnpinned(t *testing.T) {
 	c, _ := Load()
@@ -174,7 +174,7 @@ func TestRenderShape(t *testing.T) {
 	if !strings.Contains(out, "actions: read") {
 		t.Error("publish needs actions: read to list artifacts")
 	}
-	if !strings.Contains(out, "vulnetix gha upload") {
+	if !strings.Contains(out, "vulnesis gha upload") {
 		t.Error("publish must call gha upload")
 	}
 	if !IsManaged(out) {
@@ -244,9 +244,9 @@ func TestParseRemote(t *testing.T) {
 		slug     string
 		isGitHub bool
 	}{
-		{"git@github.com:Vulnetix/cli.git", "github.com", "Vulnetix/cli", true},
-		{"https://github.com/Vulnetix/cli.git", "github.com", "Vulnetix/cli", true},
-		{"ssh://git@github.com/Vulnetix/cli.git", "github.com", "Vulnetix/cli", true},
+		{"git@github.com:Vulnesis/cli.git", "github.com", "Vulnesis/cli", true},
+		{"https://github.com/Vulnesis/cli.git", "github.com", "Vulnesis/cli", true},
+		{"ssh://git@github.com/Vulnesis/cli.git", "github.com", "Vulnesis/cli", true},
 		{"https://github.acme.com/team/repo.git", "github.acme.com", "team/repo", true},
 		{"git@gitlab.com:acme/thing.git", "gitlab.com", "acme/thing", false},
 		{"https://bitbucket.org/acme/thing.git", "bitbucket.org", "acme/thing", false},
@@ -353,7 +353,7 @@ func TestPublishSkipsWithoutCredentials(t *testing.T) {
 	}
 	// exit 0, not exit 1: a missing optional credential is not a build failure.
 	guard := out[strings.Index(out, "Publish scanner reports"):]
-	if !strings.Contains(guard[:strings.Index(guard, "vulnetix gha upload")], "exit 0") {
+	if !strings.Contains(guard[:strings.Index(guard, "vulnesis gha upload")], "exit 0") {
 		t.Error("the credential guard fails the job instead of skipping it")
 	}
 }

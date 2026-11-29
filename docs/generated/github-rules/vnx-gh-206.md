@@ -9,7 +9,7 @@ description: "Administrators are exempt, or a broad role or app is a ruleset byp
 
 An exemption is a standing path around review. Admin accounts and app installations are the highest-value credentials to steal precisely because they skip the controls.
 
-**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-284](https://cwe.mitre.org/data/definitions/284.html), [CWE-863](https://cwe.mitre.org/data/definitions/863.html) | **Command:** `vulnetix gha settings`
+**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-284](https://cwe.mitre.org/data/definitions/284.html), [CWE-863](https://cwe.mitre.org/data/definitions/863.html) | **Command:** `vulnesis gha settings`
 
 **Needs:** repo, branches. Without them the rule is reported as not evaluated.
 

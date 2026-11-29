@@ -38,8 +38,8 @@ func TestNewerVersion(t *testing.T) {
 // script that prints the tag, with a checksums.txt that is correct unless bad.
 func fakeRelease(t *testing.T, tag string, bad bool) *httptest.Server {
 	t.Helper()
-	name := "vulnetix-sensor-linux-" + runtime.GOARCH
-	body := "#!/bin/sh\necho vulnetix-sensor " + tag + "\n"
+	name := "vulnesis-sensor-linux-" + runtime.GOARCH
+	body := "#!/bin/sh\necho vulnesis-sensor " + tag + "\n"
 	sum := sha256.Sum256([]byte(body))
 	hexsum := hex.EncodeToString(sum[:])
 	if bad {
@@ -67,7 +67,7 @@ func TestSelfUpdateReplacesTheBinary(t *testing.T) {
 	releaseBaseURL = srv.URL
 	t.Cleanup(func() { releaseBaseURL = releaseBase })
 	dir := t.TempDir()
-	target := filepath.Join(dir, "vulnetix-sensor")
+	target := filepath.Join(dir, "vulnesis-sensor")
 	if err := os.WriteFile(target, []byte("old"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func TestSelfUpdateRefusesABadChecksum(t *testing.T) {
 	releaseBaseURL = srv.URL
 	t.Cleanup(func() { releaseBaseURL = releaseBase })
 	dir := t.TempDir()
-	target := filepath.Join(dir, "vulnetix-sensor")
+	target := filepath.Join(dir, "vulnesis-sensor")
 	_ = os.WriteFile(target, []byte("old"), 0o755)
 	tag, err := maybeSelfUpdate(context.Background(), true, false, "v3.158.0", target, dir, time.Now())
 	if err == nil || tag != "" {
@@ -109,7 +109,7 @@ func TestSelfUpdateOffAndDevAndCurrent(t *testing.T) {
 	releaseBaseURL = srv.URL
 	t.Cleanup(func() { releaseBaseURL = releaseBase })
 	dir := t.TempDir()
-	target := filepath.Join(dir, "vulnetix-sensor")
+	target := filepath.Join(dir, "vulnesis-sensor")
 	_ = os.WriteFile(target, []byte("old"), 0o755)
 	for name, c := range map[string]struct {
 		on  bool

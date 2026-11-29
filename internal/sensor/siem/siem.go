@@ -28,8 +28,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/decide"
-	"github.com/vulnetix/cli/v4/pkg/brand"
+	"github.com/vulnesis/cli/internal/sensor/decide"
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 // DefaultURL is Guardian's per-tenant events route.

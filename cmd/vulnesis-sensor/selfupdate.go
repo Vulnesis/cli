@@ -30,7 +30,7 @@ import (
 
 const (
 	updateEvery   = 6 * time.Hour
-	releaseBase   = "https://github.com/Vulnetix/cli/releases"
+	releaseBase   = "https://github.com/Vulnesis/cli/releases"
 	updateStamp   = "update.json"
 	updateMaxSize = 200 << 20
 )
@@ -181,7 +181,7 @@ func downloadRelease(ctx context.Context, tag, dir string) (string, error) {
 	if arch != "amd64" && arch != "arm64" {
 		return "", fmt.Errorf("no release for architecture %s", arch)
 	}
-	name := "vulnetix-sensor-linux-" + arch
+	name := "vulnesis-sensor-linux-" + arch
 	base := releaseBaseURL + "/download/" + tag
 	var sums strings.Builder
 	if err := fetch(ctx, base+"/checksums.txt", &sums); err != nil {
@@ -243,7 +243,7 @@ func selfTest(path, tag string) error {
 // for a manual rollback. The rename replaces a running binary without "text
 // file busy".
 func swapBinary(src, target string) error {
-	tmp, err := os.CreateTemp(filepath.Dir(target), ".vulnetix-sensor.*")
+	tmp, err := os.CreateTemp(filepath.Dir(target), ".vulnesis-sensor.*")
 	if err != nil {
 		return err
 	}

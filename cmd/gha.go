@@ -11,11 +11,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/ghactx"
-	"github.com/vulnetix/cli/v4/internal/github"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/ghactx"
+	"github.com/vulnesis/cli/internal/github"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 var (
@@ -71,9 +71,9 @@ This command:
 Exits non-zero if any file fails to publish.
 
 Example:
-  vulnetix gha upload --org-id <uuid>
-  vulnetix gha upload --org-id <uuid> --json
-  vulnetix gha upload --from-dir ./artifacts --dry-run --no-github-api`,
+  vulnesis gha upload --org-id <uuid>
+  vulnesis gha upload --org-id <uuid> --json
+  vulnesis gha upload --from-dir ./artifacts --dry-run --no-github-api`,
 	// Credentials must resolve before anything is published. Without this the
 	// package-level credentials stay nil, the client falls back to the shared
 	// community credential, and the server refuses to persist anything under it —
@@ -90,7 +90,7 @@ Example:
 var ghaStatusCmd = &cobra.Command{
 	Use:   "status",
 	Short: "Report what a workflow run published to Vulnetix",
-	Long: `Report the scan results a ` + "`vulnetix gha upload`" + ` recorded.
+	Long: `Report the scan results a ` + "`vulnesis gha upload`" + ` recorded.
 
 One publish job fans out into a separate scanner run per third-party tool, so
 this reports every tool from the workflow run, what category it was filed under,
@@ -100,10 +100,10 @@ actually landed rather than trusting a green check.
 Inside a workflow it defaults to the current run, so no arguments are needed.
 
 Examples:
-  vulnetix gha status
-  vulnetix gha status --run-id 30155614396
-  vulnetix gha status --run-id 30155614396 --attempt 2 --json
-  vulnetix gha status --uuid <ingestion-snapshot-uuid>`,
+  vulnesis gha status
+  vulnesis gha status --run-id 30155614396
+  vulnesis gha status --run-id 30155614396 --attempt 2 --json
+  vulnesis gha status --uuid <ingestion-snapshot-uuid>`,
 	// The report is org-scoped, so credentials must resolve first.
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 		printBanner(cmd)
@@ -145,7 +145,7 @@ func runGHAUpload(cmd *cobra.Command, args []string) error {
 
 	client := newCliClient()
 	if client == nil {
-		return fmt.Errorf("authentication required: run 'vulnetix auth login' first")
+		return fmt.Errorf("authentication required: run 'vulnesis auth login' first")
 	}
 
 	// Build the environment block once. The CI context is what gives a relayed
@@ -472,7 +472,7 @@ func runGHAStatus(cmd *cobra.Command, args []string) error {
 
 	client := newCliClient()
 	if client == nil {
-		return fmt.Errorf("authentication required: run 'vulnetix auth login' first")
+		return fmt.Errorf("authentication required: run 'vulnesis auth login' first")
 	}
 
 	progress := dctx.Progress("GitHub Actions publish status", 1)

@@ -28,10 +28,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/decide"
-	"github.com/vulnetix/cli/v4/internal/sensor/engine"
-	"github.com/vulnetix/cli/v4/internal/sensor/tetragon"
-	"github.com/vulnetix/cli/v4/internal/sensor/uplink"
+	"github.com/vulnesis/cli/internal/sensor/decide"
+	"github.com/vulnesis/cli/internal/sensor/engine"
+	"github.com/vulnesis/cli/internal/sensor/tetragon"
+	"github.com/vulnesis/cli/internal/sensor/uplink"
 )
 
 // DefaultExport is Tetragon's default export file.
@@ -98,7 +98,7 @@ func ParseLine(line []byte) (Exec, bool) {
 }
 
 // parseRefusal reads the event Tetragon writes when the policy from
-// `vulnetix-sensor tetragon-policy` refuses an exec. The process in it is the
+// `vulnesis-sensor tetragon-policy` refuses an exec. The process in it is the
 // caller, still running its old image; the program it tried to start is the
 // linux_binprm argument.
 func parseRefusal(line []byte) (Exec, bool) {

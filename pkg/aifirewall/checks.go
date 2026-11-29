@@ -103,7 +103,7 @@ func RunChecks(pol Policy, detected []Detected, gatewayHost string) []Check {
 			if has, known := pol.ProviderHasKey[provider]; known && !has {
 				checks = append(checks, Check{
 					ID: "provider_key_missing", Severity: SeverityError, Client: d.Client.ID,
-					Message: fmt.Sprintf("no %s key is stored for this org — every request returns 403 provider_key_missing. Run 'vulnetix ai-firewall key set %s'", provider, provider),
+					Message: fmt.Sprintf("no %s key is stored for this org — every request returns 403 provider_key_missing. Run 'vulnesis ai-firewall key set %s'", provider, provider),
 				})
 			}
 			if ok, reason := pol.ModelAllowed(provider, d.Model); !ok {

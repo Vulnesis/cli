@@ -2,7 +2,7 @@ package ghasetup
 
 import (
 	"fmt"
-	"github.com/vulnetix/cli/v4/pkg/brand"
+	"github.com/vulnesis/cli/pkg/brand"
 	"sort"
 	"strings"
 )
@@ -17,7 +17,7 @@ const WorkflowPath = ".github/workflows/vulnetix-scanners.yml"
 // managedHeader marks the file as generated. `gha setup` refuses to overwrite a
 // file that does not carry it, so a hand-written workflow that happens to sit at
 // WorkflowPath is never silently destroyed.
-const managedHeader = "# Managed by `vulnetix gha setup`."
+const managedHeader = "# Managed by `vulnesis gha setup`."
 
 // Options controls how the workflow is rendered.
 type Options struct {
@@ -147,7 +147,7 @@ func renderTriggers(opt Options) string {
 
 // Render produces the complete workflow for the given tool ids.
 //
-// The Vulnetix CLI is installed unpinned on purpose. install.sh resolves the
+// The Vulnesis CLI is installed unpinned on purpose. install.sh resolves the
 // latest release, so a workflow written today keeps working without anyone
 // coming back to bump a version — which is exactly how a fleet ends up spread
 // across three different CLI versions. Third-party scanners are pinned, because
@@ -178,7 +178,7 @@ func Render(c *Catalog, ids []string, opt Options) (string, error) {
 
 	var b strings.Builder
 	b.WriteString(managedHeader + "\n")
-	b.WriteString("# Re-run `vulnetix gha setup <tool>` to add a scanner; edits here are overwritten.\n")
+	b.WriteString("# Re-run `vulnesis gha setup <tool>` to add a scanner; edits here are overwritten.\n")
 	b.WriteString("#\n")
 	b.WriteString("# Each scanner runs independently and uploads its report as a workflow\n")
 	b.WriteString("# artifact. The publish job then hands every artifact to Vulnetix in one go,\n")
@@ -359,7 +359,7 @@ func renderPublish(tools []*Tool, runsOn string, opt Options) string {
 	b.WriteString("      VULNETIX_API_KEY: ${{ secrets.VULNETIX_API_KEY }}\n")
 	b.WriteString("    steps:\n")
 	b.WriteString("      - uses: actions/checkout@v7\n")
-	b.WriteString("      - name: Install Vulnetix CLI\n")
+	b.WriteString("      - name: Install Vulnesis CLI\n")
 	// No --version: install.sh resolves the latest release, so this workflow
 	// does not go stale and never needs a version bump commit.
 	//
@@ -388,7 +388,7 @@ func renderPublish(tools []*Tool, runsOn string, opt Options) string {
 	b.WriteString("            echo \"::warning::VULNETIX_ORG_ID and VULNETIX_API_KEY are not set for this repository, so the scanners ran but nothing was published. Add both as repository secrets.\"\n")
 	b.WriteString("            exit 0\n")
 	b.WriteString("          fi\n")
-	b.WriteString("          vulnetix gha upload --org-id \"$VULNETIX_ORG_ID\" --json --no-banner --no-progress\n")
+	b.WriteString("          vulnesis gha upload --org-id \"$VULNETIX_ORG_ID\" --json --no-banner --no-progress\n")
 	return b.String()
 }
 

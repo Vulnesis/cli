@@ -22,21 +22,21 @@ func TestDistributionsFromChecksums(t *testing.T) {
 	const digestA = "b9f62ff7cb04a2ff7418f11d7777e060b09820ad3ee5b60ed45439d433d70a7e"
 	const digestB = "8aad93860379845fd8a8138a96f3585554924270b476408dac61b9baebaa57f9"
 	path := writeTeaTemp(t, "checksums.txt",
-		digestA+"  vulnetix-linux-amd64\n"+
-			digestB+" *vulnetix-windows-amd64.exe\n"+
+		digestA+"  vulnesis-linux-amd64\n"+
+			digestB+" *vulnesis-windows-amd64.exe\n"+
 			"\n"+
 			digestA+"  install.sh\n"+
 			digestB+"  checksums.txt\n")
 
 	got, err := distributionsFromChecksums(path,
-		"https://github.com/Vulnetix/cli/releases/download/v3.81.0/", []string{"install.sh"})
+		"https://github.com/Vulnesis/cli/releases/download/v3.81.0/", []string{"install.sh"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(got) != 2 {
 		t.Fatalf("got %d distributions, want 2 — --exclude and the manifest itself should both be dropped: %+v", len(got), got)
 	}
-	if got[0].URL != "https://github.com/Vulnetix/cli/releases/download/v3.81.0/vulnetix-linux-amd64" {
+	if got[0].URL != "https://github.com/Vulnesis/cli/releases/download/v3.81.0/vulnesis-linux-amd64" {
 		t.Errorf("url: %s", got[0].URL)
 	}
 	if len(got[0].Checksums) != 1 || got[0].Checksums[0].AlgValue != digestA {
@@ -47,7 +47,7 @@ func TestDistributionsFromChecksums(t *testing.T) {
 	}
 	// GNU coreutils marks binary mode with a leading `*`, which is not part of
 	// the file name and must not end up in the URL.
-	if got[1].URL != "https://github.com/Vulnetix/cli/releases/download/v3.81.0/vulnetix-windows-amd64.exe" {
+	if got[1].URL != "https://github.com/Vulnesis/cli/releases/download/v3.81.0/vulnesis-windows-amd64.exe" {
 		t.Errorf("binary-mode marker leaked into the URL: %s", got[1].URL)
 	}
 }
@@ -56,7 +56,7 @@ func TestDistributionsFromChecksums(t *testing.T) {
 // looking complete, so anything unparseable stops the whole thing.
 func TestDistributionsFromChecksumsRefusesGarbage(t *testing.T) {
 	cases := map[string]string{
-		"truncated digest": "abc123  vulnetix-linux-amd64\n",
+		"truncated digest": "abc123  vulnesis-linux-amd64\n",
 		"no file name":     "b9f62ff7cb04a2ff7418f11d7777e060b09820ad3ee5b60ed45439d433d70a7e\n",
 		"not hex":          "zzzzzzzzcb04a2ff7418f11d7777e060b09820ad3ee5b60ed45439d433d70a7e  x\n",
 	}
@@ -111,18 +111,18 @@ func TestParseChannelSpec(t *testing.T) {
 // links pointing at an instance the release does not exist on.
 func TestGitHubDownloadBase(t *testing.T) {
 	t.Setenv("GITHUB_SERVER_URL", "https://github.com")
-	if got := teaGitHubDownloadBase("Vulnetix/cli", "v3.81.0"); got !=
-		"https://github.com/Vulnetix/cli/releases/download/v3.81.0" {
+	if got := teaGitHubDownloadBase("Vulnesis/cli", "v3.81.0"); got !=
+		"https://github.com/Vulnesis/cli/releases/download/v3.81.0" {
 		t.Errorf("got %q", got)
 	}
 	t.Setenv("GITHUB_SERVER_URL", "https://ghe.example.com/")
-	if got := teaGitHubDownloadBase("Vulnetix/cli", "v3.81.0"); got !=
-		"https://ghe.example.com/Vulnetix/cli/releases/download/v3.81.0" {
+	if got := teaGitHubDownloadBase("Vulnesis/cli", "v3.81.0"); got !=
+		"https://ghe.example.com/Vulnesis/cli/releases/download/v3.81.0" {
 		t.Errorf("enterprise host was not honoured: %q", got)
 	}
 
 	t.Setenv("GITHUB_SERVER_URL", "")
-	if got := teaGitHubDownloadBase("Vulnetix/cli", "v3.81.0"); got != "" {
+	if got := teaGitHubDownloadBase("Vulnesis/cli", "v3.81.0"); got != "" {
 		t.Errorf("a base was invented outside GitHub Actions: %q", got)
 	}
 	t.Setenv("GITHUB_SERVER_URL", "https://github.com")

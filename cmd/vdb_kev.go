@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // VulnetixKevReason enum values — kept in sync with the VulnetixKevReason
@@ -94,20 +94,20 @@ var kevListCmd = &cobra.Command{
 
 Filter by qualifying reason:
 
-  vulnetix vdb kev list --reason known_ransomware
-  vulnetix vdb kev list --reason snort_rule --reason metasploit_module     # OR
-  vulnetix vdb kev list --reason snort_rule --reason critical_cvss --all   # AND
+  vulnesis vdb kev list --reason known_ransomware
+  vulnesis vdb kev list --reason snort_rule --reason metasploit_module     # OR
+  vulnesis vdb kev list --reason snort_rule --reason critical_cvss --all   # AND
 
 Export as CSV (downloads into the current directory if --output is omitted):
 
-  vulnetix vdb kev list --format csv -o vulnetix-kev.csv
+  vulnesis vdb kev list --format csv -o vulnetix-kev.csv
 
 Fold the authority catalogues into the same export (each row carries a
 ` + "`source`" + ` column; VulnCheck is not offered, see https://vulncheck.com/kev):
 
-  vulnetix vdb kev download --include-cisa --include-enisa
+  vulnesis vdb kev download --include-cisa --include-enisa
 
-Use ` + "`vulnetix vdb kev reasons`" + ` to see the full list of qualifying reasons.`,
+Use ` + "`vulnesis vdb kev reasons`" + ` to see the full list of qualifying reasons.`,
 	RunE: runKevList,
 }
 
@@ -121,7 +121,7 @@ var kevGetCmd = &cobra.Command{
 var kevSourcesCmd = &cobra.Command{
 	Use:   "sources",
 	Short: "List the four KEV sources surfaced by the API",
-	Long: `KEV catalogue sources combined by vulnetix vdb kev list:
+	Long: `KEV catalogue sources combined by vulnesis vdb kev list:
 
   CISA       — CISA Known Exploited Vulnerabilities catalogue
   vulnetix   — Vulnetix-derived KEV (qualifying-reason model)
@@ -234,7 +234,7 @@ func validateKevSources(in []string) error {
 	}
 	for _, s := range in {
 		if _, ok := valid[strings.ToLower(strings.TrimSpace(s))]; !ok {
-			return fmt.Errorf("invalid --source %q (run `vulnetix vdb kev sources` to list valid values)", s)
+			return fmt.Errorf("invalid --source %q (run `vulnesis vdb kev sources` to list valid values)", s)
 		}
 	}
 	return nil
@@ -267,7 +267,7 @@ func validateReasons(rs []string) error {
 	}
 	for _, r := range rs {
 		if _, ok := valid[strings.ToLower(strings.TrimSpace(r))]; !ok {
-			return fmt.Errorf("invalid --reason %q (run `vulnetix vdb kev reasons` to list valid values)", r)
+			return fmt.Errorf("invalid --reason %q (run `vulnesis vdb kev reasons` to list valid values)", r)
 		}
 	}
 	return nil
@@ -326,6 +326,6 @@ func init() {
 	kevCmd.AddCommand(kevSourcesCmd)
 	kevCmd.AddCommand(kevDownloadCmd)
 
-	// Wire under the existing `vdb` command root (vulnetix vdb kev …)
+	// Wire under the existing `vdb` command root (vulnesis vdb kev …)
 	vdbCmd.AddCommand(kevCmd)
 }

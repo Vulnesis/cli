@@ -9,7 +9,7 @@ description: "docker:// steps, job containers and services reference an image by
 
 Image tags are mutable. The image that runs with the job's token and workspace can change without any change to the workflow.
 
-**Severity:** Low | **Confidence:** high | **CWE:** [CWE-829](https://cwe.mitre.org/data/definitions/829.html), [CWE-494](https://cwe.mitre.org/data/definitions/494.html) | **Command:** `vulnetix gha actions`
+**Severity:** Low | **Confidence:** high | **CWE:** [CWE-829](https://cwe.mitre.org/data/definitions/829.html), [CWE-494](https://cwe.mitre.org/data/definitions/494.html) | **Command:** `vulnesis gha actions`
 
 ## Remediation
 

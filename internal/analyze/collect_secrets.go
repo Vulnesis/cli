@@ -2,7 +2,7 @@ package analyze
 
 // Secrets in history: the two passes nothing else does.
 //
-// Content scanning of the working tree already exists (`vulnetix secrets`), and history-blob
+// Content scanning of the working tree already exists (`vulnesis secrets`), and history-blob
 // scanning exists in internal/secretscan. What nobody does — and what repolinter, alone among
 // the surveyed tools, got right — is the other two places a secret hides:
 //
@@ -25,7 +25,7 @@ import (
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing/object"
 
-	"github.com/vulnetix/cli/v4/internal/sast"
+	"github.com/vulnesis/cli/internal/sast"
 )
 
 // secretishNames are filenames that should never be committed. Matching is on the name alone,

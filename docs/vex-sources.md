@@ -69,7 +69,7 @@ never sent back.
 ### Ownership
 
 A rule a `VexSource` made belongs to that source: its refresh writes and removes it. So
-`vulnetix ignore remove --uuid <rule>` refuses it and names the source, `ignore remove` by
+`vulnesis ignore remove --uuid <rule>` refuses it and names the source, `ignore remove` by
 vulnerability id never reaches it, `ignore sync` leaves it out of `.vulnetix/memory.yaml`, and
 `ignore list` shows it as `VexSource/<name>` against its vulnerability and product. The server
 refuses a deactivation of such a rule as well (409). Change or remove the statement at the source,

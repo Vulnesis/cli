@@ -3,7 +3,7 @@ package cmd
 import (
 	"testing"
 
-	"github.com/vulnetix/cli/v4/internal/bom"
+	"github.com/vulnesis/cli/internal/bom"
 )
 
 func TestParseBOMFailOn(t *testing.T) {

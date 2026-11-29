@@ -7,7 +7,7 @@ this page is the in-repository reference. The code is `internal/platformiac`.
 ## The rule
 
 A document is Platform IaC if and only if its `apiVersion` is `vulnetix.com/v1` and its `kind`
-is one `vulnetix config kinds` lists: a config-schemas kind, or a local kind (below).
+is one `vulnesis config kinds` lists: a config-schemas kind, or a local kind (below).
 
 | Case | Result |
 |---|---|

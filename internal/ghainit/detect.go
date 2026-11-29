@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/sast"
-	"github.com/vulnetix/cli/v4/internal/scan"
+	"github.com/vulnesis/cli/internal/sast"
+	"github.com/vulnesis/cli/internal/scan"
 )
 
 // A language counts at 10 or more files and 2% or more of the source: a handful

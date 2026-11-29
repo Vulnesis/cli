@@ -14,7 +14,7 @@ package aifirewall
 
 import (
 	"fmt"
-	"github.com/vulnetix/cli/v4/pkg/brand"
+	"github.com/vulnesis/cli/pkg/brand"
 	"net/url"
 	"strings"
 )
@@ -39,7 +39,7 @@ const (
 // Providers catalogue: that list is what `install` wires through environment
 // variables, and no SDK reads one for Kiro. Kiro reaches the gateway through
 // belai, and its stored key is a Kiro login provisioned with
-// `vulnetix ai-firewall kiro login`, not an API key from `key set`.
+// `vulnesis ai-firewall kiro login`, not an API key from `key set`.
 const KiroSlug = "kiro"
 
 // Provider is one upstream the gateway can proxy, plus the local knowledge the

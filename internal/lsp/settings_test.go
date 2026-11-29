@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/fix"
+	"github.com/vulnesis/cli/internal/fix"
 )
 
 // The settings file is user-editable, so every value here is something someone

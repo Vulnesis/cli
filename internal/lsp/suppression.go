@@ -5,9 +5,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/lsp/protocol"
-	"github.com/vulnetix/cli/v4/internal/memory"
-	"github.com/vulnetix/cli/v4/internal/suppress"
+	"github.com/vulnesis/cli/internal/lsp/protocol"
+	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/suppress"
 )
 
 // vulnetixDirName is the per-repository state directory holding memory.yaml.

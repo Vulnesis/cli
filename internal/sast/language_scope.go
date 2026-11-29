@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// A language scope narrows `vulnetix sast` to the files of some languages, so a
+// A language scope narrows `vulnesis sast` to the files of some languages, so a
 // repository can run one job per language. Every file has exactly one owner, so
 // the legs of a scope never overlap, and `--not-language` with every language
 // the other legs named picks up the rest: the union of the legs is the findings

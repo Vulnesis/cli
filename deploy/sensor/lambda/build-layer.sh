@@ -4,9 +4,9 @@
 #   deploy/sensor/lambda/build-layer.sh arm64 v3.130.0 dist/
 #
 # Layout inside the layer (mounted at /opt):
-#   extensions/vulnetix-sensor   the launcher Lambda starts as an extension
-#   vulnetix/vulnetix-sensor     the binary
-#   vulnetix/wrapper             set AWS_LAMBDA_EXEC_WRAPPER=/opt/vulnetix/wrapper
+#   extensions/vulnesis-sensor   the launcher Lambda starts as an extension
+#   vulnesis/vulnesis-sensor     the binary
+#   vulnesis/wrapper             set AWS_LAMBDA_EXEC_WRAPPER=/opt/vulnesis/wrapper
 set -eu
 
 ARCH="${1:?amd64 or arm64}"
@@ -16,13 +16,13 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
-mkdir -p "$STAGE/extensions" "$STAGE/vulnetix" "$OUT"
+mkdir -p "$STAGE/extensions" "$STAGE/vulnesis" "$OUT"
 CGO_ENABLED=0 GOOS=linux GOARCH="$ARCH" go build -trimpath \
-  -ldflags "-s -w -X main.version=${VERSION} -X main.pinnedFeedKey=${VULNETIX_FEED_PUBLIC_KEY:-}" -o "$STAGE/vulnetix/vulnetix-sensor" ./cmd/vulnetix-sensor
-cp "$HERE/extensions/vulnetix-sensor" "$STAGE/extensions/vulnetix-sensor"
-cp "$HERE/wrapper" "$STAGE/vulnetix/wrapper"
-chmod 0755 "$STAGE/extensions/vulnetix-sensor" "$STAGE/vulnetix/wrapper" "$STAGE/vulnetix/vulnetix-sensor"
+  -ldflags "-s -w -X main.version=${VERSION} -X main.pinnedFeedKey=${VULNETIX_FEED_PUBLIC_KEY:-}" -o "$STAGE/vulnesis/vulnesis-sensor" ./cmd/vulnesis-sensor
+cp "$HERE/extensions/vulnesis-sensor" "$STAGE/extensions/vulnesis-sensor"
+cp "$HERE/wrapper" "$STAGE/vulnesis/wrapper"
+chmod 0755 "$STAGE/extensions/vulnesis-sensor" "$STAGE/vulnesis/wrapper" "$STAGE/vulnesis/vulnesis-sensor"
 
 OUT_ABS="$(cd "$OUT" && pwd)"
-(cd "$STAGE" && zip -qr -X "$OUT_ABS/vulnetix-sensor-lambda-layer-${ARCH}.zip" extensions vulnetix)
-echo "$OUT_ABS/vulnetix-sensor-lambda-layer-${ARCH}.zip"
+(cd "$STAGE" && zip -qr -X "$OUT_ABS/vulnesis-sensor-lambda-layer-${ARCH}.zip" extensions vulnesis)
+echo "$OUT_ABS/vulnesis-sensor-lambda-layer-${ARCH}.zip"

@@ -5,12 +5,12 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/defences"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/pkg/brand"
+	"github.com/vulnesis/cli/internal/defences"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
-// DefendView is everything `vulnetix defend` shows for one finding.
+// DefendView is everything `vulnesis defend` shows for one finding.
 type DefendView struct {
 	PackageLabel string
 	ID           string
@@ -72,7 +72,7 @@ func RenderDefend(v DefendView, o Options, t *display.Terminal) string {
 	case defences.StateNone:
 		fmt.Fprintf(&b, "\n %s %s\n", s.Defence(s.G.Defence), "Nothing is published for "+v.ID+" yet.")
 		fmt.Fprintf(&b, "   %s\n", s.Dim("That means no rule has been built, not that none can be."))
-		fmt.Fprintf(&b, "\n %s\n   %s\n", s.Bold("NEXT"), s.Cmd("vulnetix vdb workarounds "+v.ID))
+		fmt.Fprintf(&b, "\n %s\n   %s\n", s.Bold("NEXT"), s.Cmd("vulnesis vdb workarounds "+v.ID))
 		return b.String()
 	case defences.StateGated:
 		writeLaneCounts(&b, s, "BLOCK", d.Block, "they stop the request")
@@ -89,12 +89,12 @@ func RenderDefend(v DefendView, o Options, t *display.Terminal) string {
 
 	b.WriteString("\n " + s.Bold("NEXT") + "\n")
 	if k, ok := firstFit(d, v.Fits); ok {
-		fmt.Fprintf(&b, "   %s\n", s.Cmd(fmt.Sprintf("vulnetix defend %s --for %s -o defences/", v.ID, defences.Flag(k))))
+		fmt.Fprintf(&b, "   %s\n", s.Cmd(fmt.Sprintf("vulnesis defend %s --for %s -o defences/", v.ID, defences.Flag(k))))
 		if len(v.Fits) > 1 {
-			fmt.Fprintf(&b, "   %s   %s\n", s.Cmd(fmt.Sprintf("vulnetix defend %s --for fits -o defences/", v.ID)), s.Dim("every format your repo suggests"))
+			fmt.Fprintf(&b, "   %s   %s\n", s.Cmd(fmt.Sprintf("vulnesis defend %s --for fits -o defences/", v.ID)), s.Dim("every format your repo suggests"))
 		}
 	} else if rules := d.Rules(); len(rules) > 0 {
-		fmt.Fprintf(&b, "   %s\n", s.Cmd(fmt.Sprintf("vulnetix defend %s --for %s -o defences/", v.ID, defences.Flag(rules[0].Kind))))
+		fmt.Fprintf(&b, "   %s\n", s.Cmd(fmt.Sprintf("vulnesis defend %s --for %s -o defences/", v.ID, defences.Flag(rules[0].Kind))))
 	}
 	return b.String()
 }

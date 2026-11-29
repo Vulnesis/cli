@@ -40,6 +40,11 @@ const (
 	AliasEnvVar = "VULNESIS_BRAND"
 )
 
+// Program is the name of the CLI binary and its root command, whatever the
+// brand. Stored identifiers (VULNETIX_* variables, .vulnetix/ paths, the
+// vulnetix.com/v1 apiVersion) keep their names.
+const Program = "vulnesis"
+
 const (
 	vulnetixDomain = "vulnetix.com"
 	vulnesisDomain = "vulnes.is"

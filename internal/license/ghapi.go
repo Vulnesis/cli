@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/ghquota"
+	"github.com/vulnesis/cli/internal/ghquota"
 )
 
 // The licence lookups asked GitHub through `gh api`, one process per request:
@@ -118,7 +118,7 @@ func ghAPIDirect(path, expr string) (out []byte, ok bool, err error) {
 // Every GitHub request this package makes goes through githubGet or ghAPICall,
 // and both spend from one budget per process (internal/ghquota, the one
 // analyze's forge pass uses). Inside GitHub Actions the job token's quota
-// belongs to the whole repository: on the push that merged Vulnetix/cli#341,
+// belongs to the whole repository: on the push that merged Vulnesis/cli#341,
 // the scan jobs' licence lookups took it from 4,913 requests to none in under
 // three and a half minutes, so the analyze job's forge pass, and SCA's own
 // SARIF upload, found it spent. Licences are the least important use of that

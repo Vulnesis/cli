@@ -10,11 +10,11 @@ import (
 	"slices"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/addongate"
-	"github.com/vulnetix/cli/v4/internal/sensor/agent"
-	"github.com/vulnetix/cli/v4/internal/sensor/decide"
-	"github.com/vulnetix/cli/v4/internal/sensor/provision"
-	"github.com/vulnetix/cli/v4/internal/sensor/uplink"
+	"github.com/vulnesis/cli/internal/sensor/addongate"
+	"github.com/vulnesis/cli/internal/sensor/agent"
+	"github.com/vulnesis/cli/internal/sensor/decide"
+	"github.com/vulnesis/cli/internal/sensor/provision"
+	"github.com/vulnesis/cli/internal/sensor/uplink"
 )
 
 // snapshotPaths is where a config snapshot can be: the one enroll writes,
@@ -154,7 +154,7 @@ func configPoller(endpoint string, cred provision.Credential, snap provision.Sna
 		switch {
 		case errors.Is(err, provision.ErrRevoked):
 			revoked = true
-			log.Printf("sensor: DEVICE REVOKED: the site refused this device's credential (device %s). The sensor keeps enforcing the rules it has and reports nothing more. Re-enroll with: sudo vulnetix-sensor enroll", cred.DeviceUUID)
+			log.Printf("sensor: DEVICE REVOKED: the site refused this device's credential (device %s). The sensor keeps enforcing the rules it has and reports nothing more. Re-enroll with: sudo vulnesis-sensor enroll", cred.DeviceUUID)
 			a.StopReporting()
 
 			return false

@@ -6,8 +6,8 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/display"
-	pfw "github.com/vulnetix/cli/v4/pkg/packagefirewall"
+	"github.com/vulnesis/cli/internal/display"
+	pfw "github.com/vulnesis/cli/pkg/packagefirewall"
 )
 
 type EcoGroups struct {

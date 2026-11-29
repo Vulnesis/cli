@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 var (
@@ -34,16 +34,16 @@ var yaraRulesCmd = &cobra.Command{
 	Long: `YARA rules attached to CVEs.
 
 Per-CVE:
-  vulnetix vdb yara-rules get CVE-2021-44228
+  vulnesis vdb yara-rules get CVE-2021-44228
 
 Search across the catalogue:
-  vulnetix vdb yara-rules list --rule-name 'apt%' --tag exploit
-  vulnetix vdb yara-rules list --author "Florian Roth" --imports pe
-  vulnetix vdb yara-rules list --match-string "log4j" --match-meta "severity=high"
-  vulnetix vdb yara-rules list --source vulnetix --since 2026-01-01T00:00:00Z
+  vulnesis vdb yara-rules list --rule-name 'apt%' --tag exploit
+  vulnesis vdb yara-rules list --author "Florian Roth" --imports pe
+  vulnesis vdb yara-rules list --match-string "log4j" --match-meta "severity=high"
+  vulnesis vdb yara-rules list --source vulnesis --since 2026-01-01T00:00:00Z
 
 Output as raw .yar concatenation:
-  vulnetix vdb yara-rules list --tag ransomware --format rules > pack.yar`,
+  vulnesis vdb yara-rules list --tag ransomware --format rules > pack.yar`,
 }
 
 var yaraRulesGetCmd = &cobra.Command{

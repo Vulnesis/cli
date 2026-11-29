@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/decide"
-	"github.com/vulnetix/cli/v4/internal/sensor/engine"
-	"github.com/vulnetix/cli/v4/internal/sensor/feed"
-	"github.com/vulnetix/cli/v4/internal/sensor/uplink"
+	"github.com/vulnesis/cli/internal/sensor/decide"
+	"github.com/vulnesis/cli/internal/sensor/engine"
+	"github.com/vulnesis/cli/internal/sensor/feed"
+	"github.com/vulnesis/cli/internal/sensor/uplink"
 )
 
 const execLine = `{"process_exec":{"process":{"pid":4242,"binary":"/tmp/.x/miner","arguments":"--pool x","pod":{"namespace":"web","name":"api-7d"}}},"node_name":"n1","time":"2026-10-28T12:00:00Z"}`
@@ -198,13 +198,13 @@ func TestCheckRunsYaraOverTheBinary(t *testing.T) {
 }
 
 func TestKernelRefusalIsReportedAsBlocked(t *testing.T) {
-	line := []byte(`{"process_kprobe":{"process":{"pid":9,"binary":"/bin/sh","arguments":"-c /tmp/x"},"function_name":"security_bprm_creds_for_exec","policy_name":"vulnetix-exec-block","action":"KPROBE_ACTION_OVERRIDE","args":[{"linux_binprm_arg":{"path":"/tmp/x"}}]},"time":"2026-10-28T12:00:00Z"}`)
+	line := []byte(`{"process_kprobe":{"process":{"pid":9,"binary":"/bin/sh","arguments":"-c /tmp/x"},"function_name":"security_bprm_creds_for_exec","policy_name":"vulnesis-exec-block","action":"KPROBE_ACTION_OVERRIDE","args":[{"linux_binprm_arg":{"path":"/tmp/x"}}]},"time":"2026-10-28T12:00:00Z"}`)
 	e, ok := ParseLine(line)
 	if !ok || e.Binary != "/tmp/x" || e.ParentBinary != "/bin/sh" || !e.KernelRefused || !e.PreExec {
 		t.Fatalf("parsed = %+v, %v", e, ok)
 	}
 	for _, other := range []string{
-		strings.Replace(string(line), "vulnetix-exec-block", "someone-elses", 1),
+		strings.Replace(string(line), "vulnesis-exec-block", "someone-elses", 1),
 		strings.Replace(string(line), "KPROBE_ACTION_OVERRIDE", "KPROBE_ACTION_POST", 1),
 	} {
 		if _, ok := ParseLine([]byte(other)); ok {

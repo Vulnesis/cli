@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"github.com/vulnetix/cli/v4/cmd"
+	"github.com/vulnesis/cli/cmd"
 )
 
 func main() {

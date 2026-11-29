@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/memory"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/memory"
 )
 
 // AccountActor names the Vulnetix account the CLI is signed in as, or ""

@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/pipeline"
-	"github.com/vulnetix/cli/v4/internal/scan"
+	"github.com/vulnesis/cli/internal/pipeline"
+	"github.com/vulnesis/cli/internal/scan"
 )
 
 // FailOnRules are the values `--fail-on` accepts, for help and completion.

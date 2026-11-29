@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/display"
+	"github.com/vulnesis/cli/internal/display"
 )
 
 const (
@@ -417,5 +417,5 @@ func printMissingSkills(out io.Writer, t *display.Terminal, missing []string) {
 	fmt.Fprintf(out, "  %s %s %s\n", display.Muted(t, "ℹ"),
 		display.Muted(t, "Shipped upstream but not installed here:"),
 		strings.Join(missing, ", "))
-	fmt.Fprintf(out, "    %s\n", display.Muted(t, "Run `vulnetix skills install` to add them."))
+	fmt.Fprintf(out, "    %s\n", display.Muted(t, "Run `vulnesis skills install` to add them."))
 }

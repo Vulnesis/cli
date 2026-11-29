@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/suppress"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/suppress"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // VEX documents the CLI read or wrote are sent to /v2/cli.vex-ingest, where the

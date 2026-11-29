@@ -4,19 +4,19 @@ This documentation has moved to **[docs.vulnes.is/cli/ci-cd/gha-command](https:/
 
 ## Overview
 
-The `vulnetix gha` subcommand provides seamless integration with GitHub Actions workflows for uploading artifacts to Vulnetix.
+The `vulnesis gha` subcommand provides seamless integration with GitHub Actions workflows for uploading artifacts to Vulnetix.
 
 ### Upload all workflow artifacts
 
 ```bash
-vulnetix gha upload --org-id "$VULNETIX_ORG_ID" --json
+vulnesis gha upload --org-id "$VULNETIX_ORG_ID" --json
 ```
 
 ### Check upload status
 
 ```bash
-vulnetix gha status --txnid <transaction-id>
-vulnetix gha status --uuid <artifact-uuid>
+vulnesis gha status --txnid <transaction-id>
+vulnesis gha status --uuid <artifact-uuid>
 ```
 
 ### Workflow example
@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Upload artifacts to Vulnesis
-        uses: Vulnesis/cli@v3.59.4
+        uses: Vulnesis/cli@v0.0.1
         with:
           task: gha
           org-id: ${{ secrets.VULNETIX_ORG_ID }}

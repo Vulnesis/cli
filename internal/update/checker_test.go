@@ -13,7 +13,7 @@ func TestCheckLatest_Success(t *testing.T) {
 	want := Release{
 		TagName: "v1.2.3",
 		Assets: []Asset{
-			{Name: "vulnetix-linux-amd64", BrowserDownloadURL: "https://example.com/linux"},
+			{Name: "vulnesis-linux-amd64", BrowserDownloadURL: "https://example.com/linux"},
 		},
 	}
 
@@ -22,7 +22,7 @@ func TestCheckLatest_Success(t *testing.T) {
 		assert.Equal(t, "vulnetix-cli", r.Header.Get("User-Agent"))
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_, err := w.Write([]byte(`{"tag_name":"v1.2.3","assets":[{"name":"vulnetix-linux-amd64","browser_download_url":"https://example.com/linux"}]}`))
+		_, err := w.Write([]byte(`{"tag_name":"v1.2.3","assets":[{"name":"vulnesis-linux-amd64","browser_download_url":"https://example.com/linux"}]}`))
 		require.NoError(t, err)
 	}))
 	defer ts.Close()
@@ -90,8 +90,8 @@ func TestFindAsset_LinuxAMD64(t *testing.T) {
 
 	release := &Release{
 		Assets: []Asset{
-			{Name: "vulnetix-linux-amd64", BrowserDownloadURL: "https://example.com/linux"},
-			{Name: "vulnetix-darwin-arm64", BrowserDownloadURL: "https://example.com/darwin"},
+			{Name: "vulnesis-linux-amd64", BrowserDownloadURL: "https://example.com/linux"},
+			{Name: "vulnesis-darwin-arm64", BrowserDownloadURL: "https://example.com/darwin"},
 		},
 	}
 
@@ -105,8 +105,8 @@ func TestFindAsset_WindowsAMD64(t *testing.T) {
 
 	release := &Release{
 		Assets: []Asset{
-			{Name: "vulnetix-linux-amd64", BrowserDownloadURL: "https://example.com/linux"},
-			{Name: "vulnetix-windows-amd64.exe", BrowserDownloadURL: "https://example.com/windows"},
+			{Name: "vulnesis-linux-amd64", BrowserDownloadURL: "https://example.com/linux"},
+			{Name: "vulnesis-windows-amd64.exe", BrowserDownloadURL: "https://example.com/windows"},
 		},
 	}
 
@@ -120,7 +120,7 @@ func TestFindAsset_NoMatch(t *testing.T) {
 
 	release := &Release{
 		Assets: []Asset{
-			{Name: "vulnetix-linux-amd64", BrowserDownloadURL: "https://example.com/linux"},
+			{Name: "vulnesis-linux-amd64", BrowserDownloadURL: "https://example.com/linux"},
 		},
 	}
 

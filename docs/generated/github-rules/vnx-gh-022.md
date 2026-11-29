@@ -9,7 +9,7 @@ description: "In a pull_request_target, workflow_run or comment-triggered job, a
 
 A key built from the head branch or head SHA lets a contributor choose which entry the privileged job restores; restoring a cache after checking out the pull request saves the contributor's files under a key later trusted runs restore.
 
-**Severity:** High | **Confidence:** medium | **CWE:** [CWE-349](https://cwe.mitre.org/data/definitions/349.html), [CWE-494](https://cwe.mitre.org/data/definitions/494.html) | **Command:** `vulnetix gha workflows`
+**Severity:** High | **Confidence:** medium | **CWE:** [CWE-349](https://cwe.mitre.org/data/definitions/349.html), [CWE-494](https://cwe.mitre.org/data/definitions/494.html) | **Command:** `vulnesis gha workflows`
 
 ## Remediation
 

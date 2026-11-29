@@ -9,7 +9,7 @@ description: "A deploy key can push to the repository."
 
 Deploy keys are not tied to a user, do not expire, and are typically stored on build or deployment hosts. A write key there can push to unprotected branches and tags.
 
-**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-732](https://cwe.mitre.org/data/definitions/732.html) | **Command:** `vulnetix gha settings`
+**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-732](https://cwe.mitre.org/data/definitions/732.html) | **Command:** `vulnesis gha settings`
 
 **Needs:** deploy keys. Without them the rule is reported as not evaluated.
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Installs the Vulnetix CLI for the composite actions in this repository.
+# Installs the Vulnesis CLI for the composite actions in this repository.
 #
 # Inputs arrive as environment variables, never as ${{ }} expressions:
-#   VX_VERSION      release tag (v4.0.0), major channel (v4) or latest. Empty
+#   VX_VERSION      release tag (v0.0.1), major channel (v0) or latest. Empty
 #                   installs the release this action ref was cut from, read
 #                   from action-lib/cli-release, so a commit pinned by a lock
 #                   file or a SHA always runs the same binary
@@ -12,22 +12,22 @@
 #
 # The binary is a release download, not a build from source: building needs
 # private Go modules, which a runner in another repository cannot read.
-# A second Vulnetix action in the same job finds the first one's install
+# A second Vulnesis action in the same job finds the first one's install
 # (VULNETIX_CLI_INSTALLED) and skips the download.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-bindir="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/vulnetix-bin"
-# Every release tag carries the stamp. A ref with none (a branch) follows v4.
+bindir="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/vulnesis-bin"
+# Every release tag carries the stamp. A ref with none (a branch) follows latest.
 if [ -z "${VX_VERSION:-}" ]; then
   VX_VERSION="$(tr -d '[:space:]' <"$root/action-lib/cli-release" 2>/dev/null || true)"
-  VX_VERSION="${VX_VERSION:-v4}"
+  VX_VERSION="${VX_VERSION:-latest}"
 fi
 want="${VX_BINARY_PATH:-$VX_VERSION}"
 
-if [ "${VULNETIX_CLI_INSTALLED:-}" = "$want" ] && [ -x "$bindir/vulnetix" ]; then
-  echo "Vulnetix CLI already installed in this job ($want)"
-  "$bindir/vulnetix" version
+if [ "${VULNETIX_CLI_INSTALLED:-}" = "$want" ] && [ -x "$bindir/vulnesis" ]; then
+  echo "Vulnesis CLI already installed in this job ($want)"
+  "$bindir/vulnesis" version
   exit 0
 fi
 
@@ -38,9 +38,9 @@ if [ -n "${VX_BINARY_PATH:-}" ]; then
     echo "::error::binary-path $VX_BINARY_PATH does not exist"
     exit 1
   fi
-  cp "$VX_BINARY_PATH" "$bindir/vulnetix"
-  chmod +x "$bindir/vulnetix"
-  echo "Using the Vulnetix CLI at $VX_BINARY_PATH"
+  cp "$VX_BINARY_PATH" "$bindir/vulnesis"
+  chmod +x "$bindir/vulnesis"
+  echo "Using the Vulnesis CLI at $VX_BINARY_PATH"
 else
   version="${VX_VERSION:-latest}"
   args=(--install-dir "$bindir")
@@ -65,4 +65,4 @@ fi
 if [ -n "${GITHUB_ENV:-}" ]; then
   echo "VULNETIX_CLI_INSTALLED=$want" >>"$GITHUB_ENV"
 fi
-"$bindir/vulnetix" version
+"$bindir/vulnesis" version

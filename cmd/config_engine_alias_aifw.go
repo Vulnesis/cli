@@ -8,9 +8,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/platformiac"
-	aifw "github.com/vulnetix/cli/v4/pkg/aifirewall"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/platformiac"
+	aifw "github.com/vulnesis/cli/pkg/aifirewall"
 )
 
 // `ai-firewall apply` and `ai-firewall export` are documented aliases of
@@ -29,7 +29,7 @@ const aiFirewallManager = "console"
 
 // aiFirewallDeprecation is printed when the legacy endpoints are used.
 func aiFirewallLegacy(cmd *cobra.Command, command, reason string) {
-	fmt.Fprintf(cmd.ErrOrStderr(), "Deprecated: the legacy AI Firewall endpoints behind 'vulnetix ai-firewall %s' will be removed; sign in as an owner or admin, or set VULNETIX_API_KEY and VULNETIX_ORG_ID for an admin service account, so it runs through the config engine.\nUsing the legacy endpoints: %s.\n", command, reason)
+	fmt.Fprintf(cmd.ErrOrStderr(), "Deprecated: the legacy AI Firewall endpoints behind 'vulnesis ai-firewall %s' will be removed; sign in as an owner or admin, or set VULNETIX_API_KEY and VULNETIX_ORG_ID for an admin service account, so it runs through the config engine.\nUsing the legacy endpoints: %s.\n", command, reason)
 }
 
 // aiFirewallDocument loads the policy document the alias sends: the file named
@@ -55,7 +55,7 @@ func aiFirewallDocument(cmd *cobra.Command, path string) (*configDocument, error
 		}
 	}
 	if doc == nil {
-		return nil, fmt.Errorf("no AI Firewall policy: write %s or an AiFirewallPolicy document in %s (vulnetix ai-firewall export writes one)", aifw.DefaultPolicyPath, platformiac.ConfigDir)
+		return nil, fmt.Errorf("no AI Firewall policy: write %s or an AiFirewallPolicy document in %s (vulnesis ai-firewall export writes one)", aifw.DefaultPolicyPath, platformiac.ConfigDir)
 	}
 	cd := configDocument{Document: doc.Document, Path: doc.Path, Index: doc.Index}
 	if problems, err := validateConfigDocuments([]configDocument{cd}); err != nil {
@@ -191,6 +191,6 @@ func aiFirewallExportViaEngine(cmd *cobra.Command) (handled bool, reason string,
 	if ctx.IsJSON() {
 		return true, "", ctx.Logger.ResultJSON(map[string]any{"path": path})
 	}
-	ctx.Logger.Result("Wrote " + path + "\n\nReview it, then apply with:\n  vulnetix ai-firewall apply -f " + path + " --dry-run")
+	ctx.Logger.Result("Wrote " + path + "\n\nReview it, then apply with:\n  vulnesis ai-firewall apply -f " + path + " --dry-run")
 	return true, "", nil
 }

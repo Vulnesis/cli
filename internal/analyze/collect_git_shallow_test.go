@@ -15,7 +15,7 @@ import (
 // A shallow checkout is what CI hands us: `actions/checkout` clones at depth 1 unless
 // asked otherwise, so the boundary commits are present and their parents are not. This
 // fixture reproduces that on disk — a real `.git/shallow` file plus the missing parent
-// object — because the failure it caused was not theoretical: every `vulnetix analyze`
+// object — because the failure it caused was not theoretical: every `vulnesis analyze`
 // run in CI aborted its history walk with "object not found", and every contributor,
 // commit and activity metric was absent from every report as a result.
 func newShallowRepo(t *testing.T, depth int) (*git.Repository, string) {

@@ -13,14 +13,14 @@
    CVE-2025-11111  ▲ PoC exploit  ▲ referenced
    ◆ block   ModSecurity · nginx
    ◆ detect  Sigma
-   → vulnetix defend CVE-2025-11111
+   → vulnesis defend CVE-2025-11111
 
  ● HIGH libexample 1.8.2
    no fix
    CVE-2025-22222  ▲ PoC exploit
    ◆ block   nothing published for this yet
    ◆ detect  Sigma
-   → vulnetix defend CVE-2025-22222
+   → vulnesis defend CVE-2025-22222
 
  ● HIGH otherlib 4.0.0
    no fix
@@ -42,7 +42,7 @@
    no fix
    CVE-2025-44444
    ◆ nothing published for this yet
-   → vulnetix vdb workarounds CVE-2025-44444
+   → vulnesis vdb workarounds CVE-2025-44444
 
  ● MEDIUM jinja2 2.10
    → 2.11.3
@@ -61,6 +61,6 @@
    past it
 
  NEXT
-   vulnetix fix
-   vulnetix sca --explain log4j-core
-   vulnetix scan -v
+   vulnesis fix
+   vulnesis sca --explain log4j-core
+   vulnesis scan -v

@@ -20,11 +20,11 @@ import (
 	"strings"
 
 	"github.com/Vulnesis/vdb-sca-match/sarif"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/license"
-	"github.com/vulnetix/cli/v4/internal/memory"
-	"github.com/vulnetix/cli/v4/internal/sast"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/license"
+	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/sast"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // sarifScanKind groups the dispatch metadata for one SAST-engine rule kind.

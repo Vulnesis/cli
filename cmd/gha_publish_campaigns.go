@@ -1,6 +1,6 @@
 package cmd
 
-// `vulnetix gha publish campaigns`: mirror Vulnetix remediation campaigns as
+// `vulnesis gha publish campaigns`: mirror Vulnetix remediation campaigns as
 // GitHub security campaigns.
 //
 // Vulnetix campaigns are read from the console (/api/site/v1/campaigns) with a
@@ -34,8 +34,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/campaigns"
-	"github.com/vulnetix/cli/v4/internal/github"
+	"github.com/vulnesis/cli/internal/campaigns"
+	"github.com/vulnesis/cli/internal/github"
 )
 
 var (
@@ -66,7 +66,7 @@ a new one when the Vulnetix cohort has changed.
 
 Two credentials are needed:
 
-  Vulnetix  the same credentials as the other commands: 'vulnetix auth login',
+  Vulnetix  the same credentials as the other commands: 'vulnesis auth login',
             or VULNETIX_API_KEY and VULNETIX_ORG_ID (an owner or admin, or an
             admin service account), or VULNETIX_API_TOKEN (an Authentik access
             token). Only reads happen here.
@@ -76,9 +76,9 @@ Two credentials are needed:
             campaigns.
 
 Run it as an organization-level scheduled job, not on every push.`,
-	Example: `  VULNETIX_API_KEY=... VULNETIX_ORG_ID=... GH_TOKEN=$ORG_PAT vulnetix gha publish campaigns --org acme
-  vulnetix gha publish campaigns --org acme --dry-run
-  vulnetix gha publish campaigns --org acme --recreate-on-scope-change`,
+	Example: `  VULNETIX_API_KEY=... VULNETIX_ORG_ID=... GH_TOKEN=$ORG_PAT vulnesis gha publish campaigns --org acme
+  vulnesis gha publish campaigns --org acme --dry-run
+  vulnesis gha publish campaigns --org acme --recreate-on-scope-change`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		org := campOrg

@@ -9,7 +9,7 @@ description: "The action's owner is one character away from a widely used publis
 
 Typosquatted owners (actoins/checkout, aws-action/...) are registered to catch mistyped references and run attacker code with the job's privileges.
 
-**Severity:** High | **Confidence:** medium | **CWE:** [CWE-1357](https://cwe.mitre.org/data/definitions/1357.html) | **Command:** `vulnetix gha actions`
+**Severity:** High | **Confidence:** medium | **CWE:** [CWE-1357](https://cwe.mitre.org/data/definitions/1357.html) | **Command:** `vulnesis gha actions`
 
 **Mappings:** T1195.001
 

@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/campaigns"
-	"github.com/vulnetix/cli/v4/internal/github"
+	"github.com/vulnesis/cli/internal/campaigns"
+	"github.com/vulnesis/cli/internal/github"
 )
 
 const (

@@ -79,9 +79,9 @@ type common struct {
 func always(action) bool { return true }
 
 var commonInputs = []common{
-	{input{Name: "version", Desc: "Release of the Vulnetix CLI to install. Empty installs the release this action ref was cut from, which is what a lock file or a SHA pin expects. An exact tag (v4.0.0), a major channel (v4) or latest float instead"}, always},
-	{input{Name: "binary-path", Desc: "Path to an already-built vulnetix binary to use instead of downloading a release"}, always},
-	{input{Name: "verify-provenance", Desc: "Verify the downloaded CLI against the signed SLSA provenance of its release with cosign, which this action installs: true or false. Every v4 release is signed; set false to install a v3 release that has no provenance.sigstore.json. The SHA-256 checksum is checked either way", Default: "true"}, always},
+	{input{Name: "version", Desc: "Release of the Vulnesis CLI to install. Empty installs the release this action ref was cut from, which is what a lock file or a SHA pin expects. An exact tag (v0.0.1), a major channel (v0) or latest float instead"}, always},
+	{input{Name: "binary-path", Desc: "Path to an already-built vulnesis binary to use instead of downloading a release"}, always},
+	{input{Name: "verify-provenance", Desc: "Verify the downloaded CLI against the signed SLSA provenance of its release with cosign, which this action installs: true or false. Every release is signed; set false to skip the provenance check. The SHA-256 checksum is checked either way", Default: "true"}, always},
 	{input{Name: "org-id", Desc: "Vulnetix organization ID (UUID), used with api-key. Optional: without credentials the CLI runs in community mode"}, notSetup},
 	{input{Name: "api-key", Desc: "Vulnetix API key. Passed to the CLI as VULNETIX_API_KEY, never on the command line"}, notSetup},
 	{input{Name: "api-token", Desc: "Vulnetix API token; the server resolves the organization. Passed as VULNETIX_API_TOKEN"}, notSetup},
@@ -150,9 +150,9 @@ func outputsOf(a action) [][2]string {
 func actionYAML(a action) string {
 	var b strings.Builder
 	b.WriteString(header)
-	fmt.Fprintf(&b, "name: %s\n", q("Vulnetix "+a.Title))
+	fmt.Fprintf(&b, "name: %s\n", q("Vulnesis "+a.Title))
 	fmt.Fprintf(&b, "description: %s\n", q(a.Desc))
-	b.WriteString("author: 'Vulnetix'\nbranding:\n  icon: 'shield'\n  color: 'red'\n\ninputs:\n")
+	b.WriteString("author: 'Vulnesis'\nbranding:\n  icon: 'shield'\n  color: 'red'\n\ninputs:\n")
 	for _, in := range inputsOf(a) {
 		fmt.Fprintf(&b, "  %s:\n    description: %s\n    required: false\n", in.Name, q(in.Desc))
 		if in.Default != "" {
@@ -173,7 +173,7 @@ func actionYAML(a action) string {
 	}
 	b.WriteString("\nruns:\n  using: 'composite'\n  steps:\n")
 	fmt.Fprintf(&b, "    - name: Install cosign\n      if: inputs.verify-provenance == 'true' && inputs.binary-path == ''\n      uses: %s\n\n", cosignInstall)
-	b.WriteString(`    - name: Install the Vulnetix CLI
+	b.WriteString(`    - name: Install the Vulnesis CLI
       id: install
       shell: bash
       env:
@@ -315,7 +315,7 @@ func displayCommand(a action) []string {
 func commandsSh() string {
 	var b strings.Builder
 	b.WriteString("#!/usr/bin/env bash\n" + header + `#
-# vx_build ACTION fills the array cmd with the argv after "vulnetix" and sets
+# vx_build ACTION fills the array cmd with the argv after "vulnesis" and sets
 # vx_scan=true for a scan-family command. Input values come from VX_IN_*
 # environment variables and are only ever placed in argv, never evaluated.
 # shellcheck disable=SC2034

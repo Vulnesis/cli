@@ -1,6 +1,6 @@
 {
   "$comment": [
-    "Catalog of third-party scanners `vulnetix gha setup <tool>` can wire into a",
+    "Catalog of third-party scanners `vulnesis gha setup <tool>` can wire into a",
     "repository, and the single source of truth for the published examples.",
     "",
     "Every entry is transcribed from a workflow that actually runs in production,",
@@ -11,7 +11,7 @@
     "",
     "Pinning: third-party actions and container images are pinned so a scan is",
     "reproducible and cannot change output shape without a change here. The",
-    "Vulnetix CLI itself is deliberately NOT pinned \u2014 install.sh resolves the",
+    "Vulnesis CLI itself is deliberately NOT pinned \u2014 install.sh resolves the",
     "latest release, so a workflow written today keeps working without edits.",
     "",
     "`category` must be one of the Vulnetix scan categories, and decides which",

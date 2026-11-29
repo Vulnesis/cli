@@ -1,4 +1,4 @@
-// Package imagesrc reads a container image for `vulnetix scan image`: from a
+// Package imagesrc reads a container image for `vulnesis scan image`: from a
 // registry, from a local docker or podman image store, or from an archive, and
 // unpacks its filesystem so the image's own package databases can be read.
 //

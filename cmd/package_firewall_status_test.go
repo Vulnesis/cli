@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	pfw "github.com/vulnetix/cli/v4/pkg/packagefirewall"
+	"github.com/vulnesis/cli/pkg/auth"
+	pfw "github.com/vulnesis/cli/pkg/packagefirewall"
 )
 
 const statusCanary = "CANARY-secret-7d41c0ffee"

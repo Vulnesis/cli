@@ -11,7 +11,7 @@ import (
 // A bundled or minified file declares many same-named symbols on one line, so
 // "kind:path:name#startLine" is not unique on its own. Two nodes sharing an id
 // made the evidence builder panic on the duplicate and took the whole analyze
-// run with it — `vulnetix analyze` on the saas repo died on
+// run with it — `vulnesis analyze` on the saas repo died on
 // .yarn/plugins/@yarnpkg/plugin-cyclonedx.cjs, which declares several
 // `compare` methods on line 6.
 func TestSymbolIDsAreUniqueOnASingleLine(t *testing.T) {

@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/sast"
+	"github.com/vulnesis/cli/internal/sast"
 )
 
 // Config is a test-runner configuration file detected on disk. It is metadata
@@ -50,7 +50,7 @@ const maxWalkDepth = 8
 // Scan walks rootPath for test-runner configuration files and test frameworks
 // declared in package-manager manifests, returning the combined corroborating
 // evidence. It is self-contained (does not depend on the SCA pass having run),
-// so `vulnetix sast` in isolation still gets config-file evidence.
+// so `vulnesis sast` in isolation still gets config-file evidence.
 func Scan(rootPath string) Active {
 	act := Active{Present: map[string]bool{}, Evidence: map[string]string{}}
 	if rootPath == "" {

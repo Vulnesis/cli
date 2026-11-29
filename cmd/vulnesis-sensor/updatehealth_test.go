@@ -13,7 +13,7 @@ import (
 func installed(t *testing.T) (dir, target string) {
 	t.Helper()
 	dir = t.TempDir()
-	target = filepath.Join(dir, "vulnetix-sensor")
+	target = filepath.Join(dir, "vulnesis-sensor")
 	if err := os.WriteFile(target, []byte("old"), 0o755); err != nil {
 		t.Fatal(err)
 	}

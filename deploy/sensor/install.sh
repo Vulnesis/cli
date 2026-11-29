@@ -6,17 +6,17 @@
 #   install.sh --enroll [enroll flags...]
 #
 # With --enroll, the binary is downloaded and checked the same way, then
-# `vulnetix-sensor enroll` takes over with the remaining arguments: the host
+# `vulnesis-sensor enroll` takes over with the remaining arguments: the host
 # gets its credential and config from a provisioning profile, and enroll
 # writes the units for the profile's protection level. The version is
 # VULNETIX_SENSOR_VERSION, else the latest release. For example, from an MDM:
 #
-#   install.sh --enroll --mdm-key /etc/vulnetix/mdm.key --integration <uuid> --kid k1
+#   install.sh --enroll --mdm-key /etc/vulnesis/mdm.key --integration <uuid> --kid k1
 #
 # The binary is checked against the release's checksums.txt before it is
 # installed; a mismatch stops the install. Credentials are not taken as
 # arguments (they would land in the process list and the SSM history): put
-# VULNETIX_ORG_ID and VULNETIX_API_KEY in /etc/vulnetix-sensor.env first, for
+# VULNETIX_ORG_ID and VULNETIX_API_KEY in /etc/vulnesis-sensor.env first, for
 # example from Secrets Manager in the same SSM run.
 set -eu
 
@@ -41,11 +41,11 @@ case "$(uname -m)" in
 esac
 
 if [ "$VERSION" = "latest" ]; then
-  BASE="https://github.com/Vulnetix/cli/releases/latest/download"
+  BASE="https://github.com/Vulnesis/cli/releases/latest/download"
 else
-  BASE="https://github.com/Vulnetix/cli/releases/download/${VERSION}"
+  BASE="https://github.com/Vulnesis/cli/releases/download/${VERSION}"
 fi
-NAME="vulnetix-sensor-linux-${ARCH}"
+NAME="vulnesis-sensor-linux-${ARCH}"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
@@ -57,21 +57,21 @@ if [ -z "$WANT" ] || [ "$WANT" != "$GOT" ]; then
   echo "checksum mismatch for ${NAME}: refusing to install" >&2
   exit 1
 fi
-install -m 0755 "${TMP}/${NAME}" /usr/local/bin/vulnetix-sensor
+install -m 0755 "${TMP}/${NAME}" /usr/local/bin/vulnesis-sensor
 
 if [ -n "$ENROLL" ]; then
   rm -rf "$TMP"
   trap - EXIT
-  exec /usr/local/bin/vulnetix-sensor enroll "$@"
+  exec /usr/local/bin/vulnesis-sensor enroll "$@"
 fi
 
-if [ ! -f /etc/vulnetix-sensor.env ]; then
+if [ ! -f /etc/vulnesis-sensor.env ]; then
   umask 077
-  cat > /etc/vulnetix-sensor.env <<'EOF'
+  cat > /etc/vulnesis-sensor.env <<'EOF'
 # VULNETIX_ORG_ID=
 # VULNETIX_API_KEY=
 EOF
-  echo "wrote /etc/vulnetix-sensor.env; set the credentials before the sensor can report" >&2
+  echo "wrote /etc/vulnesis-sensor.env; set the credentials before the sensor can report" >&2
 fi
 
 ARGS="--mode ${MODE} --feed ${FEED} --feed-key ${FEED_KEY} --egress-listen 127.0.0.1:3128"
@@ -79,18 +79,18 @@ if [ -n "$LISTEN" ] && [ -n "$UPSTREAM" ]; then
   ARGS="${ARGS} --listen ${LISTEN} --upstream ${UPSTREAM}"
 fi
 
-cat > /etc/systemd/system/vulnetix-sensor.service <<EOF
+cat > /etc/systemd/system/vulnesis-sensor.service <<EOF
 [Unit]
-Description=Vulnetix runtime sensor
+Description=Vulnesis runtime sensor
 After=network-online.target
 Wants=network-online.target
 
 [Service]
-EnvironmentFile=/etc/vulnetix-sensor.env
-ExecStart=/usr/local/bin/vulnetix-sensor ${ARGS}
+EnvironmentFile=/etc/vulnesis-sensor.env
+ExecStart=/usr/local/bin/vulnesis-sensor ${ARGS}
 Restart=always
 RestartSec=5
-StateDirectory=vulnetix-sensor
+StateDirectory=vulnesis-sensor
 DynamicUser=yes
 NoNewPrivileges=yes
 ProtectSystem=strict
@@ -103,5 +103,5 @@ WantedBy=multi-user.target
 EOF
 
 systemctl daemon-reload
-systemctl enable --now vulnetix-sensor
-echo "vulnetix-sensor ${VERSION} installed in ${MODE} mode"
+systemctl enable --now vulnesis-sensor
+echo "vulnesis-sensor ${VERSION} installed in ${MODE} mode"

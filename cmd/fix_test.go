@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/spf13/cobra"
-	autofix "github.com/vulnetix/cli/v4/internal/fix"
+	autofix "github.com/vulnesis/cli/internal/fix"
 )
 
 func resetFixFlags(t *testing.T) {

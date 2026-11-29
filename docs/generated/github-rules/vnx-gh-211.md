@@ -9,7 +9,7 @@ description: "The allowed-actions policy permits every action and reusable workf
 
 With no allow-list a contributor can introduce any third-party action in a pull request, and it runs on merge with the workflow's token and secrets.
 
-**Severity:** Low | **Confidence:** high | **CWE:** [CWE-829](https://cwe.mitre.org/data/definitions/829.html) | **Command:** `vulnetix gha settings`
+**Severity:** Low | **Confidence:** high | **CWE:** [CWE-829](https://cwe.mitre.org/data/definitions/829.html) | **Command:** `vulnesis gha settings`
 
 **Needs:** repo, actions policy. Without them the rule is reported as not evaluated.
 

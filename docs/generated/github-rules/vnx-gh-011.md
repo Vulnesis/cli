@@ -9,7 +9,7 @@ description: "toJSON(secrets) or a computed secrets[...] index loads every secre
 
 Secrets are only sent to a runner when referenced. toJSON(secrets) or a dynamic index forces every secret the workflow can see onto the runner, so a single compromised step can read all of them, and log masking is weaker for structured values.
 
-**Severity:** High | **Confidence:** high | **CWE:** [CWE-200](https://cwe.mitre.org/data/definitions/200.html), [CWE-532](https://cwe.mitre.org/data/definitions/532.html) | **Command:** `vulnetix gha workflows`
+**Severity:** High | **Confidence:** high | **CWE:** [CWE-200](https://cwe.mitre.org/data/definitions/200.html), [CWE-532](https://cwe.mitre.org/data/definitions/532.html) | **Command:** `vulnesis gha workflows`
 
 ## Remediation
 

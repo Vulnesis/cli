@@ -63,7 +63,7 @@ sequenceDiagram
 ```mermaid
 flowchart TD
     subgraph CLI["CLI (vulnesis/cli)"]
-        A[vulnetix scan] --> B[Walker: discover manifests]
+        A[vulnesis scan] --> B[Walker: discover manifests]
         B --> C[go-git: collect git context]
         B --> D[FS: collect file tree metadata]
         C --> E[Build ScanPayload JSON]

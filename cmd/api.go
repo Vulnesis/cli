@@ -1,10 +1,10 @@
 package cmd
 
-// `vulnetix api` — find an organisation's OpenAPI and Swagger descriptions and
+// `vulnesis api` — find an organisation's OpenAPI and Swagger descriptions and
 // upload them for the attack surface feature (AESM).
 //
-//	vulnetix api discover [path]   find spec files in a working tree and upload them
-//	vulnetix api upload <file>     upload one spec file
+//	vulnesis api discover [path]   find spec files in a working tree and upload them
+//	vulnesis api upload <file>     upload one spec file
 //
 // Finding specs in files needs no network. The command never sends a request
 // to a host; it reads files and uploads what it found to /v2/cli.api-specs,
@@ -21,9 +21,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/vulnetix/cli/v4/internal/apispecs"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/apispecs"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 var apiCmd = &cobra.Command{
@@ -95,7 +95,7 @@ func runAPIUpload(cmd *cobra.Command, args []string) error {
 func uploadSpecs(cmd *cobra.Command, found []apispecs.Found) error {
 	creds, err := auth.LoadCredentials()
 	if err != nil || creds == nil || auth.IsCommunity(creds) {
-		return fmt.Errorf("uploading API specs needs a signed-in organisation; run 'vulnetix auth login'")
+		return fmt.Errorf("uploading API specs needs a signed-in organisation; run 'vulnesis auth login'")
 	}
 	env := envForCli()
 	req := vdb.CliApiSpecsRequest{Specs: make([]vdb.CliApiSpec, 0, len(found))}

@@ -9,7 +9,7 @@ description: "A repository secret was last updated more than 365 days ago."
 
 A long-lived secret has had more time to be copied — into logs, forks, laptops — and its owner may have left. Rotation bounds how long a leaked copy stays useful.
 
-**Severity:** Low | **Confidence:** medium | **CWE:** [CWE-324](https://cwe.mitre.org/data/definitions/324.html) | **Command:** `vulnetix gha settings`
+**Severity:** Low | **Confidence:** medium | **CWE:** [CWE-324](https://cwe.mitre.org/data/definitions/324.html) | **Command:** `vulnesis gha settings`
 
 **Needs:** secrets. Without them the rule is reported as not evaluated.
 

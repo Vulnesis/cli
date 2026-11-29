@@ -6,10 +6,10 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/vulnetix/cli/v4/internal/artifacts"
-	"github.com/vulnetix/cli/v4/internal/sast"
-	"github.com/vulnetix/cli/v4/internal/triage"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/artifacts"
+	"github.com/vulnesis/cli/internal/sast"
+	"github.com/vulnesis/cli/internal/triage"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // ─────────────────────────────────────────────────────────────────────────

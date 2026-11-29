@@ -5,7 +5,7 @@ Status: approved, not yet implemented
 
 ## Problem
 
-`vulnetix tea release` publishes a product, a release, its component, its
+`vulnesis tea release` publishes a product, a release, its component, its
 collection, every artifact and every distribution to the Transparency Exchange
 API in one idempotent call. Exactly one repository uses it: `cli`, in
 `.github/workflows/release.yml`, job `publish-tea`.
@@ -132,7 +132,7 @@ Steps, in order:
    v4 changed the artifact backend. This step is `continue-on-error: true`,
    because `pattern` with no match is an error and a repository whose scans
    produced nothing should still publish its release object.
-4. **Publish**: `vulnetix tea release <downloaded *.cdx.json> --auto-version
+4. **Publish**: `vulnesis tea release <downloaded *.cdx.json> --auto-version
    --checksums-from-release`, plus one `--channel` per non-empty line of the
    `channels` input, and `--visibility` when that input is non-empty.
 
@@ -276,12 +276,12 @@ installed.
 Beyond that, verification is staged, because a reusable workflow's real
 behaviour only appears when a real repository calls it:
 
-1. **Dry run locally.** `vulnetix tea release .vulnetix/*.cdx.json --dry-run
+1. **Dry run locally.** `vulnesis tea release .vulnetix/*.cdx.json --dry-run
    --auto-version --product Vulnesis/cli` confirms the derived version, file
    expansion, media types and identity without publishing.
 2. **One repository first.** Wire `vdb-cyclonedx`'s caller job. It is public,
    low blast radius, and produces real BOMs. Confirm with
-   `vulnetix tea product <uuid>` that the release, component release and
+   `vulnesis tea product <uuid>` that the release, component release and
    collection all appear.
 3. **One tag run.** Cut a tag on that repository and confirm the distributions
    land, and that the tag run is not marked pre-release.

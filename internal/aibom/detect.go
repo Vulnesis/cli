@@ -9,10 +9,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/regexlit"
+	"github.com/vulnesis/cli/internal/regexlit"
 
 	cdx "github.com/Vulnetix/vdb-cyclonedx"
-	"github.com/vulnetix/cli/v4/internal/sast"
+	"github.com/vulnesis/cli/internal/sast"
 )
 
 func itoa(i int) string { return strconv.Itoa(i) }

@@ -10,8 +10,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/vulnetix/cli/v4/internal/lsp"
-	"github.com/vulnetix/cli/v4/internal/lsp/protocol"
+	"github.com/vulnesis/cli/internal/lsp"
+	"github.com/vulnesis/cli/internal/lsp/protocol"
 )
 
 var (
@@ -132,7 +132,7 @@ func runLSP(cmd *cobra.Command, _ []string) error {
 
 // printLSPHandshake writes the compatibility handshake as one line of JSON.
 //
-// The client runs `vulnetix lsp --version` before connecting and refuses to
+// The client runs `vulnesis lsp --version` before connecting and refuses to
 // start a server whose protocol version does not match exactly. Doing that as a
 // separate short-lived invocation, rather than as the first LSP request, means
 // an incompatible binary is detected before a connection exists to be confused

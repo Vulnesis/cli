@@ -69,7 +69,7 @@ func TestMalscanGroupsByPackageAndDefangs(t *testing.T) {
 		"MALICIOUS", "SUSPICIOUS", "event-stream-helper", "colorama-ext",
 		"cdn-update[.]top", "WHAT TO DO, IN THIS ORDER", "Rotate the credentials",
 		"Search proxy and CI logs for cdn-update[.]top",
-		"vulnetix malscan -o sarif", "vulnetix sca --block-malware", "vulnetix malscan --include-home",
+		"vulnesis malscan -o sarif", "vulnesis sca --block-malware", "vulnesis malscan --include-home",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)

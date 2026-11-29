@@ -13,7 +13,7 @@ import (
 	"testing"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/pkg/auth"
+	"github.com/vulnesis/cli/pkg/auth"
 )
 
 const testTenant = "11111111-1111-4111-8111-111111111111"
@@ -199,7 +199,7 @@ func TestConfigPlanApiKeyPastedWithOrgPrefix(t *testing.T) {
 	}
 }
 
-// 'vulnetix auth login' credentials are used when no environment credential is
+// 'vulnesis auth login' credentials are used when no environment credential is
 // set.
 func TestConfigPlanStoredCredentials(t *testing.T) {
 	f := newFakeEngine(t)
@@ -222,7 +222,7 @@ func TestConfigPlanWithoutACredential(t *testing.T) {
 	t.Setenv("VULNETIX_ORG_ID", "")
 	t.Chdir(t.TempDir())
 	_, _, err := runCmd(t, newConfigPlanCommand(), "", "-f", gateFile(t, ""), "--manager", "terraform")
-	if err == nil || !strings.Contains(err.Error(), "vulnetix auth login") || !strings.Contains(err.Error(), "VULNETIX_API_KEY and VULNETIX_ORG_ID") {
+	if err == nil || !strings.Contains(err.Error(), "vulnesis auth login") || !strings.Contains(err.Error(), "VULNETIX_API_KEY and VULNETIX_ORG_ID") {
 		t.Fatalf("err %v", err)
 	}
 	if f.called("POST /config/plan") != 0 {
@@ -470,7 +470,7 @@ func TestQualityGateAliasUsesTheEngine(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(stderr, "Deprecated:") || !strings.Contains(stderr, "vulnetix config apply") {
+	if !strings.Contains(stderr, "Deprecated:") || !strings.Contains(stderr, "vulnesis config apply") {
 		t.Fatalf("no deprecation notice: %q", stderr)
 	}
 	body := f.lastBody("/config/plan")

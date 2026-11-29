@@ -328,7 +328,7 @@ type SASTFindingRecord struct {
 // the backend Suppression row that a scanner needs to filter findings before
 // report output. Rules are matched against findings by RuleID (the rego file id)
 // plus optional file/repo/branch anchors; an expired or inactive rule never
-// filters. Written by `vulnetix ignore` and synced with the backend.
+// filters. Written by `vulnesis ignore` and synced with the backend.
 type SuppressionRecord struct {
 	UUID      string `yaml:"uuid,omitempty"`
 	RuleID    string `yaml:"rule_id,omitempty"`
@@ -866,7 +866,7 @@ func (m *Memory) RecordEnrichedFindings(findings []EnrichedFinding) {
 		existing.History = appendHistory(existing.History, HistoryEntry{
 			Date:   now,
 			Event:  "scan",
-			Detail: "Updated by vulnetix scan",
+			Detail: "Updated by vulnesis scan",
 		})
 
 		m.Findings[f.CveID] = existing
@@ -913,7 +913,7 @@ type StateChange struct {
 // IDPrefixes, when non-empty, restricts reconciliation to records whose
 // identifier starts with one of the listed prefixes. Tools whose detection is
 // split into independently disableable passes use this so that a pass which did
-// not run cannot resolve the findings it would have produced — `vulnetix cbom
+// not run cannot resolve the findings it would have produced — `vulnesis cbom
 // --no-certs` must not conclude that every certificate has left the repo.
 type ReconcileContext struct {
 	Tool             string

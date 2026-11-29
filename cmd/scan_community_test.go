@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/pkg/auth"
+	"github.com/vulnesis/cli/pkg/auth"
 )
 
 func TestIsUnauthenticatedScan(t *testing.T) {
@@ -39,7 +39,7 @@ func TestPrintCommunitySignupReminder(t *testing.T) {
 		"Snapshots are skipped",
 		"Community Plan",
 		"https://www.vulnetix.com/resolve/register",
-		"vulnetix auth login",
+		"vulnesis auth login",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("reminder missing %q; got:\n%s", want, out)

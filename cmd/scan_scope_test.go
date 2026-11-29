@@ -3,7 +3,7 @@ package cmd
 import (
 	"testing"
 
-	"github.com/vulnetix/cli/v4/internal/sast"
+	"github.com/vulnesis/cli/internal/sast"
 )
 
 func TestScopedArtifactNames(t *testing.T) {

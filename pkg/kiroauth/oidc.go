@@ -19,7 +19,7 @@ const (
 
 // ErrReloginRequired means the login can no longer mint tokens: the refresh
 // token was rejected or the client registration expired.
-var ErrReloginRequired = errors.New("the Kiro sign-in has expired; run `vulnetix ai-firewall kiro login` again")
+var ErrReloginRequired = errors.New("the Kiro sign-in has expired; run `vulnesis ai-firewall kiro login` again")
 
 // oidcClient speaks the SSO-OIDC operations this package needs.
 type oidcClient struct {

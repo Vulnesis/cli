@@ -8,8 +8,8 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/vulnetix/cli/v4/internal/report"
-	"github.com/vulnetix/cli/v4/internal/scaview"
+	"github.com/vulnesis/cli/internal/report"
+	"github.com/vulnesis/cli/internal/scaview"
 )
 
 // AddSurfaceFlags registers the output and gating vocabulary on a scan-family

@@ -12,7 +12,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// runAdvisoriesExample runs `vulnetix vdb advisories CVE-2021-44228` (the
+// runAdvisoriesExample runs `vulnesis vdb advisories CVE-2021-44228` (the
 // documented example, with no -V flag) against a server that answers like the
 // production API did: the batched cli.advisories endpoint is empty, and the
 // per-vulnerability endpoint carries a recorded real response.

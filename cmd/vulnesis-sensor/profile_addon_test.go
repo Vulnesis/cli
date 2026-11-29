@@ -11,10 +11,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/agent"
-	"github.com/vulnetix/cli/v4/internal/sensor/decide"
-	"github.com/vulnetix/cli/v4/internal/sensor/host"
-	"github.com/vulnetix/cli/v4/internal/sensor/provision"
+	"github.com/vulnesis/cli/internal/sensor/agent"
+	"github.com/vulnesis/cli/internal/sensor/decide"
+	"github.com/vulnesis/cli/internal/sensor/host"
+	"github.com/vulnesis/cli/internal/sensor/provision"
 )
 
 // An add-on denial on the config pull (402 or the soft 200 marker) keeps the

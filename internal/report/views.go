@@ -5,8 +5,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/defences"
-	"github.com/vulnetix/cli/v4/internal/display"
+	"github.com/vulnesis/cli/internal/defences"
+	"github.com/vulnesis/cli/internal/display"
 )
 
 // plainStyle is a Style that never emits colour or non-ASCII glyphs.
@@ -30,11 +30,11 @@ func RenderPlain(r Report, o Options, t *display.Terminal) string {
 	if c.Packages == 0 {
 		if n := len(r.Meta.Unchecked); n > 0 {
 			// Nothing found is not "clean" when part of the answer is missing.
-			fmt.Fprintf(&b, "vulnetix %s: INCOMPLETE  no vulnerabilities found, but %s could not be checked (the advisory lookup failed after retries); re-run the scan", cmd, plural(n, "package"))
+			fmt.Fprintf(&b, "vulnesis %s: INCOMPLETE  no vulnerabilities found, but %s could not be checked (the advisory lookup failed after retries); re-run the scan", cmd, plural(n, "package"))
 		} else if r.Meta.ScannedPackages > 0 {
-			fmt.Fprintf(&b, "vulnetix %s: CLEAN  no vulnerabilities in %s", cmd, plural(r.Meta.ScannedPackages, "package"))
+			fmt.Fprintf(&b, "vulnesis %s: CLEAN  no vulnerabilities in %s", cmd, plural(r.Meta.ScannedPackages, "package"))
 		} else {
-			fmt.Fprintf(&b, "vulnetix %s: CLEAN  no vulnerabilities found", cmd)
+			fmt.Fprintf(&b, "vulnesis %s: CLEAN  no vulnerabilities found", cmd)
 		}
 		if n := c.ByGroup[GroupNotAffected]; n > 0 {
 			fmt.Fprintf(&b, ", %d ruled out by version", n)
@@ -61,7 +61,7 @@ func RenderPlain(r Report, o Options, t *display.Terminal) string {
 	if n := len(r.Meta.Unchecked); n > 0 {
 		parts = append(parts, fmt.Sprintf("%d not checked", n))
 	}
-	fmt.Fprintf(&b, "vulnetix %s: FINDINGS  %s\n", cmd, strings.Join(parts, ", "))
+	fmt.Fprintf(&b, "vulnesis %s: FINDINGS  %s\n", cmd, strings.Join(parts, ", "))
 	for _, g := range groupOrder {
 		b.WriteString(renderPlainGroup(r, g, o, s))
 	}

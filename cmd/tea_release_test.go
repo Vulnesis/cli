@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/testutils"
+	"github.com/vulnesis/cli/internal/testutils"
 )
 
 // initGitRepo makes a throwaway repository in a temp dir and leaves the test
@@ -174,7 +174,7 @@ func TestGitCommitDate_NormalisesNonUTCOffset(t *testing.T) {
 // must beat anything derived, or a pipeline could not override a bad describe.
 func TestResolveTeaReleaseInputs_ExplicitVersionWinsOverAutoVersion(t *testing.T) {
 	initGitRepo(t, "v1.0.0", 3)
-	t.Setenv("GITHUB_REPOSITORY", "Vulnetix/cli")
+	t.Setenv("GITHUB_REPOSITORY", "Vulnesis/cli")
 	t.Setenv("GITHUB_REF_TYPE", "branch")
 
 	cmd := newTeaReleaseCommand()
@@ -201,7 +201,7 @@ func TestResolveTeaReleaseInputs_ExplicitVersionWinsOverAutoVersion(t *testing.T
 // pre-release, or every real release would be published as one.
 func TestResolveTeaReleaseInputs_TagRunIsNotPreRelease(t *testing.T) {
 	initGitRepo(t, "v1.0.0", 0)
-	t.Setenv("GITHUB_REPOSITORY", "Vulnetix/cli")
+	t.Setenv("GITHUB_REPOSITORY", "Vulnesis/cli")
 	t.Setenv("GITHUB_REF_TYPE", "tag")
 	t.Setenv("GITHUB_REF_NAME", "v2.0.0")
 
@@ -226,7 +226,7 @@ func TestResolveTeaReleaseInputs_TagRunIsNotPreRelease(t *testing.T) {
 // flagged so a consumer can tell the two apart.
 func TestResolveTeaReleaseInputs_BranchRunIsPreRelease(t *testing.T) {
 	initGitRepo(t, "v1.0.0", 2)
-	t.Setenv("GITHUB_REPOSITORY", "Vulnetix/cli")
+	t.Setenv("GITHUB_REPOSITORY", "Vulnesis/cli")
 	t.Setenv("GITHUB_REF_TYPE", "branch")
 	t.Setenv("GITHUB_REF_NAME", "main")
 
@@ -250,7 +250,7 @@ func TestResolveTeaReleaseInputs_BranchRunIsPreRelease(t *testing.T) {
 // Without the flag, nothing changes. cli/release.yml depends on this.
 func TestResolveTeaReleaseInputs_WithoutAutoVersionBranchStillErrors(t *testing.T) {
 	initGitRepo(t, "v1.0.0", 2)
-	t.Setenv("GITHUB_REPOSITORY", "Vulnetix/cli")
+	t.Setenv("GITHUB_REPOSITORY", "Vulnesis/cli")
 	t.Setenv("GITHUB_REF_TYPE", "branch")
 
 	cmd := newTeaReleaseCommand()
@@ -263,7 +263,7 @@ func TestResolveTeaReleaseInputs_WithoutAutoVersionBranchStillErrors(t *testing.
 // win unconditionally, the same as --version does.
 func TestResolveTeaReleaseInputs_ExplicitDateWinsOverCommitDate(t *testing.T) {
 	initGitRepo(t, "v1.0.0", 0)
-	t.Setenv("GITHUB_REPOSITORY", "Vulnetix/cli")
+	t.Setenv("GITHUB_REPOSITORY", "Vulnesis/cli")
 	t.Setenv("GITHUB_REF_TYPE", "tag")
 	t.Setenv("GITHUB_REF_NAME", "v1.0.0")
 
@@ -309,7 +309,7 @@ func TestResolveTeaReleaseInputs_ExplicitPURLWinsOverDerivedOne(t *testing.T) {
 }
 
 func TestResolveTeaReleaseInputs_PURLDefaultsToGitHubRepository(t *testing.T) {
-	t.Setenv("GITHUB_REPOSITORY", "Vulnetix/cli")
+	t.Setenv("GITHUB_REPOSITORY", "Vulnesis/cli")
 
 	cmd := newTeaReleaseCommand()
 	for k, v := range map[string]string{
@@ -325,8 +325,8 @@ func TestResolveTeaReleaseInputs_PURLDefaultsToGitHubRepository(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if in.PURL != "pkg:github/Vulnetix/cli" {
-		t.Errorf("purl %q, want pkg:github/Vulnetix/cli", in.PURL)
+	if in.PURL != "pkg:github/Vulnesis/cli" {
+		t.Errorf("purl %q, want pkg:github/Vulnesis/cli", in.PURL)
 	}
 }
 
@@ -337,7 +337,7 @@ func TestResolveTeaReleaseInputs_PURLDefaultsToGitHubRepository(t *testing.T) {
 // call cannot ever republish, it can only conflict.
 func TestResolveTeaReleaseInputs_DateDefaultsToCommitDateAndIsStable(t *testing.T) {
 	initGitRepo(t, "v1.0.0", 0)
-	t.Setenv("GITHUB_REPOSITORY", "Vulnetix/cli")
+	t.Setenv("GITHUB_REPOSITORY", "Vulnesis/cli")
 	t.Setenv("GITHUB_REF_TYPE", "tag")
 	t.Setenv("GITHUB_REF_NAME", "v1.0.0")
 
@@ -416,7 +416,7 @@ func TestResolveChecksumsManifest_NoMatchingAssetResolvesToNothing(t *testing.T)
 
 	t.Setenv("GITHUB_REF_TYPE", "tag")
 	t.Setenv("GITHUB_REF_NAME", "v1.0.0")
-	t.Setenv("GITHUB_REPOSITORY", "Vulnetix/cli")
+	t.Setenv("GITHUB_REPOSITORY", "Vulnesis/cli")
 	t.Setenv("GITHUB_API_URL", srv.URL)
 	t.Setenv("GITHUB_TOKEN", "tok")
 
@@ -444,14 +444,14 @@ func TestResolveChecksumsManifest_FetchesTheAsset(t *testing.T) {
 	})
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
-	mux.HandleFunc("/repos/Vulnetix/cli/releases/tags/v1.0.0", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/repos/Vulnesis/cli/releases/tags/v1.0.0", func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"tag_name":"v1.0.0","assets":[{"name":"checksums.txt","browser_download_url":"` +
 			srv.URL + `/download/checksums.txt"}]}`))
 	})
 
 	t.Setenv("GITHUB_REF_TYPE", "tag")
 	t.Setenv("GITHUB_REF_NAME", "v1.0.0")
-	t.Setenv("GITHUB_REPOSITORY", "Vulnetix/cli")
+	t.Setenv("GITHUB_REPOSITORY", "Vulnesis/cli")
 	t.Setenv("GITHUB_API_URL", srv.URL)
 	t.Setenv("GITHUB_TOKEN", "tok")
 

@@ -1,7 +1,7 @@
 package cmd
 
-// `vulnetix upload` publishes a scanner report through the same typed
-// endpoints `vulnetix gha upload` uses.
+// `vulnesis upload` publishes a scanner report through the same typed
+// endpoints `vulnesis gha upload` uses.
 //
 // It used to POST every file to /v2/cli.upload, a blob endpoint vdb-api answers
 // with HTTP 503 "file storage not configured" because it has no upload bucket.
@@ -21,9 +21,9 @@ import (
 	"strings"
 
 	"github.com/Vulnesis/vdb-sca-match/sarif"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/upload"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/upload"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // uploadPublishable reports whether a detected format has a typed endpoint.
@@ -189,7 +189,7 @@ func alreadyPublishedError(path, toolName string) error {
 func newUploadSubmitter(ctx context.Context, dctx *display.Context, dryRun bool) (*ghaSubmitter, error) {
 	client := newCliClient()
 	if client == nil {
-		return nil, fmt.Errorf("authentication required: run 'vulnetix auth login' first")
+		return nil, fmt.Errorf("authentication required: run 'vulnesis auth login' first")
 	}
 	return &ghaSubmitter{
 		client: client,

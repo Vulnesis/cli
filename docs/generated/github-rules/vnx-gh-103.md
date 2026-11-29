@@ -9,7 +9,7 @@ description: "The pinned SHA exists only in a fork of the action repository."
 
 GitHub serves commits from any fork through the parent repository's URL. An attacker can push malicious code to a fork and propose a pin to that SHA; it looks like owner/repo@<sha> but the commit was never part of owner/repo.
 
-**Severity:** Critical | **Confidence:** high | **CWE:** [CWE-345](https://cwe.mitre.org/data/definitions/345.html), [CWE-494](https://cwe.mitre.org/data/definitions/494.html) | **Command:** `vulnetix gha actions`
+**Severity:** Critical | **Confidence:** high | **CWE:** [CWE-345](https://cwe.mitre.org/data/definitions/345.html), [CWE-494](https://cwe.mitre.org/data/definitions/494.html) | **Command:** `vulnesis gha actions`
 
 **Needs:** action refs. Without them the rule is reported as not evaluated.
 

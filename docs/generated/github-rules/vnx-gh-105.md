@@ -9,7 +9,7 @@ description: "The referenced version of the action is affected by a known adviso
 
 Actions are dependencies. A vulnerable version — command injection through its inputs, credential leakage, or a compromised release — exposes every workflow that runs it.
 
-**Severity:** High | **Confidence:** high | **CWE:** [CWE-1395](https://cwe.mitre.org/data/definitions/1395.html) | **Command:** `vulnetix gha actions`
+**Severity:** High | **Confidence:** high | **CWE:** [CWE-1395](https://cwe.mitre.org/data/definitions/1395.html) | **Command:** `vulnesis gha actions`
 
 **Needs:** action refs. Without them the rule is reported as not evaluated.
 

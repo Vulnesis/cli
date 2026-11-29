@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/license"
-	"github.com/vulnetix/cli/v4/internal/memory"
-	"github.com/vulnetix/cli/v4/internal/scan"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/license"
+	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/scan"
 )
 
 // licensedFixture mirrors what license.DetectLicenses produces: the SPDX id plus

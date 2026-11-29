@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# benchmark/run.sh — Benchmark the vulnetix CLI subcommands against this repo.
+# benchmark/run.sh — Benchmark the vulnesis CLI subcommands against this repo.
 #
 # Runs five scenarios, each on a FRESH copy of the repo (autofix mutates go.mod
 # + writes .vulnetix/, so every run starts clean), records wall-clock timing
@@ -14,9 +14,9 @@
 #   5. scan + autofix(safest)— full scan with the conservative autofix strategy
 #
 # Usage:
-#   ./benchmark/run.sh                         # `vulnetix` from PATH (brew install)
+#   ./benchmark/run.sh                         # `vulnesis` from PATH (brew install)
 #   RUNS=5 ./benchmark/run.sh                  # more iterations
-#   VULNETIX_BIN=./bin/vulnetix ./benchmark/run.sh   # benchmark a local build
+#   VULNETIX_BIN=./bin/vulnesis ./benchmark/run.sh   # benchmark a local build
 #   BENCH_TIMEOUT=600 ./benchmark/run.sh       # per-run timeout (seconds)
 #   GOPROXY=https://proxy.golang.org,direct ./benchmark/run.sh   # isolate CLI from a slow proxy
 #
@@ -42,7 +42,7 @@ mkdir -p "$LOGDIR"
 trap 'rm -rf "$WORK"' EXIT
 
 if ! command -v "$VULNETIX_BIN" >/dev/null 2>&1 && [ ! -x "$VULNETIX_BIN" ]; then
-  echo "error: vulnetix binary not found: $VULNETIX_BIN" >&2; exit 1
+  echo "error: vulnesis binary not found: $VULNETIX_BIN" >&2; exit 1
 fi
 VER=$("$VULNETIX_BIN" version 2>/dev/null | grep -oiE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1)
 HEAD=$(git -C "$REPO_ROOT" rev-parse --short HEAD 2>/dev/null || echo '?')
@@ -67,7 +67,7 @@ median() { printf '%s\n' "$@" | sort -n | awk '{a[NR]=$1} END{ if(NR%2){print a[
 fmt_s()  { awk -v ms="$1" 'BEGIN{printf "%.1fs", ms/1000}'; }
 
 {
-  echo "# vulnetix CLI benchmark"
+  echo "# vulnesis CLI benchmark"
   echo
   echo "- **Binary:** \`$VULNETIX_BIN\` (${VER:-?})"
   echo "- **Target repo:** $(basename "$REPO_ROOT") @ \`$HEAD\`"

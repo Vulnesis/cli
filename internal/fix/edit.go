@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	manifest "github.com/Vulnesis/vdb-manifest"
-	"github.com/vulnetix/cli/v4/internal/scan"
+	"github.com/vulnesis/cli/internal/scan"
 )
 
 func Apply(root string, plans []FixCandidate) error {
@@ -255,7 +255,7 @@ func applyPackageJSONOverrides(path, pm string, pins map[string]string) error {
 // hand back a text edit for the editor to apply, so that the change lands in
 // the user's undo history and cannot race a concurrent edit. Both go through
 // the same per-ecosystem rewriters, so a fix suggested in the editor is the one
-// `vulnetix fix` would have written.
+// `vulnesis fix` would have written.
 func EditManifestText(content string, p FixCandidate) (string, bool) {
 	return editManifest(content, p)
 }

@@ -9,7 +9,7 @@ description: "A ${{ }} expression carrying attacker-controlled text is substitut
 
 GitHub substitutes ${{ }} expressions into run: scripts (and script inputs such as actions/github-script's script) as text, before the interpreter parses them. Text that an outsider controls — a pull request title, a branch name, a comment, a commit message — becomes code that runs with the job's token and secrets. The engine follows the value through env:, GITHUB_ENV, step outputs, job outputs and local composite actions, and only reports sources the workflow's triggers can actually populate.
 
-**Severity:** Critical | **Confidence:** high | **CWE:** [CWE-94](https://cwe.mitre.org/data/definitions/94.html), [CWE-78](https://cwe.mitre.org/data/definitions/78.html) | **Command:** `vulnetix gha workflows`
+**Severity:** Critical | **Confidence:** high | **CWE:** [CWE-94](https://cwe.mitre.org/data/definitions/94.html), [CWE-78](https://cwe.mitre.org/data/definitions/78.html) | **Command:** `vulnesis gha workflows`
 
 **Uses, when available:** repo, to rate each finding against the repository's own configuration.
 

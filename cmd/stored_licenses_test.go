@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/internal/license"
+	"github.com/vulnesis/cli/internal/license"
 )
 
 func TestLookupStoredLicensesUsesPersistenceKeys(t *testing.T) {

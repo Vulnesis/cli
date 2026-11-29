@@ -18,8 +18,8 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/vulnetix/cli/v4/internal/reachability"
-	"github.com/vulnetix/cli/v4/internal/treesitter"
+	"github.com/vulnesis/cli/internal/reachability"
+	"github.com/vulnesis/cli/internal/treesitter"
 )
 
 // queryOutcome is what happened to one query on one file.

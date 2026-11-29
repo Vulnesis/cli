@@ -3,7 +3,7 @@ package cmd
 // SCA autofix internals — owned by the `fix` command (cmd/fix.go).
 //
 // These helpers were part of cmd/scan.go when `--sca-autofix` was the only entry
-// point. They moved here unchanged when `vulnetix fix` became the owner: the scan
+// point. They moved here unchanged when `vulnesis fix` became the owner: the scan
 // family still triggers them through --sca-autofix, but the implementation lives
 // with the command that is about remediation.
 
@@ -17,13 +17,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/display"
-	autofix "github.com/vulnetix/cli/v4/internal/fix"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/memory"
-	"github.com/vulnetix/cli/v4/internal/scan"
-	"github.com/vulnetix/cli/v4/internal/triage"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/display"
+	autofix "github.com/vulnesis/cli/internal/fix"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/internal/triage"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 func printAutofixProposal(plans []autofix.FixCandidate, counts autofix.ProofCounts) {
@@ -682,7 +682,7 @@ func postAutofixVEXToSnapshot(snapshotUuid string, persisted []vdb.CliFindingRes
 			EvidenceJSON:           string(evidence),
 			MemoryVexStatus:        "not_affected",
 			MemoryVexJustification: "vulnerable_code_not_present",
-			MemoryVexAction:        "fixed by vulnetix sca --sca-autofix",
+			MemoryVexAction:        "fixed by vulnesis sca --sca-autofix",
 			FixedVersion:           f.FixedVer,
 		})
 	}
@@ -924,7 +924,7 @@ func recordAutofixMemoryEvents(mem *memory.Memory, findings []*triage.TriageFind
 		rec.Source = "vulnetix-sca"
 		rec.Tool = memory.ToolSCA
 		rec.Justification = "vulnerable_code_not_present"
-		rec.ActionResponse = "fixed by vulnetix sca --sca-autofix"
+		rec.ActionResponse = "fixed by vulnesis sca --sca-autofix"
 		if rec.Versions == nil {
 			rec.Versions = &memory.VersionInfo{}
 		}
@@ -939,7 +939,7 @@ func recordAutofixMemoryEvents(mem *memory.Memory, findings []*triage.TriageFind
 		rec.Remediation.FixAvailability = "available"
 		rec.Remediation.FixVersion = f.FixedVer
 
-		detail := fmt.Sprintf("%s %s -> %s via vulnetix sca --sca-autofix", f.Package, f.InstalledVer, f.FixedVer)
+		detail := fmt.Sprintf("%s %s -> %s via vulnesis sca --sca-autofix", f.Package, f.InstalledVer, f.FixedVer)
 		if !hasAutofixHistory(rec, detail) {
 			rec.History = append(rec.History, memory.HistoryEntry{
 				Date:   now,

@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// Vulnetix/cli#177: a monorepo's findings come from its one lockfile at the
+// Vulnesis/cli#177: a monorepo's findings come from its one lockfile at the
 // workspace root, so a direct bump maps to the root package.json. The member
 // that declares the dependency is the manifest to edit; the root often declares
 // nothing, and the edit failed with "could not locate".

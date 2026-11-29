@@ -21,8 +21,8 @@ vulnetix:
     - apk add --no-cache bash ca-certificates curl tar
     - curl -fsSL https://cli.vulnes.is/install.sh | sh -s -- --install-dir /usr/local/bin --version "$VULNETIX_VERSION"
   script:
-    - vulnetix auth verify
-    - vulnetix scan --severity high
+    - vulnesis auth verify
+    - vulnesis scan --severity high
 ```
 
 See the [full documentation](https://docs.vulnes.is/cli/ci-cd/gitlab-ci/) for one job per scan subcommand, publishing artifacts, `parallel:matrix`, GitLab Releases, and the CI/CD Component every project can inherit.

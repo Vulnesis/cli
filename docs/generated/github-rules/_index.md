@@ -6,12 +6,12 @@ description: "Vulnetix GitHub posture rules: workflow injection and privilege fl
 
 <!-- Generated from vdb-sca-match ghaudit by `GHRULES_UPDATE=1 go test ./internal/ghtasks/`; do not edit. -->
 
-The GitHub rules run in `vulnetix gha workflows`, `actions`, `settings`, `org` and `audit`, and in the
+The GitHub rules run in `vulnesis gha workflows`, `actions`, `settings`, `org` and `audit`, and in the
 Vulnetix Software Factory on GitHub App events, from the same engine. Rules marked *needs* report
 "not evaluated" when those GitHub settings could not be read, never a pass. Rules marked *uses* run
 on the files alone and read the settings, when present, to lower or raise a finding's severity.
 
-## Workflows (`vulnetix gha workflows`)
+## Workflows (`vulnesis gha workflows`)
 
 | Rule | Severity | Context |
 |---|---|---|
@@ -38,7 +38,7 @@ on the files alone and read the settings, when present, to lower or raise a find
 | [VNX-GH-021 – Secrets sent to an external host](vnx-gh-021/) | Critical |  |
 | [VNX-GH-022 – Privileged job restores a cache keyed on contributor input](vnx-gh-022/) | High |  |
 
-## Actions and images (`vulnetix gha actions`)
+## Actions and images (`vulnesis gha actions`)
 
 | Rule | Severity | Context |
 |---|---|---|
@@ -53,7 +53,7 @@ on the files alone and read the settings, when present, to lower or raise a find
 | [VNX-GH-109 – Action owner resembles a popular publisher](vnx-gh-109/) | High |  |
 | [VNX-GH-111 – Remote script piped into an interpreter](vnx-gh-111/) | Medium |  |
 
-## Repository settings (`vulnetix gha settings`)
+## Repository settings (`vulnesis gha settings`)
 
 | Rule | Severity | Context |
 |---|---|---|
@@ -80,7 +80,7 @@ on the files alone and read the settings, when present, to lower or raise a find
 | [VNX-GH-221 – Security policy files missing](vnx-gh-221/) | Low | needs repo, repo files |
 | [VNX-GH-222 – Actions secret not rotated in a year](vnx-gh-222/) | Low | needs secrets |
 
-## Organisation settings (`vulnetix gha org`)
+## Organisation settings (`vulnesis gha org`)
 
 | Rule | Severity | Context |
 |---|---|---|

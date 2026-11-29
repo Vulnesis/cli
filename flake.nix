@@ -1,5 +1,5 @@
 {
-  description = "Vulnetix CLI for vulnerability management";
+  description = "Vulnesis CLI for vulnerability management";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
@@ -10,12 +10,12 @@
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
-        version = "4.27.0";
+        version = "0.0.1";
       in
       {
         packages = {
-          vulnetix = pkgs.buildGoModule {
-            pname = "vulnetix";
+          vulnesis = pkgs.buildGoModule {
+            pname = "vulnesis";
             inherit version;
             src = ./.;
 
@@ -25,31 +25,31 @@
             ldflags = [
               "-s"
               "-w"
-              "-X github.com/vulnetix/cli/v4/cmd.version=${version}"
-              "-X github.com/vulnetix/cli/v4/cmd.commit=${self.shortRev or "dirty"}"
-              "-X github.com/vulnetix/cli/v4/cmd.buildDate=1970-01-01T00:00:00Z"
+              "-X github.com/vulnesis/cli/cmd.version=${version}"
+              "-X github.com/vulnesis/cli/cmd.commit=${self.shortRev or "dirty"}"
+              "-X github.com/vulnesis/cli/cmd.buildDate=1970-01-01T00:00:00Z"
             ];
 
             postInstall = ''
-              mv $out/bin/cli $out/bin/vulnetix
+              mv $out/bin/cli $out/bin/vulnesis
             '';
 
             meta = with pkgs.lib; {
-              description = "Vulnetix CLI for vulnerability management";
-              homepage = "https://github.com/Vulnetix/cli";
+              description = "Vulnesis CLI for vulnerability management";
+              homepage = "https://github.com/Vulnesis/cli";
               license = licenses.mit;
-              mainProgram = "vulnetix";
+              mainProgram = "vulnesis";
             };
           };
 
-          default = self.packages.${system}.vulnetix;
+          default = self.packages.${system}.vulnesis;
         };
 
         apps = {
-          vulnetix = flake-utils.lib.mkApp {
-            drv = self.packages.${system}.vulnetix;
+          vulnesis = flake-utils.lib.mkApp {
+            drv = self.packages.${system}.vulnesis;
           };
-          default = self.apps.${system}.vulnetix;
+          default = self.apps.${system}.vulnesis;
         };
 
         devShells.default = pkgs.mkShell {

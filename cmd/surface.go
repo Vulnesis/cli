@@ -1,6 +1,6 @@
 package cmd
 
-// `vulnetix surface liveness` — check that the organisation's registered routes,
+// `vulnesis surface liveness` — check that the organisation's registered routes,
 // operations and hosts still answer, from inside the customer network.
 //
 // The command runs on the customer's own infrastructure, so it may reach
@@ -19,8 +19,8 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/Vulnetix/vdb-openapi/route"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 var surfaceCmd = &cobra.Command{
@@ -44,7 +44,7 @@ func init() {
 func runSurfaceLiveness(cmd *cobra.Command, _ []string) error {
 	creds, err := auth.LoadCredentials()
 	if err != nil || creds == nil || auth.IsCommunity(creds) {
-		return fmt.Errorf("liveness needs a signed-in organisation; run 'vulnetix auth login'")
+		return fmt.Errorf("liveness needs a signed-in organisation; run 'vulnesis auth login'")
 	}
 	repo, _ := cmd.Flags().GetString("repo")
 	scheme, _ := cmd.Flags().GetString("scheme")

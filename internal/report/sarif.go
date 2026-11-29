@@ -22,8 +22,8 @@ import (
 	"strings"
 
 	"github.com/Vulnesis/vdb-sca-match/sarif"
-	"github.com/vulnetix/cli/v4/internal/sast"
-	"github.com/vulnetix/cli/v4/pkg/brand"
+	"github.com/vulnesis/cli/internal/sast"
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 // BuildSARIF returns the report's SCA findings as a single-run SARIF log with

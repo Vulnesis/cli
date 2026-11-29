@@ -12,12 +12,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/decide"
-	"github.com/vulnetix/cli/v4/internal/sensor/execguard"
-	"github.com/vulnetix/cli/v4/internal/sensor/feed"
-	"github.com/vulnetix/cli/v4/internal/sensor/host"
-	"github.com/vulnetix/cli/v4/internal/sensor/uplink"
-	"github.com/vulnetix/cli/v4/pkg/auth"
+	"github.com/vulnesis/cli/internal/sensor/decide"
+	"github.com/vulnesis/cli/internal/sensor/execguard"
+	"github.com/vulnesis/cli/internal/sensor/feed"
+	"github.com/vulnesis/cli/internal/sensor/host"
+	"github.com/vulnesis/cli/internal/sensor/uplink"
+	"github.com/vulnesis/cli/pkg/auth"
 )
 
 func TestMain(m *testing.M) {

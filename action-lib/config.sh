@@ -28,7 +28,7 @@ while IFS= read -r f; do
 done <<<"${VX_IN_CONFIG_PATH:-}"
 
 if [ "$task" = "config-plan" ] && [ "${VX_IN_VALIDATE_ONLY:-}" = "true" ]; then
-  vulnetix config validate "${cfg[@]}"
+  vulnesis config validate "${cfg[@]}"
   code=$?
   if [ "$code" = 0 ]; then
     printf 'result=success\nsummary=Config documents are valid\n' >"$result_file"
@@ -43,7 +43,7 @@ if [ "${VX_IN_CONFIG_PRUNE:-}" = "true" ]; then cfg+=(--prune); fi
 if [ "$task" = "config-apply" ] && [ -n "${VX_IN_CONFIG_PLAN_HASH:-}" ]; then cfg+=(--plan-hash "$VX_IN_CONFIG_PLAN_HASH"); fi
 
 if [ "$task" = "config-apply" ]; then
-  vulnetix config apply --auto-approve "${cfg[@]}" | tee "$tmp/vulnetix-apply.txt"
+  vulnesis config apply --auto-approve "${cfg[@]}" | tee "$tmp/vulnetix-apply.txt"
   code=${PIPESTATUS[0]}
   {
     echo "### Vulnetix config apply"
@@ -61,7 +61,7 @@ if [ "$task" = "config-apply" ]; then
 fi
 
 plan="$tmp/vulnetix-plan.json"
-vulnetix config plan -o json "${cfg[@]}" >"$plan"
+vulnesis config plan -o json "${cfg[@]}" >"$plan"
 code=$?
 if ! jq -e .planHash "$plan" >/dev/null 2>&1; then
   # No plan came back (usage error, auth, network); the CLI has already said

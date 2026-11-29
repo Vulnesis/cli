@@ -9,7 +9,7 @@ description: "Every member gets write or admin on every repository."
 
 With a write default, one compromised member account can push to, and run workflows in, every repository in the organisation.
 
-**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-276](https://cwe.mitre.org/data/definitions/276.html) | **Command:** `vulnetix gha org`
+**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-276](https://cwe.mitre.org/data/definitions/276.html) | **Command:** `vulnesis gha org`
 
 **Needs:** org. Without them the rule is reported as not evaluated.
 

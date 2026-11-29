@@ -5,10 +5,10 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/fix"
-	"github.com/vulnetix/cli/v4/internal/lsp/protocol"
-	"github.com/vulnetix/cli/v4/internal/lsp/rangefix"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/fix"
+	"github.com/vulnesis/cli/internal/lsp/protocol"
+	"github.com/vulnesis/cli/internal/lsp/rangefix"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // maxFixAlternatives caps how many versions are offered beyond the recommended
@@ -185,7 +185,7 @@ func fixTitle(name, current string, c fixCandidate) string {
 
 // manifestEdit computes the text edit that performs the bump.
 //
-// The rewrite itself is internal/fix's, which is what `vulnetix fix` applies —
+// The rewrite itself is internal/fix's, which is what `vulnesis fix` applies —
 // including preserving a declared range operator, so `^4.17.20` becomes
 // `^4.17.21` rather than a hard pin the user did not ask for. Only the changed
 // lines are sent: replacing the whole document would collapse the user's undo

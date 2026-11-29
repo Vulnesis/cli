@@ -85,7 +85,7 @@ func explainCommand(o Options, scanner, query string, ruleIDs ...string) string 
 }
 
 func buildCommand(scanner string, packs, replay, extra []string) string {
-	parts := []string{"vulnetix", scanner}
+	parts := []string{"vulnesis", scanner}
 	seen := map[string]bool{}
 	var uniq []string
 	for _, p := range packs {

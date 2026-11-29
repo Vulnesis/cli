@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/internal/display"
+	"github.com/vulnesis/cli/internal/display"
 )
 
 // The batched endpoint returns reference rows keyed by id. The renderer reads
@@ -83,7 +83,7 @@ func TestRequireV2NamesTheWayOutNotAFlagToAdd(t *testing.T) {
 	if err == nil {
 		t.Fatal("v1 must be refused for a v2-only command")
 	}
-	for _, want := range []string{"only available on the v2 API", "Drop -V v1", "vulnetix vdb advisories <vuln-id>"} {
+	for _, want := range []string{"only available on the v2 API", "Drop -V v1", "vulnesis vdb advisories <vuln-id>"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("missing %q in %q", want, err)
 		}

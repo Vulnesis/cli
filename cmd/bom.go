@@ -8,12 +8,12 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/artifacts"
-	"github.com/vulnetix/cli/v4/internal/attest"
-	"github.com/vulnetix/cli/v4/internal/bom"
-	"github.com/vulnetix/cli/v4/internal/cdx"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/scanopts"
+	"github.com/vulnesis/cli/internal/artifacts"
+	"github.com/vulnesis/cli/internal/attest"
+	"github.com/vulnesis/cli/internal/bom"
+	"github.com/vulnesis/cli/internal/cdx"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/scanopts"
 )
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -22,7 +22,7 @@ import (
 // `cdx` (alias `sbom`) writes a document from a scanned working tree. `bom`
 // consumes documents this CLI did not necessarily write. Keeping the two
 // under separate nouns is the whole reason the split is legible: `vulnetix
-// sbom` produces, `vulnetix bom` inspects.
+// sbom` produces, `vulnesis bom` inspects.
 //
 // runBOMImport is the shared entry function per the capability-owner rule in
 // AGENTS.md. Every subcommand here, and any future caller in the scan engine
@@ -35,8 +35,8 @@ var bomCmd = &cobra.Command{
 	Short: "Read, validate, diff and inspect SBOM documents",
 	Long: `Consume SBOM documents — including ones this CLI did not produce.
 
-Where 'vulnetix cdx' (alias 'sbom') generates a CycloneDX document from a
-working tree, 'vulnetix bom' reads documents back in: CycloneDX 1.0-1.7 and
+Where 'vulnesis cdx' (alias 'sbom') generates a CycloneDX document from a
+working tree, 'vulnesis bom' reads documents back in: CycloneDX 1.0-1.7 and
 SPDX 2.2/2.3, either bare or wrapped in an in-toto attestation (the shape Syft
 and BuildKit emit for container SBOMs, which a plain bomFormat check misses).
 
@@ -73,10 +73,10 @@ With --out the normalised CycloneDX document is written to a file, which is how
 an SPDX document is converted for use with the rest of the CLI.
 
 Examples:
-  vulnetix bom import sbom.spdx.json
-  vulnetix bom import sbom.spdx.json --out sbom.cdx.json
-  syft . -o spdx-json | vulnetix bom import - --out sbom.cdx.json
-  vulnetix bom import attestation.intoto.jsonl -o json`,
+  vulnesis bom import sbom.spdx.json
+  vulnesis bom import sbom.spdx.json --out sbom.cdx.json
+  syft . -o spdx-json | vulnesis bom import - --out sbom.cdx.json
+  vulnesis bom import attestation.intoto.jsonl -o json`,
 	Args:         cobra.ExactArgs(1),
 	RunE:         runBOMImportCmd,
 	SilenceUsage: true,
@@ -291,9 +291,9 @@ Exits 1 when the document cannot be parsed, or when --min-score is set and the
 completeness score falls below it.
 
 Examples:
-  vulnetix bom validate sbom.cdx.json
-  vulnetix bom validate sbom.spdx.json --min-score 70
-  vulnetix bom validate sbom.cdx.json -o json`,
+  vulnesis bom validate sbom.cdx.json
+  vulnesis bom validate sbom.spdx.json --min-score 70
+  vulnesis bom validate sbom.cdx.json -o json`,
 	Args:         cobra.ExactArgs(1),
 	RunE:         runBOMValidate,
 	SilenceUsage: true,
@@ -400,9 +400,9 @@ the same model.
   license-regression   a licence changed
 
 Examples:
-  vulnetix bom diff before.cdx.json after.cdx.json
-  vulnetix bom diff v1.cdx.json v2.spdx.json -o markdown
-  vulnetix bom diff base.cdx.json head.cdx.json --fail-on vuln-added`,
+  vulnesis bom diff before.cdx.json after.cdx.json
+  vulnesis bom diff v1.cdx.json v2.spdx.json -o markdown
+  vulnesis bom diff base.cdx.json head.cdx.json --fail-on vuln-added`,
 	Args:         cobra.ExactArgs(2),
 	RunE:         runBOMDiff,
 	SilenceUsage: true,
@@ -669,8 +669,8 @@ components, tools, vulnerabilities and dependency edges. Inputs may mix
 CycloneDX and SPDX.
 
 Examples:
-  vulnetix bom merge app.cdx.json image.spdx.json --out combined.cdx.json
-  vulnetix bom merge a.cdx.json b.cdx.json c.cdx.json --out all.cdx.json`,
+  vulnesis bom merge app.cdx.json image.spdx.json --out combined.cdx.json
+  vulnesis bom merge a.cdx.json b.cdx.json c.cdx.json --out all.cdx.json`,
 	Args:         cobra.MinimumNArgs(2),
 	RunE:         runBOMMerge,
 	SilenceUsage: true,
@@ -747,10 +747,10 @@ Cycles are marked and elided rather than followed; dependency graphs do contain
 them.
 
 Examples:
-  vulnetix bom tree sbom.cdx.json
-  vulnetix bom tree sbom.cdx.json --depth 3
-  vulnetix bom tree sbom.cdx.json --component lodash --invert
-  vulnetix bom tree sbom.cdx.json --component pkg:npm/lodash -o json`,
+  vulnesis bom tree sbom.cdx.json
+  vulnesis bom tree sbom.cdx.json --depth 3
+  vulnesis bom tree sbom.cdx.json --component lodash --invert
+  vulnesis bom tree sbom.cdx.json --component pkg:npm/lodash -o json`,
 	Args:         cobra.ExactArgs(1),
 	RunE:         runBOMTree,
 	SilenceUsage: true,

@@ -17,8 +17,8 @@ COPY . .
 
 # Build the binary
 RUN CGO_ENABLED=0 GOOS=linux go build \
-    -ldflags "-s -w -X github.com/vulnetix/cli/v4/cmd.version=docker" \
-    -o vulnetix \
+    -ldflags "-s -w -X github.com/vulnesis/cli/cmd.version=docker" \
+    -o vulnesis \
     .
 
 # Final stage
@@ -30,9 +30,9 @@ RUN apk --no-cache add ca-certificates
 WORKDIR /root/
 
 # Copy the binary from builder stage  
-COPY --from=builder /app/vulnetix .
+COPY --from=builder /app/vulnesis .
 
 # Make sure the binary is executable
-RUN chmod +x ./vulnetix
+RUN chmod +x ./vulnesis
 
-ENTRYPOINT ["./vulnetix"]
+ENTRYPOINT ["./vulnesis"]

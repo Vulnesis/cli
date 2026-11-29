@@ -5,7 +5,7 @@ package sast
 // GitHub code scanning tracks an alert across commits by the result's
 // partialFingerprints.primaryLocationLineHash. codeql-action's upload step
 // computes it when a SARIF file lacks it, but a SARIF posted straight to the
-// REST API (`vulnetix gha publish code-scanning`) gets none, and without it a
+// REST API (`vulnesis gha publish code-scanning`) gets none, and without it a
 // line moving by one opens a new alert and closes the old one. So the value is
 // computed here, byte for byte as codeql-action computes it: the golden vectors
 // in linehash_test.go are codeql-action's own.

@@ -6,9 +6,9 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/cdx"
-	"github.com/vulnetix/cli/v4/internal/triage"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/cdx"
+	"github.com/vulnesis/cli/internal/triage"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // bom_enrich_vdb.go — the network half of enrichment, kept apart from the file
@@ -24,7 +24,7 @@ import (
 func attachVDBVulnerabilities(cmd *cobra.Command, b *cdx.BOM, purls []string) error {
 	client := newCliClient()
 	if client == nil {
-		return fmt.Errorf("not authenticated; run 'vulnetix auth login' or pass --no-vulns")
+		return fmt.Errorf("not authenticated; run 'vulnesis auth login' or pass --no-vulns")
 	}
 
 	ctx, cancel := context.WithTimeout(cmdContextFor(cmd), 180*time.Second)

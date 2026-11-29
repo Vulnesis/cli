@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/display"
+	"github.com/vulnesis/cli/internal/display"
 )
 
 var (
@@ -178,7 +178,7 @@ var skillsCheckCmd = &cobra.Command{
 						names = append(names, tg.Name)
 					}
 					fmt.Printf("  %s Installed but removed from release %s: %s\n", display.WarningMark(t), up.Tag, strings.Join(names, ", "))
-					fmt.Printf("    %s\n", display.Muted(t, "Run `vulnetix skills prune --yes` to remove them."))
+					fmt.Printf("    %s\n", display.Muted(t, "Run `vulnesis skills prune --yes` to remove them."))
 				}
 				printMissingSkills(os.Stdout, t, plan.Missing)
 			}
@@ -279,7 +279,7 @@ var skillsUpdateCmd = &cobra.Command{
 					names = append(names, tg.Name)
 				}
 				fmt.Printf("  %s %d skill(s) no longer shipped by release %s: %s\n", display.WarningMark(t), len(names), up.Tag, strings.Join(names, ", "))
-				fmt.Printf("    %s\n", display.Muted(t, "Run `vulnetix skills prune --yes` to remove them."))
+				fmt.Printf("    %s\n", display.Muted(t, "Run `vulnesis skills prune --yes` to remove them."))
 			}
 		}
 

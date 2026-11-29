@@ -9,7 +9,7 @@ description: "A job with id-token: write is not bound to an environment with rev
 
 id-token: write lets the job request an OIDC token that cloud providers exchange for credentials. Cloud trust policies commonly match on repository only; without an environment gate, any branch, and any code that can run in that job, can obtain cloud credentials.
 
-**Severity:** Medium | **Confidence:** medium | **CWE:** [CWE-285](https://cwe.mitre.org/data/definitions/285.html), [CWE-863](https://cwe.mitre.org/data/definitions/863.html) | **Command:** `vulnetix gha workflows`
+**Severity:** Medium | **Confidence:** medium | **CWE:** [CWE-285](https://cwe.mitre.org/data/definitions/285.html), [CWE-863](https://cwe.mitre.org/data/definitions/863.html) | **Command:** `vulnesis gha workflows`
 
 **Uses, when available:** environments, to rate each finding against the repository's own configuration.
 

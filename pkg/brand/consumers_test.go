@@ -3,12 +3,12 @@ package brand_test
 import (
 	"testing"
 
-	"github.com/vulnetix/cli/v4/pkg/aifirewall"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/brand"
-	"github.com/vulnetix/cli/v4/pkg/packagefirewall"
-	"github.com/vulnetix/cli/v4/pkg/tea"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/pkg/aifirewall"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
+	"github.com/vulnesis/cli/pkg/packagefirewall"
+	"github.com/vulnesis/cli/pkg/tea"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // TestConsumersFollowBrand checks that the default endpoints of the public

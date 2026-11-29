@@ -9,7 +9,7 @@ description: "actions/checkout writes the token into .git/config and the workspa
 
 By default actions/checkout stores the job's GITHUB_TOKEN in .git/config so later git commands authenticate. Uploading the checkout directory as an artifact publishes that token to anyone who can download the run's artifacts — on a public repository, everyone — while the job is still running.
 
-**Severity:** High | **Confidence:** high | **CWE:** [CWE-522](https://cwe.mitre.org/data/definitions/522.html), [CWE-200](https://cwe.mitre.org/data/definitions/200.html) | **Command:** `vulnetix gha workflows`
+**Severity:** High | **Confidence:** high | **CWE:** [CWE-522](https://cwe.mitre.org/data/definitions/522.html), [CWE-200](https://cwe.mitre.org/data/definitions/200.html) | **Command:** `vulnesis gha workflows`
 
 ## Remediation
 

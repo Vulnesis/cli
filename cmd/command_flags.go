@@ -3,7 +3,7 @@ package cmd
 import "fmt"
 
 // CommandAcceptsFlag reports whether the command at path (the arguments after
-// `vulnetix`, subcommands only, for example {"gha", "publish", "campaigns"})
+// `vulnesis`, subcommands only, for example {"gha", "publish", "campaigns"})
 // defines the flag, given without its leading dashes. It exists for
 // tools/actiongen, which checks that every flag a generated GitHub Action
 // passes is one the command accepts.

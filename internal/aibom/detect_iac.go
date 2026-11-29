@@ -8,7 +8,7 @@ import (
 
 	"github.com/Vulnesis/vdb-sca-match/parse"
 	cdx "github.com/Vulnetix/vdb-cyclonedx"
-	"github.com/vulnetix/cli/v4/internal/sast"
+	"github.com/vulnesis/cli/internal/sast"
 	yaml "gopkg.in/yaml.v3"
 )
 

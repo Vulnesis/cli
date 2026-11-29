@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# benchmark/sca-fixtures.sh — time `vulnetix sca` across the SCA manifest
+# benchmark/sca-fixtures.sh — time `vulnesis sca` across the SCA manifest
 # fixtures and record a normalised fingerprint of every result, so a faster
 # build can be checked for result parity against a baseline.
 #
@@ -16,7 +16,7 @@
 #
 # Env:
 #   VULNETIX_SCA_FIXTURES  fixture root (default ../Vulnetix-extra/sca-manifest-fixtures)
-#   SCA_ARGS               extra arguments for `vulnetix sca`
+#   SCA_ARGS               extra arguments for `vulnesis sca`
 set -u
 ROOT=$(cd "$(dirname "$0")" && pwd)/results/sca
 FIX=${VULNETIX_SCA_FIXTURES:-$(cd "$(dirname "$0")/../.." && pwd)/../Vulnetix-extra/sca-manifest-fixtures}

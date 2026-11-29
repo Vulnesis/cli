@@ -5,7 +5,7 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// A suggested command (`vulnetix iac --explain <rule>`) has to find what it
+// A suggested command (`vulnesis iac --explain <rule>`) has to find what it
 // names, so it repeats the inputs of the run that printed it: the path, the
 // exclusions, the registry, the VEX documents. Leave one out and the finding
 // it points at is excluded, unscanned or never loaded, and the suggestion

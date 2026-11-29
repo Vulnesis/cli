@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/pkg/brand"
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 // These tests assert Vulnetix URLs. Vulnesis is the default brand (pkg/brand

@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/provision"
+	"github.com/vulnesis/cli/internal/sensor/provision"
 )
 
 func parseSensorFlags(t *testing.T, args ...string) (*flag.FlagSet, *options) {
@@ -114,7 +114,7 @@ func withFakeSystem(t *testing.T) (*fakeSystemctl, string) {
 	oldS, oldR, oldU, oldB := systemctl, isRoot, unitOptions, binTarget
 	systemctl, isRoot = f.run, func() bool { return true }
 	unitOptions = provision.UnitOptions{UnitDir: filepath.Join(root, "systemd"), PolkitDir: filepath.Join(root, "polkit")}
-	binTarget = filepath.Join(root, "bin", "vulnetix-sensor")
+	binTarget = filepath.Join(root, "bin", "vulnesis-sensor")
 	t.Cleanup(func() { systemctl, isRoot, unitOptions, binTarget = oldS, oldR, oldU, oldB })
 	t.Setenv("CREDENTIALS_DIRECTORY", "")
 

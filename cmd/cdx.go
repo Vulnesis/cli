@@ -20,19 +20,19 @@ import (
 
 	cyclonedx "github.com/Vulnetix/vdb-cyclonedx"
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/aibom"
-	"github.com/vulnetix/cli/v4/internal/artifacts"
-	"github.com/vulnetix/cli/v4/internal/binpkg"
-	"github.com/vulnetix/cli/v4/internal/cbom"
-	"github.com/vulnetix/cli/v4/internal/cdx"
-	"github.com/vulnetix/cli/v4/internal/cdxsign"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/ecosystems"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/license"
-	"github.com/vulnetix/cli/v4/internal/scan"
-	"github.com/vulnetix/cli/v4/internal/scanopts"
-	"github.com/vulnetix/cli/v4/internal/sysinv"
+	"github.com/vulnesis/cli/internal/aibom"
+	"github.com/vulnesis/cli/internal/artifacts"
+	"github.com/vulnesis/cli/internal/binpkg"
+	"github.com/vulnesis/cli/internal/cbom"
+	"github.com/vulnesis/cli/internal/cdx"
+	"github.com/vulnesis/cli/internal/cdxsign"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/ecosystems"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/license"
+	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/internal/scanopts"
+	"github.com/vulnesis/cli/internal/sysinv"
 )
 
 // cdxCmd is named for the format it emits. `sbom` is an alias rather than the
@@ -65,13 +65,13 @@ Discovery sources:
     cargo-auditable data and JVM archive coordinates, attributed to the OS
     package that installed them where a package database says so
 
-The metadata written for each component matches what "vulnetix sca" records:
+The metadata written for each component matches what "vulnesis sca" records:
 purl, ecosystem, scope/environment, direct-ness, source file and source type,
 installed path, checksums, licenses (SPDX ids where recognised), discovery
 evidence, signature/transparency-log provenance, and the resolved dependency
 graph.
 
-"vulnetix sbom" is an alias for this command: CycloneDX is the preferred output
+"vulnesis sbom" is an alias for this command: CycloneDX is the preferred output
 format, and a future SPDX generator will be its own command.
 
 --sign signs the SBOM with THIS machine's OIDC identity, not a Vulnetix one. In
@@ -90,15 +90,15 @@ Outside such an environment there is no identity to sign as, so the SBOM is
 written unsigned with a warning. A scan is never failed for being unsigned.
 
 Examples:
-  vulnetix cdx
-  vulnetix cdx ./service -o cyclonedx-json
-  vulnetix cdx --container-rootfs ./rootfs
-  vulnetix cdx --container-archive ./image.tar
-  vulnetix cdx --include-system                  # the whole machine, not just this repo
-  vulnetix cdx --include-system --system-root /mnt/ebs-volume
-  vulnetix cdx --no-aibom --no-cbom --output-file build/sbom.cdx.json
-  vulnetix cdx --sign                            # in CI, signs as the runner
-  vulnetix sbom                                  # alias for vulnetix cdx`,
+  vulnesis cdx
+  vulnesis cdx ./service -o cyclonedx-json
+  vulnesis cdx --container-rootfs ./rootfs
+  vulnesis cdx --container-archive ./image.tar
+  vulnesis cdx --include-system                  # the whole machine, not just this repo
+  vulnesis cdx --include-system --system-root /mnt/ebs-volume
+  vulnesis cdx --no-aibom --no-cbom --output-file build/sbom.cdx.json
+  vulnesis cdx --sign                            # in CI, signs as the runner
+  vulnesis sbom                                  # alias for vulnesis cdx`,
 	Args:         cobra.MaximumNArgs(1),
 	RunE:         runCDX,
 	SilenceUsage: true,

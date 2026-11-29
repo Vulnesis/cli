@@ -10,10 +10,10 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/memory"
-	"github.com/vulnetix/cli/v4/internal/suppress"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/suppress"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // validSuppressionTypes is the shared vocabulary (kept in sync with the website
@@ -29,7 +29,7 @@ var validSuppressionTypes = map[string]bool{
 	"nosec":          true,
 }
 
-// suppressCmd — `vulnetix ignore` (alias `suppress`): manage "ignore" rules that
+// suppressCmd — `vulnesis ignore` (alias `suppress`): manage "ignore" rules that
 // persist as Suppression records (backend + .vulnetix/memory.yaml) and filter
 // scanner findings before report output.
 var suppressCmd = &cobra.Command{
@@ -45,7 +45,7 @@ a line. They are persisted both locally in .vulnetix/memory.yaml and — when
 authenticated — in the Vulnetix backend so the whole organisation shares them.
 
 Beyond the scanner families, --category crypto and --category ai skip matching
-components during 'vulnetix cbom' and 'vulnetix aibom'; an ignored AI component
+components during 'vulnesis cbom' and 'vulnesis aibom'; an ignored AI component
 is also never shown in the Vulnetix console.`,
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 		// Credentials optional: local memory.yaml still works offline.

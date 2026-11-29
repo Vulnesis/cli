@@ -1,6 +1,6 @@
 package ghasetup
 
-// Repository detection for `vulnetix gha setup --detect`.
+// Repository detection for `vulnesis gha setup --detect`.
 //
 // Wiring scanners by hand does not scale past one repository: someone has to
 // know that this one is Go with Terraform and that one is TypeScript with a

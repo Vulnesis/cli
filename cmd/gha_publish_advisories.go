@@ -1,6 +1,6 @@
 package cmd
 
-// `vulnetix gha publish advisories`: draft GitHub repository security
+// `vulnesis gha publish advisories`: draft GitHub repository security
 // advisories for this repository's own SAST findings.
 //
 // Scope: first-party SAST findings (kind sast) at or above --min-severity,
@@ -25,8 +25,8 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/github"
-	"github.com/vulnetix/cli/v4/internal/sast"
+	"github.com/vulnesis/cli/internal/github"
+	"github.com/vulnesis/cli/internal/sast"
 )
 
 var (
@@ -56,8 +56,8 @@ published or closed alone. Advisories are never published by this command.
 
 The token needs repository advisories write: a fine-grained PAT or a GitHub
 App installation token. The workflow GITHUB_TOKEN cannot create advisories.`,
-	Example: `  GITHUB_TOKEN=$ADVISORY_PAT vulnetix gha publish advisories
-  vulnetix gha publish advisories --min-severity critical --max 3 --dry-run`,
+	Example: `  GITHUB_TOKEN=$ADVISORY_PAT vulnesis gha publish advisories
+  vulnesis gha publish advisories --min-severity critical --max 3 --dry-run`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		files := advSARIF
@@ -280,7 +280,7 @@ func advisoryRequest(g advisoryGroup, pkg github.AdvisoryPackage) github.Advisor
 	if g.HelpURI != "" {
 		fmt.Fprintf(&d, "\nRule documentation: %s\n", g.HelpURI)
 	}
-	fmt.Fprintf(&d, "\nThis draft was created by `vulnetix gha publish advisories` and is never published automatically. Review it, then publish, edit or close it.\n\n%s\n", github.AdvisoryMarker(g.hash()))
+	fmt.Fprintf(&d, "\nThis draft was created by `vulnesis gha publish advisories` and is never published automatically. Review it, then publish, edit or close it.\n\n%s\n", github.AdvisoryMarker(g.hash()))
 	summary := "[Vulnetix] " + title
 	if len(summary) > 1024 {
 		summary = summary[:1024]

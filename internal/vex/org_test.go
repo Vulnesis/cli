@@ -3,7 +3,7 @@ package vex
 import (
 	"testing"
 
-	"github.com/vulnetix/cli/v4/internal/cdx"
+	"github.com/vulnesis/cli/internal/cdx"
 )
 
 const orgPurl = "pkg:npm/lodash@4.17.20"

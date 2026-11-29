@@ -1,7 +1,7 @@
 // Package ghasetup wires third-party security scanners into a repository's
 // GitHub Actions workflows.
 //
-// The catalog is the single source of truth: `vulnetix gha setup` renders
+// The catalog is the single source of truth: `vulnesis gha setup` renders
 // workflow jobs from it, and the published documentation examples are generated
 // from it too. A tool documented on the website is therefore, by construction,
 // the same job the command writes and the same job that runs in production.

@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/Vulnesis/vdb-sca-match/sarif"
-	"github.com/vulnetix/cli/v4/internal/sast"
+	"github.com/vulnesis/cli/internal/sast"
 )
 
 // The server now re-decomposes every submitted SARIF document with the shared

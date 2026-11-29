@@ -5,7 +5,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/scan"
+	"github.com/vulnesis/cli/internal/scan"
 )
 
 // DetectLicenses takes already-parsed packages and resolves their licenses.

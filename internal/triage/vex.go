@@ -8,8 +8,8 @@ import (
 	"time"
 
 	cyclonedx "github.com/Vulnetix/vdb-cyclonedx"
-	"github.com/vulnetix/cli/v4/internal/cdx"
-	"github.com/vulnetix/cli/v4/internal/vex"
+	"github.com/vulnesis/cli/internal/cdx"
+	"github.com/vulnesis/cli/internal/vex"
 )
 
 // ---------------------------------------------------------------------------
@@ -27,7 +27,7 @@ type OpenVEXOptions struct {
 }
 
 // DefaultOpenVEXAuthor is the author of a document whose caller named none.
-const DefaultOpenVEXAuthor = "Vulnetix CLI"
+const DefaultOpenVEXAuthor = "Vulnesis CLI"
 
 // GenerateOpenVEX produces an OpenVEX 0.2.0 document from triage findings.
 //

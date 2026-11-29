@@ -17,10 +17,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/brand"
-	"github.com/vulnetix/cli/v4/pkg/cache"
-	"github.com/vulnetix/cli/v4/pkg/tty"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
+	"github.com/vulnesis/cli/pkg/cache"
+	"github.com/vulnesis/cli/pkg/tty"
 )
 
 // Verbose controls whether transient retry/backoff progress messages

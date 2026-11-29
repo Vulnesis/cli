@@ -3,7 +3,7 @@ package forge
 // The request budget lives in internal/ghquota, which the licence lookups share: both
 // spend the same token, and inside GitHub Actions the same repository-wide quota.
 
-import "github.com/vulnetix/cli/v4/internal/ghquota"
+import "github.com/vulnesis/cli/internal/ghquota"
 
 type budget = ghquota.Budget
 

@@ -30,12 +30,12 @@ the Resolve Platform.
 | Method | Platforms | Command |
 |--------|-----------|---------|
 | [Install script](./docs/curl.md) | Linux, macOS | `curl -fsSL https://cli.vulnes.is/install.sh \| sh` |
-| [Homebrew](./docs/homebrew.md) | Linux, macOS | `brew install vulnetix/tap/vulnetix` |
-| [Scoop](./docs/scoop.md) | Windows | `scoop bucket add vulnetix https://github.com/Vulnesis/scoop-bucket; scoop install vulnetix/vulnetix` |
-| [Nix](./docs/nix.md) | Linux, macOS | `nix profile install github:Vulnesis/cli` |
-| [Go install](./docs/go-install.md) | All | `go install github.com/vulnetix/cli/v4@latest` |
+| [Homebrew](./docs/homebrew.md) | Linux, macOS | `brew install vulnesis/tap/vulnesis` |
+| [Scoop](./docs/scoop.md) | Windows | `scoop bucket add vulnesis https://github.com/Vulnesis/scoop-bucket; scoop install vulnesis/vulnesis` |
+| [Nix](./docs/nix.md) | Linux, macOS | `nix profile install github:Vulnesis/cli#vulnesis` |
+| [Go install](./docs/go-install.md) | All | `go install github.com/vulnesis/cli@latest` |
 | [Binary download](./docs/curl.md) | All | [GitHub Releases](https://github.com/Vulnesis/cli/releases/latest) |
-| [From source](./docs/from-source.md) | All | `go build -o vulnetix .` |
+| [From source](./docs/from-source.md) | All | `go build -o vulnesis .` |
 
 Architectures: AMD64, ARM64, ARM and 386.
 
@@ -52,28 +52,28 @@ turn both off, or pass `--no-analytics` to a single command.
 ## First scan
 
 ```bash
-vulnetix auth login && vulnetix scan
+vulnesis auth login && vulnesis scan
 ```
 
-`vulnetix auth login` opens a browser to sign in. It is optional: without it, scans run in
-community mode on a shared quota. `vulnetix scan` scans the current directory. On a project
+`vulnesis auth login` opens a browser to sign in. It is optional: without it, scans run in
+community mode on a shared quota. `vulnesis scan` scans the current directory. On a project
 whose `requirements.txt` pins `requests==2.25.0` and `jinja2==2.11.2`:
 
 ```text
 Querying VDB via /v2/cli.sca: 2 unique package(s) in 1 batch(es)...
-vulnetix scan: FINDINGS  9 advisories, 2 packages, 2 need action
+vulnesis scan: FINDINGS  9 advisories, 2 packages, 2 need action
 
 NEEDS ACTION
   CRITICAL  jinja2 2.11.2 -> 3.1.6      CVE-2024-34064 +4   PoC-exploit   ./requirements.txt
   CRITICAL  requests 2.25.0 -> 2.33.0   CVE-2026-25645 +3   PoC-exploit   ./requirements.txt
 
-vulnetix scan: CLEAN  no sast findings
+vulnesis scan: CLEAN  no sast findings
   [OK] BOM:      ./.vulnetix/sbom.cdx.json
   [OK] Memory:   ./.vulnetix/memory.yaml
 ```
 
-Each row is one package: the version to move to clears every advisory on it. `vulnetix fix`
-applies those upgrades and rescans, and `vulnetix --help` lists every command by group.
+Each row is one package: the version to move to clears every advisory on it. `vulnesis fix`
+applies those upgrades and rescans, and `vulnesis --help` lists every command by group.
 
 ## GitHub Action
 
@@ -84,24 +84,24 @@ permissions:
   contents: read
 
 jobs:
-  vulnetix:
+  vulnesis:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: Vulnesis/cli@v4
+      - uses: Vulnesis/cli@v0.0.1
         with:
           task: sca
           org-id: ${{ secrets.VULNETIX_ORG_ID }}
           api-key: ${{ secrets.VULNETIX_API_KEY }}
 ```
 
-`@v4` installs the newest v4 release. The action checks the binary's SHA-256 and, by default,
+`@v0.0.1` installs that release; `@v0` follows the newest v0 release. The action checks the binary's SHA-256 and, by default,
 installs cosign and verifies the release's signed provenance (`verify-provenance: true`).
 
 To upload a report you already have:
 
 ```yaml
-- uses: Vulnesis/cli@v4
+- uses: Vulnesis/cli@v0.0.1
   with:
     org-id: ${{ secrets.VULNETIX_ORG_ID }}
     api-key: ${{ secrets.VULNETIX_API_KEY }}
@@ -132,7 +132,7 @@ The `task` input takes:
 | `config-plan` | Plan Platform IaC documents and comment the plan on the pull request |
 | `config-apply` | Apply Platform IaC documents |
 
-Most tasks also have their own action, such as `Vulnesis/cli/sca@v4`, with artifact, attestation and
+Most tasks also have their own action, such as `Vulnesis/cli/sca@v0.0.1`, with artifact, attestation and
 release steps. See [docs/github-actions.md](./docs/github-actions.md) for every input and
 [docs/GHA_COMMAND.md](./docs/GHA_COMMAND.md) for uploading workflow artifacts.
 
@@ -151,7 +151,7 @@ that check a dependency before it lands and a commit before it records a credent
 for work that needs your working tree, such as fixing a finding and checking the fix landed.
 
 ```bash
-vulnetix agent install
+vulnesis agent install
 ```
 
 It detects the agents, writes each one's hook config and skills, and configures the Vulnesis MCP
@@ -169,10 +169,10 @@ See the [Strix documentation](https://docs.vulnes.is/strix/) and the
 
 | Where | What |
 |-------|------|
-| `~/.vulnetix/credentials.json` | Credentials from `vulnetix auth login` (the default `--store home`) |
-| `.vulnetix/credentials.json` | Project credentials, with `vulnetix auth login --store project` |
-| `.vulnetix/config/` | Platform IaC documents for `vulnetix config plan` and `apply`, VEX sources and licence exceptions ([docs/platform-iac.md](./docs/platform-iac.md)) |
-| `.vulnetix/memory.yaml`, `.vulnetix/sbom.cdx.json` | What the last scan found; `vulnetix report` reads them without rescanning |
+| `~/.vulnetix/credentials.json` | Credentials from `vulnesis auth login` (the default `--store home`) |
+| `.vulnetix/credentials.json` | Project credentials, with `vulnesis auth login --store project` |
+| `.vulnetix/config/` | Platform IaC documents for `vulnesis config plan` and `apply`, VEX sources and licence exceptions ([docs/platform-iac.md](./docs/platform-iac.md)) |
+| `.vulnetix/memory.yaml`, `.vulnetix/sbom.cdx.json` | What the last scan found; `vulnesis report` reads them without rescanning |
 | `VULNETIX_ORG_ID`, `VULNETIX_API_KEY`, `VULNETIX_API_TOKEN` | Credentials from the environment, read before any file |
 | `VULNETIX_NO_ANALYTICS`, `DO_NOT_TRACK` | Turn off anonymous usage analytics |
 | `VULNETIX_BRAND` (alias `VULNESIS_BRAND`) | Which brand's hosts the CLI talks to and links: `vulnetix` (default) or `vulnesis`. See [Brand selection](#brand-selection) |
@@ -196,12 +196,12 @@ The Package Firewall netrc machine follows the brand (`packages.vulnes.is`). Exp
 (`--base-url`, `--proxy-url`, `--gateway-url`, `--server`, `VULNETIX_API_URL`, `VULNETIX_WEB_URL`,
 `VULNETIX_SIEM_URL`, `VULNETIX_ENDPOINT`) still win over the brand's default. Identifiers are not
 rebranded: config `apiVersion: vulnetix.com/v1`, TEI identifiers, schema `$id`s, SPDX namespaces,
-SARIF tool names and the `vulnetix` command itself stay as they are.
+SARIF tool names stay as they are. The command is `vulnesis`.
 
 ## Development
 
 ```bash
-go build -o vulnetix .
+go build -o vulnesis .
 just test
 ```
 
@@ -216,7 +216,7 @@ the "Mutation testing" job. Pass another package and threshold to survey it, for
 
 ## Contributing
 
-Open an issue or a pull request at [github.com/Vulnetix/cli](https://github.com/Vulnesis/cli).
+Open an issue or a pull request at [github.com/Vulnesis/cli](https://github.com/Vulnesis/cli).
 Run `just test` before you send a change, and regenerate any generated file you touch (the
 `justfile` and [AGENTS.md](./AGENTS.md) say which).
 

@@ -5,13 +5,13 @@ This documentation has moved to **[docs.vulnes.is/cli/get-started/install](https
 ## Quick Start
 
 ```powershell
-scoop bucket add vulnetix https://github.com/Vulnesis/scoop-bucket
-scoop install vulnetix
-vulnetix auth login
+scoop bucket add vulnesis https://github.com/Vulnesis/scoop-bucket
+scoop install vulnesis
+vulnesis auth login
 ```
 
 ## Upgrading
 
 ```powershell
-scoop update vulnetix
+scoop update vulnesis
 ```

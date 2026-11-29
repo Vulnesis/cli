@@ -5,10 +5,10 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/lsp/anchor"
-	"github.com/vulnetix/cli/v4/internal/lsp/protocol"
-	"github.com/vulnetix/cli/v4/internal/lsp/rangefix"
-	"github.com/vulnetix/cli/v4/internal/scan"
+	"github.com/vulnesis/cli/internal/lsp/anchor"
+	"github.com/vulnesis/cli/internal/lsp/protocol"
+	"github.com/vulnesis/cli/internal/lsp/rangefix"
+	"github.com/vulnesis/cli/internal/scan"
 )
 
 // maxRollupDepth bounds how far a transitive chain is followed when attributing

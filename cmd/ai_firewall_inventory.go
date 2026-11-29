@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // --- inventory ---
@@ -21,7 +21,7 @@ A repository scan finds the AI that is written down. This finds what ran: these
 APIs are stateless, so a client re-sends its whole tool array every turn, and an
 MCP server somebody wired into a local config on Tuesday — holding a token for
 the issue tracker — is in no manifest but in every request that agent makes.
-Pair it with 'vulnetix aibom', which covers the declared half.
+Pair it with 'vulnesis aibom', which covers the declared half.
 
 Each row is graded by how it was learnt:
 
@@ -38,11 +38,11 @@ records this for every organisation rather than only those that turned on
 inference logging.
 
 Examples:
-  vulnetix ai-firewall inventory
-  vulnetix ai-firewall inventory --kind mcp_server
-  vulnetix ai-firewall inventory --client claude-code --search github
-  vulnetix ai-firewall inventory -o json
-  vulnetix ai-firewall inventory --clear`,
+  vulnesis ai-firewall inventory
+  vulnesis ai-firewall inventory --kind mcp_server
+  vulnesis ai-firewall inventory --client claude-code --search github
+  vulnesis ai-firewall inventory -o json
+  vulnesis ai-firewall inventory --clear`,
 		Args: cobra.NoArgs,
 		RunE: runAiFirewallInventory,
 	}

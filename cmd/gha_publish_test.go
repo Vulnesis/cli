@@ -16,9 +16,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/internal/artifacts"
-	"github.com/vulnetix/cli/v4/internal/github"
-	"github.com/vulnetix/cli/v4/internal/sast"
+	"github.com/vulnesis/cli/internal/artifacts"
+	"github.com/vulnesis/cli/internal/github"
+	"github.com/vulnesis/cli/internal/sast"
 )
 
 func TestParseGitHubPublish(t *testing.T) {

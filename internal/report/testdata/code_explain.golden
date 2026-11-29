@@ -12,4 +12,4 @@
          5 │     data = yaml.load(doc)
 
  NEXT
-   vulnetix scan  back to every rule
+   vulnesis scan  back to every rule

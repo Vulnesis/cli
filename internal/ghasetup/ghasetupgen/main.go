@@ -10,7 +10,7 @@
 // committed.
 //
 // Every workflow example on that page is produced by the same Render() that
-// `vulnetix gha setup` writes to a repository, so a reader is looking at the
+// `vulnesis gha setup` writes to a repository, so a reader is looking at the
 // exact job that will run. Run via:
 //
 //	just gen-gha-setup    # go run ./internal/ghasetup/ghasetupgen
@@ -23,7 +23,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/ghasetup"
+	"github.com/vulnesis/cli/internal/ghasetup"
 )
 
 func main() {
@@ -56,7 +56,7 @@ func render(c *ghasetup.Catalog) string {
 	b.WriteString("---\n\n")
 
 	b.WriteString("{{< callout type=\"info\" >}}\n")
-	b.WriteString("This page is generated from the same catalog `vulnetix gha setup` writes from, so every\n")
+	b.WriteString("This page is generated from the same catalog `vulnesis gha setup` writes from, so every\n")
 	b.WriteString("example here is the exact job the command produces. Regenerate with `just gen-gha-setup`.\n")
 	b.WriteString("{{< /callout >}}\n\n")
 
@@ -67,16 +67,16 @@ func render(c *ghasetup.Catalog) string {
 	b.WriteString("## The quickest way\n\n")
 	b.WriteString("From inside the repository:\n\n")
 	b.WriteString("```sh\n")
-	b.WriteString("vulnetix gha setup --list        # what is available\n")
-	b.WriteString("vulnetix gha setup gosec         # write the workflow\n")
-	b.WriteString("vulnetix gha setup trivy-fs      # add another; the first is kept\n")
+	b.WriteString("vulnesis gha setup --list        # what is available\n")
+	b.WriteString("vulnesis gha setup gosec         # write the workflow\n")
+	b.WriteString("vulnesis gha setup trivy-fs      # add another; the first is kept\n")
 	b.WriteString("```\n\n")
 	b.WriteString("That writes `.github/workflows/vulnetix-scanners.yml`. Set two repository\n")
 	b.WriteString("secrets and push:\n\n")
 	b.WriteString("| Secret | Value |\n|---|---|\n")
 	b.WriteString("| `VULNETIX_ORG_ID` | your organisation uuid |\n")
 	b.WriteString("| `VULNETIX_API_KEY` | an API key for that organisation |\n\n")
-	b.WriteString("After the run, `vulnetix gha status` reports what landed.\n\n")
+	b.WriteString("After the run, `vulnesis gha status` reports what landed.\n\n")
 
 	b.WriteString("## How it fits together\n\n")
 	b.WriteString("Each scanner runs as its own job and uploads its report as a workflow artifact.\n")
@@ -104,7 +104,7 @@ func render(c *ghasetup.Catalog) string {
 	b.WriteString("than a corrupt one.\n\n")
 
 	b.WriteString("## Versions\n\n")
-	b.WriteString("The Vulnetix CLI is installed **unpinned**: `install.sh` resolves the latest\n")
+	b.WriteString("The Vulnesis CLI is installed **unpinned**: `install.sh` resolves the latest\n")
 	b.WriteString("release, so a workflow written today keeps working without anyone coming back\n")
 	b.WriteString("to bump a version.\n\n")
 	b.WriteString("The third-party scanners are **pinned**, because there a reproducible scan\n")
@@ -159,9 +159,9 @@ func render(c *ghasetup.Catalog) string {
 	b.WriteString("non-zero when a report fails to publish, and `gha status` reports what the run\n")
 	b.WriteString("actually recorded:\n\n")
 	b.WriteString("```sh\n")
-	b.WriteString("vulnetix gha status                    # the current run, inside a workflow\n")
-	b.WriteString("vulnetix gha status --run-id 30178087483\n")
-	b.WriteString("vulnetix gha status --json\n")
+	b.WriteString("vulnesis gha status                    # the current run, inside a workflow\n")
+	b.WriteString("vulnesis gha status --run-id 30178087483\n")
+	b.WriteString("vulnesis gha status --json\n")
 	b.WriteString("```\n\n")
 	b.WriteString("Each tool appears with its own name, version, category and finding counts. A\n")
 	b.WriteString("tool you set up that is missing from that list did not publish.\n\n")

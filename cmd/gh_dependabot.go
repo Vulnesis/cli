@@ -12,13 +12,13 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/memory"
-	"github.com/vulnetix/cli/v4/internal/scan"
-	"github.com/vulnetix/cli/v4/internal/triage"
-	"github.com/vulnetix/cli/v4/internal/tui"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/internal/triage"
+	"github.com/vulnesis/cli/internal/tui"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 var (
@@ -76,19 +76,19 @@ against the Vulnetix VDB with VEX output.
 
 Examples:
   # GitHub Dependabot alerts only
-  vulnetix triage -p github --tool dependabot
+  vulnesis triage -p github --tool dependabot
 
   # Every GitHub security signal at once
-  vulnetix triage -p github --tool all
+  vulnesis triage -p github --tool all
 
   # Triage specific CVEs against VDB
-  vulnetix triage -p vulnetix CVE-2021-44228 CVE-2022-22965
+  vulnesis triage -p vulnetix CVE-2021-44228 CVE-2022-22965
 
   # Triage only SAST findings from memory
-  vulnetix triage -p vulnetix --tool sast
+  vulnesis triage -p vulnesis --tool sast
 
   # Triage all open findings from memory (default)
-  vulnetix triage
+  vulnesis triage
 `,
 	Args: cobra.ArbitraryArgs,
 }
@@ -112,9 +112,9 @@ func init() {
 	triageCmd.Flags().StringVar(&triageVEXOutput, "vex-output", ".vulnetix/sbom.cdx.json", "VEX output file")
 	triageCmd.Flags().StringVar(&triageMemoryDir, "memory-dir", ".vulnetix", "Path to .vulnetix directory")
 	triageCmd.Flags().BoolVar(&triageDisableMemory, "disable-memory", false, "Disable memory updates for vulnetix provider")
-	triageCmd.Flags().StringVar(&triagePkg, "pkg", "", "Package name for vulnetix triage (used when vuln not in memory)")
-	triageCmd.Flags().StringVar(&triageVersion, "version", "", "Installed version for vulnetix triage")
-	triageCmd.Flags().StringVar(&triageEcosystem, "ecosystem", "", "Package ecosystem for vulnetix triage")
+	triageCmd.Flags().StringVar(&triagePkg, "pkg", "", "Package name for vulnesis triage (used when vuln not in memory)")
+	triageCmd.Flags().StringVar(&triageVersion, "version", "", "Installed version for vulnesis triage")
+	triageCmd.Flags().StringVar(&triageEcosystem, "ecosystem", "", "Package ecosystem for vulnesis triage")
 	triageCmd.Flags().StringVar(&triageVEXStatus, "vex-status", "", "VEX status for non-interactive mode: not_affected, affected, fixed, under_investigation")
 	triageCmd.Flags().StringVar(&triageVEXJustification, "vex-justification", "", "VEX justification (for not_affected): component_not_present, vulnerable_code_not_present, vulnerable_code_not_in_execute_path, vulnerable_code_cannot_be_controlled_by_adversary, inline_mitigations_already_exist")
 

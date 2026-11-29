@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/provision"
+	"github.com/vulnesis/cli/internal/sensor/provision"
 )
 
 func TestFailureBackoffGrowsToTheUsualInterval(t *testing.T) {
@@ -28,7 +28,7 @@ func TestFailureBackoffGrowsToTheUsualInterval(t *testing.T) {
 func TestSweepStaleUpdatesRemovesOnlyOldLeftovers(t *testing.T) {
 	dir := t.TempDir()
 	now := time.Now()
-	for _, name := range []string{".vulnetix-update.old", ".vulnetix-sensor.old", ".vulnetix-update.new", "vulnetix-sensor"} {
+	for _, name := range []string{".vulnetix-update.old", ".vulnetix-sensor.old", ".vulnetix-update.new", "vulnesis-sensor"} {
 		p := filepath.Join(dir, name)
 		if err := os.WriteFile(p, []byte("x"), 0o644); err != nil {
 			t.Fatal(err)
@@ -40,7 +40,7 @@ func TestSweepStaleUpdatesRemovesOnlyOldLeftovers(t *testing.T) {
 	if n := sweepStaleUpdates(dir, now); n != 2 {
 		t.Fatalf("removed %d, want the two old leftovers", n)
 	}
-	for _, keep := range []string{".vulnetix-update.new", "vulnetix-sensor"} {
+	for _, keep := range []string{".vulnetix-update.new", "vulnesis-sensor"} {
 		if _, err := os.Stat(filepath.Join(dir, keep)); err != nil {
 			t.Errorf("%s was removed", keep)
 		}
@@ -63,7 +63,7 @@ func TestUpdateBaseTakesOnlyAnHTTPSMirror(t *testing.T) {
 
 func TestVerifyChecksumsWithAPinnedKey(t *testing.T) {
 	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
-	sums := []byte("abc  vulnetix-sensor-linux-amd64\n")
+	sums := []byte("abc  vulnesis-sensor-linux-amd64\n")
 	good := base64.StdEncoding.EncodeToString(ed25519.Sign(priv, sums))
 	sig := good
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -96,7 +96,7 @@ func TestVerifyChecksumsWithAPinnedKey(t *testing.T) {
 
 func TestUpdateSkipReason(t *testing.T) {
 	dir := t.TempDir()
-	bin := filepath.Join(dir, "vulnetix-sensor")
+	bin := filepath.Join(dir, "vulnesis-sensor")
 	if err := os.WriteFile(bin, []byte("x"), 0o755); err != nil {
 		t.Fatal(err)
 	}

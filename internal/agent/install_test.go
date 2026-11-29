@@ -53,7 +53,7 @@ func TestInstallHooksCreatesConfig(t *testing.T) {
 }
 
 func TestHookCommandUsesPATHAtHookTime(t *testing.T) {
-	if got, want := HookCommand(), "vulnetix agent hook"; got != want {
+	if got, want := HookCommand(), "vulnesis agent hook"; got != want {
 		t.Fatalf("HookCommand() = %q, want %q", got, want)
 	}
 }

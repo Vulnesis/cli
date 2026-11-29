@@ -23,8 +23,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/reachability"
-	"github.com/vulnetix/cli/v4/internal/treesitter"
+	"github.com/vulnesis/cli/internal/reachability"
+	"github.com/vulnesis/cli/internal/treesitter"
 )
 
 // decisionQueries count cyclomatic complexity the way gitvoyant does: one point per decision

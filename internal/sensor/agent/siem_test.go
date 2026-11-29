@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/decide"
-	"github.com/vulnetix/cli/v4/internal/sensor/proxy"
-	"github.com/vulnetix/cli/v4/internal/sensor/siem"
+	"github.com/vulnesis/cli/internal/sensor/decide"
+	"github.com/vulnesis/cli/internal/sensor/proxy"
+	"github.com/vulnesis/cli/internal/sensor/siem"
 )
 
 func TestNewWiresTheEgressProxyToTheSIEM(t *testing.T) {

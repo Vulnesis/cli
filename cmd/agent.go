@@ -9,9 +9,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/vulnetix/cli/v4/internal/agent"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/brand"
+	"github.com/vulnesis/cli/internal/agent"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 var (
@@ -52,7 +52,7 @@ var agentHookCmd = &cobra.Command{
 	Short: "Answer a coding agent's lifecycle hook",
 	Long: `Read a hook payload on standard input and write the response on standard output.
 
-Intended to be run by a coding agent rather than by hand. 'vulnetix agent
+Intended to be run by a coding agent rather than by hand. 'vulnesis agent
 install' wires it into every agent it finds.
 
 The response uses the two shapes Claude Code and OpenAI Codex both accept:
@@ -135,7 +135,7 @@ func runAgentHook(cmd *cobra.Command, _ []string) error {
 		// alternative is guarding on something other than what was written. It
 		// goes to stderr, where it reaches the user without being mistaken for
 		// a verdict about a package.
-		fmt.Fprintf(cmd.ErrOrStderr(), "vulnetix agent: %v — using defaults\n", policyErr)
+		fmt.Fprintf(cmd.ErrOrStderr(), "vulnesis agent: %v — using defaults\n", policyErr)
 	}
 
 	runner := agent.Runner{
@@ -249,7 +249,7 @@ func runAgentInstall(cmd *cobra.Command, _ []string) error {
 		for _, id := range agentInstallHosts {
 			h, ok := agent.HostByID(id)
 			if !ok {
-				return fmt.Errorf("unknown agent %q; run 'vulnetix agent hosts' for the list", id)
+				return fmt.Errorf("unknown agent %q; run 'vulnesis agent hosts' for the list", id)
 			}
 			hosts = append(hosts, h)
 		}
@@ -258,7 +258,7 @@ func runAgentInstall(cmd *cobra.Command, _ []string) error {
 	out := cmd.OutOrStdout()
 	if len(hosts) == 0 {
 		fmt.Fprintln(out, "No coding agents detected on this machine.")
-		fmt.Fprintln(out, "Name one explicitly with --agent, or run 'vulnetix agent hosts' for the list.")
+		fmt.Fprintln(out, "Name one explicitly with --agent, or run 'vulnesis agent hosts' for the list.")
 		return nil
 	}
 
@@ -309,7 +309,7 @@ func reportAgentAuth(out io.Writer) {
 	default:
 		fmt.Fprintln(out, "Running on the shared Community tier: reads work, rate limits are shared.")
 		fmt.Fprintln(out, "A free Community key with its own quota:")
-		fmt.Fprintln(out, "  "+brand.URL("https://www.vulnetix.com/resolve/register")+", then 'vulnetix auth login'.")
+		fmt.Fprintln(out, "  "+brand.URL("https://www.vulnetix.com/resolve/register")+", then 'vulnesis auth login'.")
 	}
 }
 

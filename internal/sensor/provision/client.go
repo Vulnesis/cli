@@ -17,8 +17,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/addongate"
-	"github.com/vulnetix/cli/v4/pkg/brand"
+	"github.com/vulnesis/cli/internal/sensor/addongate"
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 // DefaultEndpoint is the site API.

@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/platformiac"
+	"github.com/vulnesis/cli/internal/platformiac"
 	configschemas "github.com/vulnetix/config-schemas"
 )
 
@@ -94,7 +94,7 @@ func newConfigValidateCommand() *cobra.Command {
 		Long: `Check vulnetix.com/v1 config documents against the schema of their kind.
 
 A document is Platform IaC when its apiVersion is vulnetix.com/v1 and its kind is
-one "vulnetix config kinds" lists. Reads .vulnetix/config/ (recursively) and the
+one "vulnesis config kinds" lists. Reads .vulnetix/config/ (recursively) and the
 well-known files .vulnetix/ai-firewall.yaml, license-policy.yaml and
 license-exceptions.yaml, or the files and directories given with -f. "-f -"
 reads standard input. A file may hold several documents separated by "---".
@@ -107,9 +107,9 @@ file named with -f that is not a document are errors.
 Validation runs offline against the schemas built into this binary. It also
 fails when two documents define the same kind and name. Exit status is 1 when
 any document is invalid.`,
-		Example: `  vulnetix config validate
-  vulnetix config validate -f .vulnetix/config/quality-gate.yaml
-  cat gate.yaml | vulnetix config validate -f -`,
+		Example: `  vulnesis config validate
+  vulnesis config validate -f .vulnetix/config/quality-gate.yaml
+  cat gate.yaml | vulnesis config validate -f -`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			docs, nfiles, err := discoverConfigDocuments(cmd, files, true)
@@ -157,8 +157,8 @@ func newConfigSchemaCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:   "schema <kind>",
 		Short: "Print the JSON Schema of a config-as-code kind",
-		Example: `  vulnetix config schema QualityGate
-  vulnetix config schema QualityGate > QualityGate.schema.json`,
+		Example: `  vulnesis config schema QualityGate
+  vulnesis config schema QualityGate > QualityGate.schema.json`,
 		Args: cobra.ExactArgs(1),
 		ValidArgsFunction: func(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
 			return platformiac.Kinds(), cobra.ShellCompDirectiveNoFileComp
@@ -166,7 +166,7 @@ func newConfigSchemaCommand() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			b, err := configschemas.Schema(args[0])
 			if err != nil {
-				return fmt.Errorf("%w; run 'vulnetix config kinds' for the list", err)
+				return fmt.Errorf("%w; run 'vulnesis config kinds' for the list", err)
 			}
 			_, err = cmd.OutOrStdout().Write(b)
 			return err
