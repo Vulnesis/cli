@@ -4,7 +4,7 @@ import (
 	"sort"
 
 	cyclonedx "github.com/Vulnetix/vdb-cyclonedx"
-	"github.com/vulnetix/cli/v4/internal/cdx"
+	"github.com/vulnesis/cli/internal/cdx"
 )
 
 // apply.go folds matched statements onto a CycloneDX document.

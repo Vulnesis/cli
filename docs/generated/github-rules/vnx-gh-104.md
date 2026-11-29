@@ -9,7 +9,7 @@ description: "The referenced action is archived, deleted, or its owner was renam
 
 An archived action gets no security fixes. A deleted repository, or an owner that was renamed or removed, lets anyone register the old name and publish code under it (repo-jacking); unpinned references then run it.
 
-**Severity:** High | **Confidence:** high | **CWE:** [CWE-1104](https://cwe.mitre.org/data/definitions/1104.html), [CWE-494](https://cwe.mitre.org/data/definitions/494.html) | **Command:** `vulnetix gha actions`
+**Severity:** High | **Confidence:** high | **CWE:** [CWE-1104](https://cwe.mitre.org/data/definitions/1104.html), [CWE-494](https://cwe.mitre.org/data/definitions/494.html) | **Command:** `vulnesis gha actions`
 
 **Needs:** action refs. Without them the rule is reported as not evaluated.
 

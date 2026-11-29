@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/pkg/tea"
+	"github.com/vulnesis/cli/pkg/tea"
 )
 
 func newTeaPublishCommand() *cobra.Command {
@@ -113,7 +113,7 @@ func newTeaPublishProductCommand() *cobra.Command {
 				return teaPrintJSON(p)
 			}
 			fmt.Printf("%s  %s\n", p.UUID, p.Name)
-			fmt.Fprintln(os.Stderr, "\nPrivate until you say otherwise: vulnetix tea share "+p.UUID+" --visibility public")
+			fmt.Fprintln(os.Stderr, "\nPrivate until you say otherwise: vulnesis tea share "+p.UUID+" --visibility public")
 			return nil
 		},
 	}

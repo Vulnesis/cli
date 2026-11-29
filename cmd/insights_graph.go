@@ -9,9 +9,9 @@ import (
 	"path/filepath"
 	"runtime"
 
-	"github.com/vulnetix/cli/v4/internal/analyze"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/analyze"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // postScannerGraphInsights publishes the tech-stack graph discovered alongside SCA,

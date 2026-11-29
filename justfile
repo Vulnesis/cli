@@ -1,4 +1,4 @@
-# Vulnetix CLI development tasks
+# Vulnesis CLI development tasks
 # Requires: just (https://github.com/casey/just)
 
 set dotenv-load
@@ -16,9 +16,9 @@ version := env("VERSION", "dev")
 commit := `git rev-parse --short HEAD 2>/dev/null || echo "unknown"`
 build_date := `date -u +%Y-%m-%dT%H:%M:%SZ`
 output_dir := "bin"
-binary := "vulnetix"
-ldflags := "-s -w -X github.com/vulnetix/cli/v4/cmd.version=" + version + " -X github.com/vulnetix/cli/v4/cmd.commit=" + commit + " -X github.com/vulnetix/cli/v4/cmd.buildDate=" + build_date
-# Sibling of the Vulnetix workspace: ~/GitHub/Vulnetix/cli -> ~/GitHub/Vulnetix-extra
+binary := "vulnesis"
+ldflags := "-s -w -X github.com/vulnesis/cli/cmd.version=" + version + " -X github.com/vulnesis/cli/cmd.commit=" + commit + " -X github.com/vulnesis/cli/cmd.buildDate=" + build_date
+# Sibling of the Vulnetix workspace: ~/GitHub/Vulnesis/cli -> ~/GitHub/Vulnetix-extra
 extra_root := env("VULNETIX_EXTRA_ROOT", parent_directory(parent_directory(justfile_directory())) / "Vulnetix-extra")
 sast_fixtures := env("VULNETIX_SAST_FIXTURES", extra_root + "/sast-rule-evals")
 sca_fixtures := env("VULNETIX_SCA_FIXTURES", extra_root + "/sca-manifest-fixtures")
@@ -29,7 +29,7 @@ fixture_rule_flags := "--rule Vulnetix/community-rules --rule Vulnetix/opa-fugue
 # Build binary for current platform.
 # CGO is required for the bundled tree-sitter grammars (reachability).
 build:
-    @echo "Building Vulnetix CLI..."
+    @echo "Building Vulnesis CLI..."
     @mkdir -p {{output_dir}}
     CGO_ENABLED=1 go build -ldflags "{{ldflags}}" -o {{output_dir}}/{{binary}} .
     @echo "Built {{output_dir}}/{{binary}}"
@@ -38,7 +38,7 @@ build:
 dev:
     @echo "Building development version..."
     @mkdir -p {{output_dir}}
-    CGO_ENABLED=1 go build -ldflags "-X github.com/vulnetix/cli/v4/cmd.version={{version}}-dev -X github.com/vulnetix/cli/v4/cmd.commit={{commit}} -X github.com/vulnetix/cli/v4/cmd.buildDate={{build_date}}" -o {{output_dir}}/{{binary}} .
+    CGO_ENABLED=1 go build -ldflags "-X github.com/vulnesis/cli/cmd.version={{version}}-dev -X github.com/vulnesis/cli/cmd.commit={{commit}} -X github.com/vulnesis/cli/cmd.buildDate={{build_date}}" -o {{output_dir}}/{{binary}} .
     @echo "Built {{output_dir}}/{{binary}} (dev)"
 
 # Install zig (the C cross-compiler used for cross-target CGO builds)
@@ -201,13 +201,13 @@ test-worktree:
     CGO_ENABLED=1 CGO_CFLAGS=-w go build -o "${TMPDIR:-/tmp}/vulnetix-worktree-test" .
     bash scripts/ci-worktree-analyze.sh "${TMPDIR:-/tmp}/vulnetix-worktree-test"
 
-# Benchmark the installed vulnetix CLI against this repo: sca, sast,
+# Benchmark the installed vulnesis CLI against this repo: sca, sast,
 # sca+autofix(safest), scan, scan+autofix(safest). Each scenario runs on a fresh
 # repo copy; min/median/max wall-clock + findings are written to a Markdown
-# report under benchmark/results/. Defaults to `vulnetix` on PATH (brew install);
+# report under benchmark/results/. Defaults to `vulnesis` on PATH (brew install);
 # override with env vars, e.g.:
 #   RUNS=5 just benchmark
-#   VULNETIX_BIN=./bin/vulnetix just benchmark         # benchmark a local build
+#   VULNETIX_BIN=./bin/vulnesis just benchmark         # benchmark a local build
 #   GOPROXY=https://proxy.golang.org,direct just benchmark
 # See benchmark/README.md for the full scenario list and env knobs.
 benchmark:
@@ -224,9 +224,9 @@ efficacy:
     set -euo pipefail
     work="${EFFICACY_WORK:-${TMPDIR:-/tmp}/vulnetix-efficacy}"
     mkdir -p "$work"
-    go build -o "$work/vulnetix" .
+    go build -o "$work/vulnesis" .
     go build -o "$work/efficacy" ./tools/efficacy
-    args=(-bin "$work/vulnetix" -work "$work" -max-wrong "${MAX_WRONG:-2}" -min-recall "${MIN_RECALL:-95}" -out "$work/result.json")
+    args=(-bin "$work/vulnesis" -work "$work" -max-wrong "${MAX_WRONG:-2}" -min-recall "${MIN_RECALL:-95}" -out "$work/result.json")
     [ -n "${ONLY:-}" ] && args+=(-only "$ONLY")
     [ -n "${REPOS:-}" ] && args+=(-repos "$REPOS")
     "$work/efficacy" "${args[@]}"
@@ -238,8 +238,8 @@ vdb-smoke:
     set -euo pipefail
     work="${EFFICACY_WORK:-${TMPDIR:-/tmp}/vulnetix-efficacy}"
     mkdir -p "$work"
-    go build -o "$work/vulnetix" .
-    bash tools/efficacy/vdbsmoke.sh "$work/vulnetix" "$work/vdbsmoke"
+    go build -o "$work/vulnesis" .
+    bash tools/efficacy/vdbsmoke.sh "$work/vulnesis" "$work/vdbsmoke"
 
 # Coverage reporting
 test-coverage:
@@ -285,7 +285,7 @@ test-command-help: dev
     # before this was made self-describing.
     manifest="${log_dir}/manifest.json"
     "$BIN" __manifest --no-banner > "${manifest}"
-    mapfile -t commands < <(jq -r '.commands | keys[] | sub("^vulnetix$"; "")' "${manifest}")
+    mapfile -t commands < <(jq -r '.commands | keys[] | sub("^vulnesis$"; "")' "${manifest}")
     # cobra's own generated commands are absent from the manifest.
     commands+=("completion" "completion bash" "completion zsh" "completion fish" "completion powershell")
 
@@ -297,7 +297,7 @@ test-command-help: dev
     for cmd in "${commands[@]}"; do
       label="${cmd:-root}"
       label="${label// /__}"
-      echo "help: vulnetix ${cmd}"
+      echo "help: vulnesis ${cmd}"
       # shellcheck disable=SC2086
       "$BIN" $cmd --help > "${log_dir}/${label}.help"
       test -s "${log_dir}/${label}.help"
@@ -613,7 +613,7 @@ run: build
 #   5. Dispatches release.yml via workflow_dispatch
 #   6. release.yml builds binaries for all platforms, generates checksums,
 #      and publishes a GitHub Release with auto-generated release notes
-#   7. test-go-install job verifies `go install github.com/vulnetix/cli/v4@latest` works
+#   7. test-go-install job verifies `go install github.com/vulnesis/cli@latest` works
 #
 # Manual release:
 #   just release v1.2.3          — tag locally and push (triggers release.yml)
@@ -694,7 +694,7 @@ update-packages VERSION="":
         VER="{{VERSION}}"
     else
         VER=$(curl -fsSLI -o /dev/null -w '%{url_effective}' \
-            https://github.com/Vulnetix/cli/releases/latest \
+            https://github.com/Vulnesis/cli/releases/latest \
             | awk -F/ '{print $NF}')
         if [ -z "$VER" ]; then
             echo "Error: could not determine latest release version"
@@ -708,7 +708,7 @@ update-packages VERSION="":
     TMPDIR=$(mktemp -d)
     trap 'rm -rf "$TMPDIR"' EXIT
     curl -fsSL \
-        "https://github.com/Vulnetix/cli/releases/download/v${VER_NUM}/checksums.txt" \
+        "https://github.com/Vulnesis/cli/releases/download/v${VER_NUM}/checksums.txt" \
         -o "$TMPDIR/checksums.txt"
     CHECKSUMS="$TMPDIR/checksums.txt"
 
@@ -727,12 +727,12 @@ update-packages VERSION="":
         fi
         printf '%s' "$sum"
     }
-    DARWIN_ARM64=$(hash_for vulnetix-darwin-arm64)
-    DARWIN_AMD64=$(hash_for vulnetix-darwin-amd64)
-    LINUX_ARM64=$(hash_for vulnetix-linux-arm64)
-    LINUX_AMD64=$(hash_for vulnetix-linux-amd64)
-    WIN_AMD64=$(hash_for vulnetix-windows-amd64.exe)
-    WIN_ARM64=$(hash_for vulnetix-windows-arm64.exe)
+    DARWIN_ARM64=$(hash_for vulnesis-darwin-arm64)
+    DARWIN_AMD64=$(hash_for vulnesis-darwin-amd64)
+    LINUX_ARM64=$(hash_for vulnesis-linux-arm64)
+    LINUX_AMD64=$(hash_for vulnesis-linux-amd64)
+    WIN_AMD64=$(hash_for vulnesis-windows-amd64.exe)
+    WIN_ARM64=$(hash_for vulnesis-windows-arm64.exe)
     echo "Checksums extracted"
 
     # --- flake.nix ---
@@ -742,15 +742,15 @@ update-packages VERSION="":
     echo "    version → ${VER_NUM}"
 
     # --- Homebrew formula ---
-    BREW="../homebrew-tap/Formula/vulnetix.rb"
+    BREW="../homebrew-tap/Formula/vulnesis.rb"
     if [ -f "$BREW" ]; then
         echo ""
         echo "==> Updating Homebrew formula..."
         sed -i "s/version \"[^\"]*\"/version \"${VER_NUM}\"/" "$BREW"
-        sed -i "/vulnetix-darwin-arm64/{n;s/sha256 \"[a-f0-9]*\"/sha256 \"${DARWIN_ARM64}\"/}" "$BREW"
-        sed -i "/vulnetix-darwin-amd64/{n;s/sha256 \"[a-f0-9]*\"/sha256 \"${DARWIN_AMD64}\"/}" "$BREW"
-        sed -i "/vulnetix-linux-arm64/{n;s/sha256 \"[a-f0-9]*\"/sha256 \"${LINUX_ARM64}\"/}" "$BREW"
-        sed -i "/vulnetix-linux-amd64/{n;s/sha256 \"[a-f0-9]*\"/sha256 \"${LINUX_AMD64}\"/}" "$BREW"
+        sed -i "/vulnesis-darwin-arm64/{n;s/sha256 \"[a-f0-9]*\"/sha256 \"${DARWIN_ARM64}\"/}" "$BREW"
+        sed -i "/vulnesis-darwin-amd64/{n;s/sha256 \"[a-f0-9]*\"/sha256 \"${DARWIN_AMD64}\"/}" "$BREW"
+        sed -i "/vulnesis-linux-arm64/{n;s/sha256 \"[a-f0-9]*\"/sha256 \"${LINUX_ARM64}\"/}" "$BREW"
+        sed -i "/vulnesis-linux-amd64/{n;s/sha256 \"[a-f0-9]*\"/sha256 \"${LINUX_AMD64}\"/}" "$BREW"
         # Every sed above is positional — it edits the line AFTER a URL naming a
         # platform. Reorder the formula, or rename an asset, and they match
         # nothing and leave the previous release's checksums in place: the one
@@ -761,13 +761,13 @@ update-packages VERSION="":
                 exit 1
             fi
         done
-        echo "    vulnetix.rb → ${VER_NUM}"
+        echo "    vulnesis.rb → ${VER_NUM}"
     else
         echo "Warning: Homebrew formula not found at $BREW"
     fi
 
     # --- Scoop manifest ---
-    SCOOP="../scoop-bucket/bucket/vulnetix.json"
+    SCOOP="../scoop-bucket/bucket/vulnesis.json"
     if [ -f "$SCOOP" ]; then
         echo ""
         echo "==> Updating Scoop manifest..."
@@ -778,20 +778,20 @@ update-packages VERSION="":
            --arg h64 "$WIN_AMD64" \
            --arg harm "$WIN_ARM64" \
            '.version = $v |
-            .architecture."64bit".url = "https://github.com/Vulnetix/cli/releases/download/v\($v)/vulnetix-windows-amd64.exe#/vulnetix.exe" |
+            .architecture."64bit".url = "https://github.com/Vulnesis/cli/releases/download/v\($v)/vulnesis-windows-amd64.exe#/vulnesis.exe" |
             .architecture."64bit".hash = $h64 |
-            .architecture.arm64.url = "https://github.com/Vulnetix/cli/releases/download/v\($v)/vulnetix-windows-arm64.exe#/vulnetix.exe" |
+            .architecture.arm64.url = "https://github.com/Vulnesis/cli/releases/download/v\($v)/vulnesis-windows-arm64.exe#/vulnesis.exe" |
             .architecture.arm64.hash = $harm |
             del(.architecture."32bit") |
-            del(.autoupdate.architecture."32bit")' "$SCOOP" > "$TMPDIR/vulnetix.json"
-        mv "$TMPDIR/vulnetix.json" "$SCOOP"
+            del(.autoupdate.architecture."32bit")' "$SCOOP" > "$TMPDIR/vulnesis.json"
+        mv "$TMPDIR/vulnesis.json" "$SCOOP"
         # jq fails on malformed input but not on a manifest whose shape has
         # moved: setting .architecture.arm64 on an object that no longer has one
         # simply creates it somewhere harmless.
         test "$(jq -r .version "$SCOOP")" = "$VER_NUM"
         test "$(jq -r '.architecture."64bit".hash' "$SCOOP")" = "$WIN_AMD64"
         test "$(jq -r '.architecture.arm64.hash' "$SCOOP")" = "$WIN_ARM64"
-        echo "    vulnetix.json → ${VER_NUM}"
+        echo "    vulnesis.json → ${VER_NUM}"
     else
         echo "Warning: Scoop manifest not found at $SCOOP"
     fi
@@ -812,9 +812,9 @@ update-packages VERSION="":
 
     # Homebrew tap
     if [ -f "$BREW" ]; then
-        git -C ../homebrew-tap add Formula/vulnetix.rb
+        git -C ../homebrew-tap add Formula/vulnesis.rb
         if ! git -C ../homebrew-tap diff --cached --quiet; then
-            git -C ../homebrew-tap commit -m "vulnetix ${VER_NUM}"
+            git -C ../homebrew-tap commit -m "vulnesis ${VER_NUM}"
             git -C ../homebrew-tap push
             echo "    homebrew-tap: pushed"
         else
@@ -824,9 +824,9 @@ update-packages VERSION="":
 
     # Scoop bucket
     if [ -f "$SCOOP" ]; then
-        git -C ../scoop-bucket add bucket/vulnetix.json
+        git -C ../scoop-bucket add bucket/vulnesis.json
         if ! git -C ../scoop-bucket diff --cached --quiet; then
-            git -C ../scoop-bucket commit -m "vulnetix ${VER_NUM}"
+            git -C ../scoop-bucket commit -m "vulnesis ${VER_NUM}"
             git -C ../scoop-bucket push
             echo "    scoop-bucket: pushed"
         else
@@ -851,14 +851,14 @@ tea-release VERSION="":
         VER="{{VERSION}}"
     else
         VER=$(curl -fsSLI -o /dev/null -w '%{url_effective}' \
-            https://github.com/Vulnetix/cli/releases/latest | awk -F/ '{print $NF}')
+            https://github.com/Vulnesis/cli/releases/latest | awk -F/ '{print $NF}')
     fi
     case "$VER" in v*) ;; *) VER="v${VER}" ;; esac
 
     TMPDIR=$(mktemp -d)
     trap 'rm -rf "$TMPDIR"' EXIT
     curl -fsSL \
-        "https://github.com/Vulnetix/cli/releases/download/${VER}/checksums.txt" \
+        "https://github.com/Vulnesis/cli/releases/download/${VER}/checksums.txt" \
         -o "$TMPDIR/checksums.txt"
 
     # The organisation's quality gate makes `sca` exit non-zero on a policy
@@ -885,16 +885,16 @@ tea-release VERSION="":
     fi
 
     go run . tea release "$TMPDIR/vulnetix.cdx.json" \
-        --product Vulnetix/cli \
+        --product Vulnesis/cli \
         --version "$VER" \
         --checksums "$TMPDIR/checksums.txt" \
         --exclude checksums.txt \
-        --base-url "https://github.com/Vulnetix/cli/releases/download/${VER}" \
-        --channel "name=Homebrew: brew install Vulnetix/tap/vulnetix,url=https://github.com/Vulnetix/homebrew-tap" \
-        --channel "name=Scoop: scoop bucket add vulnetix https://github.com/Vulnetix/scoop-bucket,url=https://github.com/Vulnetix/scoop-bucket" \
-        --channel "name=Nix flake: nix run github:Vulnetix/cli,url=https://github.com/Vulnetix/cli/blob/main/flake.nix" \
-        --channel "name=go install github.com/vulnetix/cli/v4@${VER},purl=pkg:golang/github.com/vulnetix/cli/v4@${VER}" \
-        --channel "name=Install script: curl -fsSL https://cli.vulnetix.com/install.sh | sh,url=https://cli.vulnetix.com/install.sh" \
+        --base-url "https://github.com/Vulnesis/cli/releases/download/${VER}" \
+        --channel "name=Homebrew: brew install vulnesis/tap/vulnesis,url=https://github.com/Vulnesis/homebrew-tap" \
+        --channel "name=Scoop: scoop bucket add vulnesis https://github.com/Vulnesis/scoop-bucket,url=https://github.com/Vulnesis/scoop-bucket" \
+        --channel "name=Nix flake: nix run github:Vulnesis/cli,url=https://github.com/Vulnesis/cli/blob/main/flake.nix" \
+        --channel "name=go install github.com/vulnesis/cli@${VER},purl=pkg:golang/github.com/vulnesis/cli@${VER}" \
+        --channel "name=Install script: curl -fsSL https://cli.vulnes.is/install.sh | sh,url=https://cli.vulnes.is/install.sh" \
         --visibility public
 
 # --- Local CI ---

@@ -7,15 +7,15 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/update"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/update"
 )
 
 var versionShort bool
 
 var versionCmd = &cobra.Command{
 	Use:   "version",
-	Short: "Print the version number of Vulnetix CLI",
+	Short: "Print the version number of Vulnesis CLI",
 	Run: func(cmd *cobra.Command, args []string) {
 		ctx := display.FromCommand(cmd)
 		t := ctx.Term
@@ -26,7 +26,7 @@ var versionCmd = &cobra.Command{
 		}
 
 		var b strings.Builder
-		b.WriteString(display.Bold(t, "Vulnetix CLI "+displayVersion()) + "\n")
+		b.WriteString(display.Bold(t, "Vulnesis CLI "+displayVersion()) + "\n")
 		b.WriteString(display.KeyValue(t, []display.KVPair{
 			{Key: "Commit", Value: commit},
 			{Key: "Built", Value: buildDate},
@@ -48,7 +48,7 @@ var versionCmd = &cobra.Command{
 					b.WriteString(fmt.Sprintf("\n\n%s v%s → v%s\n",
 						display.Accent(t, "Update available:"),
 						current, latest))
-					b.WriteString(display.Muted(t, "Run 'vulnetix update' to update."))
+					b.WriteString(display.Muted(t, "Run 'vulnesis update' to update."))
 				}
 			}
 		}

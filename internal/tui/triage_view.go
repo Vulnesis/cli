@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/vulnetix/cli/v4/internal/triage"
+	"github.com/vulnesis/cli/internal/triage"
 )
 
 type triageDetailTab int

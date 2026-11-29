@@ -23,22 +23,22 @@ import (
 	"sync"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/binpkg"
-	"github.com/vulnetix/cli/v4/internal/sensor/addongate"
-	"github.com/vulnetix/cli/v4/internal/sensor/decide"
-	"github.com/vulnetix/cli/v4/internal/sensor/dnsguard"
-	"github.com/vulnetix/cli/v4/internal/sensor/engine"
-	"github.com/vulnetix/cli/v4/internal/sensor/execwatch"
-	"github.com/vulnetix/cli/v4/internal/sensor/feed"
-	"github.com/vulnetix/cli/v4/internal/sensor/host"
-	"github.com/vulnetix/cli/v4/internal/sensor/hostcheck"
-	"github.com/vulnetix/cli/v4/internal/sensor/inventory"
-	"github.com/vulnetix/cli/v4/internal/sensor/lsmguard"
-	"github.com/vulnetix/cli/v4/internal/sensor/proxy"
-	"github.com/vulnetix/cli/v4/internal/sensor/sdnotify"
-	"github.com/vulnetix/cli/v4/internal/sensor/siem"
-	"github.com/vulnetix/cli/v4/internal/sensor/uplink"
-	"github.com/vulnetix/cli/v4/internal/sysinv"
+	"github.com/vulnesis/cli/internal/binpkg"
+	"github.com/vulnesis/cli/internal/sensor/addongate"
+	"github.com/vulnesis/cli/internal/sensor/decide"
+	"github.com/vulnesis/cli/internal/sensor/dnsguard"
+	"github.com/vulnesis/cli/internal/sensor/engine"
+	"github.com/vulnesis/cli/internal/sensor/execwatch"
+	"github.com/vulnesis/cli/internal/sensor/feed"
+	"github.com/vulnesis/cli/internal/sensor/host"
+	"github.com/vulnesis/cli/internal/sensor/hostcheck"
+	"github.com/vulnesis/cli/internal/sensor/inventory"
+	"github.com/vulnesis/cli/internal/sensor/lsmguard"
+	"github.com/vulnesis/cli/internal/sensor/proxy"
+	"github.com/vulnesis/cli/internal/sensor/sdnotify"
+	"github.com/vulnesis/cli/internal/sensor/siem"
+	"github.com/vulnesis/cli/internal/sensor/uplink"
+	"github.com/vulnesis/cli/internal/sysinv"
 )
 
 // Config is how the sensor is run.
@@ -84,7 +84,7 @@ type Config struct {
 	BPFLSM bool
 
 	// ExecGuard is a workload command the sensor starts under its seccomp exec
-	// guard (vulnetix-sensor run -- <command>), for compute with no eBPF such
+	// guard (vulnesis-sensor run -- <command>), for compute with no eBPF such
 	// as Fargate. Every exec the workload makes waits for the rules; Run
 	// returns when the workload exits, with its code in ExitCode.
 	ExecGuard []string
@@ -543,7 +543,7 @@ func (a *Agent) RefreshRules(ctx context.Context) []uplink.RuleLoad {
 		case errors.Is(err, feed.ErrRevoked):
 			fetchErr = err
 			if a.reporting() {
-				a.cfg.Logf("sensor: DEVICE REVOKED: the site refused this sensor's credential fetching feed %s. The sensor keeps enforcing the rules it has and reports nothing more. Re-enroll with: sudo vulnetix-sensor enroll", src.Ref())
+				a.cfg.Logf("sensor: DEVICE REVOKED: the site refused this sensor's credential fetching feed %s. The sensor keeps enforcing the rules it has and reports nothing more. Re-enroll with: sudo vulnesis-sensor enroll", src.Ref())
 				a.StopReporting()
 			}
 
@@ -885,7 +885,7 @@ func (a *Agent) ReportInventory(ctx context.Context) error {
 }
 
 // BuildInventoryReport reads the host under root (its processes and package
-// databases) into the report the sensor posts. `vulnetix-sensor inventory
+// databases) into the report the sensor posts. `vulnesis-sensor inventory
 // --report` prints it, which is how to see what a host would send.
 func BuildInventoryReport(root string) (uplink.InventoryReport, error) {
 	// The time the host was read orders this report against others.

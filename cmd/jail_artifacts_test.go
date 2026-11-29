@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // TestJailVEXKeepsAffectedStatusWithAFixVersion pins the jail document to its

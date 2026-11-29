@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// Vulnetix/cli#177: in a JavaScript monorepo every member's package.json sits
+// Vulnesis/cli#177: in a JavaScript monorepo every member's package.json sits
 // without a lockfile, because npm, yarn, pnpm and bun install the whole
 // workspace from one lock at the root. Each member was reported as "has no
 // lockfile" and dropped from SCA, and bun's lock was not read at all. These

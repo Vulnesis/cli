@@ -9,7 +9,7 @@ description: "An if: mixes ${{ }} with surrounding text, or is a block scalar, s
 
 When an if: value contains text outside a single ${{ }} expression (including a trailing newline from a | block), GitHub evaluates the whole thing as a string, and any non-empty string is truthy. The guard — often an authorisation check — never blocks.
 
-**Severity:** High | **Confidence:** high | **CWE:** [CWE-570](https://cwe.mitre.org/data/definitions/570.html), [CWE-571](https://cwe.mitre.org/data/definitions/571.html), [CWE-697](https://cwe.mitre.org/data/definitions/697.html) | **Command:** `vulnetix gha workflows`
+**Severity:** High | **Confidence:** high | **CWE:** [CWE-570](https://cwe.mitre.org/data/definitions/570.html), [CWE-571](https://cwe.mitre.org/data/definitions/571.html), [CWE-697](https://cwe.mitre.org/data/definitions/697.html) | **Command:** `vulnesis gha workflows`
 
 ## Remediation
 

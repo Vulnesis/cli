@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/cdx"
+	"github.com/vulnesis/cli/internal/cdx"
 )
 
 // org.go decides which of the organisation's own VEX statements a scan may

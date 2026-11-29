@@ -2,7 +2,7 @@ package packagefirewall
 
 import (
 	"fmt"
-	"github.com/vulnetix/cli/v4/pkg/brand"
+	"github.com/vulnesis/cli/pkg/brand"
 	"strings"
 )
 

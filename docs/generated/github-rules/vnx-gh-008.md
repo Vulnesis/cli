@@ -9,7 +9,7 @@ description: "The token is granted write-all, or write scopes at workflow level 
 
 write-all grants every scope including actions, packages, pages and id-token. Workflow-level write scopes apply to every job, including jobs that run untrusted code or third-party actions.
 
-**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-250](https://cwe.mitre.org/data/definitions/250.html), [CWE-732](https://cwe.mitre.org/data/definitions/732.html) | **Command:** `vulnetix gha workflows`
+**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-250](https://cwe.mitre.org/data/definitions/250.html), [CWE-732](https://cwe.mitre.org/data/definitions/732.html) | **Command:** `vulnesis gha workflows`
 
 ## Remediation
 

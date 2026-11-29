@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/secretscan"
+	"github.com/vulnesis/cli/internal/secretscan"
 )
 
 // Overlay returns a shallow copy of base whose FileContents holds exactly the

@@ -18,10 +18,10 @@ import (
 	"time"
 
 	"github.com/go-git/go-git/v5"
-	"github.com/vulnetix/cli/v4/internal/gitopen"
+	"github.com/vulnesis/cli/internal/gitopen"
 
-	"github.com/vulnetix/cli/v4/internal/analyze/forge"
-	"github.com/vulnetix/cli/v4/internal/sast"
+	"github.com/vulnesis/cli/internal/analyze/forge"
+	"github.com/vulnesis/cli/internal/sast"
 )
 
 type Options struct {
@@ -415,7 +415,7 @@ func Run(tool Tool, opts Options, pre *Preflight) (*Report, []byte, error) {
 
 // RunGraphOnly produces a schema-valid insights report whose purpose is the tech-stack graph.
 // It is used by scanner subcommands after they persist SCA/SARIF results, so the org graph can
-// stay fresh even when teams never run `vulnetix analyze`. It deliberately skips history,
+// stay fresh even when teams never run `vulnesis analyze`. It deliberately skips history,
 // forge and trust collectors; scanner-driven graph runs must not pretend to have measured the
 // full business/security metric set.
 func RunGraphOnly(tool Tool, opts Options, pre *Preflight) (*Report, []byte, error) {

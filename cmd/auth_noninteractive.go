@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/vulnetix/cli/v4/pkg/auth"
+	"github.com/vulnesis/cli/pkg/auth"
 )
 
 // noninteractiveCredentials picks the credential for `auth login

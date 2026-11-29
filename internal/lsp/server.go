@@ -14,9 +14,9 @@ import (
 
 	"github.com/sourcegraph/jsonrpc2"
 
-	"github.com/vulnetix/cli/v4/internal/lsp/protocol"
-	"github.com/vulnetix/cli/v4/internal/sast"
-	"github.com/vulnetix/cli/v4/internal/scaview"
+	"github.com/vulnesis/cli/internal/lsp/protocol"
+	"github.com/vulnesis/cli/internal/sast"
+	"github.com/vulnesis/cli/internal/scaview"
 )
 
 // Config is what the process supplies to the server.

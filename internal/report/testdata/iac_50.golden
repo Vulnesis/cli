@@ -38,8 +38,8 @@
    infra/testdata/x.tf  1 finding
 
  NEXT
-   vulnetix iac --explain k8s/api.yaml
-   vulnetix iac --explain infra/storage.tf
-   vulnetix iac --explain VNX-DOCKER-005
-   vulnetix iac -v
-   vulnetix iac --show tests
+   vulnesis iac --explain k8s/api.yaml
+   vulnesis iac --explain infra/storage.tf
+   vulnesis iac --explain VNX-DOCKER-005
+   vulnesis iac -v
+   vulnesis iac --show tests

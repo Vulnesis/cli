@@ -33,7 +33,7 @@
    internal/sast/containerfile_te…  1 finding
 
  NEXT
-   vulnetix containers --explain docker-compose.yml
-   vulnetix containers --explain Dockerfile
-   vulnetix containers -v
-   vulnetix containers --show tests
+   vulnesis containers --explain docker-compose.yml
+   vulnesis containers --explain Dockerfile
+   vulnesis containers -v
+   vulnesis containers --show tests

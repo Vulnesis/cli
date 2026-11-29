@@ -20,12 +20,12 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/memory"
-	"github.com/vulnetix/cli/v4/internal/sast"
-	"github.com/vulnetix/cli/v4/internal/suppress"
-	"github.com/vulnetix/cli/v4/internal/suppressdrift"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/sast"
+	"github.com/vulnesis/cli/internal/suppress"
+	"github.com/vulnesis/cli/internal/suppressdrift"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // reconcileScanSuppressions folds this scan's nosec hits into memory, drift-

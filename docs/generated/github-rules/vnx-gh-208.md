@@ -9,7 +9,7 @@ description: "Workflows without a permissions: block get a read/write token."
 
 Every workflow that omits permissions: — including ones added later by contributors — runs with write access to contents, packages, issues and pull requests.
 
-**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-250](https://cwe.mitre.org/data/definitions/250.html), [CWE-276](https://cwe.mitre.org/data/definitions/276.html) | **Command:** `vulnetix gha settings`
+**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-250](https://cwe.mitre.org/data/definitions/250.html), [CWE-276](https://cwe.mitre.org/data/definitions/276.html) | **Command:** `vulnesis gha settings`
 
 **Needs:** repo, actions policy. Without them the rule is reported as not evaluated.
 

@@ -11,15 +11,15 @@ import (
 
 	cyclonedx "github.com/Vulnetix/vdb-cyclonedx"
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/aibom"
-	"github.com/vulnetix/cli/v4/internal/artifacts"
-	"github.com/vulnetix/cli/v4/internal/cdx"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/memory"
-	"github.com/vulnetix/cli/v4/internal/scanopts"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/aibom"
+	"github.com/vulnesis/cli/internal/artifacts"
+	"github.com/vulnesis/cli/internal/cdx"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/scanopts"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 var aibomCmd = &cobra.Command{
@@ -59,12 +59,12 @@ disappears from a later scan is marked resolved and attested in
 .vulnetix/vex-aibom.openvex.json. Pass --disable-memory to turn this off.
 
 Examples:
-  vulnetix aibom                                  # pretty summary; writes .vulnetix/ai-bom.cdx.json
-  vulnetix aibom ./myproject -o json              # print detections as JSON
-  vulnetix aibom -o cyclonedx-json                # print CycloneDX to stdout (still saved to file)
-  vulnetix aibom --output-file build/aibom.json   # write the AIBOM to a custom path
-  vulnetix aibom --no-env --no-source             # filesystem evidence only
-  vulnetix aibom --catalog ./extra-rules.json     # extend the builtin catalog`,
+  vulnesis aibom                                  # pretty summary; writes .vulnetix/ai-bom.cdx.json
+  vulnesis aibom ./myproject -o json              # print detections as JSON
+  vulnesis aibom -o cyclonedx-json                # print CycloneDX to stdout (still saved to file)
+  vulnesis aibom --output-file build/aibom.json   # write the AIBOM to a custom path
+  vulnesis aibom --no-env --no-source             # filesystem evidence only
+  vulnesis aibom --catalog ./extra-rules.json     # extend the builtin catalog`,
 	Args: cobra.MaximumNArgs(1),
 	RunE: runAIBOM,
 }
@@ -192,7 +192,7 @@ func runAIBOM(cmd *cobra.Command, args []string) error {
 		// Say what was withheld. A quietly smaller inventory is indistinguishable
 		// from a scan that found less.
 		if pass.Suppressed > 0 {
-			fmt.Fprintf(os.Stdout, "\n%d AI component(s) skipped by ignore rules (vulnetix ignore list).\n", pass.Suppressed)
+			fmt.Fprintf(os.Stdout, "\n%d AI component(s) skipped by ignore rules (vulnesis ignore list).\n", pass.Suppressed)
 		}
 		return nil
 	}
@@ -202,7 +202,7 @@ func runAIBOM(cmd *cobra.Command, args []string) error {
 //
 // An AI bill of materials is pure inventory — nothing here is a defect — so
 // every record carries memory.StatusInventory. That keeps them out of the
-// open-findings queries that drive `vulnetix triage` and the dashboard, while
+// open-findings queries that drive `vulnesis triage` and the dashboard, while
 // still letting a component that leaves the codebase be auto-resolved and
 // attested with VEX.
 func aibomFindingRecords(det cyclonedx.AIDetections) map[string]memory.FindingRecord {

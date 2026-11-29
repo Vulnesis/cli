@@ -13,7 +13,7 @@ import (
 	"testing"
 
 	"github.com/Vulnesis/vdb-sca-match/ghaudit"
-	"github.com/vulnetix/cli/v4/internal/ghtasks"
+	"github.com/vulnesis/cli/internal/ghtasks"
 )
 
 const ghaTestWorkflow = "on: pull_request_target\npermissions: {}\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n" +

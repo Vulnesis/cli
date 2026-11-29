@@ -24,9 +24,9 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/brand"
-	"github.com/vulnetix/cli/v4/pkg/tea"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
+	"github.com/vulnesis/cli/pkg/tea"
 )
 
 func newTeaCommand() *cobra.Command {
@@ -226,7 +226,7 @@ func teaFail(err error) error {
 	}
 	if apiErr.Status == http.StatusUnauthorized {
 		return fmt.Errorf("%w\n\nThe server requires valid credentials. "+
-			"Run `vulnetix auth login`, or set VULNETIX_API_KEY and VULNETIX_ORG_ID", err)
+			"Run `vulnesis auth login`, or set VULNETIX_API_KEY and VULNETIX_ORG_ID", err)
 	}
 	switch apiErr.Code {
 	case "ACCESS_WIDENS_PARENT":
@@ -256,16 +256,16 @@ func teaFailFor(cmd *cobra.Command, err error) error {
 	switch {
 	case sel.Public && sel.Source == teaCredStored:
 		return fmt.Errorf("%w\n\nThe public catalogue rejected your API key. "+
-			"Run `vulnetix auth login` to sign in again", err)
+			"Run `vulnesis auth login` to sign in again", err)
 	case sel.Public && sel.Source == teaCredCommunity:
 		return fmt.Errorf("%w\n\nThe public catalogue rejected the built-in community credential. "+
-			"Run `vulnetix auth login` to use your own", err)
+			"Run `vulnesis auth login` to use your own", err)
 	case sel.Source == teaCredStored:
 		return fmt.Errorf("%w\n\n%s rejected your credentials. "+
-			"Run `vulnetix auth login` to sign in again", err, sel.Server)
+			"Run `vulnesis auth login` to sign in again", err, sel.Server)
 	default:
 		return fmt.Errorf("%w\n\n%s requires credentials and none were found. "+
-			"Run `vulnetix auth login`, or set VULNETIX_API_KEY and VULNETIX_ORG_ID", err, sel.Server)
+			"Run `vulnesis auth login`, or set VULNETIX_API_KEY and VULNETIX_ORG_ID", err, sel.Server)
 	}
 }
 
@@ -451,9 +451,9 @@ A TEI may be written either way: tei://<domain>/<type>/<id> (TEA 1.0.0) or
 urn:tei:<type>:<domain>:<id> (TEA 0.x). It is sent in the spelling the server's
 version speaks, so either works against either. A Package URL (pkg:...) is
 resolved directly, which needs a 1.0.0 server.`,
-		Example: `  vulnetix tea resolve tei://vulnetix.com/uuid/<uuid>
-  vulnetix tea resolve urn:tei:uuid:vulnetix.com:<uuid>
-  vulnetix tea resolve pkg:github/acme/widget`,
+		Example: `  vulnesis tea resolve tei://vulnetix.com/uuid/<uuid>
+  vulnesis tea resolve urn:tei:uuid:vulnetix.com:<uuid>
+  vulnesis tea resolve pkg:github/acme/widget`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx, cancel := teaContext(cmd)

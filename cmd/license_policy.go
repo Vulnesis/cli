@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/license"
-	"github.com/vulnetix/cli/v4/internal/platformiac"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/license"
+	"github.com/vulnesis/cli/internal/platformiac"
 )
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -133,8 +133,8 @@ reproduces exactly what this CLI did before policies existed, so an upgrade
 never turns a build red for a decision nobody made.
 
 Examples:
-  vulnetix license policy init
-  vulnetix license policy init --file custom-policy.yaml`,
+  vulnesis license policy init
+  vulnesis license policy init --file custom-policy.yaml`,
 	RunE:         runLicensePolicyInit,
 	SilenceUsage: true,
 }
@@ -179,9 +179,9 @@ This is the resolved policy, not the file: absent sections are shown with the
 values they inherit, so what you read is what the evaluator will do.
 
 Examples:
-  vulnetix license policy show
-  vulnetix license policy show --project payment-service
-  vulnetix license policy show -o json`,
+  vulnesis license policy show
+  vulnesis license policy show --project payment-service
+  vulnesis license policy show -o json`,
 	RunE:         runLicensePolicyShow,
 	SilenceUsage: true,
 }
@@ -266,8 +266,8 @@ knows, that every severity is a severity, and that the unknown-handling and
 scope values are in their vocabularies. Exits 1 when the document is invalid.
 
 Examples:
-  vulnetix license policy validate
-  vulnetix license policy validate --file custom-policy.yaml`,
+  vulnesis license policy validate
+  vulnesis license policy validate --file custom-policy.yaml`,
 	RunE:         runLicensePolicyValidate,
 	SilenceUsage: true,
 }
@@ -281,7 +281,7 @@ func runLicensePolicyValidate(cmd *cobra.Command, args []string) error {
 		path = filepath.Join(rootPath, defaultPolicyPath)
 	}
 	if _, err := os.Stat(path); err != nil {
-		return fmt.Errorf("no policy at %s; run 'vulnetix license policy init' to create one", path)
+		return fmt.Errorf("no policy at %s; run 'vulnesis license policy init' to create one", path)
 	}
 	if _, err := license.LoadPolicy(path); err != nil {
 		return err
@@ -326,8 +326,8 @@ valid. Expired exceptions are listed and marked, because an exception that has
 lapsed is the reason a finding came back.
 
 Examples:
-  vulnetix license exceptions ls
-  vulnetix license exceptions ls -o json`,
+  vulnesis license exceptions ls
+  vulnesis license exceptions ls -o json`,
 	RunE:         runLicenseExceptionsLs,
 	SilenceUsage: true,
 }
@@ -419,9 +419,9 @@ Exits 1 when any exception has already expired, so it can be a scheduled CI
 check rather than something somebody has to remember.
 
 Examples:
-  vulnetix license exceptions check
-  vulnetix license exceptions check --expiring-within 90d
-  vulnetix license exceptions check -o json`,
+  vulnesis license exceptions check
+  vulnesis license exceptions check --expiring-within 90d
+  vulnesis license exceptions check -o json`,
 	RunE:         runLicenseExceptionsCheck,
 	SilenceUsage: true,
 }
@@ -508,10 +508,10 @@ or one of --purl / --name (an exception covering one package). --reason is
 required: an exception nobody can explain is indistinguishable from a mistake.
 
 Examples:
-  vulnetix license exceptions add --license MPL-2.0 \
+  vulnesis license exceptions add --license MPL-2.0 \
     --reason "file-level copyleft, unmodified" --approver security@example.com
 
-  vulnetix license exceptions add --purl 'pkg:golang/github.com/hashicorp/*' \
+  vulnesis license exceptions add --purl 'pkg:golang/github.com/hashicorp/*' \
     --license MPL-2.0 --reason "vendored, unmodified" --expires 2027-08-01`,
 	RunE:         runLicenseExceptionsAdd,
 	SilenceUsage: true,
@@ -606,7 +606,7 @@ func requireExceptions(cmd *cobra.Command) (*license.ExceptionSet, string, error
 		path = filepath.Join(rootPath, defaultExceptionsPath)
 	}
 	if _, err := os.Stat(path); err != nil {
-		return nil, path, fmt.Errorf("no exceptions at %s; add one with 'vulnetix license exceptions add'", path)
+		return nil, path, fmt.Errorf("no exceptions at %s; add one with 'vulnesis license exceptions add'", path)
 	}
 	set, err := license.LoadExceptions(path)
 	if err != nil {

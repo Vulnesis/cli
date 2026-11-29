@@ -8,7 +8,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/vulnetix/cli/v4/internal/cdx"
+	"github.com/vulnesis/cli/internal/cdx"
 )
 
 // Property names stamped onto a parsed document's metadata.

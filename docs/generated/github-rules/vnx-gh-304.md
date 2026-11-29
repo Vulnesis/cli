@@ -9,7 +9,7 @@ description: "The organisation policy permits every action and reusable workflow
 
 An organisation-wide allow-list is the one control that stops a new, unreviewed third-party action from running anywhere.
 
-**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-829](https://cwe.mitre.org/data/definitions/829.html) | **Command:** `vulnetix gha org`
+**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-829](https://cwe.mitre.org/data/definitions/829.html) | **Command:** `vulnesis gha org`
 
 **Needs:** org. Without them the rule is reported as not evaluated.
 

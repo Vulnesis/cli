@@ -1,4 +1,4 @@
-// Package analyze produces the `vulnetix analyze` report: a repository's
+// Package analyze produces the `vulnesis analyze` report: a repository's
 // tech-stack graph, the cross-repo join keys other repositories match against,
 // and the metrics for that repository — each metric carrying the evidence that
 // produced it.

@@ -9,7 +9,7 @@ description: "Pull requests can merge with failing or missing CI."
 
 Security checks (tests, scanners, signature verification) only protect the branch if a failing result blocks the merge.
 
-**Severity:** Low | **Confidence:** high | **CWE:** [CWE-754](https://cwe.mitre.org/data/definitions/754.html) | **Command:** `vulnetix gha settings`
+**Severity:** Low | **Confidence:** high | **CWE:** [CWE-754](https://cwe.mitre.org/data/definitions/754.html) | **Command:** `vulnesis gha settings`
 
 **Needs:** repo, branches. Without them the rule is reported as not evaluated.
 

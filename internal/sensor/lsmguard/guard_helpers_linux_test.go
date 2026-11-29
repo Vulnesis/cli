@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/decide"
+	"github.com/vulnesis/cli/internal/sensor/decide"
 )
 
 func TestCheckBPFLSM(t *testing.T) {

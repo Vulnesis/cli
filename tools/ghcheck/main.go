@@ -12,7 +12,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/versions"
+	"github.com/vulnesis/cli/internal/versions"
 )
 
 type ghAdv struct {

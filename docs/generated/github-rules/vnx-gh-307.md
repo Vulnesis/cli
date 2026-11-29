@@ -9,7 +9,7 @@ description: "A runner group with self-hosted runners allows public repositories
 
 Any GitHub user can trigger pull_request workflows in a public repository. If those jobs can land on your self-hosted runners, outsiders run code inside your network.
 
-**Severity:** High | **Confidence:** high | **CWE:** [CWE-668](https://cwe.mitre.org/data/definitions/668.html), [CWE-829](https://cwe.mitre.org/data/definitions/829.html) | **Command:** `vulnetix gha org`
+**Severity:** High | **Confidence:** high | **CWE:** [CWE-668](https://cwe.mitre.org/data/definitions/668.html), [CWE-829](https://cwe.mitre.org/data/definitions/829.html) | **Command:** `vulnesis gha org`
 
 **Needs:** runner groups. Without them the rule is reported as not evaluated.
 

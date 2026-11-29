@@ -7,10 +7,10 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/platformiac"
-	aifw "github.com/vulnetix/cli/v4/pkg/aifirewall"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/platformiac"
+	aifw "github.com/vulnesis/cli/pkg/aifirewall"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // --- baseline ---
@@ -25,7 +25,7 @@ The set comes from the server, so the recommendations improve without a CLI
 release. It never contains provider or model allow/deny lists: what an org may
 call is the org's decision.
 
-'vulnetix ai-firewall apply' composes this set in by default. Decline it with
+'vulnesis ai-firewall apply' composes this set in by default. Decline it with
 --no-baseline or spec.baseline.enabled: false, drop individual rules with
 spec.baseline.exclude, or substitute your own set with --catalog.`,
 		Args: cobra.NoArgs,
@@ -514,7 +514,7 @@ func runAiFirewallExport(cmd *cobra.Command, args []string) error {
 	if ctx.IsJSON() {
 		return ctx.Logger.ResultJSON(map[string]any{"path": path})
 	}
-	ctx.Logger.Result("Wrote " + path + "\n\nReview it, then apply with:\n  vulnetix ai-firewall apply -f " + path + " --dry-run")
+	ctx.Logger.Result("Wrote " + path + "\n\nReview it, then apply with:\n  vulnesis ai-firewall apply -f " + path + " --dry-run")
 	return nil
 }
 
@@ -575,7 +575,7 @@ func runAiFirewallSnippet(cmd *cobra.Command, args []string) error {
 		provider = firstProviderWithKey(fwctx)
 	}
 	if provider == "" {
-		return fmt.Errorf("no provider has a stored key — run 'vulnetix ai-firewall key set <provider>' first")
+		return fmt.Errorf("no provider has a stored key — run 'vulnesis ai-firewall key set <provider>' first")
 	}
 	p, ok := aifw.ProviderBySlug(provider)
 	if !ok {
@@ -675,7 +675,7 @@ func loadAiFirewallPolicy(cmd *cobra.Command, path string) (*aifw.PolicyFile, er
 		return nil, err
 	}
 	if doc == nil {
-		return nil, fmt.Errorf("no AI Firewall policy: write %s or an AiFirewallPolicy document in %s (vulnetix ai-firewall export writes one)", aifw.DefaultPolicyPath, platformiac.ConfigDir)
+		return nil, fmt.Errorf("no AI Firewall policy: write %s or an AiFirewallPolicy document in %s (vulnesis ai-firewall export writes one)", aifw.DefaultPolicyPath, platformiac.ConfigDir)
 	}
 	pf, err := aifw.ParsePolicyValue(doc.Value)
 	if err != nil {

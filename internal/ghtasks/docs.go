@@ -26,16 +26,16 @@ description: "Vulnetix GitHub posture rules: workflow injection and privilege fl
 
 <!-- Generated from vdb-sca-match ghaudit by ` + "`GHRULES_UPDATE=1 go test ./internal/ghtasks/`" + `; do not edit. -->
 
-The GitHub rules run in ` + "`vulnetix gha workflows`, `actions`, `settings`, `org` and `audit`" + `, and in the
+The GitHub rules run in ` + "`vulnesis gha workflows`, `actions`, `settings`, `org` and `audit`" + `, and in the
 Vulnetix Software Factory on GitHub App events, from the same engine. Rules marked *needs* report
 "not evaluated" when those GitHub settings could not be read, never a pass. Rules marked *uses* run
 on the files alone and read the settings, when present, to lower or raise a finding's severity.
 `)
 	titles := map[ghaudit.Task]string{
-		ghaudit.TaskWorkflows: "Workflows (`vulnetix gha workflows`)",
-		ghaudit.TaskActions:   "Actions and images (`vulnetix gha actions`)",
-		ghaudit.TaskSettings:  "Repository settings (`vulnetix gha settings`)",
-		ghaudit.TaskOrg:       "Organisation settings (`vulnetix gha org`)",
+		ghaudit.TaskWorkflows: "Workflows (`vulnesis gha workflows`)",
+		ghaudit.TaskActions:   "Actions and images (`vulnesis gha actions`)",
+		ghaudit.TaskSettings:  "Repository settings (`vulnesis gha settings`)",
+		ghaudit.TaskOrg:       "Organisation settings (`vulnesis gha org`)",
 	}
 	for _, t := range ghaudit.AllTasks {
 		fmt.Fprintf(&idx, "\n## %s\n\n| Rule | Severity | Context |\n|---|---|---|\n", titles[t])
@@ -57,7 +57,7 @@ on the files alone and read the settings, when present, to lower or raise a find
 		for i, c := range r.CWE {
 			cwes[i] = fmt.Sprintf("[CWE-%d](https://cwe.mitre.org/data/definitions/%d.html)", c, c)
 		}
-		fmt.Fprintf(&b, "**Severity:** %s | **Confidence:** %s | **CWE:** %s | **Command:** `vulnetix gha %s`\n\n", sevLabel(r.Severity), r.Confidence, strings.Join(cwes, ", "), r.Task)
+		fmt.Fprintf(&b, "**Severity:** %s | **Confidence:** %s | **CWE:** %s | **Command:** `vulnesis gha %s`\n\n", sevLabel(r.Severity), r.Confidence, strings.Join(cwes, ", "), r.Task)
 		if len(r.Requires) > 0 {
 			b.WriteString("**Needs:** " + factList(r.Requires) + ". Without them the rule is reported as not evaluated.\n\n")
 		}

@@ -3,7 +3,7 @@
 // (github.com/Vulnetix/vdb-openapi), so the CLI, the backend and the console
 // all agree on what a document says whatever version it is written in.
 //
-// It is the engine behind `vulnetix api discover`. Finding specs in files is
+// It is the engine behind `vulnesis api discover`. Finding specs in files is
 // safe and needs no network: the command never sends a request to a host
 // unless the user passes an explicit --url.
 package apispecs

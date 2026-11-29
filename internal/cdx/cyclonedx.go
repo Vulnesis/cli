@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/scan"
-	"github.com/vulnetix/cli/v4/pkg/brand"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 // ScanContext carries optional environment-enrichment data passed to BOM builders.

@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/imagesrc"
-	"github.com/vulnetix/cli/v4/pkg/auth"
+	"github.com/vulnesis/cli/internal/imagesrc"
+	"github.com/vulnesis/cli/pkg/auth"
 )
 
 // useSite points the site API at a test server for one test.

@@ -13,7 +13,7 @@ import (
 
 	"github.com/open-policy-agent/opa/v1/ast"
 	"github.com/open-policy-agent/opa/v1/rego"
-	"github.com/vulnetix/cli/v4/internal/secretscan"
+	"github.com/vulnesis/cli/internal/secretscan"
 )
 
 // Sharded compilation tuning. One OPA compiler is single-threaded: the full

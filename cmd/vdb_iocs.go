@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 var (
@@ -30,14 +30,14 @@ var iocsCmd = &cobra.Command{
 and ATT&CK techniques observed by the CrowdSec community against a CVE.
 
 Per-CVE:
-  vulnetix vdb iocs CVE-2021-44228
+  vulnesis vdb iocs CVE-2021-44228
 
 Cross-CVE search:
-  vulnetix vdb iocs list --cve-id CVE-2021-44228 --country US --behavior http-scanning
-  vulnetix vdb iocs list --asn 13335 --since 2026-04-01T00:00:00Z
+  vulnesis vdb iocs list --cve-id CVE-2021-44228 --country US --behavior http-scanning
+  vulnesis vdb iocs list --asn 13335 --since 2026-04-01T00:00:00Z
 
 STIX 2.1 bundle for SOAR/SIEM ingest (Splunk, Sentinel, Cortex, Tines):
-  vulnetix vdb iocs list --cve-id CVE-2021-44228 --format stix > iocs.stix.json`,
+  vulnesis vdb iocs list --cve-id CVE-2021-44228 --format stix > iocs.stix.json`,
 }
 
 var iocsGetCmd = &cobra.Command{

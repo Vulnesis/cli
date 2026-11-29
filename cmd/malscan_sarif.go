@@ -16,10 +16,10 @@ import (
 	"time"
 
 	"github.com/Vulnesis/vdb-sca-match/sarif"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/sast"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/sast"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // malscan upload budgets — kept well under the server's 8 MiB body cap. Findings

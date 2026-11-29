@@ -4,13 +4,13 @@ import (
 	"fmt"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/display"
-	autofix "github.com/vulnetix/cli/v4/internal/fix"
+	"github.com/vulnesis/cli/internal/display"
+	autofix "github.com/vulnesis/cli/internal/fix"
 )
 
 // fixCmd owns remediation. Autofix used to be reachable only as
 // `--sca-autofix` on the scan family, which left ~800 lines of remediation logic
-// with no command of its own; `vulnetix fix` is that owner (the mechanics live in
+// with no command of its own; `vulnesis fix` is that owner (the mechanics live in
 // cmd/fix_autofix.go and internal/fix).
 //
 // It runs the SCA pipeline with autofix enabled rather than reimplementing it, so
@@ -30,18 +30,18 @@ risk-accepted rather than silently skipped, and every applied fix is recorded as
 CycloneDX VEX so the next scan knows why the finding disappeared.
 
 This is the SCA pipeline with remediation enabled: the same discovery, the same
-VDB lookup, the same gates. "vulnetix scan --sca-autofix" and
-"vulnetix sca --sca-autofix" run it as part of a wider scan.
+VDB lookup, the same gates. "vulnesis scan --sca-autofix" and
+"vulnesis sca --sca-autofix" run it as part of a wider scan.
 
 Examples:
-  vulnetix fix                            # propose and apply fixes interactively
-  vulnetix fix --dry-run                  # show the plan, change nothing
-  vulnetix fix --yes                      # non-interactive: safe defaults, no prompts
-  vulnetix fix --strategy safest          # the highest stable release Safe Harbour clears
-  vulnetix fix --strategy latest          # the highest stable release, never a pre-release
-  vulnetix fix --strategy rolling         # from the release day of the highest version (malware excluded), the closest to yours
-  vulnetix fix --manifest package.json    # restrict edits to one manifest
-  vulnetix fix --max-major-bump 1         # refuse targets crossing >1 major version`,
+  vulnesis fix                            # propose and apply fixes interactively
+  vulnesis fix --dry-run                  # show the plan, change nothing
+  vulnesis fix --yes                      # non-interactive: safe defaults, no prompts
+  vulnesis fix --strategy safest          # the highest stable release Safe Harbour clears
+  vulnesis fix --strategy latest          # the highest stable release, never a pre-release
+  vulnesis fix --strategy rolling         # from the release day of the highest version (malware excluded), the closest to yours
+  vulnesis fix --manifest package.json    # restrict edits to one manifest
+  vulnesis fix --max-major-bump 1         # refuse targets crossing >1 major version`,
 	Args: cobra.MaximumNArgs(1),
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 		printBanner(cmd)
@@ -118,7 +118,7 @@ func init() {
 		autofix.ValidStrategies(), cobra.ShellCompDirectiveNoFileComp))
 
 	// The scan-family spellings still work (a pipeline may pass them verbatim) but
-	// are hidden here so `vulnetix fix --help` advertises one name per knob.
+	// are hidden here so `vulnesis fix --help` advertises one name per knob.
 	// The license and secrets-stage flags come with the shared flag set and mean
 	// nothing to a remediation run, so they are hidden too.
 	for _, name := range []string{

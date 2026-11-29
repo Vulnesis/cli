@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/defences"
-	"github.com/vulnetix/cli/v4/internal/scan"
+	"github.com/vulnesis/cli/internal/defences"
+	"github.com/vulnesis/cli/internal/scan"
 )
 
 var update = flag.Bool("update", false, "rewrite golden files")

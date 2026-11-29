@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/pkg/auth"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/pkg/auth"
 )
 
 var noBanner bool

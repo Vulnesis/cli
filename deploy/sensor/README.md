@@ -1,6 +1,6 @@
 # Vulnetix runtime sensor
 
-`vulnetix-sensor` runs in your workload and applies your organisation's virtual
+`vulnesis-sensor` runs in your workload and applies your organisation's virtual
 patches and countermeasures from its published detection rule feeds. It reports
 every match to the console's Sensors page (`/resolve/sensor`), where you
 decide about anything it holds.
@@ -45,7 +45,7 @@ To refuse those execs in the kernel, render a Tetragon policy from your feeds
 and apply it yourself:
 
 ```sh
-vulnetix-sensor tetragon-policy --feed <url> > vulnetix-exec-block.yaml
+vulnesis-sensor tetragon-policy --feed <url> > vulnetix-exec-block.yaml
 kubectl apply -f vulnetix-exec-block.yaml
 ```
 
@@ -87,7 +87,7 @@ loaded on a live kernel by its verifier.
 
 ### Refusing execs where there is no eBPF (Fargate)
 
-`vulnetix-sensor run` starts the workload itself, under a seccomp filter that
+`vulnesis-sensor run` starts the workload itself, under a seccomp filter that
 stops every `execve` and `execveat` until the sensor answers. Each exec is
 checked with the same Sigma, hash and YARA rules as the Tetragon path, before
 it runs, and in guard or enforce a match is refused with `EPERM` (a shell
@@ -95,7 +95,7 @@ reports exit 126). Refusing an exec can be undone, so guard holds it like a
 request. Every other system call runs untouched.
 
 ```sh
-vulnetix-sensor run --mode guard --feed <url> -- /app/server
+vulnesis-sensor run --mode guard --feed <url> -- /app/server
 ```
 
 Use it as the container's entrypoint, with the sensor binary copied into the
@@ -125,7 +125,7 @@ matches; Guardian gets the whole stream, so a detection can look at the clean
 traffic around a hit.
 
 ```sh
-VULNETIX_SIEM_TOKEN=gdn_... vulnetix-sensor --mode guard --feed <url> \
+VULNETIX_SIEM_TOKEN=gdn_... vulnesis-sensor --mode guard --feed <url> \
   --dns-listen 127.0.0.1:53 --egress-listen 127.0.0.1:3128 --forward siem
 ```
 
@@ -160,7 +160,7 @@ is sent once more on the way out.
 
 ## Which packages are in use
 
-`vulnetix-sensor inventory` reads `/proc/*/maps` and the package databases and
+`vulnesis-sensor inventory` reads `/proc/*/maps` and the package databases and
 prints, as JSON, every installed package a running process has mapped:
 
 - `loaded`: a live process maps a file the package installed.
@@ -229,14 +229,14 @@ reinstall. API: vdb-site `docs/sensor-provisioning-api.md`.
 
 ```sh
 # a person, signed in with the CLI
-vulnetix auth login --store home
-sudo vulnetix-sensor enroll --from-cli-login
+vulnesis auth login --store home
+sudo vulnesis-sensor enroll --from-cli-login
 
 # no person: an MDM pushes the integration's private key and runs
-sudo vulnetix-sensor enroll --mdm-key /etc/vulnetix/mdm.key --integration <uuid> --kid k1
+sudo vulnesis-sensor enroll --mdm-key /etc/vulnetix/mdm.key --integration <uuid> --kid k1
 
 # or download, verify and enroll in one step
-curl -fsSL https://raw.githubusercontent.com/Vulnetix/cli/main/deploy/sensor/install.sh | sudo sh -s -- --enroll --from-cli-login
+curl -fsSL https://raw.githubusercontent.com/Vulnesis/cli/main/deploy/sensor/install.sh | sudo sh -s -- --enroll --from-cli-login
 ```
 
 `--from-cli-login` reads `~/.vulnetix/credentials.json` of the user who ran
@@ -251,9 +251,9 @@ Enroll writes:
 |---|---|
 | `/etc/vulnetix-sensor/credential` | The device credential (`Sensor <deviceUuid>:<secret>`, or an ApiKey for `user-key` and `org-key` profiles), JSON, root only (0600). The service reads it through systemd `LoadCredential=`, so the sensor still runs as a dynamic user. |
 | `/etc/vulnetix-sensor/config.json` | The profile and its config. The running sensor writes later pulls to `/var/lib/vulnetix-sensor/config.json`; the newer of the two is used. |
-| `/usr/local/bin/vulnetix-sensor` | The binary, copied there if enroll ran from somewhere else. |
+| `/usr/local/bin/vulnesis-sensor` | The binary, copied there if enroll ran from somewhere else. |
 | `/etc/systemd/system/vulnetix-sensor.service` | The sensor, `--config-dir /etc/vulnetix-sensor`. `/etc/vulnetix-sensor.env` is still read when present, and credentials in it win over the device credential. |
-| `/etc/systemd/system/vulnetix-sensor-guard.{service,timer}` | Runs `vulnetix-sensor guard-check` as root every minute. |
+| `/etc/systemd/system/vulnetix-sensor-guard.{service,timer}` | Runs `vulnesis-sensor guard-check` as root every minute. |
 | `/etc/polkit-1/rules.d/50-vulnetix-sensor.rules` | Hardened and locked only. |
 
 The profile's config is the default for every sensor flag; a flag in the
@@ -280,11 +280,11 @@ act that the console sees, not something a user does by accident.
 ### Managing an enrolled host
 
 ```sh
-vulnetix-sensor status          # enrolled, profile, protection, etag, service state; exits 3 when not running
-vulnetix-sensor status -o json  # the same plus guard timer, health and update state as JSON; never the credential
-vulnetix-sensor config          # the profile config the sensor runs
-sudo vulnetix-sensor enroll --print --protection hardened   # preview the units; contacts nothing
-sudo vulnetix-sensor uninstall  # --code <code> when the profile is locked
+vulnesis-sensor status          # enrolled, profile, protection, etag, service state; exits 3 when not running
+vulnesis-sensor status -o json  # the same plus guard timer, health and update state as JSON; never the credential
+vulnesis-sensor config          # the profile config the sensor runs
+sudo vulnesis-sensor enroll --print --protection hardened   # preview the units; contacts nothing
+sudo vulnesis-sensor uninstall  # --code <code> when the profile is locked
 ```
 
 `uninstall` tells the site (a locked device's code is checked before anything
@@ -297,9 +297,9 @@ same device.
 ## Install
 
 The sensor takes the CLI's credentials: `VULNETIX_ORG_ID` and `VULNETIX_API_KEY`
-(the HMAC of the org id keyed by the org secret), or the file `vulnetix auth
-login` writes. Every release attaches `vulnetix-sensor-linux-amd64` and
-`vulnetix-sensor-linux-arm64`, listed in `checksums.txt`.
+(the HMAC of the org id keyed by the org secret), or the file `vulnesis auth
+login` writes. Every release attaches `vulnesis-sensor-linux-amd64` and
+`vulnesis-sensor-linux-arm64`, listed in `checksums.txt`.
 
 | Compute | File |
 |---|---|
@@ -307,7 +307,7 @@ login` writes. Every release attaches `vulnetix-sensor-linux-amd64` and
 | EMR | `install.sh` as a bootstrap action, after writing `/etc/vulnetix-sensor.env` |
 | ECS on Fargate or EC2 | `ecs-sidecar.json`: the sensor in front of the app in the same task |
 | EKS | `kubernetes-sidecar.yaml`: the sensor as a sidecar in the pod; `kubernetes-node-daemonset.yaml`: one per node beside Tetragon, for process starts |
-| Lambda | The layer `vulnetix-sensor-lambda-layer-<arch>.zip` from the release (or `lambda/build-layer.sh`), with `AWS_LAMBDA_EXEC_WRAPPER=/opt/vulnetix/wrapper`. See below. |
+| Lambda | The layer `vulnesis-sensor-lambda-layer-<arch>.zip` from the release (or `lambda/build-layer.sh`), with `AWS_LAMBDA_EXEC_WRAPPER=/opt/vulnetix/wrapper`. See below. |
 
 Build the container image with `deploy/sensor/Dockerfile`; no image is
 published yet.

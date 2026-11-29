@@ -9,7 +9,7 @@ description: "A workflow that publishes releases restores dependency caches that
 
 Caches are shared across workflows in the same branch scope. A compromised or injectable workflow on the default branch can save a poisoned cache entry that a release workflow later restores and ships inside a published artifact.
 
-**Severity:** High | **Confidence:** medium | **CWE:** [CWE-349](https://cwe.mitre.org/data/definitions/349.html), [CWE-494](https://cwe.mitre.org/data/definitions/494.html) | **Command:** `vulnetix gha workflows`
+**Severity:** High | **Confidence:** medium | **CWE:** [CWE-349](https://cwe.mitre.org/data/definitions/349.html), [CWE-494](https://cwe.mitre.org/data/definitions/494.html) | **Command:** `vulnesis gha workflows`
 
 **Mappings:** T1195.002
 

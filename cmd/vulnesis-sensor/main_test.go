@@ -77,7 +77,7 @@ func TestDeployFilesUseRealFlags(t *testing.T) {
 				continue
 			}
 			if !known[flagName] {
-				t.Errorf("%s passes --%s, which vulnetix-sensor does not define", name, flagName)
+				t.Errorf("%s passes --%s, which vulnesis-sensor does not define", name, flagName)
 			}
 		}
 	}
@@ -89,9 +89,9 @@ var notSensorFlag = map[string]bool{
 	"name": true, "document-type": true, "document-format": true, "content": true,
 	"secret-id": true, "query": true, "output": true, "build-arg": true,
 	"from-literal": true, "now": true, "trimpath": true, "ldflags": true,
-	// install.sh's own switch, which hands the rest to `vulnetix-sensor enroll`.
+	// install.sh's own switch, which hands the rest to `vulnesis-sensor enroll`.
 	"enroll": true,
-	// vulnetix auth login's, which the enroll section of the README tells people to run first.
+	// vulnesis auth login's, which the enroll section of the README tells people to run first.
 	"store": true,
 }
 

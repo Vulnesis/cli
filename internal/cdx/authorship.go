@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	cyclonedx "github.com/Vulnetix/vdb-cyclonedx"
-	"github.com/vulnetix/cli/v4/internal/buildinfo"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
+	"github.com/vulnesis/cli/internal/buildinfo"
+	"github.com/vulnesis/cli/internal/gitctx"
 )
 
 // ── The two judgement calls this CLI owns ────────────────────────────────────

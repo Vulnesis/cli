@@ -11,8 +11,8 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/mutate"
 	"github.com/google/go-containerregistry/pkg/v1/random"
 
-	"github.com/vulnetix/cli/v4/internal/imagesrc"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/imagesrc"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 func TestRepoFromSourceLabel(t *testing.T) {

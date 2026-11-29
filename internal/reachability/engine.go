@@ -7,7 +7,7 @@ import (
 	"sync"
 
 	sitter "github.com/smacker/go-tree-sitter"
-	"github.com/vulnetix/cli/v4/internal/treesitter"
+	"github.com/vulnesis/cli/internal/treesitter"
 )
 
 // Engine compiles and runs tree-sitter queries against source files. It

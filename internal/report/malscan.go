@@ -5,8 +5,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/scaview"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/scaview"
 )
 
 // MalscanFinding is one piece of evidence from the malware scan, attributed to
@@ -412,14 +412,14 @@ func notCheckedRows(m MalscanReport, v malView, s *Style) string {
 func malNext(m MalscanReport, v malView, s *Style) []nextStep {
 	var steps []nextStep
 	if len(v.malicious)+len(v.suspicious) > 0 {
-		steps = append(steps, nextStep{"vulnetix malscan -o sarif", "every finding with its evidence (also in .vulnetix/malscan.sarif)"})
-		steps = append(steps, nextStep{"vulnetix sca --block-malware", "fail the build when a dependency is known malware"})
+		steps = append(steps, nextStep{"vulnesis malscan -o sarif", "every finding with its evidence (also in .vulnetix/malscan.sarif)"})
+		steps = append(steps, nextStep{"vulnesis sca --block-malware", "fail the build when a dependency is known malware"})
 	}
 	if m.FeedsEnabled && m.Indicators == 0 {
-		steps = append(steps, nextStep{"vulnetix malscan --fetch-definitions", "download the indicator feeds once; later scans reuse them"})
+		steps = append(steps, nextStep{"vulnesis malscan --fetch-definitions", "download the indicator feeds once; later scans reuse them"})
 	}
 	if !m.IncludeHome {
-		steps = append(steps, nextStep{"vulnetix malscan --include-home", "also check ~/.npm, ~/go/pkg/mod and the other caches"})
+		steps = append(steps, nextStep{"vulnesis malscan --include-home", "also check ~/.npm, ~/go/pkg/mod and the other caches"})
 	}
 	return steps
 }

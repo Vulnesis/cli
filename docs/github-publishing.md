@@ -31,7 +31,7 @@ kind before it is published. Code scanning accepts at most 25,000 results per ru
 | File | Written by | Builder |
 |---|---|---|
 | `.vulnetix/sca.sarif` | every scan that runs SCA, clean or not | `report.BuildSARIF` |
-| `.vulnetix/license.sarif` | `vulnetix license` | `license.BuildLog` |
+| `.vulnetix/license.sarif` | `vulnesis license` | `license.BuildLog` |
 
 Both are written even when clean, so a publish closes alerts that are fixed. A result sits on
 the manifest line that declares the package (`sast.ManifestLines`). Its fingerprint hashes the
@@ -50,7 +50,7 @@ leaves the advisory open is the same alert, and a bump that fixes it closes it.
 A 401, 403 or 404 (`IsPermission`) is reported with the permission the token is missing; a
 pull request from a fork has a read-only token, so its publish warns and the job goes on.
 
-## `vulnetix gha publish code-scanning`
+## `vulnesis gha publish code-scanning`
 
 Uploads every `.vulnetix/*.sarif` under `--path` (or each `--sarif`), merged and split into one
 upload per kind, and writes what it uploaded to `.vulnetix/code-scanning/<kind>.sarif`. It waits
@@ -65,7 +65,7 @@ alerts close. It forces `--no-cache`: a cached run must never close an alert tha
 real. A failure only warns; the scan's exit code and its Vulnesis upload are unaffected, and a
 community run (no Vulnesis credentials) still publishes to GitHub.
 
-## `vulnetix gha publish dependency-graph`
+## `vulnesis gha publish dependency-graph`
 
 Builds a dependency graph snapshot from a CycloneDX SBOM (`--sbom`, default
 `.vulnetix/sbom.cdx.json`) and posts it to `POST /repos/{o}/{r}/dependency-graph/snapshots`
@@ -94,7 +94,7 @@ through `artifacts.WriteFile` or record after writing: `sast.WriteSARIF` (every 
 manifest; `artifacts.Read` keeps the last entry per path and drops files that no longer exist.
 An unwritable manifest never fails the write it records.
 
-## `vulnetix gha publish release-assets`
+## `vulnesis gha publish release-assets`
 
 Attaches the named files, or with none every file in the artifact manifest, to the release for
 `--tag` (default: the tag of a tag push), through `Client.EnsureRelease` and
@@ -103,7 +103,7 @@ Attaches the named files, or with none every file in the artifact manifest, to t
 `--clobber`. The upload host comes from the release's `upload_url`, so GitHub Enterprise Server
 works. Permission: `contents: write`.
 
-## `vulnetix gha publish advisories`
+## `vulnesis gha publish advisories`
 
 Drafts GitHub repository security advisories (`POST /repos/{o}/{r}/security-advisories`) for
 this repository's own SAST findings (`cmd/gha_publish_advisories.go`,
@@ -120,7 +120,7 @@ this repository's own SAST findings (`cmd/gha_publish_advisories.go`,
 
 `--dry-run` prints what would be drafted and calls nothing.
 
-## `vulnetix gha publish campaigns`
+## `vulnesis gha publish campaigns`
 
 Mirrors Vulnesis remediation campaigns (Pro) as GitHub security campaigns
 (`POST /orgs/{org}/campaigns`) (`cmd/gha_publish_campaigns.go`, `internal/campaigns`,
@@ -129,7 +129,7 @@ organization-level scheduled job, after code scanning has published the alerts i
 
 | Rule | Detail |
 |---|---|
-| Source | `GET /api/site/v1/campaigns` and `.../{id}/items` through the shared `siteClient` (`cmd/site_client.go`, the same client and credential the config engine uses). It uses the same credentials as every other command (`vulnetix auth login`, `VULNETIX_API_KEY` with `VULNETIX_ORG_ID`, or `VULNETIX_API_TOKEN`); an owner, an admin or an admin service account. It only ever reads there |
+| Source | `GET /api/site/v1/campaigns` and `.../{id}/items` through the shared `siteClient` (`cmd/site_client.go`, the same client and credential the config engine uses). It uses the same credentials as every other command (`vulnesis auth login`, `VULNETIX_API_KEY` with `VULNETIX_ORG_ID`, or `VULNETIX_API_TOKEN`); an owner, an admin or an admin service account. It only ever reads there |
 | Entitlement | A non-Pro organization gets HTTP 200 with a `planLocked` marker body, not an error. It is reported as a note and the command exits 0 |
 | Mapping | An open item maps to an open code scanning alert of this CLI (category `vulnetix/...`) in the item's repository where `rule.id == findingId`; when the item names a package, the alert message must name it too. A dependency item maps to a `vulnetix/sca/` alert naming the package. Items in repositories outside `--org`, items whose alerts cannot be read, and done items are not mapped. Nothing matching means no campaign is created |
 | Name and fields | `[Vulnesis] <name>` (at most 50 characters); `ends_at` from `deadlineAt`, else `--default-days` (90) after creation; `contact_link` is the campaign in the Vulnesis console |

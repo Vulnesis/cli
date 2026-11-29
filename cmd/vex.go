@@ -10,15 +10,15 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/artifacts"
-	"github.com/vulnetix/cli/v4/internal/cdx"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/purl"
-	"github.com/vulnetix/cli/v4/internal/scan"
-	"github.com/vulnetix/cli/v4/internal/suppress"
-	"github.com/vulnetix/cli/v4/internal/vex"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/artifacts"
+	"github.com/vulnesis/cli/internal/cdx"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/purl"
+	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/internal/suppress"
+	"github.com/vulnesis/cli/internal/vex"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -333,10 +333,10 @@ number a reviewer should act on.
 which is the honest number to gate on.
 
 Examples:
-  vulnetix vex apply --vex vendor.openvex.json --bom sbom.cdx.json
-  vulnetix vex apply --vex ./vex/ --bom sbom.cdx.json --out annotated.cdx.json
-  vulnetix vex apply --vex csaf.json --bom sbom.spdx.json -o json
-  vulnetix vex apply --vex ./vex/ --bom sbom.cdx.json --fail-on-effective 0`,
+  vulnesis vex apply --vex vendor.openvex.json --bom sbom.cdx.json
+  vulnesis vex apply --vex ./vex/ --bom sbom.cdx.json --out annotated.cdx.json
+  vulnesis vex apply --vex csaf.json --bom sbom.spdx.json -o json
+  vulnesis vex apply --vex ./vex/ --bom sbom.cdx.json --fail-on-effective 0`,
 	RunE:         runVEXApply,
 	SilenceUsage: true,
 }
@@ -406,7 +406,7 @@ func runVEXApply(cmd *cobra.Command, args []string) error {
 	if upload, _ := cmd.Flags().GetBool("upload"); upload {
 		ensureVDBCredentials()
 		if !vexIngestAllowed() {
-			fmt.Fprintln(os.Stderr, "  VEX not sent: --upload needs an authenticated CLI (run 'vulnetix auth login')")
+			fmt.Fprintln(os.Stderr, "  VEX not sent: --upload needs an authenticated CLI (run 'vulnesis auth login')")
 		} else {
 			ingestVEX(cmd.Context(), vexIngestInput{
 				Origin: vdb.VexOriginScanVexFile,
@@ -499,9 +499,9 @@ vulnerability, status, justification and the product it is scoped to, so a set
 of documents can be reviewed before it is trusted to suppress anything.
 
 Examples:
-  vulnetix vex ls --vex ./vex/
-  vulnetix vex ls --vex vendor.openvex.json -o json
-  vulnetix vex ls --vex ./vex/ --status not_affected`,
+  vulnesis vex ls --vex ./vex/
+  vulnesis vex ls --vex vendor.openvex.json -o json
+  vulnesis vex ls --vex ./vex/ --status not_affected`,
 	RunE:         runVEXLs,
 	SilenceUsage: true,
 }
@@ -595,8 +595,8 @@ action statement.
 Exits 1 when any problem is fatal — that is, when a statement cannot be used.
 
 Examples:
-  vulnetix vex validate --vex vendor.openvex.json
-  vulnetix vex validate --vex ./vex/ -o json`,
+  vulnesis vex validate --vex vendor.openvex.json
+  vulnesis vex validate --vex ./vex/ -o json`,
 	RunE:         runVEXValidate,
 	SilenceUsage: true,
 }
@@ -695,8 +695,8 @@ Inputs may mix OpenVEX, CycloneDX VEX and CSAF VEX; the output is always
 OpenVEX 0.2.0.
 
 Examples:
-  vulnetix vex merge --vex vendor.openvex.json --vex ours.json --out merged.openvex.json
-  vulnetix vex merge --vex ./vex/ --out merged.openvex.json`,
+  vulnesis vex merge --vex vendor.openvex.json --vex ours.json --out merged.openvex.json
+  vulnesis vex merge --vex ./vex/ --out merged.openvex.json`,
 	RunE:         runVEXMerge,
 	SilenceUsage: true,
 }

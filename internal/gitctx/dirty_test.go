@@ -8,7 +8,7 @@ import (
 
 	"github.com/go-git/go-git/v5"
 
-	"github.com/vulnetix/cli/v4/internal/testutils"
+	"github.com/vulnesis/cli/internal/testutils"
 )
 
 func TestGitStatusDirtyAgreesWithGoGit(t *testing.T) {

@@ -1,4 +1,4 @@
-// Command efficacy measures how accurate `vulnetix scan` is on real open-source
+// Command efficacy measures how accurate `vulnesis scan` is on real open-source
 // projects.
 //
 // It clones a set of repositories, runs the SCA pass on each, and compares every
@@ -7,8 +7,8 @@
 // the report alone (a fix older than the installed version, a "no fix" whose own
 // range names one, an impossible group).
 //
-//	go run ./tools/efficacy -bin ./vulnetix -work /tmp/efficacy
-//	go run ./tools/efficacy -bin ./vulnetix -work /tmp/efficacy -only fastapi,requests
+//	go run ./tools/efficacy -bin ./vulnesis -work /tmp/efficacy
+//	go run ./tools/efficacy -bin ./vulnesis -work /tmp/efficacy -only fastapi,requests
 //
 // The oracle is a cross-check, not the truth: OSV and Vulnetix draw on different
 // sources. A disagreement is classified, never just counted, so that a real
@@ -32,7 +32,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/versions"
+	"github.com/vulnesis/cli/internal/versions"
 )
 
 type repo struct {
@@ -647,7 +647,7 @@ func run(name string, arg ...string) ([]byte, error) {
 }
 
 func main() {
-	bin := flag.String("bin", "./vulnetix", "path to the vulnetix binary")
+	bin := flag.String("bin", "./vulnesis", "path to the vulnesis binary")
 	work := flag.String("work", "/tmp/efficacy", "working directory for clones and caches")
 	only := flag.String("only", "", "comma-separated repo names to run")
 	reposFile := flag.String("repos", "", "JSON file of extra repos: [{\"Name\":..,\"URL\":..}]")

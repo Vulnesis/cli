@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/memory"
+	"github.com/vulnesis/cli/internal/memory"
 )
 
 // Alert represents a normalized vulnerability alert from any provider.

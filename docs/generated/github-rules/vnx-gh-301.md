@@ -9,7 +9,7 @@ description: "Members and outside collaborators can sign in with a password alon
 
 Every member account is a path to every repository it can write to. Phished or reused passwords are the most common way into an organisation.
 
-**Severity:** High | **Confidence:** high | **CWE:** [CWE-308](https://cwe.mitre.org/data/definitions/308.html) | **Command:** `vulnetix gha org`
+**Severity:** High | **Confidence:** high | **CWE:** [CWE-308](https://cwe.mitre.org/data/definitions/308.html) | **Command:** `vulnesis gha org`
 
 **Needs:** org. Without them the rule is reported as not evaluated.
 

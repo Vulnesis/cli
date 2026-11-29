@@ -10,9 +10,9 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/vulnetix/cli/v4/internal/cdx"
-	"github.com/vulnetix/cli/v4/internal/config"
-	"github.com/vulnetix/cli/v4/internal/license"
+	"github.com/vulnesis/cli/internal/cdx"
+	"github.com/vulnesis/cli/internal/config"
+	"github.com/vulnesis/cli/internal/license"
 )
 
 // ── BOM authoring identity flags ─────────────────────────────────────────────

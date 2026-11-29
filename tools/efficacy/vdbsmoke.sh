@@ -4,9 +4,9 @@
 # renderer reads keys the API never sends and prints "No X found" (or a header
 # with a blank identifier) for a vulnerability that has data.
 #
-#   tools/efficacy/vdbsmoke.sh ./vulnetix /tmp/vdbsmoke
+#   tools/efficacy/vdbsmoke.sh ./vulnesis /tmp/vdbsmoke
 set -u
-BIN=${1:-./vulnetix}
+BIN=${1:-./vulnesis}
 OUT=${2:-/tmp/vdbsmoke}
 IDS=${IDS:-"CVE-2021-44228 CVE-2014-0160 CVE-2023-44487 CVE-2024-3094 CVE-2022-22965 GHSA-jfh8-c2jp-5v3q"}
 CMDS=${CMDS:-"vuln|exploits|fixes|timeline|affected|advisories|workarounds|cwe guidance|remediation plan|scorecard|kev get|gcve|attack-techniques get|virtual-patches get|countermeasures get"}

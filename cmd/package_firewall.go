@@ -10,12 +10,12 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/managedfile"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/brand"
-	pfw "github.com/vulnetix/cli/v4/pkg/packagefirewall"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/managedfile"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
+	pfw "github.com/vulnesis/cli/pkg/packagefirewall"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 const (
@@ -360,7 +360,7 @@ func firstEnvFile(actions []packageFirewallAction) string {
 func packageFirewallAPIKey(baseURL string) (orgID, apiKey, source string, err error) {
 	creds, err := auth.LoadCredentials()
 	if err != nil {
-		return "", "", "", fmt.Errorf("authentication required: %w\nRun 'vulnetix auth login' to authenticate", err)
+		return "", "", "", fmt.Errorf("authentication required: %w\nRun 'vulnesis auth login' to authenticate", err)
 	}
 
 	source = auth.CredentialSource()
@@ -633,7 +633,7 @@ var (
 var packageFirewallUninstallCmd = &cobra.Command{
 	Use:   "uninstall [ecosystem...]",
 	Short: "Remove Vulnetix Package Firewall configuration",
-	Long: `Remove the configuration written by 'vulnetix package-firewall <ecosystem>'.
+	Long: `Remove the configuration written by 'vulnesis package-firewall <ecosystem>'.
 
 Name one or more ecosystems to unconfigure exactly those, or use --all for every
 supported ecosystem, or --except to unconfigure all but the named ones. The shared

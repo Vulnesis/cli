@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/vulnetix/cli/v4/internal/memory"
-	"github.com/vulnetix/cli/v4/internal/reachability"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/reachability"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // reachabilityEngine is shared across vdb command invocations within a

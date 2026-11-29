@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/pkg/auth"
+	"github.com/vulnesis/cli/pkg/auth"
 )
 
 func TestNewClient(t *testing.T) {

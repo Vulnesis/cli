@@ -11,4 +11,4 @@
    home caches   ~/.npm, ~/go/pkg/mod and the other caches, which your tools install from next time
 
  NEXT
-   vulnetix malscan --include-home  also check ~/.npm, ~/go/pkg/mod and the other caches
+   vulnesis malscan --include-home  also check ~/.npm, ~/go/pkg/mod and the other caches

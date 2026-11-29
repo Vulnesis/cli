@@ -5,7 +5,7 @@ import (
 )
 
 // ─────────────────────────────────────────────────────────────────────────
-// config_jail.go — `vulnetix config get jail` and `config set jail`.
+// config_jail.go — `vulnesis config get jail` and `config set jail`.
 //
 // These DELEGATE to the same constructors the `jail` command tree uses; they do
 // not reimplement anything. A *cobra.Command cannot live in two trees, so each

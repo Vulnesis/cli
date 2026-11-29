@@ -9,7 +9,7 @@ description: "An issue_comment workflow runs privileged steps for any commenter.
 
 issue_comment runs with a write token and secrets, and anyone who can comment can trigger it. A ChatOps command (/deploy, /release, /retest) without an author_association or permission check runs for every GitHub user on a public repository.
 
-**Severity:** High | **Confidence:** medium | **CWE:** [CWE-862](https://cwe.mitre.org/data/definitions/862.html), [CWE-863](https://cwe.mitre.org/data/definitions/863.html) | **Command:** `vulnetix gha workflows`
+**Severity:** High | **Confidence:** medium | **CWE:** [CWE-862](https://cwe.mitre.org/data/definitions/862.html), [CWE-863](https://cwe.mitre.org/data/definitions/863.html) | **Command:** `vulnesis gha workflows`
 
 **Uses, when available:** repo, to rate each finding against the repository's own configuration.
 

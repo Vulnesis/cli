@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	cyclonedx "github.com/Vulnetix/vdb-cyclonedx"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
+	"github.com/vulnesis/cli/internal/gitctx"
 )
 
 func TestResolveManufacturerCascade(t *testing.T) {

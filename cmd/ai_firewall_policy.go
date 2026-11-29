@@ -8,10 +8,10 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/managedfile"
-	aifw "github.com/vulnetix/cli/v4/pkg/aifirewall"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/managedfile"
+	aifw "github.com/vulnesis/cli/pkg/aifirewall"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // The policy subcommands are the same implementation as `config set ai-firewall`
@@ -32,7 +32,7 @@ func newAiFirewallPolicyCommand() *cobra.Command {
                 provider puts that provider into allowlist-only mode)
     guardrail   content rules: blocked patterns, PII redaction, message caps
 
-Also available as 'vulnetix config set ai-firewall <sub>'.`,
+Also available as 'vulnesis config set ai-firewall <sub>'.`,
 	}
 	cmd.AddCommand(newConfigSetAiFirewallProviderCommand())
 	cmd.AddCommand(newConfigSetAiFirewallModelCommand())
@@ -93,7 +93,7 @@ func runAiFirewallKeySet(cmd *cobra.Command, args []string) error {
 	}
 	slug := strings.TrimSpace(args[0])
 	if slug == aifw.KiroSlug {
-		return fmt.Errorf("Kiro has no API key: run 'vulnetix ai-firewall kiro login' to store a Kiro sign-in in the secrets vault")
+		return fmt.Errorf("Kiro has no API key: run 'vulnesis ai-firewall kiro login' to store a Kiro sign-in in the secrets vault")
 	}
 	if _, ok := aifw.ProviderBySlug(slug); !ok {
 		return fmt.Errorf("unknown provider %q", slug)

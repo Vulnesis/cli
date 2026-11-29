@@ -9,7 +9,7 @@ description: "A pull_request_target, workflow_run or comment-triggered job check
 
 pull_request_target, workflow_run and issue_comment run in the base repository's context: a write-capable GITHUB_TOKEN and every secret. Checking out the pull request head and then running a script, a build, or a local action executes code the pull request author wrote with those privileges. Build scripts, package manager hooks, test configuration and local actions all count as execution.
 
-**Severity:** Critical | **Confidence:** high | **CWE:** [CWE-829](https://cwe.mitre.org/data/definitions/829.html), [CWE-94](https://cwe.mitre.org/data/definitions/94.html) | **Command:** `vulnetix gha workflows`
+**Severity:** Critical | **Confidence:** high | **CWE:** [CWE-829](https://cwe.mitre.org/data/definitions/829.html), [CWE-94](https://cwe.mitre.org/data/definitions/94.html) | **Command:** `vulnesis gha workflows`
 
 **Uses, when available:** repo, environments, to rate each finding against the repository's own configuration.
 

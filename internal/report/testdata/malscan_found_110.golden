@@ -24,6 +24,6 @@
    home caches   ~/.npm, ~/go/pkg/mod and the other caches, which your tools install from next time
 
  NEXT
-   vulnetix malscan -o sarif        every finding with its evidence (also in .vulnetix/malscan.sarif)
-   vulnetix sca --block-malware     fail the build when a dependency is known malware
-   vulnetix malscan --include-home  also check ~/.npm, ~/go/pkg/mod and the other caches
+   vulnesis malscan -o sarif        every finding with its evidence (also in .vulnetix/malscan.sarif)
+   vulnesis sca --block-malware     fail the build when a dependency is known malware
+   vulnesis malscan --include-home  also check ~/.npm, ~/go/pkg/mod and the other caches

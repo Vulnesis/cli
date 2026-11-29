@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
-	"github.com/vulnetix/cli/v4/internal/tui"
+	"github.com/vulnesis/cli/internal/tui"
 )
 
 // Alignment controls column text alignment.

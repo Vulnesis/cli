@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/defences"
+	"github.com/vulnesis/cli/internal/defences"
 )
 
 // renderDefenceLines is the no-fix block: which of the situations holds, and the
@@ -52,7 +52,7 @@ func renderDefenceLines(p Package, o Options, s *Style, indent string) string {
 		emit(mark+" "+s.Defence("block")+"   "+m, tail)
 		m, tail = laneText(d.Detect, s, false, d.Block.Count > 0)
 		emit(mark+" "+s.Defence("detect")+"  "+m, tail)
-		cmd("vulnetix defend " + id)
+		cmd("vulnesis defend " + id)
 	case defences.StateGated:
 		m, tail := gatedText(d, s)
 		emit(mark+" "+m, tail)
@@ -61,7 +61,7 @@ func renderDefenceLines(p Package, o Options, s *Style, indent string) string {
 		}
 	case defences.StateNone:
 		emit(mark + " " + s.Dim("nothing published for this yet"))
-		cmd("vulnetix vdb workarounds " + id)
+		cmd("vulnesis vdb workarounds " + id)
 	case defences.StateNotIndexed:
 		say(s.Dim, fmt.Sprintf("not indexed: %s is not an advisory identifier the database can look up", d.ID))
 	case defences.StateNotChecked:

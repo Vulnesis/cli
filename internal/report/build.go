@@ -6,10 +6,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/defences"
-	"github.com/vulnetix/cli/v4/internal/scan"
-	"github.com/vulnetix/cli/v4/internal/scaview"
-	"github.com/vulnetix/cli/v4/internal/versions"
+	"github.com/vulnesis/cli/internal/defences"
+	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/internal/scaview"
+	"github.com/vulnesis/cli/internal/versions"
 )
 
 // Input is everything Build needs. Nothing in it is read from the environment.

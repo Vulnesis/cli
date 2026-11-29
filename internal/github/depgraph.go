@@ -242,7 +242,7 @@ func BuildSnapshot(cdxJSON []byte, o SnapshotOptions) (*Snapshot, error) {
 		SHA:       o.Target.SHA,
 		Ref:       o.Target.Ref,
 		Job:       SnapshotJob{Correlator: corr, ID: jobID, HTMLURL: o.JobURL},
-		Detector:  SnapshotDetector{Name: "vulnetix", Version: o.DetectorVersion, URL: "https://github.com/Vulnetix/cli"},
+		Detector:  SnapshotDetector{Name: "vulnetix", Version: o.DetectorVersion, URL: "https://github.com/Vulnesis/cli"},
 		Scanned:   now.UTC().Format(time.RFC3339),
 		Manifests: manifests,
 	}, nil

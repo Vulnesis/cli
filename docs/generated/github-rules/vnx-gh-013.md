@@ -9,7 +9,7 @@ description: "ACTIONS_ALLOW_UNSECURE_COMMANDS re-enables ::set-env and ::add-pat
 
 With this variable set, any process that prints to stdout — a test, a dependency, a log line containing user text — can set environment variables or PATH for later steps by printing a workflow command.
 
-**Severity:** High | **Confidence:** high | **CWE:** [CWE-77](https://cwe.mitre.org/data/definitions/77.html) | **Command:** `vulnetix gha workflows`
+**Severity:** High | **Confidence:** high | **CWE:** [CWE-77](https://cwe.mitre.org/data/definitions/77.html) | **Command:** `vulnesis gha workflows`
 
 ## Remediation
 

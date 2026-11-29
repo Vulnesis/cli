@@ -14,15 +14,15 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/vulnetix/cli/v4/internal/cdx"
-	"github.com/vulnetix/cli/v4/internal/defences"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/report"
-	"github.com/vulnetix/cli/v4/internal/scan"
-	"github.com/vulnetix/cli/v4/internal/scanopts"
-	"github.com/vulnetix/cli/v4/internal/triage"
-	"github.com/vulnetix/cli/v4/pkg/brand"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/cdx"
+	"github.com/vulnesis/cli/internal/defences"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/report"
+	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/internal/scanopts"
+	"github.com/vulnesis/cli/internal/triage"
+	"github.com/vulnesis/cli/pkg/brand"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // defendCmd is what to do about a finding that has no fix. Virtual patches block
@@ -47,10 +47,10 @@ Reading a finding's defences needs no plan. Rule bodies and downloads need Pro;
 without it you see how many exist and in which formats.
 
 Examples:
-  vulnetix defend CVE-2025-12345                       # what exists, and what fits your repo
-  vulnetix defend CVE-2025-12345 --for modsecurity -o defences/
-  vulnetix defend CVE-2025-12345 --for fits -o defences/
-  vulnetix defend CVE-2025-12345 --for modsecurity \
+  vulnesis defend CVE-2025-12345                       # what exists, and what fits your repo
+  vulnesis defend CVE-2025-12345 --for modsecurity -o defences/
+  vulnesis defend CVE-2025-12345 --for fits -o defences/
+  vulnesis defend CVE-2025-12345 --for modsecurity \
       --record "ModSecurity, prod-eu ingress" --until 2027-01-10
 
 Recording writes .vulnetix/controls.json and a VEX statement. The finding stays
@@ -335,7 +335,7 @@ func saveDefenceRules(ctx context.Context, src defences.Source, rules []defences
 	}
 	if o.Record == "" {
 		fmt.Fprintf(w, "\n After you deploy it, record it so the next scan knows:\n   %s\n",
-			st.Cmd(fmt.Sprintf("vulnetix defend %s --for %s --record \"<where it runs>\" --until <YYYY-MM-DD>", o.ID, strings.ToLower(o.For))))
+			st.Cmd(fmt.Sprintf("vulnesis defend %s --for %s --record \"<where it runs>\" --until <YYYY-MM-DD>", o.ID, strings.ToLower(o.For))))
 	}
 	return nil
 }

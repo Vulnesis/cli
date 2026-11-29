@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/decide"
-	"github.com/vulnetix/cli/v4/internal/sensor/feed"
+	"github.com/vulnesis/cli/internal/sensor/decide"
+	"github.com/vulnesis/cli/internal/sensor/feed"
 )
 
 func rule(uuid, typ, body string) feed.Rule {

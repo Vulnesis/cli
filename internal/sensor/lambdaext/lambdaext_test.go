@@ -9,10 +9,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/decide"
-	"github.com/vulnetix/cli/v4/internal/sensor/engine"
-	"github.com/vulnetix/cli/v4/internal/sensor/feed"
-	"github.com/vulnetix/cli/v4/internal/sensor/uplink"
+	"github.com/vulnesis/cli/internal/sensor/decide"
+	"github.com/vulnesis/cli/internal/sensor/engine"
+	"github.com/vulnesis/cli/internal/sensor/feed"
+	"github.com/vulnesis/cli/internal/sensor/uplink"
 )
 
 // fakeRuntime serves queued invocations and records responses.
@@ -124,7 +124,7 @@ func TestRegisterAndEvents(t *testing.T) {
 	srv := httptest.NewServer(rt)
 	defer srv.Close()
 	api := strings.TrimPrefix(srv.URL, "http://")
-	id, err := Register(context.Background(), http.DefaultClient, api, "vulnetix-sensor")
+	id, err := Register(context.Background(), http.DefaultClient, api, "vulnesis-sensor")
 	if err != nil || id != "ext-1" {
 		t.Fatalf("register = %q %v", id, err)
 	}

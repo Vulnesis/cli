@@ -8,11 +8,11 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/imagesrc"
-	"github.com/vulnetix/cli/v4/pkg/auth"
+	"github.com/vulnesis/cli/internal/imagesrc"
+	"github.com/vulnesis/cli/pkg/auth"
 )
 
-// The organisation's own registry connection for `vulnetix image`.
+// The organisation's own registry connection for `vulnesis image`.
 //
 // A signed in run asks the site API (vdb-site, POST /scan-registries/oci-token)
 // for a short-lived pull token for the one repository it is about to read. The

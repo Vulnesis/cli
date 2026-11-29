@@ -10,13 +10,13 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // ─────────────────────────────────────────────────────────────────────────
-// jail.go — `vulnetix jail`, the pipeline gate over accumulated repo state.
+// jail.go — `vulnesis jail`, the pipeline gate over accumulated repo state.
 //
 // A repo is "jailed" when it breaches a policy-driven threshold: vulnerabilities
 // past their remediation window, dependencies past end of life, strategic
@@ -150,7 +150,7 @@ func runJailPipeline(ctx context.Context, opts JailRunOptions) (*JailRunResult, 
 
 	client := newCliClient()
 	if client == nil {
-		return nil, jailUsage("authentication required: run 'vulnetix auth login' to authenticate")
+		return nil, jailUsage("authentication required: run 'vulnesis auth login' to authenticate")
 	}
 	if opts.BaseURL != "" {
 		client.BaseURL = opts.BaseURL
@@ -323,7 +323,7 @@ pipeline on the result.
 A repository is "jailed" when it breaches a policy-driven threshold over its
 ACCUMULATED state — vulnerabilities past their remediation window, dependencies
 past end of life, strategic migrations that have not landed, hygiene categories
-that regressed. That is a different question from the one 'vulnetix scan'
+that regressed. That is a different question from the one 'vulnesis scan'
 answers, which is whether a single scan's findings should break this build.
 
 The organisation's policy is evaluated server-side against the latest scan

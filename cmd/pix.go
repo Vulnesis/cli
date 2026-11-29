@@ -4,17 +4,17 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// pixCmd is the `vulnetix pix` shortcut for the Pix AI coding assistant plugin.
-// It mirrors the `vulnetix skills` command set but uses the product name users
-// see in the assistant marketplace, so `vulnetix pix install` is the fastest
+// pixCmd is the `vulnesis pix` shortcut for the Pix AI coding assistant plugin.
+// It mirrors the `vulnesis skills` command set but uses the product name users
+// see in the assistant marketplace, so `vulnesis pix install` is the fastest
 // way to install the Vulnetix skills into that plugin.
 var pixCmd = &cobra.Command{
 	Use:   "pix",
 	Short: "Manage the Pix AI coding assistant plugin",
 	Long: "Manage the Pix AI coding assistant plugin and its Vulnetix skills.\n\n" +
-		"This is a convenience alias for the 'vulnetix skills' commands that target " +
-		"Pix. 'vulnetix pix install' installs the plugin's skills using the same " +
-		"best-effort detection (npx, claude, gh) as 'vulnetix skills install'.",
+		"This is a convenience alias for the 'vulnesis skills' commands that target " +
+		"Pix. 'vulnesis pix install' installs the plugin's skills using the same " +
+		"best-effort detection (npx, claude, gh) as 'vulnesis skills install'.",
 }
 
 var pixInstallCmd = &cobra.Command{
@@ -22,7 +22,7 @@ var pixInstallCmd = &cobra.Command{
 	Short: "Install Vulnetix skills into Pix",
 	Long: "Install Vulnetix skills into the Pix AI coding assistant.\n\n" +
 		"This delegates to the skills installer, so it supports the same --agent " +
-		"and --skill flags as 'vulnetix skills install'.",
+		"and --skill flags as 'vulnesis skills install'.",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return skillsInstallCmd.RunE(cmd, args)
 	},

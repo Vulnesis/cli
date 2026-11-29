@@ -30,9 +30,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/decide"
-	"github.com/vulnetix/cli/v4/internal/sensor/engine"
-	"github.com/vulnetix/cli/v4/internal/sensor/uplink"
+	"github.com/vulnesis/cli/internal/sensor/decide"
+	"github.com/vulnesis/cli/internal/sensor/engine"
+	"github.com/vulnesis/cli/internal/sensor/uplink"
 )
 
 const (

@@ -49,7 +49,7 @@ func TestRootHelpShowsGroupsAndFirstSteps(t *testing.T) {
 			t.Errorf("root help has no %q section", want)
 		}
 	}
-	for _, want := range []string{"vulnetix auth login", "vulnetix scan"} {
+	for _, want := range []string{"vulnesis auth login", "vulnesis scan"} {
 		if !strings.Contains(rootCmd.Long, want) {
 			t.Errorf("root Long text does not mention %q", want)
 		}

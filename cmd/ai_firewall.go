@@ -8,11 +8,11 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/managedfile"
-	aifw "github.com/vulnetix/cli/v4/pkg/aifirewall"
-	"github.com/vulnetix/cli/v4/pkg/brand"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/managedfile"
+	aifw "github.com/vulnesis/cli/pkg/aifirewall"
+	"github.com/vulnesis/cli/pkg/brand"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // The AI Firewall (guardrails.vulnetix.com) is an OpenAI-compatible gateway that
@@ -196,7 +196,7 @@ func (c *aiFirewallContext) resolveTargets(named []string) ([]aifw.Provider, []s
 		}
 		if !hasKey {
 			if len(want) > 0 {
-				skipped = append(skipped, fmt.Sprintf("%s: no key stored for this org — run 'vulnetix ai-firewall key set %s'", p.Slug, p.Slug))
+				skipped = append(skipped, fmt.Sprintf("%s: no key stored for this org — run 'vulnesis ai-firewall key set %s'", p.Slug, p.Slug))
 			}
 			continue
 		}
@@ -450,7 +450,7 @@ func runAiFirewallInstall(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	if len(targets) == 0 {
-		return fmt.Errorf("no provider is ready to wire: store a provider key first with 'vulnetix ai-firewall key set <provider>'")
+		return fmt.Errorf("no provider is ready to wire: store a provider key first with 'vulnesis ai-firewall key set <provider>'")
 	}
 
 	model, _ := cmd.Flags().GetString("model")
@@ -516,7 +516,7 @@ func validateModel(fwctx *aiFirewallContext, targets []aifw.Provider, model stri
 	}
 	for _, p := range targets {
 		if ok, reason := fwctx.Policy.ModelAllowed(p.Slug, model); !ok {
-			return fmt.Errorf("model %q would be refused for %s (%s) — pick a model this org allows, or change the policy with 'vulnetix ai-firewall policy model'", model, p.Slug, reason)
+			return fmt.Errorf("model %q would be refused for %s (%s) — pick a model this org allows, or change the policy with 'vulnesis ai-firewall policy model'", model, p.Slug, reason)
 		}
 	}
 	return nil
@@ -552,10 +552,10 @@ func resolveInstallClients(args []string, o aifw.Options) ([]aifw.Client, error)
 // there. Mirrors the filter in aiFirewallTargets.
 func whyNotTargeted(pol aifw.Policy, provider string) string {
 	if hasKey, known := pol.ProviderHasKey[provider]; known && !hasKey {
-		return "no key stored for " + provider + " — run 'vulnetix ai-firewall key set " + provider + "'"
+		return "no key stored for " + provider + " — run 'vulnesis ai-firewall key set " + provider + "'"
 	}
 	if pol.ProviderAction[provider] == "deny" {
-		return provider + " is denied by org policy — run 'vulnetix ai-firewall policy provider " + provider + " --allow'"
+		return provider + " is denied by org policy — run 'vulnesis ai-firewall policy provider " + provider + " --allow'"
 	}
 	if _, known := pol.ProviderHasKey[provider]; !known {
 		return provider + " is not in the gateway catalog"
@@ -765,7 +765,7 @@ func renderAiFirewallInstall(ctx *display.Context, o aifw.Options, fwctx *aiFire
 		b.WriteString("\n" + display.Subheader(t, "Not reachable by environment variable") + "\n")
 		b.WriteString("  No SDK reads a base-URL variable for: " + strings.Join(snippetOnly, ", ") + "\n")
 		b.WriteString("  Set base_url in code instead:\n")
-		b.WriteString(fmt.Sprintf("    vulnetix ai-firewall snippet --provider %s --lang python --sdk openai\n", snippetOnly[0]))
+		b.WriteString(fmt.Sprintf("    vulnesis ai-firewall snippet --provider %s --lang python --sdk openai\n", snippetOnly[0]))
 	}
 
 	if len(manual) > 0 {
@@ -776,7 +776,7 @@ func renderAiFirewallInstall(ctx *display.Context, o aifw.Options, fwctx *aiFire
 	}
 
 	if !dryRun {
-		b.WriteString("\n  Verify with: vulnetix ai-firewall status\n")
+		b.WriteString("\n  Verify with: vulnesis ai-firewall status\n")
 	}
 	return strings.TrimRight(b.String(), "\n")
 }
@@ -842,7 +842,7 @@ func newAiFirewallUninstallCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "uninstall [client...]",
 		Short: "Remove the AI Firewall configuration from local clients",
-		Long: `Undo 'vulnetix ai-firewall install'.
+		Long: `Undo 'vulnesis ai-firewall install'.
 
 Name one or more clients, or use --all, or --except to remove all but the named
 ones. Server-side policy (providers, models, guardrails, stored keys) is not

@@ -26,14 +26,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/cdx"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/license"
-	"github.com/vulnetix/cli/v4/internal/memory"
-	"github.com/vulnetix/cli/v4/internal/reachability"
-	"github.com/vulnetix/cli/v4/internal/scan"
-	"github.com/vulnetix/cli/v4/pkg/brand"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/cdx"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/license"
+	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/reachability"
+	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/pkg/brand"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // cliSCABatchTimeoutDefault must sit ABOVE the ~60s CDN edge timeout: a cold
@@ -319,7 +319,7 @@ func tryCliSCA(allPackages []scan.ScopedPackage, manifestGroups []scan.ManifestG
 			// Explicit auth rejection — always surface it (even in quiet mode) so
 			// it is never mistaken for a network/config problem.
 			fmt.Fprintf(w, "ERROR: VDB API rejected your credentials (HTTP %d): %s\n", apiErr.StatusCode, apiErr.Message)
-			fmt.Fprintln(w, "       Run 'vulnetix auth verify', or regenerate your credentials in your VDB account.")
+			fmt.Fprintln(w, "       Run 'vulnesis auth verify', or regenerate your credentials in your VDB account.")
 		} else if !silent {
 			fmt.Fprintf(w, "  /v2/cli.sca all request(s) failed (%v)\n", firstErr)
 		}
@@ -390,7 +390,7 @@ func tryCliSCA(allPackages []scan.ScopedPackage, manifestGroups []scan.ManifestG
 			fmt.Fprintln(w, "         This is a server-side failure. Retry, and report it if it repeats.")
 		} else {
 			fmt.Fprintln(w, "WARNING: credentials were not accepted — this scan ran at community tier and no snapshot was persisted.")
-			fmt.Fprintln(w, "         Run 'vulnetix auth verify' to check your credentials, or regenerate them in your VDB account.")
+			fmt.Fprintln(w, "         Run 'vulnesis auth verify' to check your credentials, or regenerate them in your VDB account.")
 		}
 	}
 

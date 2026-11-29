@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/internal/report"
+	"github.com/vulnesis/cli/internal/report"
 
-	"github.com/vulnetix/cli/v4/internal/testutils"
+	"github.com/vulnesis/cli/internal/testutils"
 )
 
 func TestResourceAt(t *testing.T) {

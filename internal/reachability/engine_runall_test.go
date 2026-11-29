@@ -6,7 +6,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/internal/treesitter"
+	"github.com/vulnesis/cli/internal/treesitter"
 )
 
 func TestRunAllMatchesRunningEachQuery(t *testing.T) {

@@ -30,22 +30,22 @@ anonymous GA4 event (OS, architecture, CLI version and a random id made for that
 
 ```bash
 # Linux AMD64
-curl -L https://github.com/Vulnesis/cli/releases/latest/download/vulnetix-linux-amd64 -o vulnetix
-chmod +x vulnetix
-./vulnetix auth login
+curl -L https://github.com/Vulnesis/cli/releases/latest/download/vulnesis-linux-amd64 -o vulnesis
+chmod +x vulnesis
+./vulnesis auth login
 ```
 
 ```bash
 # macOS (Apple Silicon)
-curl -L https://github.com/Vulnesis/cli/releases/latest/download/vulnetix-darwin-arm64 -o vulnetix
-chmod +x vulnetix
-./vulnetix auth login
+curl -L https://github.com/Vulnesis/cli/releases/latest/download/vulnesis-darwin-arm64 -o vulnesis
+chmod +x vulnesis
+./vulnesis auth login
 ```
 
 ```powershell
 # Windows (PowerShell)
-Invoke-WebRequest -Uri "https://github.com/Vulnesis/cli/releases/latest/download/vulnetix-windows-amd64.exe" -OutFile "vulnetix.exe"
-.\vulnetix.exe auth login
+Invoke-WebRequest -Uri "https://github.com/Vulnesis/cli/releases/latest/download/vulnesis-windows-amd64.exe" -OutFile "vulnesis.exe"
+.\vulnesis.exe auth login
 ```
 
 All binaries are available at [GitHub Releases](https://github.com/Vulnesis/cli/releases/latest).
@@ -58,7 +58,7 @@ Check the checksum, then the provenance, against the same release:
 V=v4.17.1   # the release you downloaded
 curl -fsSLO "https://github.com/Vulnesis/cli/releases/download/$V/checksums.txt"
 curl -fsSLO "https://github.com/Vulnesis/cli/releases/download/$V/provenance.sigstore.json"
-grep ' vulnetix-linux-amd64$' checksums.txt | sed 's/vulnetix-linux-amd64$/vulnetix/' | sha256sum -c -
+grep ' vulnesis-linux-amd64$' checksums.txt | sed 's/vulnesis-linux-amd64$/vulnesis/' | sha256sum -c -
 
 cosign verify-blob-attestation \
   --bundle provenance.sigstore.json --new-bundle-format \
@@ -66,7 +66,7 @@ cosign verify-blob-attestation \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   --certificate-identity-regexp '^https://github\.com/Vulnesis/cli/\.github/workflows/slsa-provenance\.yml@refs/(heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+.*)$' \
   --certificate-github-workflow-repository Vulnesis/cli \
-  vulnetix
+  vulnesis
 ```
 
 The bundle is signed by the reusable workflow `.github/workflows/slsa-provenance.yml`, so the

@@ -4,11 +4,11 @@ import (
 	"strconv"
 	"sync"
 
-	"github.com/vulnetix/cli/v4/internal/ghactx"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/triage"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/ghactx"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/triage"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // Identity evidence on every /v2/cli.* request. The server decides who acted

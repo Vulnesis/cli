@@ -231,3 +231,10 @@ func TestSetOverridesEnv(t *testing.T) {
 		t.Fatalf("Text = %q", got)
 	}
 }
+
+// The binary is vulnesis under either brand; the brand changes hosts only.
+func TestProgramIsVulnesis(t *testing.T) {
+	if Program != "vulnesis" {
+		t.Fatalf("Program = %q, want vulnesis", Program)
+	}
+}

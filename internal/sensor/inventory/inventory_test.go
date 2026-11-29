@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/internal/binpkg"
+	"github.com/vulnesis/cli/internal/binpkg"
 )
 
 func proc(t *testing.T, root string, pid, exe, maps string) {

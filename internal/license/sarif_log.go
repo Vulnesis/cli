@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 
 	"github.com/Vulnesis/vdb-sca-match/sarif"
-	"github.com/vulnetix/cli/v4/internal/sast"
-	"github.com/vulnetix/cli/v4/pkg/brand"
+	"github.com/vulnesis/cli/internal/sast"
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 // BuildLog returns the analysis as a GitHub-ready SARIF log with the code

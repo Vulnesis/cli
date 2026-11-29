@@ -6,8 +6,8 @@ import (
 	"github.com/spf13/cobra"
 	configschemas "github.com/vulnetix/config-schemas"
 
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // `config set package-firewall` in its policy form (thresholds and blocks, not

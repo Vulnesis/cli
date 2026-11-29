@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs one Vulnetix CLI command for a composite action.
+# Runs one Vulnesis CLI command for a composite action.
 #
 # Every input arrives as an environment variable (VX_*, VX_IN_*, and the
 # VULNETIX_* credentials, which the CLI reads itself). The command is built as
@@ -46,7 +46,7 @@ github-publish)
   code=$?
   ;;
 info | "")
-  vulnetix
+  vulnesis
   code=$?
   ;;
 *)
@@ -77,15 +77,15 @@ info | "")
     cmd+=("${extra[@]}")
   fi
   vx_lines "${VX_EXTRA_ARGS:-}"
-  echo "vulnetix ${cmd[*]}"
+  echo "vulnesis ${cmd[*]}"
   if [ "$action" = "upload" ]; then
-    result_json="$(vulnetix "${cmd[@]}")"
+    result_json="$(vulnesis "${cmd[@]}")"
     code=$?
     printf '%s\n' "$result_json"
     uuid="$(printf '%s' "$result_json" | jq -r '.pipelineRecord.uuid // empty' 2>/dev/null || true)"
     [ -n "$uuid" ] && echo "upload-uuid=$uuid" >>"$out"
   else
-    vulnetix "${cmd[@]}"
+    vulnesis "${cmd[@]}"
     code=$?
   fi
   # fix edits manifests and lock files in place. It never commits: the job
@@ -143,7 +143,7 @@ delim="vx_$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
     else
       echo "result=failure"
     fi
-    echo "summary=vulnetix $action exited $code"
+    echo "summary=vulnesis $action exited $code"
   fi
 } >>"$out"
 

@@ -174,7 +174,7 @@ func (p *Progress) finish(mark func(*Terminal) string, stage string) {
 // returned function is called, which redraws it. Use it around anything that
 // asks the user a question: the spinner rewrites the current line every 120 ms
 // ("\r\033[2K"), which erased a prompt left on that line and made a waiting
-// read look like a hang (Vulnetix/cli#177). Calls nest; resuming twice is a no-op.
+// read look like a hang (Vulnesis/cli#177). Calls nest; resuming twice is a no-op.
 func (p *Progress) Suspend() (resume func()) {
 	if p == nil || !p.enabled || !p.interactive {
 		return func() {}

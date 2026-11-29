@@ -25,7 +25,7 @@ func TestDefaultResolutionMode(t *testing.T) {
 
 // A container finding must never be auto-resolved on absence alone. Before the
 // resolution-mode split, ReconcileTool routed ToolContainer through the SCA arm,
-// which ignored the Verifier entirely: a `vulnetix secrets` run (which evaluates
+// which ignored the Verifier entirely: a `vulnesis secrets` run (which evaluates
 // no Dockerfile rules) silently marked every prior container finding as fixed.
 func TestReconcileTool_ContainerRequiresVerifiedRemoval(t *testing.T) {
 	newMem := func() *Memory {

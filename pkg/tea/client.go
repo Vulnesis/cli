@@ -26,8 +26,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/brand"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 // DefaultServer is Vulnetix's own TEA root, at the current specification. It is

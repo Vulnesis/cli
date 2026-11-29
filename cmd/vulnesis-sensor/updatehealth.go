@@ -12,8 +12,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/provision"
-	"github.com/vulnetix/cli/v4/pkg/brand"
+	"github.com/vulnesis/cli/internal/sensor/provision"
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 // An update is not finished when the binary is swapped. The new sensor must
@@ -229,7 +229,7 @@ func announceOutcome(c commonFlags, store provision.Store, o *updateOutcome) {
 // came from has not proved itself, put the previous binary back. A release that
 // cannot start cannot run its own guard, so this is what rescues it.
 func guardRescueCmd(args []string) error {
-	fs := flag.NewFlagSet("vulnetix-sensor guard-rescue", flag.ContinueOnError)
+	fs := flag.NewFlagSet("vulnesis-sensor guard-rescue", flag.ContinueOnError)
 	c := defineCommon(fs)
 	if err := fs.Parse(args); err != nil {
 		return err

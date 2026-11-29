@@ -57,7 +57,7 @@ func TestProgressWriterPassesThroughWhenNotInteractive(t *testing.T) {
 	}
 }
 
-// Vulnetix/cli#177: fix asked "Choose manifest to fix [0]:" while the scan's
+// Vulnesis/cli#177: fix asked "Choose manifest to fix [0]:" while the scan's
 // spinner was live, and the spinner's next redraw ("\r\033[2K") erased the
 // question, so a waiting stdin read looked like a hang. While suspended, the
 // row is cleared once and neither the ticker nor a log line redraws it.

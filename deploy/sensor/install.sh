@@ -6,7 +6,7 @@
 #   install.sh --enroll [enroll flags...]
 #
 # With --enroll, the binary is downloaded and checked the same way, then
-# `vulnetix-sensor enroll` takes over with the remaining arguments: the host
+# `vulnesis-sensor enroll` takes over with the remaining arguments: the host
 # gets its credential and config from a provisioning profile, and enroll
 # writes the units for the profile's protection level. The version is
 # VULNETIX_SENSOR_VERSION, else the latest release. For example, from an MDM:
@@ -41,11 +41,11 @@ case "$(uname -m)" in
 esac
 
 if [ "$VERSION" = "latest" ]; then
-  BASE="https://github.com/Vulnetix/cli/releases/latest/download"
+  BASE="https://github.com/Vulnesis/cli/releases/latest/download"
 else
-  BASE="https://github.com/Vulnetix/cli/releases/download/${VERSION}"
+  BASE="https://github.com/Vulnesis/cli/releases/download/${VERSION}"
 fi
-NAME="vulnetix-sensor-linux-${ARCH}"
+NAME="vulnesis-sensor-linux-${ARCH}"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
@@ -57,12 +57,12 @@ if [ -z "$WANT" ] || [ "$WANT" != "$GOT" ]; then
   echo "checksum mismatch for ${NAME}: refusing to install" >&2
   exit 1
 fi
-install -m 0755 "${TMP}/${NAME}" /usr/local/bin/vulnetix-sensor
+install -m 0755 "${TMP}/${NAME}" /usr/local/bin/vulnesis-sensor
 
 if [ -n "$ENROLL" ]; then
   rm -rf "$TMP"
   trap - EXIT
-  exec /usr/local/bin/vulnetix-sensor enroll "$@"
+  exec /usr/local/bin/vulnesis-sensor enroll "$@"
 fi
 
 if [ ! -f /etc/vulnetix-sensor.env ]; then
@@ -87,7 +87,7 @@ Wants=network-online.target
 
 [Service]
 EnvironmentFile=/etc/vulnetix-sensor.env
-ExecStart=/usr/local/bin/vulnetix-sensor ${ARGS}
+ExecStart=/usr/local/bin/vulnesis-sensor ${ARGS}
 Restart=always
 RestartSec=5
 StateDirectory=vulnetix-sensor
@@ -104,4 +104,4 @@ EOF
 
 systemctl daemon-reload
 systemctl enable --now vulnetix-sensor
-echo "vulnetix-sensor ${VERSION} installed in ${MODE} mode"
+echo "vulnesis-sensor ${VERSION} installed in ${MODE} mode"

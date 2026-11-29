@@ -33,7 +33,7 @@ package protocol
 //
 // The extension declares the same integer in its package.json under
 // "vulnetix.lspProtocolVersion", and an integration test asserts the two agree.
-// `vulnetix lsp --version` prints it so the client can check before connecting.
+// `vulnesis lsp --version` prints it so the client can check before connecting.
 const ProtocolVersion = 1
 
 // ServerName is reported in the initialize result and in log messages.

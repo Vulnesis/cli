@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/scaview"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/scaview"
 )
 
 // CodeFinding is one finding from the rule engine: static analysis, secrets,
@@ -716,7 +716,7 @@ func RenderCodePlain(r CodeReport, o Options, t *display.Terminal) string {
 	}
 	var b strings.Builder
 	if v.total() == 0 {
-		fmt.Fprintf(&b, "vulnetix %s: CLEAN  no %s findings\n", cmd, label)
+		fmt.Fprintf(&b, "vulnesis %s: CLEAN  no %s findings\n", cmd, label)
 		return b.String()
 	}
 	tally := fmt.Sprintf("%d need action, %d can wait", v.counts[codeAction], v.counts[codeWait])
@@ -726,7 +726,7 @@ func RenderCodePlain(r CodeReport, o Options, t *display.Terminal) string {
 	if n := v.counts[codeVendored]; n > 0 {
 		tally += fmt.Sprintf(", %d vendored", n)
 	}
-	fmt.Fprintf(&b, "vulnetix %s: FINDINGS  %s, %s\n\n", cmd, codeHeadlinePlain(v.total(), v.files, label), tally)
+	fmt.Fprintf(&b, "vulnesis %s: FINDINGS  %s, %s\n\n", cmd, codeHeadlinePlain(v.total(), v.files, label), tally)
 	for _, group := range [][]*codeRule{v.action, v.wait, v.tests, v.vendored} {
 		for _, cr := range group {
 			for _, x := range cr.places {

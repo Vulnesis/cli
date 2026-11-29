@@ -4,7 +4,7 @@ Both need network access and are not part of `go test`.
 
 ## `just efficacy`
 
-Clones popular open-source repos, runs `vulnetix scan --only sca` on each, and compares
+Clones popular open-source repos, runs `vulnesis scan --only sca` on each, and compares
 **every package in the SBOM** (not only the ones with findings) with OSV. It fails when
 the scan makes more than `MAX_WRONG` false "affected" claims (default 2) or recall
 against OSV falls below `MIN_RECALL` (default 95).

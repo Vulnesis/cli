@@ -9,7 +9,7 @@ description: "An environment holds secrets but has no required reviewers and no 
 
 Environment secrets exist so that only gated jobs see them. An ungated environment gives its secrets to any job on any branch that names it — including a branch pushed by any writer.
 
-**Severity:** High | **Confidence:** high | **CWE:** [CWE-284](https://cwe.mitre.org/data/definitions/284.html), [CWE-862](https://cwe.mitre.org/data/definitions/862.html) | **Command:** `vulnetix gha settings`
+**Severity:** High | **Confidence:** high | **CWE:** [CWE-284](https://cwe.mitre.org/data/definitions/284.html), [CWE-862](https://cwe.mitre.org/data/definitions/862.html) | **Command:** `vulnesis gha settings`
 
 **Needs:** repo, environments. Without them the rule is reported as not evaluated.
 

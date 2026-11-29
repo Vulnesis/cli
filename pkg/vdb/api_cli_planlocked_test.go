@@ -63,7 +63,7 @@ func TestPlanLockedFalseIsNotLocked(t *testing.T) {
 
 // The v2 GET path had the same hole for longer, and more quietly: doV2Get
 // unmarshalled the marker into a plain map and handed it back as data, so
-// `vulnetix vdb countermeasures get CVE-…` on a community key printed
+// `vulnesis vdb countermeasures get CVE-…` on a community key printed
 // {"planLocked":true,…} as though that were the answer, and exited 0. A script
 // checking the exit code saw a success; an operator saw JSON.
 //

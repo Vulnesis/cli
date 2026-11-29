@@ -8,8 +8,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/vulnetix/cli/v4/internal/dockerfrom"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/dockerfrom"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // maxContainerSourceFiles matches the server's cap on one request.
@@ -83,7 +83,7 @@ func toSourceStages(stages []dockerfrom.Stage) []vdb.CliContainerSourceStage {
 
 // postContainerSources records each Dockerfile FROM and install line so the
 // container curation page can name the line to change. It is a side record of
-// `vulnetix containers`: errors are reported and never change the exit code.
+// `vulnesis containers`: errors are reported and never change the exit code.
 func postContainerSources(cmd *cobra.Command) {
 	if vdbCreds == nil {
 		return

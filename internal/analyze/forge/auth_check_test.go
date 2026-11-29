@@ -139,7 +139,7 @@ func TestCheck_UserTokenCannotSeeTheRepo(t *testing.T) {
 
 // A spent quota is "come back later", not an access problem. In GitHub Actions the job token's
 // quota is the repository's, and other jobs can spend it first; reporting that as "cannot read
-// Vulnetix/cli" sent the reader to check permissions that were fine.
+// Vulnesis/cli" sent the reader to check permissions that were fine.
 func TestCheck_ExhaustedQuotaIsNotAnAccessError(t *testing.T) {
 	for _, repo := range []Repo{testRepo, {}} {
 		host := startFakeGitHub(t, &fakeGitHub{exhausted: true})

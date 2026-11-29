@@ -9,7 +9,7 @@ description: "A job container or service declares a literal password instead of 
 
 Credentials written into the workflow file are visible to anyone who can read the repository and persist in git history.
 
-**Severity:** High | **Confidence:** high | **CWE:** [CWE-798](https://cwe.mitre.org/data/definitions/798.html) | **Command:** `vulnetix gha workflows`
+**Severity:** High | **Confidence:** high | **CWE:** [CWE-798](https://cwe.mitre.org/data/definitions/798.html) | **Command:** `vulnesis gha workflows`
 
 ## Remediation
 

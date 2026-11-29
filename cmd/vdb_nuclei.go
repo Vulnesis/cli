@@ -20,13 +20,13 @@ var nucleiCmd = &cobra.Command{
 	Long: `Look up ProjectDiscovery Nuclei template paths attached to a CVE.
 
 JSON listing (default):
-  vulnetix vdb nuclei get CVE-2021-44228
+  vulnesis vdb nuclei get CVE-2021-44228
 
 YAML body of every template, concatenated (suitable for nuclei -t -):
-  vulnetix vdb nuclei get CVE-2021-44228 --format yaml
+  vulnesis vdb nuclei get CVE-2021-44228 --format yaml
 
 YAML body of just the first template:
-  vulnetix vdb nuclei get CVE-2021-44228 --format yaml --first | nuclei -t - -u https://target`,
+  vulnesis vdb nuclei get CVE-2021-44228 --format yaml --first | nuclei -t - -u https://target`,
 }
 
 var nucleiGetCmd = &cobra.Command{

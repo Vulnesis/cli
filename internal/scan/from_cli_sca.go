@@ -27,7 +27,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/versions"
+	"github.com/vulnesis/cli/internal/versions"
 )
 
 // epssSeverity tiers EPSS probability into the legacy severity ladder.

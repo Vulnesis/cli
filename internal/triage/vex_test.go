@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/memory"
-	"github.com/vulnetix/cli/v4/internal/vex"
+	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/vex"
 )
 
 type openVEXDoc struct {

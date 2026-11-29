@@ -1,6 +1,6 @@
 # Example GitHub Actions workflow for VDB vulnerability scanning
 #
-# This workflow demonstrates how to use the Vulnetix CLI VDB command
+# This workflow demonstrates how to use the Vulnesis CLI VDB command
 # in GitHub Actions to scan dependencies for vulnerabilities.
 #
 # Setup:
@@ -39,16 +39,16 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Install Vulnetix CLI
+      - name: Install Vulnesis CLI
         run: |
           # Install from GitHub releases (adjust version as needed)
-          curl -LO https://github.com/Vulnetix/cli/releases/latest/download/vulnetix-linux-amd64
-          curl -LO https://github.com/Vulnetix/cli/releases/latest/download/vulnetix-linux-amd64.sha256
+          curl -LO https://github.com/Vulnesis/cli/releases/latest/download/vulnesis-linux-amd64
+          curl -LO https://github.com/Vulnesis/cli/releases/latest/download/vulnesis-linux-amd64.sha256
           # Verify the downloaded binary against its SHA-256 checksum
-          sha256sum -c vulnetix-linux-amd64.sha256
-          chmod +x vulnetix-linux-amd64
-          sudo mv vulnetix-linux-amd64 /usr/local/bin/vulnetix
-          vulnetix version
+          sha256sum -c vulnesis-linux-amd64.sha256
+          chmod +x vulnesis-linux-amd64
+          sudo mv vulnesis-linux-amd64 /usr/local/bin/vulnesis
+          vulnesis version
 
       - name: Verify VDB credentials
         env:
@@ -70,7 +70,7 @@ jobs:
           echo "Scanning ${{ matrix.package }}..."
 
           # Fetch vulnerabilities
-          vulnetix vdb vulns "${{ matrix.package }}" -o json > vulns.json
+          vulnesis vdb vulns "${{ matrix.package }}" -o json > vulns.json
 
           # Parse results with error handling
           if ! TOTAL=$(jq -r '.total' vulns.json); then

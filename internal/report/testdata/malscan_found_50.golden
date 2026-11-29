@@ -36,6 +36,6 @@
    home caches   ~/.npm, ~/go/pkg/mod and the other caches, which your tools install from next time
 
  NEXT
-   vulnetix malscan -o sarif
-   vulnetix sca --block-malware
-   vulnetix malscan --include-home
+   vulnesis malscan -o sarif
+   vulnesis sca --block-malware
+   vulnesis malscan --include-home

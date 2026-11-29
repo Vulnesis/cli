@@ -12,7 +12,7 @@ import (
 	git "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing/object"
 
-	"github.com/vulnetix/cli/v4/internal/testutils"
+	"github.com/vulnesis/cli/internal/testutils"
 )
 
 // rulePack makes a local git repository at registry/org/repo holding n rules.

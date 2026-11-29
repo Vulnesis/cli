@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/pkg/auth"
+	"github.com/vulnesis/cli/pkg/auth"
 )
 
 func TestOIDCHeaderOnCliRoutesOnly(t *testing.T) {

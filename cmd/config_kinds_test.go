@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/internal/platformiac"
+	"github.com/vulnesis/cli/internal/platformiac"
 	configschemas "github.com/vulnetix/config-schemas"
 )
 

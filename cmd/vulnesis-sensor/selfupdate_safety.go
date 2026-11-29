@@ -16,7 +16,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/provision"
+	"github.com/vulnesis/cli/internal/sensor/provision"
 )
 
 // failureBackoff is how long the guard waits after a failed update check
@@ -125,7 +125,7 @@ func updateSkipReason(running, unitBin string) string {
 // credential is there and the profile snapshot parses. A release that cannot
 // is not swapped in. It contacts nothing.
 func selfcheckCmd(args []string) error {
-	fs := flag.NewFlagSet("vulnetix-sensor selfcheck", flag.ContinueOnError)
+	fs := flag.NewFlagSet("vulnesis-sensor selfcheck", flag.ContinueOnError)
 	c := defineCommon(fs)
 	if err := fs.Parse(args); err != nil {
 		return err

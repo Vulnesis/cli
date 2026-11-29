@@ -5,13 +5,13 @@ This documentation has moved to **[docs.vulnes.is/cli/get-started/install](https
 ## Quick Start
 
 ```bash
-brew tap vulnetix/tap
-brew install vulnetix
-vulnetix auth login
+brew tap vulnesis/tap
+brew install vulnesis
+vulnesis auth login
 ```
 
 ## Upgrading
 
 ```bash
-brew upgrade vulnetix
+brew upgrade vulnesis
 ```

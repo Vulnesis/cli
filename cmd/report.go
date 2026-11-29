@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/scanopts"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/scanopts"
 )
 
 // reportCmd owns replaying stored scan results. It is the report view over
@@ -34,11 +34,11 @@ targeted refreshes of individual data classes, leaving everything else as stored
   --fresh-vulns        re-check affected version ranges and current scoring
 
 Examples:
-  vulnetix report                            # replay stored findings, offline
-  vulnetix report --path ./service           # replay another project's results
-  vulnetix report --fresh-exploits           # stored findings, current exploit intel
-  vulnetix report --fresh-vulns              # re-check which versions are affected
-  vulnetix report --fresh-exploits --fresh-advisories`,
+  vulnesis report                            # replay stored findings, offline
+  vulnesis report --path ./service           # replay another project's results
+  vulnesis report --fresh-exploits           # stored findings, current exploit intel
+  vulnesis report --fresh-vulns              # re-check which versions are affected
+  vulnesis report --fresh-exploits --fresh-advisories`,
 	Args: cobra.MaximumNArgs(1),
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 		printBanner(cmd)

@@ -1,4 +1,4 @@
-// Command vulnetix-sensor is the Vulnetix runtime sensor.
+// Command vulnesis-sensor is the Vulnetix runtime sensor.
 //
 // It sits in a workload's path, applies the organisation's virtual patches
 // and countermeasures from its published detection rule feeds, and reports to
@@ -7,7 +7,7 @@
 // A separate binary from vulnetix so the CLI does not carry the rule engines,
 // and so a sidecar or Lambda layer carries only this.
 //
-//	vulnetix-sensor --mode guard \
+//	vulnesis-sensor --mode guard \
 //	  --listen :8080 --upstream http://127.0.0.1:8081 --health-path /healthz \
 //	  --egress-listen 127.0.0.1:3128 \
 //	  --feed https://vulnetix.com/feeds/<org>/<feed> --feed-key <base64 Ed25519 public key>
@@ -15,14 +15,14 @@
 // Where there is no eBPF (Fargate), the sensor can start the workload itself
 // and refuse its execs before they run:
 //
-//	vulnetix-sensor run --mode guard --feed <url> -- /app/server
+//	vulnesis-sensor run --mode guard --feed <url> -- /app/server
 //
 // Credentials are the CLI's: VULNETIX_ORG_ID with VULNETIX_API_KEY, or the
-// credentials file `vulnetix auth login` writes. Or the host is enrolled with
+// credentials file `vulnesis auth login` writes. Or the host is enrolled with
 // a provisioning profile, which gives it its own credential and its config:
 //
-//	sudo vulnetix-sensor enroll --from-cli-login
-//	vulnetix-sensor status
+//	sudo vulnesis-sensor enroll --from-cli-login
+//	vulnesis-sensor status
 //
 // Subcommands: enroll, status, config, uninstall, goodbye, guard-check,
 // inventory, run, tetragon-policy, lambda-extension.
@@ -47,22 +47,22 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/binpkg"
-	"github.com/vulnetix/cli/v4/internal/sensor/agent"
-	"github.com/vulnetix/cli/v4/internal/sensor/decide"
-	"github.com/vulnetix/cli/v4/internal/sensor/dnsguard"
-	"github.com/vulnetix/cli/v4/internal/sensor/execguard"
-	"github.com/vulnetix/cli/v4/internal/sensor/execwatch"
-	"github.com/vulnetix/cli/v4/internal/sensor/feed"
-	"github.com/vulnetix/cli/v4/internal/sensor/host"
-	"github.com/vulnetix/cli/v4/internal/sensor/inventory"
-	"github.com/vulnetix/cli/v4/internal/sensor/provision"
-	"github.com/vulnetix/cli/v4/internal/sensor/proxy"
-	"github.com/vulnetix/cli/v4/internal/sensor/siem"
-	"github.com/vulnetix/cli/v4/internal/sensor/tetragon"
-	"github.com/vulnetix/cli/v4/internal/sensor/uplink"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/brand"
+	"github.com/vulnesis/cli/internal/binpkg"
+	"github.com/vulnesis/cli/internal/sensor/agent"
+	"github.com/vulnesis/cli/internal/sensor/decide"
+	"github.com/vulnesis/cli/internal/sensor/dnsguard"
+	"github.com/vulnesis/cli/internal/sensor/execguard"
+	"github.com/vulnesis/cli/internal/sensor/execwatch"
+	"github.com/vulnesis/cli/internal/sensor/feed"
+	"github.com/vulnesis/cli/internal/sensor/host"
+	"github.com/vulnesis/cli/internal/sensor/inventory"
+	"github.com/vulnesis/cli/internal/sensor/provision"
+	"github.com/vulnesis/cli/internal/sensor/proxy"
+	"github.com/vulnesis/cli/internal/sensor/siem"
+	"github.com/vulnesis/cli/internal/sensor/tetragon"
+	"github.com/vulnesis/cli/internal/sensor/uplink"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".
@@ -117,7 +117,7 @@ func main() {
 		os.Exit(int(exit))
 	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "vulnetix-sensor:", err)
+		fmt.Fprintln(os.Stderr, "vulnesis-sensor:", err)
 		os.Exit(1)
 	}
 }
@@ -125,9 +125,9 @@ func main() {
 // inventoryCmd prints which installed packages running processes have mapped,
 // which of those need a restart, and any code running from anonymous memory.
 //
-//	vulnetix-sensor inventory [--root /]
+//	vulnesis-sensor inventory [--root /]
 func inventoryCmd(args []string) error {
-	fs := flag.NewFlagSet("vulnetix-sensor inventory", flag.ContinueOnError)
+	fs := flag.NewFlagSet("vulnesis-sensor inventory", flag.ContinueOnError)
 	root := defineInventoryFlags(fs)
 	report := fs.Bool("report", false, "print the inventory report the sensor would post (packages with purl and arch, complete, warnings, unsupported) instead of the process scan")
 	if err := fs.Parse(args); err != nil {
@@ -178,7 +178,7 @@ func defineFlags(fs *flag.FlagSet) *options {
 		offline:      fs.Bool("offline", false, "run without reporting to Vulnetix (rules still load from the feeds)"),
 		showVersion:  fs.Bool("version", false, "print the version and exit"),
 		configDir: fs.String("config-dir", provision.DefaultDir,
-			"where an enrolled sensor's credential and profile config are (written by vulnetix-sensor enroll); the profile's config is the default for every flag not given"),
+			"where an enrolled sensor's credential and profile config are (written by vulnesis-sensor enroll); the profile's config is the default for every flag not given"),
 		tetragonExport: fs.String("tetragon-export", "",
 			"Tetragon JSON export file (e.g. "+execwatch.DefaultExport+"); every process start is checked against the feeds' file hashes"),
 		inventoryEvery: fs.Duration("inventory-every", 6*time.Hour,
@@ -203,9 +203,9 @@ func defineFlags(fs *flag.FlagSet) *options {
 // rules it could not express. Nothing is applied: review it, then kubectl
 // apply it.
 //
-//	vulnetix-sensor tetragon-policy --feed <url> > vulnetix-exec-block.yaml
+//	vulnesis-sensor tetragon-policy --feed <url> > vulnetix-exec-block.yaml
 func tetragonPolicyCmd(args []string) error {
-	fs := flag.NewFlagSet("vulnetix-sensor tetragon-policy", flag.ContinueOnError)
+	fs := flag.NewFlagSet("vulnesis-sensor tetragon-policy", flag.ContinueOnError)
 	var feeds multi
 	fs.Var(&feeds, "feed", "repeatable; a published feed's base URL")
 	feedKey := fs.String("feed-key", defaultFeedKey(), "base64 Ed25519 public key the feeds are signed with")
@@ -252,7 +252,7 @@ func (e exitCode) Error() string { return fmt.Sprintf("workload exited with %d",
 // guardCmd starts a workload under the seccomp exec guard and exits with its
 // code. It takes the sensor's flags, then -- and the command.
 //
-//	vulnetix-sensor run --mode guard --feed <url> -- /app/server
+//	vulnesis-sensor run --mode guard --feed <url> -- /app/server
 func guardCmd(args []string) error { return runSensor(args, true) }
 
 func run(args []string) error { return runSensor(args, false) }
@@ -263,7 +263,7 @@ func runSensor(args []string, guard bool) error {
 	if os.Getenv("GOMEMLIMIT") == "" {
 		debug.SetMemoryLimit(sensorMemoryLimit)
 	}
-	fs := flag.NewFlagSet("vulnetix-sensor", flag.ContinueOnError)
+	fs := flag.NewFlagSet("vulnesis-sensor", flag.ContinueOnError)
 	o := defineFlags(fs)
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -390,7 +390,7 @@ func runSensor(args []string, guard bool) error {
 		} else {
 			creds, err := auth.LoadCredentials()
 			if err != nil || creds == nil {
-				return fmt.Errorf("no Vulnetix credentials: run vulnetix-sensor enroll, set VULNETIX_ORG_ID and VULNETIX_API_KEY, or run with --offline")
+				return fmt.Errorf("no Vulnetix credentials: run vulnesis-sensor enroll, set VULNETIX_ORG_ID and VULNETIX_API_KEY, or run with --offline")
 			}
 			cfg.Uplink = &uplink.Client{Endpoint: *endpoint, Creds: creds, Version: version}
 		}
@@ -431,7 +431,7 @@ func runSensor(args []string, guard bool) error {
 		log.Printf("sensor: forwarding DNS and egress decisions to %s", forwarder.URL)
 	}
 
-	log.Printf("vulnetix-sensor %s: %s on %s (%s), mode %s", version, sensorKey, facts.Hostname, facts.ComputeKind, *mode)
+	log.Printf("vulnesis-sensor %s: %s on %s (%s), mode %s", version, sensorKey, facts.Hostname, facts.ComputeKind, *mode)
 
 	a := agent.New(cfg)
 	if err := a.Run(ctx); err != nil {

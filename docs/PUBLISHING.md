@@ -7,11 +7,11 @@ How releases are built and published. Installing a release is documented at **[d
 | Method | Automation | Installation |
 |--------|-----------|-------------|
 | GitHub Releases | Automated on tags | Direct binary download |
-| Go Install | Automated | `go install github.com/vulnetix/cli/v4@latest` |
-| Homebrew Tap | Follows the Latest release (tap's `follow-releases.yml`, twice an hour, after the canary) | `brew install vulnetix/tap/vulnetix` |
-| Scoop Bucket | Follows the Latest release (bucket's `follow-releases.yml`, twice an hour, after the canary) | `scoop install vulnetix` |
+| Go Install | Automated | `go install github.com/vulnesis/cli@latest` |
+| Homebrew Tap | Follows the Latest release (tap's `follow-releases.yml`, twice an hour, after the canary) | `brew install vulnesis/tap/vulnesis` |
+| Scoop Bucket | Follows the Latest release (bucket's `follow-releases.yml`, twice an hour, after the canary) | `scoop install vulnesis` |
 | Nix Flake | Auto-merge PR from the release | `nix profile install github:Vulnesis/cli` |
-| GitHub Actions | In-repo | `uses: Vulnesis/cli@v4` (the major tag moves to each newest release of that major; the action installs the newest release of the same major by default) |
+| GitHub Actions | In-repo | `uses: Vulnesis/cli@v0` (the major tag moves to each newest release of that major; the action installs the newest release of the same major by default) |
 
 See [Install](https://docs.vulnes.is/cli/get-started/install/) for every channel's install steps.
 
@@ -19,10 +19,14 @@ See [Install](https://docs.vulnes.is/cli/get-started/install/) for every channel
 
 `release.yml` publishes every tag it is given, but only the newest stable tag
 across every major becomes the GitHub Latest release, moves its major tag
-(`MAJOR=${VERSION%%.*}`, so `v3` or `v4`) and opens the flake bump. Once v4
-ships, a v3 patch release is still published with its binaries, but the `v3`
+(`MAJOR=${VERSION%%.*}`, so `v0`) and opens the flake bump. Once v1
+ships, a v0 patch release is still published with its binaries, but the `v0`
 tag, Latest and the package managers stay where they are, so
-`uses: Vulnesis/cli@v3` keeps its last v3 release and nothing rolls back.
+`uses: Vulnesis/cli@v0` keeps its last v0 release and nothing rolls back.
+
+Versions restarted at v0.0.1 when the binary was renamed from `vulnetix` to
+`vulnesis` (2026-11-29). Every earlier release and tag was deleted; with no
+release tag, `auto-version.yml` cuts v0.0.1, and later commits bump from there.
 
 ## Permissions
 
@@ -42,7 +46,7 @@ block, and no job holds a token for another repository:
   available, the PR waits for a merge by hand.
 - **Homebrew and Scoop.** `Vulnesis/homebrew-tap` and `Vulnesis/scoop-bucket`
   each run `follow-releases.yml` at :07 and :37 with their own token. It moves
-  `vulnetix` to the Latest release once that release run's `canary` job has
+  `vulnesis` to the Latest release once that release run's `canary` job has
   passed, and never moves it back. To pick up a release sooner, run
   `gh workflow run follow-releases.yml -R Vulnesis/homebrew-tap` (and the same
   for `Vulnesis/scoop-bucket`).
@@ -51,7 +55,7 @@ The Go module path in the build ldflags, the `go install` test and the TEA
 channel is read from `go.mod` (`go list -m`), so a major bump needs no edit to
 the workflow.
 
-`go install github.com/vulnetix/cli/v4@<version>` refuses a module whose
+`go install github.com/vulnesis/cli@<version>` refuses a module whose
 `go.mod` has an `exclude` or `replace` directive. v4.26.2's `test-go-install`
 failed on an `exclude` of an old `golang.org/x/crypto`, added because a
 fail-closed package firewall (`GOPROXY=https://packages.vulnes.is`) refuses that
@@ -100,7 +104,7 @@ nothing:
 
 ```sh
 gh release download vX.Y.Z --repo Vulnesis/cli --pattern checksums.txt
-vulnetix tea release vulnetix.cdx.json provenance.sigstore.json --dry-run \
+vulnesis tea release vulnetix.cdx.json provenance.sigstore.json --dry-run \
   --version vX.Y.Z --product Vulnesis/cli \
   --checksums checksums.txt --exclude checksums.txt \
   --base-url https://github.com/Vulnesis/cli/releases/download/vX.Y.Z
@@ -109,13 +113,13 @@ vulnetix tea release vulnetix.cdx.json provenance.sigstore.json --dry-run \
 Verify a downloaded binary against the bundle (use `Vulnesis/belai` for belai):
 
 ```sh
-gh release download vX.Y.Z --repo Vulnesis/cli --pattern provenance.sigstore.json --pattern 'vulnetix-linux-amd64'
+gh release download vX.Y.Z --repo Vulnesis/cli --pattern provenance.sigstore.json --pattern 'vulnesis-linux-amd64'
 cosign verify-blob-attestation \
   --bundle provenance.sigstore.json --new-bundle-format \
   --type slsaprovenance1 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   --certificate-identity-regexp '^https://github.com/Vulnesis/cli/\.github/workflows/slsa-provenance\.yml@' \
-  --digest "$(sha256sum vulnetix-linux-amd64 | cut -d' ' -f1)" --digestAlg sha256
+  --digest "$(sha256sum vulnesis-linux-amd64 | cut -d' ' -f1)" --digestAlg sha256
 ```
 
 ## Recovering a tag with no Release

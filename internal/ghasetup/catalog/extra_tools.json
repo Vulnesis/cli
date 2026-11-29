@@ -1,7 +1,7 @@
 {
   "$comment": [
     "Additional GitHub Actions scanner recipes surfaced from the website tools catalog.",
-    "Keep this list to tools that can publish SARIF, CycloneDX JSON, or SPDX JSON for vulnetix gha upload."
+    "Keep this list to tools that can publish SARIF, CycloneDX JSON, or SPDX JSON for vulnesis gha upload."
   ],
   "tools": [
     {

@@ -3,7 +3,7 @@ package fix
 import (
 	"fmt"
 
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 type TargetDecision struct {

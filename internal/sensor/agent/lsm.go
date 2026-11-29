@@ -6,11 +6,11 @@ import (
 	"encoding/hex"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/decide"
-	"github.com/vulnetix/cli/v4/internal/sensor/feed"
-	"github.com/vulnetix/cli/v4/internal/sensor/lsmguard"
-	"github.com/vulnetix/cli/v4/internal/sensor/tetragon"
-	"github.com/vulnetix/cli/v4/internal/sensor/uplink"
+	"github.com/vulnesis/cli/internal/sensor/decide"
+	"github.com/vulnesis/cli/internal/sensor/feed"
+	"github.com/vulnesis/cli/internal/sensor/lsmguard"
+	"github.com/vulnesis/cli/internal/sensor/tetragon"
+	"github.com/vulnesis/cli/internal/sensor/uplink"
 )
 
 // lsmEntries picks the exact program paths to refuse in the kernel: Sigma

@@ -1,4 +1,4 @@
-vulnetix scan: FINDINGS  15 advisories, 9 packages, 5 need action, 4 can wait, 1 not affected
+vulnesis scan: FINDINGS  15 advisories, 9 packages, 5 need action, 4 can wait, 1 not affected
 
 NEEDS ACTION
   CRITICAL  log4j-core 2.14.1 -> 2.17.1   CVE-2021-44228 +3   KEV weaponized reachable                          pom.xml

@@ -9,7 +9,7 @@ description: "Researchers have no private channel to report a vulnerability."
 
 Without private vulnerability reporting, a researcher's only route is often a public issue, which discloses the flaw before a fix exists.
 
-**Severity:** Low | **Confidence:** high | **CWE:** [CWE-1059](https://cwe.mitre.org/data/definitions/1059.html) | **Command:** `vulnetix gha settings`
+**Severity:** Low | **Confidence:** high | **CWE:** [CWE-1059](https://cwe.mitre.org/data/definitions/1059.html) | **Command:** `vulnesis gha settings`
 
 **Needs:** repo, security and analysis. Without them the rule is reported as not evaluated.
 

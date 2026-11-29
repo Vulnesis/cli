@@ -12,12 +12,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/vulnetix/cli/v4/internal/display"
-	aifw "github.com/vulnetix/cli/v4/pkg/aifirewall"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/brand"
-	"github.com/vulnetix/cli/v4/pkg/kiroauth"
-	"github.com/vulnetix/cli/v4/pkg/tty"
+	"github.com/vulnesis/cli/internal/display"
+	aifw "github.com/vulnesis/cli/pkg/aifirewall"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
+	"github.com/vulnesis/cli/pkg/kiroauth"
+	"github.com/vulnesis/cli/pkg/tty"
 )
 
 // --- kiro ---
@@ -49,10 +49,10 @@ kiro-cli already holds instead; GitHub and Google Kiro sign-ins cannot be used.
 
 Run it again whenever requests are refused with vault_kiro_relogin: the vault
 entry the AI Firewall uses is replaced with the new sign-in.`,
-		Example: `  vulnetix ai-firewall kiro login
-  vulnetix ai-firewall kiro login --start-url https://my-org.awsapps.com/start --region eu-central-1
-  vulnetix ai-firewall kiro login --import
-  vulnetix ai-firewall kiro login --owner 1b4e28ba-2fa1-11d2-883f-0016d3cca427 --expires-in-days 90`,
+		Example: `  vulnesis ai-firewall kiro login
+  vulnesis ai-firewall kiro login --start-url https://my-org.awsapps.com/start --region eu-central-1
+  vulnesis ai-firewall kiro login --import
+  vulnesis ai-firewall kiro login --owner 1b4e28ba-2fa1-11d2-883f-0016d3cca427 --expires-in-days 90`,
 		Args: cobra.NoArgs,
 		RunE: runAiFirewallKiroLogin,
 	}
@@ -76,11 +76,11 @@ func runAiFirewallKiroLogin(cmd *cobra.Command, _ []string) error {
 	ctx := display.FromCommand(cmd)
 	creds, err := auth.LoadCredentials()
 	if err != nil {
-		return fmt.Errorf("authentication required: %w\nRun 'vulnetix auth login' to authenticate", err)
+		return fmt.Errorf("authentication required: %w\nRun 'vulnesis auth login' to authenticate", err)
 	}
 	authz := auth.GetAuthHeader(creds)
 	if !strings.HasPrefix(authz, "ApiKey ") {
-		return fmt.Errorf("saving to the secrets vault needs an API key sign-in; run 'vulnetix auth login' with an API key")
+		return fmt.Errorf("saving to the secrets vault needs an API key sign-in; run 'vulnesis auth login' with an API key")
 	}
 
 	startURL, _ := cmd.Flags().GetString("start-url")

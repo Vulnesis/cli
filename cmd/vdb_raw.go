@@ -24,8 +24,8 @@ Use cases (forensic / chain-of-custody):
   - Audit how Vulnetix derived a particular CVE record.
   - Re-verify CVSS / SSVC scoring from raw inputs.
 
-  vulnetix vdb raw sources                                # enumerate available sources
-  vulnetix vdb raw get --source mitre-cve CVE-2021-44228  # per-CVE retrieval`,
+  vulnesis vdb raw sources                                # enumerate available sources
+  vulnesis vdb raw get --source mitre-cve CVE-2021-44228  # per-CVE retrieval`,
 }
 
 var rawSourcesCmd = &cobra.Command{
@@ -54,7 +54,7 @@ var rawGetCmd = &cobra.Command{
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if rawSource == "" {
-			return fmt.Errorf("--source required (run `vulnetix vdb raw sources` to list)")
+			return fmt.Errorf("--source required (run `vulnesis vdb raw sources` to list)")
 		}
 		cveID := strings.ToUpper(strings.TrimSpace(args[0]))
 		client := newVDBClient()

@@ -16,11 +16,11 @@ func unitByName(files []File, suffix string) string {
 }
 
 func TestRenderUnitsStandard(t *testing.T) {
-	files := RenderUnits(Config{Protection: Standard}, "/usr/local/bin/vulnetix-sensor")
+	files := RenderUnits(Config{Protection: Standard}, "/usr/local/bin/vulnesis-sensor")
 	svc := unitByName(files, ServiceUnit)
 	for _, want := range []string{
 		"LoadCredential=credential:/etc/vulnetix-sensor/credential",
-		"ExecStart=/usr/local/bin/vulnetix-sensor --config-dir /etc/vulnetix-sensor",
+		"ExecStart=/usr/local/bin/vulnesis-sensor --config-dir /etc/vulnetix-sensor",
 		"EnvironmentFile=-/etc/vulnetix-sensor.env",
 		"DynamicUser=yes", "StateDirectory=vulnetix-sensor", "Restart=always", "Type=simple",
 		"AmbientCapabilities=CAP_NET_BIND_SERVICE CAP_SYS_PTRACE CAP_DAC_READ_SEARCH\n",
@@ -45,8 +45,8 @@ func TestRenderUnitsStandard(t *testing.T) {
 	// A release that cannot start cannot run its own guard, so the previous binary
 	// checks first; the dash makes its absence (a first install) harmless.
 	guard := unitByName(files, GuardServiceUnit)
-	pre := strings.Index(guard, "ExecStartPre=-/usr/local/bin/vulnetix-sensor.prev --guard-rescue --config-dir /etc/vulnetix-sensor")
-	if pre < 0 || pre > strings.Index(guard, "ExecStart=/usr/local/bin/vulnetix-sensor guard-check") {
+	pre := strings.Index(guard, "ExecStartPre=-/usr/local/bin/vulnesis-sensor.prev --guard-rescue --config-dir /etc/vulnetix-sensor")
+	if pre < 0 || pre > strings.Index(guard, "ExecStart=/usr/local/bin/vulnesis-sensor guard-check") {
 		t.Errorf("the guard runs the previous binary's rescue before guard-check:\n%s", guard)
 	}
 	// A previous binary that predates the rescue must not take it for a request to
@@ -74,7 +74,7 @@ func TestRenderUnitsHardened(t *testing.T) {
 		{Config{Protection: Hardened, AllowUserStop: true}, false},
 		{Config{Protection: Locked, AllowUserStop: true}, true},
 	} {
-		files := RenderUnits(c.cfg, "/usr/local/bin/vulnetix-sensor", UnitOptions{ConfigDir: "/tmp/x", UnitDir: "/u", PolkitDir: "/p"})
+		files := RenderUnits(c.cfg, "/usr/local/bin/vulnesis-sensor", UnitOptions{ConfigDir: "/tmp/x", UnitDir: "/u", PolkitDir: "/p"})
 		svc := unitByName(files, ServiceUnit)
 		for _, want := range []string{"StartLimitIntervalSec=0", "Type=notify", "WatchdogSec=30", "NotifyAccess=main", "LoadCredential=credential:/tmp/x/credential", "DynamicUser=yes", "AmbientCapabilities=CAP_NET_BIND_SERVICE CAP_SYS_PTRACE CAP_DAC_READ_SEARCH\n", "CapabilityBoundingSet=CAP_NET_BIND_SERVICE CAP_SYS_PTRACE CAP_DAC_READ_SEARCH\n", "NoNewPrivileges=yes"} {
 			if !strings.Contains(svc, want) {

@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/vulnetix/cli/v4/pkg/brand"
+	"github.com/vulnesis/cli/pkg/brand"
 	"os"
 	"testing"
 )

@@ -9,7 +9,7 @@ description: "Neither the workflow nor the job declares permissions:, so the tok
 
 Without a permissions: block the GITHUB_TOKEN gets the repository or organisation default, which for many repositories is read/write on every scope. Any compromised step — a vulnerable action, an injection — can then push code, publish packages or approve pull requests.
 
-**Severity:** Medium | **Confidence:** medium | **CWE:** [CWE-250](https://cwe.mitre.org/data/definitions/250.html), [CWE-272](https://cwe.mitre.org/data/definitions/272.html) | **Command:** `vulnetix gha workflows`
+**Severity:** Medium | **Confidence:** medium | **CWE:** [CWE-250](https://cwe.mitre.org/data/definitions/250.html), [CWE-272](https://cwe.mitre.org/data/definitions/272.html) | **Command:** `vulnesis gha workflows`
 
 **Uses, when available:** repo, to rate each finding against the repository's own configuration.
 

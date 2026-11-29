@@ -9,7 +9,7 @@ description: "Neither branch protection nor a ruleset applies to the default bra
 
 Anyone with write access — including a compromised token, a leaked deploy key, or a workflow with contents: write — can push directly to the default branch, rewrite its history or delete it, and the change ships without review.
 
-**Severity:** High | **Confidence:** high | **CWE:** [CWE-284](https://cwe.mitre.org/data/definitions/284.html), [CWE-862](https://cwe.mitre.org/data/definitions/862.html) | **Command:** `vulnetix gha settings`
+**Severity:** High | **Confidence:** high | **CWE:** [CWE-284](https://cwe.mitre.org/data/definitions/284.html), [CWE-862](https://cwe.mitre.org/data/definitions/862.html) | **Command:** `vulnesis gha settings`
 
 **Needs:** repo, branches. Without them the rule is reported as not evaluated.
 

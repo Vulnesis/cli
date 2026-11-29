@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/provision"
+	"github.com/vulnesis/cli/internal/sensor/provision"
 )
 
 func runStatus(t *testing.T, args ...string) (string, error) {

@@ -23,7 +23,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/pkg/tea"
+	"github.com/vulnesis/cli/pkg/tea"
 )
 
 func newTeaDistributionCommand() *cobra.Command {
@@ -56,7 +56,7 @@ func newTeaDistributionAddCommand() *cobra.Command {
 
 One at a time:
 
-    vulnetix tea distribution add $REL \
+    vulnesis tea distribution add $REL \
       --url https://example.com/tool-linux-amd64 \
       --description "Linux x86-64 binary" \
       --sha256 b9f62ff7...
@@ -64,14 +64,14 @@ One at a time:
 A whole release's assets, from the checksums file the release already
 publishes:
 
-    vulnetix tea distribution add $REL \
+    vulnesis tea distribution add $REL \
       --checksums checksums.txt \
       --base-url https://github.com/owner/repo/releases/download/v1.2.3
 
 A channel with nothing to fetch — a package manager the user invokes — is a
 distribution with a description and no URL:
 
-    vulnetix tea distribution add $REL --description "Homebrew: brew install owner/tap/tool"
+    vulnesis tea distribution add $REL --description "Homebrew: brew install owner/tap/tool"
 
 Each is idempotent on its URL, or on its description where there is no URL, so
 re-running a release job updates the links rather than listing each of them

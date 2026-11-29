@@ -13,12 +13,12 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/analytics"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/upload"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/brand"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/analytics"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/upload"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 var (
@@ -42,19 +42,19 @@ var authCmd = &cobra.Command{
 
 Examples:
   # Browser Device Flow login
-  vulnetix auth
+  vulnesis auth
 
   # Non-interactive login with ApiKey
-  vulnetix auth login --noninteractive --api-key KEY --store keyring
+  vulnesis auth login --noninteractive --api-key KEY --store keyring
 
   # Non-interactive login with SigV4
-  vulnetix auth login --org-id UUID --secret KEY --store home
+  vulnesis auth login --org-id UUID --secret KEY --store home
 
   # Check auth status
-  vulnetix auth status
+  vulnesis auth status
 
   # Remove stored credentials
-  vulnetix auth logout`,
+  vulnesis auth logout`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return runAuthLogin(cmd)
 	},
@@ -197,10 +197,10 @@ to validate authentication before running tasks.
 
 Examples:
   # Verify stored credentials
-  vulnetix auth verify
+  vulnesis auth verify
 
   # Verify with explicit base URL
-  vulnetix auth verify --base-url ` + brand.URL(upload.DefaultBaseURL),
+  vulnesis auth verify --base-url ` + brand.URL(upload.DefaultBaseURL),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return runAuthVerify(cmd)
 	},
@@ -699,7 +699,7 @@ func runAuthVerify(cmd *cobra.Command) error {
 	creds, err := auth.LoadCredentials()
 	if err != nil {
 		progress.Fail("credentials not found")
-		return fmt.Errorf("no credentials found: %w\nRun 'vulnetix auth login' to authenticate", err)
+		return fmt.Errorf("no credentials found: %w\nRun 'vulnesis auth login' to authenticate", err)
 	}
 	progress.Update(1, fmt.Sprintf("Loaded credentials for org %s", creds.OrgID))
 
@@ -750,7 +750,7 @@ func init() {
 	_ = authLoginCmd.RegisterFlagCompletionFunc("method", cobra.FixedCompletions([]string{"apikey", "sigv4"}, cobra.ShellCompDirectiveNoFileComp))
 	_ = authLoginCmd.RegisterFlagCompletionFunc("store", cobra.FixedCompletions([]string{"home", "project", "keyring"}, cobra.ShellCompDirectiveNoFileComp))
 
-	// Also add flags to the parent auth command for `vulnetix auth --method ...`
+	// Also add flags to the parent auth command for `vulnesis auth --method ...`
 	authCmd.Flags().StringVar(&authMethod, "method", "", "Deprecated authentication method selector")
 	authCmd.Flags().StringVar(&authOrgID, "org-id", "", "Organization ID (UUID; required for --secret)")
 	authCmd.Flags().StringVar(&authToken, "token", "", "Deprecated alias for --api-key")

@@ -3,11 +3,11 @@ package cmd
 // Virtual patches and countermeasures — the defences Vulnetix derives from the
 // PoC exploits it ingests.
 //
-//	vulnetix vdb virtual-patches get CVE-2021-44228
-//	vulnetix vdb virtual-patches list --kind MODSECURITY --deploy-mode block
-//	vulnetix vdb virtual-patches fetch <uuid> -o local.rules
-//	vulnetix vdb countermeasures get CVE-2021-44228 --format sigma
-//	vulnetix vdb countermeasures list --kind YARA --confidence HIGH
+//	vulnesis vdb virtual-patches get CVE-2021-44228
+//	vulnesis vdb virtual-patches list --kind MODSECURITY --deploy-mode block
+//	vulnesis vdb virtual-patches fetch <uuid> -o local.rules
+//	vulnesis vdb countermeasures get CVE-2021-44228 --format sigma
+//	vulnesis vdb countermeasures list --kind YARA --confidence HIGH
 //
 // Two parallel command trees over one implementation. They are separate
 // commands rather than one with a --lane flag because they are separate
@@ -24,9 +24,9 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/pkg/brand"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/pkg/brand"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 type defenceFlags struct {
@@ -197,13 +197,13 @@ func (l defenceLaneCLI) newTree(short, long string) *cobra.Command {
 tag file as the argument, or any input-kind flag. Flags given with the argument
 narrow it further.
 
-  vulnetix vdb ` + l.rel + ` get CVE-2021-44228
-  vulnetix vdb ` + l.rel + ` get pkg:maven/org.apache.logging.log4j/log4j-core@2.25.4
-  vulnetix vdb ` + l.rel + ` get cpe:2.3:a:apache:log4j:2.14.1:*:*:*:*:*:*:*
-  vulnetix vdb ` + l.rel + ` get urn:tei:purl:vulnetix.com:pkg:npm/lodash@4.17.20
-  vulnetix vdb ` + l.rel + ` get ./log4j.swidtag
-  vulnetix vdb ` + l.rel + ` get --vendor apache --product log4j --package-version 2.14.1
-  vulnetix vdb ` + l.rel + ` get --cel "component.name.startsWith('log4j')"`,
+  vulnesis vdb ` + l.rel + ` get CVE-2021-44228
+  vulnesis vdb ` + l.rel + ` get pkg:maven/org.apache.logging.log4j/log4j-core@2.25.4
+  vulnesis vdb ` + l.rel + ` get cpe:2.3:a:apache:log4j:2.14.1:*:*:*:*:*:*:*
+  vulnesis vdb ` + l.rel + ` get urn:tei:purl:vulnetix.com:pkg:npm/lodash@4.17.20
+  vulnesis vdb ` + l.rel + ` get ./log4j.swidtag
+  vulnesis vdb ` + l.rel + ` get --vendor apache --product log4j --package-version 2.14.1
+  vulnesis vdb ` + l.rel + ` get --cel "component.name.startsWith('log4j')"`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			flagged, err := l.flags.in.inputs(cmd.InOrStdin())
@@ -275,9 +275,9 @@ either as an argument would be written or as a JSON object of inputs with an
 optional "key". Counts are on every plan; with Pro each defence is listed with
 the console link that opens it.
 
-  vulnetix vdb ` + l.rel + ` counts CVE-2021-44228 pkg:npm/lodash@4.17.20
-  vulnetix vdb ` + l.rel + ` counts --file inputs.txt
-  cat inputs.jsonl | vulnetix vdb ` + l.rel + ` counts --file -`,
+  vulnesis vdb ` + l.rel + ` counts CVE-2021-44228 pkg:npm/lodash@4.17.20
+  vulnesis vdb ` + l.rel + ` counts --file inputs.txt
+  cat inputs.jsonl | vulnesis vdb ` + l.rel + ` counts --file -`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			items, err := l.countItems(cmd, args)
 			if err != nil {
@@ -311,7 +311,7 @@ the console link that opens it.
 		Long: `Downloads a single artifact's body with the filename and content type
 its target tool expects, so it can be loaded without editing.
 
-  vulnetix vdb ` + l.rel + ` fetch 1a2b3c4d-… -o local.rules`,
+  vulnesis vdb ` + l.rel + ` fetch 1a2b3c4d-… -o local.rules`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client := newVDBClient()
@@ -451,7 +451,7 @@ func (l defenceLaneCLI) printCounts(cmd *cobra.Command, resp *vdb.DefenceCountsR
 				term.Hyperlink(d.ConsoleURL, d.ConsoleURL))
 		}
 		if lane.HasMore {
-			fmt.Fprintf(out, "    … %d more; list them with: vulnetix vdb %s list %s\n", lane.Total-len(lane.Defences), l.rel, item.Key)
+			fmt.Fprintf(out, "    … %d more; list them with: vulnesis vdb %s list %s\n", lane.Total-len(lane.Defences), l.rel, item.Key)
 		}
 	}
 	if resp.Gated() && countsTotal(resp, l.rel) > 0 {
@@ -496,23 +496,23 @@ Formats: Snort, Suricata, nginx ModSecurity, AWS WAF, Cloudflare WAF and
 layer-7 regex.
 
 For an advisory, a package, a product or anything else you hold:
-  vulnetix vdb virtual-patches get CVE-2021-44228
-  vulnetix vdb virtual-patches get pkg:maven/org.apache.logging.log4j/log4j-core@2.25.4
-  vulnetix vdb virtual-patches get cpe:2.3:o:paloaltonetworks:pan-os:11.1.0:*:*:*:*:*:*:*
-  vulnetix vdb virtual-patches get CVE-2021-44228 --format modsecurity -o modsec.conf
+  vulnesis vdb virtual-patches get CVE-2021-44228
+  vulnesis vdb virtual-patches get pkg:maven/org.apache.logging.log4j/log4j-core@2.25.4
+  vulnesis vdb virtual-patches get cpe:2.3:o:paloaltonetworks:pan-os:11.1.0:*:*:*:*:*:*:*
+  vulnesis vdb virtual-patches get CVE-2021-44228 --format modsecurity -o modsec.conf
 
 Search the catalogue by any input kind:
-  vulnetix vdb virtual-patches list --kind AWS_WAF --deploy-mode block
-  vulnetix vdb virtual-patches list --vendor "Palo Alto Networks" --product PAN-OS --package-version 11.1.0
-  vulnetix vdb virtual-patches list --tei urn:tei:uuid:vulnetix.com:<uuid>
-  vulnetix vdb virtual-patches list --exploit-source exploit-db --format snort
+  vulnesis vdb virtual-patches list --kind AWS_WAF --deploy-mode block
+  vulnesis vdb virtual-patches list --vendor "Palo Alto Networks" --product PAN-OS --package-version 11.1.0
+  vulnesis vdb virtual-patches list --tei urn:tei:uuid:vulnetix.com:<uuid>
+  vulnesis vdb virtual-patches list --exploit-source exploit-db --format snort
 
 Count for many inputs at once:
-  vulnetix vdb virtual-patches counts CVE-2024-3400 pkg:npm/lodash@4.17.20
-  vulnetix vdb virtual-patches counts --file inputs.txt
+  vulnesis vdb virtual-patches counts CVE-2024-3400 pkg:npm/lodash@4.17.20
+  vulnesis vdb virtual-patches counts --file inputs.txt
 
 Download one rule:
-  vulnetix vdb virtual-patches fetch <uuid> -o local.rules
+  vulnesis vdb virtual-patches fetch <uuid> -o local.rules
 
 Every artifact names the exploit it was derived from, the confidence in it, the
 mode it is safe to start in, and what it does not cover. Counts are available on
@@ -526,21 +526,21 @@ derived from the proof-of-concept exploits Vulnetix ingests.
 Formats: Sigma, YARA, STIX 2.1 and OpenIOC.
 
 For an advisory, a package, a product or anything else you hold:
-  vulnetix vdb countermeasures get CVE-2021-44228
-  vulnetix vdb countermeasures get pkg:npm/lodash@4.17.20
-  vulnetix vdb countermeasures get CVE-2021-44228 --format sigma -o rules.yml
+  vulnesis vdb countermeasures get CVE-2021-44228
+  vulnesis vdb countermeasures get pkg:npm/lodash@4.17.20
+  vulnesis vdb countermeasures get CVE-2021-44228 --format sigma -o rules.yml
 
 Search the catalogue by any input kind:
-  vulnetix vdb countermeasures list --kind YARA --confidence HIGH
-  vulnetix vdb countermeasures list --cel "component.ecosystem == 'npm'" --format stix
-  vulnetix vdb countermeasures list --swid ./product.swidtag
-  vulnetix vdb countermeasures list --match-content "powershell"
+  vulnesis vdb countermeasures list --kind YARA --confidence HIGH
+  vulnesis vdb countermeasures list --cel "component.ecosystem == 'npm'" --format stix
+  vulnesis vdb countermeasures list --swid ./product.swidtag
+  vulnesis vdb countermeasures list --match-content "powershell"
 
 Count for many inputs at once:
-  vulnetix vdb countermeasures counts --file inputs.jsonl
+  vulnesis vdb countermeasures counts --file inputs.jsonl
 
 Download one rule:
-  vulnetix vdb countermeasures fetch <uuid> -o rule.yar
+  vulnesis vdb countermeasures fetch <uuid> -o rule.yar
 
 Every artifact names the exploit it was derived from, the confidence in it, and
 what it does not cover. Counts are available on every plan; the rule bodies

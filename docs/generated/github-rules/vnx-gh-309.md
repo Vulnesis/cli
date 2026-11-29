@@ -9,7 +9,7 @@ description: "An organisation webhook has no secret, or disables TLS verificatio
 
 Organisation webhooks receive events from every repository. An unsigned or unverified hook lets an attacker forge or read them.
 
-**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-345](https://cwe.mitre.org/data/definitions/345.html), [CWE-295](https://cwe.mitre.org/data/definitions/295.html) | **Command:** `vulnetix gha org`
+**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-345](https://cwe.mitre.org/data/definitions/345.html), [CWE-295](https://cwe.mitre.org/data/definitions/295.html) | **Command:** `vulnesis gha org`
 
 **Needs:** org. Without them the rule is reported as not evaluated.
 

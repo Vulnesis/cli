@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/fix"
-	"github.com/vulnetix/cli/v4/internal/scan"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/fix"
+	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 func pkg(name, version string) Candidate {

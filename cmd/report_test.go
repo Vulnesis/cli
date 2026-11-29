@@ -156,7 +156,7 @@ func TestScanFromMemoryDelegatesToReport(t *testing.T) {
 	}
 	// The flag must be marked deprecated so users are pointed at the owner.
 	if f := scanCmd.Flags().Lookup("from-memory"); f == nil || f.Deprecated == "" {
-		t.Error("--from-memory should be marked deprecated in favour of `vulnetix report`")
+		t.Error("--from-memory should be marked deprecated in favour of `vulnesis report`")
 	}
 }
 

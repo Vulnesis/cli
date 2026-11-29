@@ -21,7 +21,7 @@ var declined = map[string]string{
 	"__manifest":            "internal, validates documentation",
 
 	// Credentials: CI passes them as inputs. Verifying them is a setup step.
-	"auth": "credentials are action inputs; run `vulnetix auth verify` after setup to check them",
+	"auth": "credentials are action inputs; run `vulnesis auth verify` after setup to check them",
 
 	// Read-only lookups a person or a script runs: setup then run:.
 	"vdb":                   "read-only queries; use setup and run:",

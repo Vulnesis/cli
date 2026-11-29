@@ -19,7 +19,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/vulnetix/cli/v4/internal/artifacts"
+	"github.com/vulnesis/cli/internal/artifacts"
 
 	cyclonedx "github.com/Vulnetix/vdb-cyclonedx"
 )

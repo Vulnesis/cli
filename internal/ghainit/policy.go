@@ -15,8 +15,8 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/vulnetix/cli/v4/internal/sast"
-	"github.com/vulnetix/cli/v4/internal/scan"
+	"github.com/vulnesis/cli/internal/sast"
+	"github.com/vulnesis/cli/internal/scan"
 )
 
 // PolicyPath is the policy file, relative to the repository root.

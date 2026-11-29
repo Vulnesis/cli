@@ -29,5 +29,5 @@
    cmd/other_test.go 1 · cmd/root_test.go 1
 
  NEXT
-   vulnetix sast --explain VNX-GO-014 -v  every place, with its code
-   vulnetix sast                          back to every rule
+   vulnesis sast --explain VNX-GO-014 -v  every place, with its code
+   vulnesis sast                          back to every rule

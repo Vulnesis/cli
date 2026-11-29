@@ -18,7 +18,7 @@
     },
     "ingestionSnapshotUuid": {
       "type": "string",
-      "description": "Snapshot of the container scan this binary inventory belongs to, so one `vulnetix containers` invocation records one snapshot. Absent for a standalone rootfs scan, which opens a run of its own."
+      "description": "Snapshot of the container scan this binary inventory belongs to, so one `vulnesis containers` invocation records one snapshot. Absent for a standalone rootfs scan, which opens a run of its own."
     },
     "binaries": {
       "type": "array",

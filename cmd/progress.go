@@ -5,7 +5,8 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/display"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 var commandProgressWrapped bool
@@ -54,7 +55,7 @@ func vdbProgressName(cmd *cobra.Command) string {
 	if path == "" {
 		return ""
 	}
-	path = strings.TrimSpace(strings.TrimPrefix(path, "vulnetix "))
+	path = strings.TrimSpace(strings.TrimPrefix(path, brand.Program+" "))
 	path = strings.TrimSpace(strings.TrimPrefix(path, "vdb "))
 	if path == "" {
 		return ""

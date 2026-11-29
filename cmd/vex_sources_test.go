@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/pkg/auth"
+	"github.com/vulnesis/cli/pkg/auth"
 )
 
 func vexSourceYAML(name, body string) string {
@@ -124,7 +124,7 @@ func TestScanCommandsAcceptVEXFlag(t *testing.T) {
 	for _, name := range []string{"scan", "sca", "sast", "secrets", "iac", "containers"} {
 		ok, err := CommandAcceptsFlag([]string{name}, "vex")
 		if err != nil || !ok {
-			t.Errorf("vulnetix %s does not accept --vex (%v)", name, err)
+			t.Errorf("vulnesis %s does not accept --vex (%v)", name, err)
 		}
 	}
 }

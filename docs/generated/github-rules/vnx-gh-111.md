@@ -9,7 +9,7 @@ description: "A run: step downloads a script and executes it without verifying i
 
 curl | sh runs whatever the server returns at that moment, with the job's token and secrets. A compromised host, CDN or DNS response becomes code execution in CI.
 
-**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-494](https://cwe.mitre.org/data/definitions/494.html), [CWE-829](https://cwe.mitre.org/data/definitions/829.html) | **Command:** `vulnetix gha actions`
+**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-494](https://cwe.mitre.org/data/definitions/494.html), [CWE-829](https://cwe.mitre.org/data/definitions/829.html) | **Command:** `vulnesis gha actions`
 
 ## Remediation
 

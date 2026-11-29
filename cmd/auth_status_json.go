@@ -4,10 +4,10 @@ import (
 	"os"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/pkg/auth"
+	"github.com/vulnesis/cli/pkg/auth"
 )
 
-// authStatusDoc is `vulnetix auth status -o json`. Keys are stable. It never
+// authStatusDoc is `vulnesis auth status -o json`. Keys are stable. It never
 // carries a key, token, secret or any part of one, and makes no network call:
 // Verified is always null here (run `auth verify` to check the credential).
 type authStatusDoc struct {

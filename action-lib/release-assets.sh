@@ -6,4 +6,4 @@
 #   GITHUB_TOKEN    needs contents: write
 set -euo pipefail
 
-vulnetix gha publish release-assets --tag "$VX_RELEASE_TAG" --manifest "$VX_MANIFEST" --clobber
+vulnesis gha publish release-assets --tag "$VX_RELEASE_TAG" --manifest "$VX_MANIFEST" --clobber

@@ -9,7 +9,7 @@ import (
 
 	"github.com/Vulnesis/vdb-sca-match/parse"
 
-	"github.com/vulnetix/cli/v4/internal/scan"
+	"github.com/vulnesis/cli/internal/scan"
 )
 
 // Runner answers one hook invocation.

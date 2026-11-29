@@ -30,7 +30,7 @@ import (
 // because nothing ever created a config row for any org to read. Seeding fixed the
 // latter; this reads them.
 //
-// See https://github.com/vulnetix/cli/blob/main/.repo/policy-fetch.md
+// See https://github.com/vulnesis/cli/blob/main/.repo/policy-fetch.md
 
 // EOLHorizon is how far away an end-of-life date is.
 type EOLHorizon string

@@ -145,7 +145,7 @@ func LoadCredentials() (*Credentials, error) {
 		return nil, fmt.Errorf("netrc credentials are not usable: %w", status.Err)
 	}
 
-	return nil, fmt.Errorf("no credentials found. Run 'vulnetix auth login' or set VULNETIX_API_KEY + VULNETIX_ORG_ID environment variables")
+	return nil, fmt.Errorf("no credentials found. Run 'vulnesis auth login' or set VULNETIX_API_KEY + VULNETIX_ORG_ID environment variables")
 }
 
 // RemoveCredentials removes stored credentials from all file-based stores and

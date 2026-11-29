@@ -16,7 +16,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/pkg/tea"
+	"github.com/vulnesis/cli/pkg/tea"
 )
 
 const (
@@ -300,10 +300,10 @@ Page with --limit (rows printed, default 50), --page-token (continue where an
 earlier call stopped) and --all (follow every page, up to 20).
 
 Examples:
-  vulnetix tea products
-  vulnetix tea --catalogue public products --search pixi
-  vulnetix tea --catalogue public products --purl pkg:github/prefix-dev/pixi
-  vulnetix tea --catalogue public products --all --json`,
+  vulnesis tea products
+  vulnesis tea --catalogue public products --search pixi
+  vulnesis tea --catalogue public products --purl pkg:github/prefix-dev/pixi
+  vulnesis tea --catalogue public products --all --json`,
 		"product",
 		func(c *tea.Client) func(context.Context, tea.ListOptions) (*tea.Page[tea.Product], error) {
 			return c.ListProducts
@@ -320,9 +320,9 @@ func newTeaComponentsCommand() *cobra.Command {
 UUID and its name. Takes the same flags as products and behaves the same way.
 
 Examples:
-  vulnetix tea --catalogue public components --search pixi
-  vulnetix tea --catalogue public components --purl pkg:github/prefix-dev/pixi
-  vulnetix tea components --id-type TEI --id-value urn:tei:uuid:vulnetix.com:<uuid>`,
+  vulnesis tea --catalogue public components --search pixi
+  vulnesis tea --catalogue public components --purl pkg:github/prefix-dev/pixi
+  vulnesis tea components --id-type TEI --id-value urn:tei:uuid:vulnetix.com:<uuid>`,
 		"component",
 		func(c *tea.Client) func(context.Context, tea.ListOptions) (*tea.Page[tea.Component], error) {
 			return c.ListComponents

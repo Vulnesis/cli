@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/internal/regexlit"
+	"github.com/vulnesis/cli/internal/regexlit"
 )
 
 // The source pass skips a catalog pattern on a file that holds none of the

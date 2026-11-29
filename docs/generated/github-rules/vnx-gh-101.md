@@ -9,7 +9,7 @@ description: "uses: references a branch or tag, which the action's owner (or any
 
 Tags and branches are mutable. When an action repository is compromised, the attacker re-points existing tags at malicious code and every workflow referencing them runs it on its next execution — as happened in widely used actions. A full 40-character SHA is the only immutable reference.
 
-**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-829](https://cwe.mitre.org/data/definitions/829.html), [CWE-494](https://cwe.mitre.org/data/definitions/494.html) | **Command:** `vulnetix gha actions`
+**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-829](https://cwe.mitre.org/data/definitions/829.html), [CWE-494](https://cwe.mitre.org/data/definitions/494.html) | **Command:** `vulnesis gha actions`
 
 **Uses, when available:** action refs, actions policy, repo, to rate each finding against the repository's own configuration.
 

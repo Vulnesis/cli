@@ -9,7 +9,7 @@ description: "secrets: inherit hands every repository, environment and organisat
 
 The called workflow receives every secret the caller can see, not just the ones it uses. A reusable workflow in another repository, or one pinned to a mutable ref, becomes a way to exfiltrate all of them.
 
-**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-200](https://cwe.mitre.org/data/definitions/200.html), [CWE-668](https://cwe.mitre.org/data/definitions/668.html) | **Command:** `vulnetix gha workflows`
+**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-200](https://cwe.mitre.org/data/definitions/200.html), [CWE-668](https://cwe.mitre.org/data/definitions/668.html) | **Command:** `vulnesis gha workflows`
 
 **Uses, when available:** repo, to rate each finding against the repository's own configuration.
 

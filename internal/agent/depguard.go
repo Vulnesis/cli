@@ -5,10 +5,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/fix"
-	"github.com/vulnetix/cli/v4/internal/scan"
-	"github.com/vulnetix/cli/v4/internal/scaview"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/fix"
+	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/internal/scaview"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // Assessment is everything known about one package the agent is about to add.

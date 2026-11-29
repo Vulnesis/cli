@@ -9,6 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 // The manifest is the machine-readable contract between this CLI and every
@@ -66,7 +67,7 @@ func walkCommand(c *cobra.Command, path []string, m *CommandManifest) {
 
 	name := strings.Join(path, " ")
 	if name == "" {
-		name = "vulnetix"
+		name = brand.Program
 	}
 
 	entry := ManifestCommand{Short: c.Short}

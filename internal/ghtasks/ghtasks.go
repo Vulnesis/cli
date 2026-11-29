@@ -1,5 +1,5 @@
 // Package ghtasks runs the Vulnetix GitHub posture engine (vdb-sca-match
-// ghaudit) for the `vulnetix gha` analysis tasks: workflows, actions,
+// ghaudit) for the `vulnesis gha` analysis tasks: workflows, actions,
 // settings, org and audit. It owns everything the engine leaves to its
 // callers: reading local workflow files, talking to the GitHub REST API,
 // and rendering a report.

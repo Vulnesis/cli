@@ -137,9 +137,9 @@ func TestResolveTarget(t *testing.T) {
 
 func TestRepoFromRemote(t *testing.T) {
 	for in, want := range map[string]string{
-		"https://github.com/Vulnetix/cli.git":         "Vulnetix/cli",
+		"https://github.com/Vulnesis/cli.git":         "Vulnesis/cli",
 		"https://x-access-token:s@github.com/a/b":     "a/b",
-		"git@github.com:Vulnetix/cli.git":             "Vulnetix/cli",
+		"git@github.com:Vulnesis/cli.git":             "Vulnesis/cli",
 		"ssh://git@github.example.com/team/repo.git/": "team/repo",
 		"not a url": "",
 	} {

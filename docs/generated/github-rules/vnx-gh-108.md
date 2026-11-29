@@ -9,7 +9,7 @@ description: "The workflow references an action that the repository's allowed-ac
 
 The run will fail at start-up, or — if the policy is relaxed to make it pass — the allow-list stops meaning anything. Either way the drift should be resolved deliberately.
 
-**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-284](https://cwe.mitre.org/data/definitions/284.html) | **Command:** `vulnetix gha actions`
+**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-284](https://cwe.mitre.org/data/definitions/284.html) | **Command:** `vulnesis gha actions`
 
 **Needs:** actions policy. Without them the rule is reported as not evaluated.
 

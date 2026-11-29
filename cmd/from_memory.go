@@ -8,13 +8,13 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/vulnetix/cli/v4/internal/cdx"
-	"github.com/vulnetix/cli/v4/internal/display"
-	purlpkg "github.com/vulnetix/cli/v4/internal/purl"
-	"github.com/vulnetix/cli/v4/internal/report"
-	"github.com/vulnetix/cli/v4/internal/scan"
-	"github.com/vulnetix/cli/v4/internal/versions"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/cdx"
+	"github.com/vulnesis/cli/internal/display"
+	purlpkg "github.com/vulnesis/cli/internal/purl"
+	"github.com/vulnesis/cli/internal/report"
+	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/internal/versions"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // LoadFromMemory reconstructs the scan pretty output from .vulnetix/sbom.cdx.json.
@@ -25,7 +25,7 @@ func LoadFromMemory(rootPath string, freshExploits, freshAdvisories, freshVulns 
 	data, err := os.ReadFile(sbomPath)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return fmt.Errorf("no scan memory found: %s does not exist (run 'vulnetix scan' first)", sbomPath)
+			return fmt.Errorf("no scan memory found: %s does not exist (run 'vulnesis scan' first)", sbomPath)
 		}
 		return fmt.Errorf("failed to read BOM: %w", err)
 	}

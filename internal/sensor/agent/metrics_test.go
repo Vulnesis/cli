@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/uplink"
-	"github.com/vulnetix/cli/v4/internal/sysinv"
+	"github.com/vulnesis/cli/internal/sensor/uplink"
+	"github.com/vulnesis/cli/internal/sysinv"
 )
 
 func TestFlushBackoffDoublesToFiveMinutes(t *testing.T) {

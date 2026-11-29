@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/defences"
-	"github.com/vulnetix/cli/v4/internal/display"
+	"github.com/vulnesis/cli/internal/defences"
+	"github.com/vulnesis/cli/internal/display"
 )
 
 // Layout tiers. A tier drops whole fields in a fixed order; it never clips a
@@ -502,7 +502,7 @@ func renderNext(r Report, c Counts, o Options, s *Style) string {
 		}
 	}
 	if fixable > 0 {
-		rows = append(rows, [2]string{"vulnetix fix", fmt.Sprintf("apply %s", plural(fixable, "upgrade"))})
+		rows = append(rows, [2]string{"vulnesis fix", fmt.Sprintf("apply %s", plural(fixable, "upgrade"))})
 	}
 	if first := firstNamed(r); first != "" {
 		rows = append(rows, [2]string{explainCommand(o, packageScanner(o), first), "why each advisory applies, with the evidence"})

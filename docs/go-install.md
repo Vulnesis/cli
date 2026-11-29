@@ -5,6 +5,6 @@ This documentation has moved to **[docs.vulnes.is/cli/get-started/install](https
 ## Quick Start
 
 ```bash
-go install github.com/vulnetix/cli/v4@latest
-vulnetix auth login
+go install github.com/vulnesis/cli@latest
+vulnesis auth login
 ```

@@ -106,7 +106,7 @@ func TestSecretsAreGroupedByCredential(t *testing.T) {
 		"committed in 9f8e7d6, 3 days ago",
 		"also in deploy/prod.tfvars:14",
 		"ROTATE NOW", "NOT COMMITTED", "IN TESTS",
-		"vulnetix secrets --explain VNX-SEC-001",
+		"vulnesis secrets --explain VNX-SEC-001",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)
@@ -227,7 +227,7 @@ func TestContainersCardsCarryFixes(t *testing.T) {
 	for _, want := range []string{
 		"2 images", "1 needs action", "can wait", "IN TESTS",
 		"fix: remove privileged", "fix: add USER 65532:65532",
-		"vulnetix containers --explain Dockerfile",
+		"vulnesis containers --explain Dockerfile",
 		"VNX-DOCKER-001 · EMBARK-DOCKER-01",
 	} {
 		if !strings.Contains(out, want) {
@@ -248,14 +248,14 @@ func TestKindsNextCommandsAreRealFlags(t *testing.T) {
 		fromScan := RenderCode(r, Options{Command: "scan", Now: kindsNow}, plainTerm(110, true))
 		for _, line := range strings.Split(fromScan, "\n") {
 			fields := strings.Fields(line)
-			if len(fields) > 2 && fields[0] == "vulnetix" && strings.Contains(line, "--explain") && fields[1] != name {
+			if len(fields) > 2 && fields[0] == "vulnesis" && strings.Contains(line, "--explain") && fields[1] != name {
 				t.Errorf("%s explain from scan names %q, want %q: %q", name, fields[1], name, line)
 			}
 		}
 		out := RenderCode(r, Options{Command: name, Now: kindsNow}, plainTerm(110, true))
 		for _, line := range strings.Split(out, "\n") {
 			fields := strings.Fields(line)
-			if len(fields) < 2 || fields[0] != "vulnetix" {
+			if len(fields) < 2 || fields[0] != "vulnesis" {
 				continue
 			}
 			if fields[1] != name {

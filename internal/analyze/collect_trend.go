@@ -30,8 +30,8 @@ import (
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing/object"
 
-	"github.com/vulnetix/cli/v4/internal/reachability"
-	"github.com/vulnetix/cli/v4/internal/treesitter"
+	"github.com/vulnesis/cli/internal/reachability"
+	"github.com/vulnesis/cli/internal/treesitter"
 )
 
 const (

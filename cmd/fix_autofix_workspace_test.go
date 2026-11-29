@@ -5,13 +5,13 @@ import (
 	"path/filepath"
 	"testing"
 
-	autofix "github.com/vulnetix/cli/v4/internal/fix"
-	"github.com/vulnetix/cli/v4/internal/scan"
+	autofix "github.com/vulnesis/cli/internal/fix"
+	"github.com/vulnesis/cli/internal/scan"
 )
 
 // Every npm-family lockfile names the package manager that installs it, and a
 // workspace member (no lockfile of its own) is installed by its root's manager.
-// Vulnetix/cli#177: bun.lock was unknown, so a bun monorepo defaulted to
+// Vulnesis/cli#177: bun.lock was unknown, so a bun monorepo defaulted to
 // npm install, which writes a second, competing lockfile.
 func TestPackageManagersByDir_EveryLockAndWorkspaceMembers(t *testing.T) {
 	for lock, want := range map[string]string{

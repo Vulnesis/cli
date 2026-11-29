@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/versions"
+	"github.com/vulnesis/cli/internal/versions"
 )
 
 // AffectedFetcher returns the structured affected-version data for one advisory

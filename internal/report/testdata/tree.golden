@@ -5,14 +5,14 @@
  ● HIGH      oldparser 0.9.2               no fix          cargo
              CVE-2025-44444
              ◆ nothing published for this yet
-             → vulnetix vdb workarounds CVE-2025-44444
+             → vulnesis vdb workarounds CVE-2025-44444
 
  Dockerfile
  ● HIGH      libexample 1.8.2              no fix          deb
              CVE-2025-22222  ▲ PoC exploit
              ◆ block   nothing published for this yet
              ◆ detect  Sigma
-             → vulnetix defend CVE-2025-22222
+             → vulnesis defend CVE-2025-22222
 
  package-lock.json
  ● HIGH      otherlib 4.0.0                no fix          npm
@@ -29,7 +29,7 @@
              CVE-2025-11111  ▲ PoC exploit  ▲ referenced  app/parse.py:18
              ◆ block   ModSecurity · nginx     start in log only
              ◆ detect  Sigma
-             → vulnetix defend CVE-2025-11111
+             → vulnesis defend CVE-2025-11111
  ● HIGH      requests 2.19.1               → 2.31.0        pypi
              CVE-2018-18074  ▲ PoC exploit  ▲ referenced  api/client.py:12
              + 1 more advisory, the same upgrade clears it

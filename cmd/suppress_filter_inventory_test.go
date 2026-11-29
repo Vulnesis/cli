@@ -5,7 +5,7 @@ import (
 	"time"
 
 	cyclonedx "github.com/Vulnetix/vdb-cyclonedx"
-	"github.com/vulnetix/cli/v4/internal/suppress"
+	"github.com/vulnesis/cli/internal/suppress"
 )
 
 func inventorySet(rules ...suppress.Rule) *suppress.Set {

@@ -1,5 +1,5 @@
-# Managed by `vulnetix gha setup`.
-# Re-run `vulnetix gha setup <tool>` to add a scanner; edits here are overwritten.
+# Managed by `vulnesis gha setup`.
+# Re-run `vulnesis gha setup <tool>` to add a scanner; edits here are overwritten.
 #
 # Each scanner runs independently and uploads its report as a workflow
 # artifact. The publish job then hands every artifact to Vulnetix in one go,
@@ -1606,7 +1606,7 @@ jobs:
       VULNETIX_API_KEY: ${{ secrets.VULNETIX_API_KEY }}
     steps:
       - uses: actions/checkout@v7
-      - name: Install Vulnetix CLI
+      - name: Install Vulnesis CLI
         run: |
           # Download to a file, never `curl | sh`: a failed download would
           # otherwise run an empty script and pass the step.
@@ -1622,4 +1622,4 @@ jobs:
             echo "::warning::VULNETIX_ORG_ID and VULNETIX_API_KEY are not set for this repository, so the scanners ran but nothing was published. Add both as repository secrets."
             exit 0
           fi
-          vulnetix gha upload --org-id "$VULNETIX_ORG_ID" --json --no-banner --no-progress
+          vulnesis gha upload --org-id "$VULNETIX_ORG_ID" --json --no-banner --no-progress

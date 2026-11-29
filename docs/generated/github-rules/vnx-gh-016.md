@@ -9,7 +9,7 @@ description: "A job triggered by pull requests runs on a self-hosted runner."
 
 Self-hosted runners are not ephemeral by default: code from a pull request can persist on the machine, read credentials from earlier jobs, and reach the internal network the runner sits on. On a public repository any GitHub user can trigger this.
 
-**Severity:** High | **Confidence:** medium | **CWE:** [CWE-829](https://cwe.mitre.org/data/definitions/829.html), [CWE-668](https://cwe.mitre.org/data/definitions/668.html) | **Command:** `vulnetix gha workflows`
+**Severity:** High | **Confidence:** medium | **CWE:** [CWE-829](https://cwe.mitre.org/data/definitions/829.html), [CWE-668](https://cwe.mitre.org/data/definitions/668.html) | **Command:** `vulnesis gha workflows`
 
 **Uses, when available:** repo, runner groups, to rate each finding against the repository's own configuration.
 

@@ -9,7 +9,7 @@ description: "A uses: path or ${{ }} expression is written in a form that hides 
 
 uses: owner/repo/./@ref and github['event']['issue']['title'] resolve to the same thing as their plain forms but evade reviewers, allow-lists and simple scanners. Legitimate workflows rarely need them.
 
-**Severity:** Low | **Confidence:** medium | **CWE:** [CWE-656](https://cwe.mitre.org/data/definitions/656.html) | **Command:** `vulnetix gha workflows`
+**Severity:** Low | **Confidence:** medium | **CWE:** [CWE-656](https://cwe.mitre.org/data/definitions/656.html) | **Command:** `vulnesis gha workflows`
 
 ## Remediation
 

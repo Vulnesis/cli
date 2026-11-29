@@ -8,8 +8,8 @@ import (
 	"strconv"
 
 	"github.com/Vulnesis/vdb-sca-match/sarif"
-	"github.com/vulnetix/cli/v4/internal/artifacts"
-	"github.com/vulnetix/cli/v4/pkg/brand"
+	"github.com/vulnesis/cli/internal/artifacts"
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 // SARIF 2.1.0 types now live in the shared module

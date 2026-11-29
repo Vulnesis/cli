@@ -4,7 +4,7 @@ package cdx
 //
 // NormalizeForSchema (normalize.go) repairs a *BOM we are about to write. This
 // file is the counterpart for a document we did not write and never decode into
-// our own struct: `vulnetix gha upload` validates a third-party SBOM as raw bytes
+// our own struct: `vulnesis gha upload` validates a third-party SBOM as raw bytes
 // and then reads its inventory, so anything the schema rejects has to be repaired
 // on the JSON before that validation runs.
 //

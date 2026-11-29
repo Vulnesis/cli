@@ -9,7 +9,7 @@ description: "Someone outside the organisation can change protection, secrets an
 
 Admin access includes disabling branch protection, reading environment configuration and adding deploy keys. Outside collaborators are not covered by the organisation's 2FA, SSO and offboarding.
 
-**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-269](https://cwe.mitre.org/data/definitions/269.html) | **Command:** `vulnetix gha settings`
+**Severity:** Medium | **Confidence:** high | **CWE:** [CWE-269](https://cwe.mitre.org/data/definitions/269.html) | **Command:** `vulnesis gha settings`
 
 **Needs:** collaborators. Without them the rule is reported as not evaluated.
 

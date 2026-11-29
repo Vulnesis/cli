@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/versions"
+	"github.com/vulnesis/cli/internal/versions"
 )
 
 // match.go decides whether a statement speaks about a finding.

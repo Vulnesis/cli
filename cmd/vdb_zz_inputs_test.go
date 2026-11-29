@@ -48,7 +48,7 @@ func TestEveryVulnCommandTakesInputKinds(t *testing.T) {
 	if len(got) < 15 {
 		t.Fatalf("only %d vulnerability-keyed commands wrapped: %v", len(got), got)
 	}
-	for _, path := range []string{"vulnetix vdb workarounds", "vulnetix vdb kev get", "vulnetix vdb exploits", "vulnetix vdb fixes"} {
+	for _, path := range []string{"vulnesis vdb workarounds", "vulnesis vdb kev get", "vulnesis vdb exploits", "vulnesis vdb fixes"} {
 		c := findCommand(t, path)
 		for _, name := range []string{"vuln-id", "cpe", "swid", "tei", "cel", "package-version"} {
 			if c.Flags().Lookup(name) == nil {

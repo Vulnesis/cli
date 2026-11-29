@@ -9,7 +9,7 @@ description: "Protection exists but requires no approving review."
 
 Without a required approval a single account — or a single stolen credential — can land any change on the default branch.
 
-**Severity:** High | **Confidence:** high | **CWE:** [CWE-862](https://cwe.mitre.org/data/definitions/862.html) | **Command:** `vulnetix gha settings`
+**Severity:** High | **Confidence:** high | **CWE:** [CWE-862](https://cwe.mitre.org/data/definitions/862.html) | **Command:** `vulnesis gha settings`
 
 **Needs:** repo, branches. Without them the rule is reported as not evaluated.
 

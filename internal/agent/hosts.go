@@ -241,5 +241,5 @@ func ExpandHome(p string) string {
 // directory (for example, Homebrew's Cellar); persisting os.Executable() here
 // bakes that ephemeral target into user configuration and breaks on upgrade.
 func HookCommand() string {
-	return "vulnetix agent hook"
+	return "vulnesis agent hook"
 }

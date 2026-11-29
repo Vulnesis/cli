@@ -86,8 +86,8 @@ jobs:
           VERSION="test-$(git rev-parse --short HEAD)"
           mkdir -p bin
           go build \
-            -ldflags "-s -w -X github.com/vulnetix/cli/v4/cmd.version=${VERSION} -X github.com/vulnetix/cli/v4/cmd.commit=$(git rev-parse --short HEAD)" \
-            -o "bin/vulnetix-${OS}-${ARCH}" .
+            -ldflags "-s -w -X github.com/vulnesis/cli/cmd.version=${VERSION} -X github.com/vulnesis/cli/cmd.commit=$(git rev-parse --short HEAD)" \
+            -o "bin/vulnesis-${OS}-${ARCH}" .
         shell: bash
         env:
           CGO_ENABLED: "1"
@@ -101,7 +101,7 @@ jobs:
             mingw*|msys*|cygwin*) OS="windows" ;;
           esac
           ARCH=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
-          BINARY="./bin/vulnetix-${OS}-${ARCH}"
+          BINARY="./bin/vulnesis-${OS}-${ARCH}"
           if [ "$OS" = "windows" ]; then
             BINARY="${BINARY}.exe"
           fi
@@ -119,7 +119,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           ARCH=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
-          BINARY="$PWD/bin/vulnetix-linux-${ARCH}"
+          BINARY="$PWD/bin/vulnesis-linux-${ARCH}"
           dir="$RUNNER_TEMP/gha-live"
           mkdir -p "$dir/.github/workflows"
           printf 'on: push\npermissions: {}\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: tj-actions/changed-files@v45.0.7\n' > "$dir/.github/workflows/ci.yml"
@@ -152,7 +152,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           ARCH=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
-          echo "path=$PWD/bin/vulnetix-linux-${ARCH}" >> "$GITHUB_OUTPUT"
+          echo "path=$PWD/bin/vulnesis-linux-${ARCH}" >> "$GITHUB_OUTPUT"
         shell: bash
 
       - name: Test action
@@ -162,14 +162,27 @@ jobs:
           org-id: '123e4567-e89b-12d3-a456-426614174000'
           binary-path: ${{ steps.branch-bin.outputs.path }}
 
-      # The default the action installs is the newest release of the v4 channel;
-      # the v3 channel stays frozen at its last release.
-      - name: install.sh resolves a major channel
+      # Whether a release with the vulnesis assets exists yet. Until the first
+      # one (v0.0.1) is published, the steps that install a real release have
+      # nothing to install and are skipped.
+      - name: A vulnesis release exists
+        id: released
         if: runner.os == 'Linux'
+        run: |
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --retry 3 -I \
+            "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/vulnesis-linux-amd64" || true)
+          if [ "$code" = 302 ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else
+            echo "::notice::no release carries vulnesis-linux-amd64 yet (HTTP $code); skipping the release install checks"
+            echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+        shell: bash
+
+      # The newest release of the v0 channel.
+      - name: install.sh resolves a major channel
+        if: runner.os == 'Linux' && steps.released.outputs.ok == 'true'
         run: |
           set -euo pipefail
           dir="$RUNNER_TEMP/channel"
-          for major in v4 v3; do
+          for major in v0; do
             VULNETIX_NO_ANALYTICS=1 sh install.sh --install-dir "$dir" --version "$major" | tee "$RUNNER_TEMP/channel-$major.log"
             grep -E "^info: channel $major resolved to $major\.[0-9]+\.[0-9]+\$" "$RUNNER_TEMP/channel-$major.log"
           done
@@ -181,7 +194,7 @@ jobs:
           WANT: ${{ steps.branch-bin.outputs.path }}
         run: |
           set -euo pipefail
-          got=$(command -v vulnetix)
+          got=$(command -v vulnesis)
           cmp "$got" "$WANT"
           test ! -e .vulnetix/credentials.json
         shell: bash
@@ -213,14 +226,14 @@ jobs:
           go-version-file: go.mod
 
       - name: Build the CLI
-        run: go build -o "$RUNNER_TEMP/vulnetix" .
+        run: go build -o "$RUNNER_TEMP/vulnesis" .
         shell: bash
         env:
           CGO_ENABLED: "1"
           CGO_CFLAGS: "-w"
 
       - name: Analyze a worktree, from inside it and from the checkout that contains it
-        run: bash scripts/ci-worktree-analyze.sh "$RUNNER_TEMP/vulnetix"
+        run: bash scripts/ci-worktree-analyze.sh "$RUNNER_TEMP/vulnesis"
         shell: bash
 
       - name: Run the unit tests from a worktree
@@ -347,11 +360,24 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      # Nothing to install before the first vulnesis release (v0.0.1).
+      - name: A vulnesis release exists
+        id: released
+        run: |
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --retry 3 -I \
+            "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/vulnesis-linux-amd64" || true)
+          if [ "$code" = 302 ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else
+            echo "::notice::no release carries vulnesis-linux-amd64 yet (HTTP $code); skipping the release install checks"
+            echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+        shell: bash
+
       - name: Setup action, verify-provenance left at its default
+        if: steps.released.outputs.ok == 'true'
         uses: $/setup
 
       - name: The installed CLI runs
-        run: vulnetix version
+        if: steps.released.outputs.ok == 'true'
+        run: vulnesis version
         shell: bash
 
       - name: install.sh refuses --require-provenance without cosign
@@ -366,7 +392,7 @@ jobs:
             echo "::error::install.sh installed without cosign under --require-provenance"
             exit 1
           fi
-          test ! -e "$RUNNER_TEMP/refused/vulnetix"
+          test ! -e "$RUNNER_TEMP/refused/vulnesis"
         shell: bash
 
   # The subdirectory actions and the root action, run as a consumer runs them
@@ -414,7 +440,7 @@ jobs:
         shell: bash
 
       - name: Build the CLI
-        run: go build -o "$RUNNER_TEMP/vulnetix" .
+        run: go build -o "$RUNNER_TEMP/vulnesis" .
         shell: bash
         env:
           CGO_ENABLED: "1"
@@ -429,7 +455,7 @@ jobs:
           cp -r testdata/action-fixture "$dir"
           mv "$dir/vulnetix-config" "$dir/.vulnetix"
           echo "dir=$dir" >> "$GITHUB_OUTPUT"
-          echo "bin=$RUNNER_TEMP/vulnetix" >> "$GITHUB_OUTPUT"
+          echo "bin=$RUNNER_TEMP/vulnesis" >> "$GITHUB_OUTPUT"
         shell: bash
 
       - name: Root action, task sast

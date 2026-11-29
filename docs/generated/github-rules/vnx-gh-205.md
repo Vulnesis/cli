@@ -9,7 +9,7 @@ description: "Protection permits force pushes or deleting the branch."
 
 A force push rewrites history that downstream builds, tags and audits rely on, and can remove a reviewed change after the fact.
 
-**Severity:** High | **Confidence:** high | **CWE:** [CWE-284](https://cwe.mitre.org/data/definitions/284.html) | **Command:** `vulnetix gha settings`
+**Severity:** High | **Confidence:** high | **CWE:** [CWE-284](https://cwe.mitre.org/data/definitions/284.html) | **Command:** `vulnesis gha settings`
 
 **Needs:** repo, branches. Without them the rule is reported as not evaluated.
 

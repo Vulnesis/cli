@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: Vulnesis/cli@v4
+      - uses: Vulnesis/cli@v0
         with:
           org-id: ${{ secrets.VULNETIX_ORG_ID }}
           api-key: ${{ secrets.VULNETIX_API_KEY }}
@@ -42,9 +42,9 @@ Every input reaches the action's scripts as an environment variable, never as a
 | `api-key` | Direct API Key for authentication | No | - |
 | `api-token` | Vulnesis API token; the server resolves the organization | No | - |
 | `task` | Task to perform: `info`, `upload`, `gha`, `tea-release`, `config-plan`, `config-apply` | No | `info` |
-| `version` | CLI release to install: an exact tag (`v4.0.0`), a major channel (`v4`, the newest v4 release) or `latest` | No | `v4` |
+| `version` | CLI release to install: an exact tag (`v0.0.1`), a major channel (`v0`, the newest v0 release) or `latest` | No | the release the action ref was cut from |
 | `binary-path` | Use this already-built binary instead of downloading a release | No | - |
-| `verify-provenance` | Install cosign and require the release's signed SLSA provenance to verify for the downloaded binary (`install.sh --require-provenance`). Every v4 release is signed; set `false` for a v3 release without `provenance.sigstore.json`. The SHA-256 checksum is checked either way | No | `true` |
+| `verify-provenance` | Install cosign and require the release's signed SLSA provenance to verify for the downloaded binary (`install.sh --require-provenance`). Every release is signed; set `false` to skip the provenance check. The SHA-256 checksum is checked either way | No | `true` |
 | `upload-file` | Artifact file path (with `task: upload`) | No | - |
 | `upload-format` | Override format (`cyclonedx`, `spdx`, `sarif`, `openvex`, `csaf_vex`) | No | - |
 
@@ -61,7 +61,7 @@ See the [full documentation](https://docs.vulnes.is/cli/ci-cd/github-actions/) f
 ## One action per command
 
 Each CLI command also has its own composite action in a subdirectory of this repository, used as
-`Vulnesis/cli/<name>@v4`: `setup`, `sca`, `sast`, `secrets`, `iac`, `containers`, `license`,
+`Vulnesis/cli/<name>@v0`: `setup`, `sca`, `sast`, `secrets`, `iac`, `containers`, `license`,
 `malscan`, `analyze`, `cbom`, `aibom`, `sbom`, `upload`, `gha-upload`, `tea-release`,
 `config-plan`, `config-apply`, `attest`, `jail`, `vex` and `github-publish`. Their inputs,
 outputs, permissions and examples are in [`github-actions/`](github-actions/README.md).
@@ -70,7 +70,7 @@ outputs, permissions and examples are in [`github-actions/`](github-actions/READ
 requests per pull request. That token's hourly quota (1,000 requests) belongs to the whole
 repository, and every other job shares it, including CodeQL's SARIF upload and a workflow
 dispatch. So the GitHub pass stops while half the token's hourly limit is still left, and the
-report declares what it did not fetch. The workflow `vulnetix gha init` writes passes
+report declares what it did not fetch. The workflow `vulnesis gha init` writes passes
 `--no-forge` on a pull request and `--forge-window-days=7` on a push or a release. Only a manual
 run (`workflow_dispatch`) reads the full `--window-days` window from GitHub. The git history
 window stays at 365 days in every case.
@@ -92,7 +92,7 @@ cannot name it, with the same job token. Those lookups spend from the same quota
 - **Each job logs what it spent.** In Actions, every batch of lookups prints a line such as
   `GitHub licence lookups: 31 requests for 26 repositories (4880 of 5000 left)`.
 
-`vulnetix gha init` passes the token to a scanner only off pull requests. It passes no token
+`vulnesis gha init` passes the token to a scanner only off pull requests. It passes no token
 to a scanner that runs as an extra's `prior` step, because that step only writes the file the
 extra reads.
 

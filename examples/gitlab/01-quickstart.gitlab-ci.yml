@@ -22,5 +22,5 @@ vulnetix:
     - apk add --no-cache bash ca-certificates curl tar
     - curl -fsSL https://cli.vulnetix.com/install.sh | sh -s -- --install-dir /usr/local/bin --version "$VULNETIX_VERSION"
   script:
-    - vulnetix auth verify
-    - vulnetix scan --severity high
+    - vulnesis auth verify
+    - vulnesis scan --severity high

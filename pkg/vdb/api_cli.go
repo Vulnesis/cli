@@ -5,7 +5,7 @@ package vdb
 // (internal/handler/v2_cli_common.go) — this file is the typed mirror.
 //
 // Endpoints are undocumented in the public OAS by design: they exist solely to
-// serve the Vulnetix CLI (and embedded clients like the GitHub Action) with
+// serve the Vulnesis CLI (and embedded clients like the GitHub Action) with
 // purpose-built payloads — far fewer round-trips than the granular userspace
 // /v2/vuln/{id}/* surface.
 
@@ -20,8 +20,8 @@ import (
 	"time"
 
 	"github.com/Vulnesis/vdb-sca-match/sarif"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/pkg/brand"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 // ─── Envelope types (mirror vdb-api/internal/handler/v2_cli_common.go) ────
@@ -107,7 +107,7 @@ type CliDeploymentContext struct {
 }
 
 // CliCIContext is the CI pipeline the scan ran in. Mirrors
-// vdb-api/internal/handler/v2_cli_common.go. Populated by `vulnetix gha upload`
+// vdb-api/internal/handler/v2_cli_common.go. Populated by `vulnesis gha upload`
 // from the GitHub Actions environment, the webhook payload at
 // GITHUB_EVENT_PATH, and (only to fill remaining gaps) the GitHub REST API.
 type CliCIContext struct {
@@ -1679,7 +1679,7 @@ func (c *Client) CliIAC(env CliEnv, req CliSARIFRequest) (*CliResponse[CliSARIFR
 	return cliPostWithEnv[CliSARIFResponse](c, "cli.iac", env, req)
 }
 
-// CliGitHub posts GitHub posture SARIF (`vulnetix gha audit` and the other
+// CliGitHub posts GitHub posture SARIF (`vulnesis gha audit` and the other
 // gha analysis tasks) to /v2/cli.github, where it is stored as an IAC
 // snapshot attributed to "Vulnetix GitHub".
 func (c *Client) CliGitHub(ctx context.Context, env CliEnv, req CliSARIFRequest) (*CliResponse[CliSARIFResponse], error) {
@@ -1848,7 +1848,7 @@ type CliBinaryAnalyzeEntry struct {
 // as a key — it mints its own, as every other cli.* route does.
 //
 // SnapshotUuid attaches the inventory to the container scan that produced it,
-// so one `vulnetix containers` invocation yields one snapshot rather than two.
+// so one `vulnesis containers` invocation yields one snapshot rather than two.
 // Empty opens a run of its own, which is what a standalone rootfs scan needs.
 type CliBinaryAnalyzeRequest struct {
 	ScannerRunUUID string                  `json:"scannerRunUuid"`

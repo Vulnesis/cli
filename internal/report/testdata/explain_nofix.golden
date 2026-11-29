@@ -15,4 +15,4 @@
 
    ◆ block   ModSecurity · nginx     start in log only
    ◆ detect  Sigma
-   → vulnetix defend CVE-2025-11111
+   → vulnesis defend CVE-2025-11111

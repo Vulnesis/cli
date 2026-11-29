@@ -59,7 +59,7 @@ func ResolveCredentials(ctx context.Context) (*Credentials, error) {
 // wrong and not what to do about it makes the reader do work we already know how to do.
 var ErrNoCredentials = fmt.Errorf(`no GitHub credentials found.
 
-  vulnetix analyze reads pull requests, reviews and issues from GitHub to compute review
+  vulnesis analyze reads pull requests, reviews and issues from GitHub to compute review
   coverage, response times, and whether commits reached the default branch unreviewed. None
   of that exists in the git repository itself.
 

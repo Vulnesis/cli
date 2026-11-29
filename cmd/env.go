@@ -7,10 +7,10 @@ import (
 	"path/filepath"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/config"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/license"
-	"github.com/vulnetix/cli/v4/internal/scan"
+	"github.com/vulnesis/cli/internal/config"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/license"
+	"github.com/vulnesis/cli/internal/scan"
 )
 
 var envOutput string
@@ -24,8 +24,8 @@ platform detection, git repository info, detected package managers, and memory s
 The Claude Code Plugin captures this output for its own use.
 
 Examples:
-  vulnetix env                  # human-readable output
-  vulnetix env --output json    # JSON output for machine consumption`,
+  vulnesis env                  # human-readable output
+  vulnesis env --output json    # JSON output for machine consumption`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cwd, _ := os.Getwd()
 		envData := gatherFullEnvironment(cwd)
@@ -170,7 +170,7 @@ func gatherFullEnvironment(cwd string) *envFullOutput {
 }
 
 func printEnvHumanReadable(env *envFullOutput) {
-	fmt.Println("Vulnetix CLI Environment")
+	fmt.Println("Vulnesis CLI Environment")
 	fmt.Println()
 
 	fmt.Printf("  CLI:      %s (commit: %s, built: %s)\n",

@@ -64,7 +64,7 @@ var capabilityBinaries = []string{
 	"gh", "git", "go", "gradle", "grype", "helm", "jq", "kubectl", "mvn", "nix",
 	"node", "npm", "nuclei", "pip", "pipx", "pnpm", "podman", "python", "python3",
 	"scoop", "semgrep", "snort", "suricata", "syft", "terraform", "tofu", "trivy",
-	"uv", "vulnetix", "wget", "yara", "yarn", "yq",
+	"uv", "vulnesis", "wget", "yara", "yarn", "yq",
 }
 
 // repoMarker is one project signal and the paths that prove it.
@@ -245,7 +245,7 @@ func WriteCapabilities(root string, c Capabilities) (string, error) {
 
 	var b strings.Builder
 	b.WriteString("# " + CapabilitiesFile + "\n")
-	b.WriteString("# Written by `vulnetix agent capabilities`. Skills and hooks read this to\n")
+	b.WriteString("# Written by `vulnesis agent capabilities`. Skills and hooks read this to\n")
 	b.WriteString("# scope themselves to what this machine and this repository actually have.\n")
 	b.WriteString("# Refreshed when older than 24h; force with --force.\n")
 	b.WriteString("#\n")

@@ -7,7 +7,7 @@ import (
 
 	manifest "github.com/Vulnesis/vdb-manifest"
 
-	vers "github.com/vulnetix/cli/v4/internal/versions"
+	vers "github.com/vulnesis/cli/internal/versions"
 )
 
 // Satisfies reports whether version satisfies an npm-style constraint

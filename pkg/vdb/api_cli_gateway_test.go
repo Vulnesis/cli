@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vulnetix/cli/v4/pkg/auth"
+	"github.com/vulnesis/cli/pkg/auth"
 )
 
 const gatewayPage = `<!DOCTYPE HTML><html><head><title>ERROR: The request could not be satisfied</title></head><body>504 Gateway Time-out</body></html>`

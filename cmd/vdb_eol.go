@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // The EOL endpoints have backed --block-eol since it landed and are documented
@@ -24,8 +24,8 @@ This is the same lifecycle data the --block-eol quality gate reads, exposed for
 lookups and for working out what a gate will do before you turn it on.
 
 Examples:
-  vulnetix vdb eol product nodejs
-  vulnetix vdb eol release nodejs 18`,
+  vulnesis vdb eol product nodejs
+  vulnesis vdb eol release nodejs 18`,
 }
 
 var eolProductCmd = &cobra.Command{
@@ -35,8 +35,8 @@ var eolProductCmd = &cobra.Command{
 a distribution — and every release the EOL database tracks for it.
 
 Examples:
-  vulnetix vdb eol product nodejs
-  vulnetix vdb eol product python -o json`,
+  vulnesis vdb eol product nodejs
+  vulnesis vdb eol product python -o json`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		client := newVDBClient()
@@ -64,8 +64,8 @@ This is the exact record --block-eol grades a detected runtime pin against, so
 it is the way to see what the gate will decide before you enable it.
 
 Examples:
-  vulnetix vdb eol release nodejs 18
-  vulnetix vdb eol release python 3.8 -o json`,
+  vulnesis vdb eol release nodejs 18
+  vulnesis vdb eol release python 3.8 -o json`,
 	Args: cobra.ExactArgs(2),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		client := newVDBClient()

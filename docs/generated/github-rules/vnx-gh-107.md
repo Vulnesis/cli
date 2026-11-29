@@ -9,7 +9,7 @@ description: "The action version uses a Node.js runtime or backend service GitHu
 
 Retired runtimes receive no security patches and are forced onto newer runtimes by the runner, which can change behaviour; retired artifact and cache backends fail outright.
 
-**Severity:** Low | **Confidence:** high | **CWE:** [CWE-1104](https://cwe.mitre.org/data/definitions/1104.html) | **Command:** `vulnetix gha actions`
+**Severity:** Low | **Confidence:** high | **CWE:** [CWE-1104](https://cwe.mitre.org/data/definitions/1104.html) | **Command:** `vulnesis gha actions`
 
 ## Remediation
 

@@ -12,14 +12,14 @@ import (
 	"io"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/cdx"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/license"
-	"github.com/vulnetix/cli/v4/internal/memory"
-	"github.com/vulnetix/cli/v4/internal/sast"
-	"github.com/vulnetix/cli/v4/internal/scan"
-	"github.com/vulnetix/cli/v4/internal/scanopts"
+	"github.com/vulnesis/cli/internal/cdx"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/license"
+	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/sast"
+	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/internal/scanopts"
 )
 
 // ---------------------------------------------------------------------------
@@ -237,16 +237,16 @@ and attested as a CycloneDX VEX entry in the same SBOM. Pass --disable-memory to
 turn this off.
 
 Examples:
-  vulnetix license                                # scan current directory
-  vulnetix license --path ./myproject             # scan a specific directory
-  vulnetix license --allow MIT,Apache-2.0         # only allow these licenses
-  vulnetix license --allow-file .vulnetix/license-allow.yaml
-  vulnetix license --severity high                # exit 1 if any high+ findings
-  vulnetix license -o json                        # output as CycloneDX JSON
-  vulnetix license -o json-spdx                   # output as SPDX 2.3 JSON
-  vulnetix license --mode individual              # per-manifest conflict detection
-  vulnetix license --from-memory                  # reconstruct from saved state
-  vulnetix license --dry-run                      # detect files only, no evaluation`,
+  vulnesis license                                # scan current directory
+  vulnesis license --path ./myproject             # scan a specific directory
+  vulnesis license --allow MIT,Apache-2.0         # only allow these licenses
+  vulnesis license --allow-file .vulnetix/license-allow.yaml
+  vulnesis license --severity high                # exit 1 if any high+ findings
+  vulnesis license -o json                        # output as CycloneDX JSON
+  vulnesis license -o json-spdx                   # output as SPDX 2.3 JSON
+  vulnesis license --mode individual              # per-manifest conflict detection
+  vulnesis license --from-memory                  # reconstruct from saved state
+  vulnesis license --dry-run                      # detect files only, no evaluation`,
 	// Resolve credentials like the other specialized scans; without this vdbCreds
 	// stays nil, so isUnauthenticatedScan() is always true — the SARIF submit is
 	// skipped and the "Snapshots are skipped for unauthenticated scans" reminder
@@ -796,7 +796,7 @@ func printPrettyLicenseSummary(result *license.AnalysisResult, sbomPath, vulneti
 	// An expired exception is why a finding came back. Saying so is the whole
 	// reason the expiry was worth writing down.
 	if result.Summary.ExpiredExceptions > 0 {
-		fmt.Fprintf(os.Stdout, "  %s %s expired and no longer apply — run 'vulnetix license exceptions check'\n",
+		fmt.Fprintf(os.Stdout, "  %s %s expired and no longer apply — run 'vulnesis license exceptions check'\n",
 			display.WarningMark(t),
 			pluralise("licence exception", result.Summary.ExpiredExceptions))
 	}
@@ -1023,7 +1023,7 @@ func recordAndReconcileLicense(
 // loadLicenseFromMemory reconstructs license output from memory.
 func loadLicenseFromMemory(vulnetixDir, outputFmt string) error {
 	if outputFmt == "json-spdx" {
-		return fmt.Errorf("--output json-spdx is not supported with --from-memory; rerun 'vulnetix license' without --from-memory to generate SPDX output")
+		return fmt.Errorf("--output json-spdx is not supported with --from-memory; rerun 'vulnesis license' without --from-memory to generate SPDX output")
 	}
 
 	mem, err := memory.Load(vulnetixDir)
@@ -1031,7 +1031,7 @@ func loadLicenseFromMemory(vulnetixDir, outputFmt string) error {
 		return fmt.Errorf("failed to load memory: %w", err)
 	}
 	if mem == nil {
-		return fmt.Errorf("no memory found at %s (run 'vulnetix license' first)", vulnetixDir)
+		return fmt.Errorf("no memory found at %s (run 'vulnesis license' first)", vulnetixDir)
 	}
 
 	// Reconstruct findings from memory.

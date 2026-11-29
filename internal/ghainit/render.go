@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-const managedHeader = "# Managed by `vulnetix gha init`. Edit .vulnetix/workflow.yaml and re-run it.\n"
+const managedHeader = "# Managed by `vulnesis gha init`. Edit .vulnetix/workflow.yaml and re-run it.\n"
 
 // IsManaged reports whether a workflow is this command's.
 func IsManaged(content string) bool { return strings.HasPrefix(content, managedHeader) }
@@ -21,7 +21,7 @@ func Normalize(content string) string { return usesRef.ReplaceAllString(content,
 
 // Options are the values a render needs beyond the policy.
 type Options struct {
-	// Ref is the action ref, v4 by default.
+	// Ref is the action ref, v0 by default.
 	Ref string
 	// CheckoutRef is the actions/checkout ref.
 	CheckoutRef string
@@ -80,7 +80,7 @@ func legs(sel Selection, found []string, emptyHigh bool) (names []string, high, 
 func Render(p *Policy, sig *Signals, opt Options) string {
 	r := &renderer{p: p, ref: opt.Ref, co: opt.CheckoutRef}
 	if r.ref == "" {
-		r.ref = "v4"
+		r.ref = "v0"
 	}
 	if r.co == "" {
 		r.co = "v7"
@@ -175,7 +175,7 @@ func (r *renderer) scoped(kind, title string, sel Selection, found []string, onl
 }
 
 func (r *renderer) scanStep(action, gate string, with [][2]string, artifact string) step {
-	s := step{uses: "Vulnetix/cli/" + action + "@" + r.ref}
+	s := step{uses: "Vulnesis/cli/" + action + "@" + r.ref}
 	s.with = append(s.with, [2]string{"org-id", "${{ secrets.VULNETIX_ORG_ID }}"}, [2]string{"api-key", "${{ secrets.VULNETIX_API_KEY }}"})
 	s.with = append(s.with, with...)
 	if artifact != "" {
@@ -231,7 +231,7 @@ func (r *renderer) scanJob(id, name, action, gate string, with [][2]string, _ st
 }
 
 func (r *renderer) plainJob(id, name, action string) job {
-	return job{id: id, name: name, steps: []step{{uses: "Vulnetix/cli/" + action + "@" + r.ref, with: [][2]string{
+	return job{id: id, name: name, steps: []step{{uses: "Vulnesis/cli/" + action + "@" + r.ref, with: [][2]string{
 		{"org-id", "${{ secrets.VULNETIX_ORG_ID }}"}, {"api-key", "${{ secrets.VULNETIX_API_KEY }}"},
 		{"artifact-name", id}, {"fail-on-findings", "false"}, {"github-token", scanToken}}}}}
 }
@@ -258,7 +258,7 @@ func (r *renderer) publishJob(legs []job) job {
 	}
 	return job{id: "publish", name: "Publish", needs: "[" + strings.Join(needs, ", ") + "]", when: "${{ !cancelled() }}",
 		perms: map[string]string{"actions": "read"},
-		steps: []step{{uses: "Vulnetix/cli/gha-upload@" + r.ref, with: [][2]string{
+		steps: []step{{uses: "Vulnesis/cli/gha-upload@" + r.ref, with: [][2]string{
 			{"org-id", "${{ secrets.VULNETIX_ORG_ID }}"}, {"api-key", "${{ secrets.VULNETIX_API_KEY }}"},
 			{"fail-on-findings", "false"}}}}}
 }
@@ -293,15 +293,15 @@ func (r *renderer) teaJob(jobs []job, sig *Signals) *job {
 		perms: map[string]string{"actions": "read"},
 		steps: []step{{uses: "actions/download-artifact@v8", noFail: true, with: [][2]string{
 			{"pattern", "{sca,cbom,aibom}"}, {"merge-multiple", "true"}, {"path", "boms"}}},
-			{uses: "Vulnetix/cli/tea-release@" + r.ref, with: with}}}
+			{uses: "Vulnesis/cli/tea-release@" + r.ref, with: with}}}
 }
 
 // actionRef names a catalogue action. "." is the root action, used with task:.
 func actionRef(action, ref string) string {
 	if action == "." {
-		return "Vulnetix/cli@" + ref
+		return "Vulnesis/cli@" + ref
 	}
-	return "Vulnetix/cli/" + action + "@" + ref
+	return "Vulnesis/cli/" + action + "@" + ref
 }
 
 // priorScanners are the scanners a prior step can run. A prior step only writes

@@ -1,6 +1,6 @@
 // Package campaigns reads Vulnetix remediation campaigns from the console's
 // site API (GET /api/site/v1/campaigns), the source of the GitHub security
-// campaigns that `vulnetix gha publish campaigns` creates.
+// campaigns that `vulnesis gha publish campaigns` creates.
 //
 // The routes are Pro. A caller who is not entitled gets HTTP 200 with a marker
 // body ({"planLocked": true, ...}) instead of an error so the console can show

@@ -6,5 +6,5 @@ This documentation has moved to **[docs.vulnes.is/cli/get-started/install](https
 
 ```bash
 nix profile install github:Vulnesis/cli
-vulnetix auth login
+vulnesis auth login
 ```

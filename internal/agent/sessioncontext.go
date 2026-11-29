@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/memory"
+	"github.com/vulnesis/cli/internal/memory"
 )
 
 // maxPromptIDs caps how many advisories one prompt is answered about.
@@ -99,7 +99,7 @@ func (r Runner) repoRiskSummary() string {
 	if err != nil || mem == nil || mem.LastScan == nil {
 		// No scan on record is worth one line: an agent that does not know a
 		// scan is available will not suggest one.
-		return "Vulnetix: no scan on record for this repository. `vulnetix scan` writes one."
+		return "Vulnetix: no scan on record for this repository. `vulnesis scan` writes one."
 	}
 
 	last := mem.LastScan
@@ -233,7 +233,7 @@ func (r Runner) answerAdvisoryIDs(ids []string) string {
 	}
 
 	return "Vulnetix, from this repository's last scan:\n" + b.String() +
-		"\nFrom the recorded snapshot. `vulnetix scan` refreshes it."
+		"\nFrom the recorded snapshot. `vulnesis scan` refreshes it."
 }
 
 // lookupFinding resolves an identifier against the record, following aliases.

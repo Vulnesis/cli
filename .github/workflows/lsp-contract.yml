@@ -62,8 +62,8 @@ jobs:
           # The extension runs this before connecting and refuses to start a
           # server it cannot parse. A banner or a stray log line here means the
           # extension reports "not a Vulnetix LSP binary" for a binary that is.
-          go build -o /tmp/vulnetix .
-          /tmp/vulnetix lsp --version > /tmp/handshake.json
+          go build -o /tmp/vulnesis .
+          /tmp/vulnesis lsp --version > /tmp/handshake.json
           cat /tmp/handshake.json
           jq -e '.protocolVersion | numbers' /tmp/handshake.json > /dev/null
           jq -e '.cliVersion | strings' /tmp/handshake.json > /dev/null

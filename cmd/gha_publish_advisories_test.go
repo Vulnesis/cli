@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vulnetix/cli/v4/internal/github"
-	"github.com/vulnetix/cli/v4/internal/sast"
+	"github.com/vulnesis/cli/internal/github"
+	"github.com/vulnesis/cli/internal/sast"
 )
 
 func advisoryFixtureLog() *sast.SARIFLog {

@@ -19,12 +19,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/addongate"
-	"github.com/vulnetix/cli/v4/internal/sensor/decide"
-	"github.com/vulnetix/cli/v4/internal/sensor/feed"
-	"github.com/vulnetix/cli/v4/internal/sensor/host"
-	"github.com/vulnetix/cli/v4/internal/sensor/uplink"
-	"github.com/vulnetix/cli/v4/pkg/auth"
+	"github.com/vulnesis/cli/internal/sensor/addongate"
+	"github.com/vulnesis/cli/internal/sensor/decide"
+	"github.com/vulnesis/cli/internal/sensor/feed"
+	"github.com/vulnesis/cli/internal/sensor/host"
+	"github.com/vulnesis/cli/internal/sensor/uplink"
+	"github.com/vulnesis/cli/pkg/auth"
 )
 
 // platform is a fake vdb-site runtime API plus a published feed.

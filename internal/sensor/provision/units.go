@@ -16,7 +16,7 @@ const (
 )
 
 // DefaultBinPath is where enroll installs the binary.
-const DefaultBinPath = "/usr/local/bin/vulnetix-sensor"
+const DefaultBinPath = "/usr/local/bin/vulnesis-sensor"
 
 // LegacyEnvFile is install.sh's credential file, still read when present.
 const LegacyEnvFile = "/etc/vulnetix-sensor.env"
@@ -98,7 +98,7 @@ func RenderUnits(cfg Config, binPath string, opts ...UnitOptions) []File {
 	refuseStop := hardened && !cfg.UserMayStop()
 
 	var svc strings.Builder
-	fmt.Fprintf(&svc, "# Written by vulnetix-sensor enroll (protection: %s). Edits are replaced by\n# the guard when the profile changes; change the profile in the console.\n", level)
+	fmt.Fprintf(&svc, "# Written by vulnesis-sensor enroll (protection: %s). Edits are replaced by\n# the guard when the profile changes; change the profile in the console.\n", level)
 	svc.WriteString("[Unit]\nDescription=Vulnetix runtime sensor\nAfter=network-online.target\nWants=network-online.target\n")
 	if hardened {
 		svc.WriteString("StartLimitIntervalSec=0\n")
@@ -134,7 +134,7 @@ MemoryMax=256M
 WantedBy=multi-user.target
 `)
 
-	guardSvc := fmt.Sprintf(`# Written by vulnetix-sensor enroll.
+	guardSvc := fmt.Sprintf(`# Written by vulnesis-sensor enroll.
 [Unit]
 Description=Vulnetix sensor guard: keeps the sensor's units in step with its profile
 After=network-online.target
@@ -156,7 +156,7 @@ EnvironmentFile=-%s
 `, binPath, o.ConfigDir, binPath, o.ConfigDir, LegacyEnvFile)
 
 	var timer strings.Builder
-	timer.WriteString("# Written by vulnetix-sensor enroll.\n[Unit]\nDescription=Run the Vulnetix sensor guard every minute\n")
+	timer.WriteString("# Written by vulnesis-sensor enroll.\n[Unit]\nDescription=Run the Vulnetix sensor guard every minute\n")
 	if refuseStop {
 		timer.WriteString("RefuseManualStop=yes\n")
 	}
@@ -188,7 +188,7 @@ WantedBy=timers.target
 // on files), so that action is refused for every unit to anyone but root:
 // on a hardened host, an administrator changes unit files with sudo.
 func PolkitRule(level string) string {
-	return fmt.Sprintf(`// Written by vulnetix-sensor enroll (protection: %s).
+	return fmt.Sprintf(`// Written by vulnesis-sensor enroll (protection: %s).
 // Only root may manage the Vulnetix sensor and its guard.
 polkit.addRule(function(action, subject) {
     if (subject.user == "root") {

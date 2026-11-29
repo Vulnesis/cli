@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/bom"
-	"github.com/vulnetix/cli/v4/internal/display"
+	"github.com/vulnesis/cli/internal/bom"
+	"github.com/vulnesis/cli/internal/display"
 )
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -104,9 +104,9 @@ vulnerabilities it carries, and the deployment labels it was tagged with — so 
 directory of documents becomes an inventory rather than a directory listing.
 
 Examples:
-  vulnetix bom ls --from ./sboms/
-  vulnetix bom ls --from ./sboms/ --recursive
-  vulnetix bom ls --from 'releases/*.cdx.json' -o json`,
+  vulnesis bom ls --from ./sboms/
+  vulnesis bom ls --from ./sboms/ --recursive
+  vulnesis bom ls --from 'releases/*.cdx.json' -o json`,
 	RunE:         runBOMLs,
 	SilenceUsage: true,
 }
@@ -185,10 +185,10 @@ fixed is worse than an honest gap.
 at all, for the case where its presence is itself the problem.
 
 Examples:
-  vulnetix bom where lodash --from ./sboms/
-  vulnetix bom where pkg:golang/github.com/hashicorp/golang-lru --from ./sboms/
-  vulnetix bom where log4j-core --from ./sboms/ --fail-on-found
-  vulnetix bom where lodash --from ./sboms/ -o json`,
+  vulnesis bom where lodash --from ./sboms/
+  vulnesis bom where pkg:golang/github.com/hashicorp/golang-lru --from ./sboms/
+  vulnesis bom where log4j-core --from ./sboms/ --fail-on-found
+  vulnesis bom where lodash --from ./sboms/ -o json`,
 	Args:         cobra.ExactArgs(1),
 	RunE:         runBOMWhere,
 	SilenceUsage: true,
@@ -299,10 +299,10 @@ actually be changed.
 --fail-on-count gates CI on the number of skewed packages.
 
 Examples:
-  vulnetix bom skew --from ./sboms/
-  vulnetix bom skew --from ./sboms/ --min-versions 3
-  vulnetix bom skew --from ./sboms/ --fail-on-count 0
-  vulnetix bom skew --from ./sboms/ -o json`,
+  vulnesis bom skew --from ./sboms/
+  vulnesis bom skew --from ./sboms/ --min-versions 3
+  vulnesis bom skew --from ./sboms/ --fail-on-count 0
+  vulnesis bom skew --from ./sboms/ -o json`,
 	RunE:         runBOMSkew,
 	SilenceUsage: true,
 }
@@ -413,10 +413,10 @@ Vulnerabilities match on identifier and on description, because "log4shell" is
 how people refer to CVE-2021-44228 and an id-only search finds nothing for it.
 
 Examples:
-  vulnetix bom search lodash --from ./sboms/
-  vulnetix bom search log4shell --from ./sboms/
-  vulnetix bom search AGPL --from ./sboms/ --limit 50
-  vulnetix bom search payment --from ./sboms/ -o json`,
+  vulnesis bom search lodash --from ./sboms/
+  vulnesis bom search log4shell --from ./sboms/
+  vulnesis bom search AGPL --from ./sboms/ --limit 50
+  vulnesis bom search payment --from ./sboms/ -o json`,
 	Args:         cobra.ExactArgs(1),
 	RunE:         runBOMSearch,
 	SilenceUsage: true,

@@ -4,7 +4,7 @@
 
 **Goal:** Publish every repository's SBOM, CBOM and AI-BOM to the Transparency Exchange API on every push, tag and GitHub release.
 
-**Architecture:** Two opt-in flags are added to `vulnetix tea release` so all conditional logic (tag versus branch, missing tags, missing checksums asset) is Go code covered by Go tests. A single `workflow_call` workflow in the public `cli` repository then calls the CLI with no branching shell of its own, and each of the 25 repositories that run `vulnetix.yml` gains a small caller job.
+**Architecture:** Two opt-in flags are added to `vulnesis tea release` so all conditional logic (tag versus branch, missing tags, missing checksums asset) is Go code covered by Go tests. A single `workflow_call` workflow in the public `cli` repository then calls the CLI with no branching shell of its own, and each of the 25 repositories that run `vulnetix.yml` gains a small caller job.
 
 **Tech Stack:** Go 1.25, Cobra, GitHub Actions, `actionlint`, `just`.
 
@@ -836,7 +836,7 @@ func resolveChecksumsManifest(cmd *cobra.Command) (string, error) {
 }
 ```
 
-Add `"github.com/vulnetix/cli/v3/internal/github"` to that file's import block.
+Add `"github.com/vulnesis/cli/v3/internal/github"` to that file's import block.
 
 - [ ] **Step 5: Use it in `teaReleaseDistributions`**
 
@@ -873,7 +873,7 @@ Expected: PASS.
 Run:
 ```bash
 cd /home/chris/GitHub/Vulnesis/cli
-vulnetix sca --no-banner --no-progress -o /tmp/spot.cdx.json || true
+vulnesis sca --no-banner --no-progress -o /tmp/spot.cdx.json || true
 go run . tea release /tmp/spot.cdx.json --dry-run --auto-version --product Vulnesis/cli
 ```
 Expected: the printed `version` is a `git describe` string such as `v3.75.0-12-gabc1234`, and stderr says `dry run — nothing was published`.
@@ -918,7 +918,7 @@ Expected: a release exists whose binary has both flags. Verify:
 
 ```bash
 curl -fsSL https://cli.vulnes.is/install.sh | sh -s -- --install-dir /tmp/vbin --version "$RELEASED"
-/tmp/vbin/vulnetix tea release --help | grep -E 'auto-version|checksums-from-release'
+/tmp/vbin/vulnesis tea release --help | grep -E 'auto-version|checksums-from-release'
 ```
 Expected: both flags listed. Note `$RELEASED` for the next step.
 
@@ -1034,7 +1034,7 @@ jobs:
             [ -n "$channel" ] && args+=(--channel "$channel")
           done <<< "${{ inputs.channels }}"
 
-          vulnetix "${args[@]}"
+          vulnesis "${args[@]}"
 ```
 
 - [ ] **Step 3: Verify the workflow parses**
@@ -1130,7 +1130,7 @@ Expected: the `TEA / Publish to TEA` job succeeds and its log prints `published 
 Take the product UUID from the job log, then:
 
 ```bash
-vulnetix tea product "$PRODUCT_UUID"
+vulnesis tea product "$PRODUCT_UUID"
 ```
 Expected: the product lists a release whose version is a `git describe` string, marked `(pre-release)`.
 
@@ -1140,7 +1140,7 @@ Expected: the product lists a release whose version is a `git describe` string, 
 cd ~/GitHub/Vulnesis/vdb-cyclonedx
 git tag v0.0.1-teatest && git push origin v0.0.1-teatest
 gh run watch "$(gh run list --limit 1 --json databaseId --jq '.[0].databaseId')"
-vulnetix tea product "$PRODUCT_UUID"
+vulnesis tea product "$PRODUCT_UUID"
 ```
 Expected: a release `v0.0.1-teatest` appears **without** the `(pre-release)` marker. If `vdb-cyclonedx` publishes a GitHub release with a checksums asset, the job log also reports `published N distribution(s)`; if it does not, the log carries the `publishes no checksums asset` warning and still succeeds.
 
@@ -1321,7 +1321,7 @@ Expected: `success` for the TEA job in each.
 - [ ] **Step 7: Confirm private objects really are private**
 
 ```bash
-vulnetix tea products --limit 100
+vulnesis tea products --limit 100
 ```
 Expected: the private repositories' products appear for the authenticated organisation. Then confirm one is not readable anonymously:
 

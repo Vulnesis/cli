@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/vulnetix/cli/v4/internal/sast/efficacy"
+	"github.com/vulnesis/cli/internal/sast/efficacy"
 )
 
 // runCofire finds rules that report the same lines. Two rules that fire on

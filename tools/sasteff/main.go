@@ -32,8 +32,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/sast"
-	"github.com/vulnetix/cli/v4/internal/sast/efficacy"
+	"github.com/vulnesis/cli/internal/sast"
+	"github.com/vulnesis/cli/internal/sast/efficacy"
 )
 
 func main() {

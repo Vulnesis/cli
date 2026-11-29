@@ -16,9 +16,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/ghactx"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/ghactx"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // envForCli builds the standard CliEnv that ships with every cli.* call,

@@ -22,7 +22,7 @@
    schemas/third_party/    1
 
  NEXT
-   vulnetix sast --explain VNX-GO-014
-   vulnetix sast -v
-   vulnetix sast --show tests
-   vulnetix sast --exclude schemas/third_party/
+   vulnesis sast --explain VNX-GO-014
+   vulnesis sast -v
+   vulnesis sast --show tests
+   vulnesis sast --exclude schemas/third_party/

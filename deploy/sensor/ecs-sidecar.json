@@ -2,8 +2,8 @@
   "_comment": "Container definitions for an ECS task (Fargate or EC2) with the Vulnetix sensor in front of the app. The load balancer targets the sensor on 8080; the sensor forwards to the app on 8081 and is the app's egress proxy on 3128. Credentials come from Secrets Manager via 'secrets'. Build the sensor image from deploy/sensor/Dockerfile and push it to your registry; replace the image, feed URL and key.",
   "containerDefinitions": [
     {
-      "name": "vulnetix-sensor",
-      "image": "<your registry>/vulnetix-sensor:<version, built from deploy/sensor/Dockerfile>",
+      "name": "vulnesis-sensor",
+      "image": "<your registry>/vulnesis-sensor:<version, built from deploy/sensor/Dockerfile>",
       "essential": true,
       "portMappings": [{ "containerPort": 8080, "protocol": "tcp" }],
       "command": [
@@ -38,7 +38,7 @@
         { "name": "HTTP_PROXY", "value": "http://127.0.0.1:3128" },
         { "name": "NO_PROXY", "value": "169.254.169.254,169.254.170.2,localhost,127.0.0.1" }
       ],
-      "dependsOn": [{ "containerName": "vulnetix-sensor", "condition": "START" }]
+      "dependsOn": [{ "containerName": "vulnesis-sensor", "condition": "START" }]
     }
   ]
 }

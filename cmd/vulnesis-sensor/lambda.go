@@ -11,15 +11,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/agent"
-	"github.com/vulnetix/cli/v4/internal/sensor/decide"
-	"github.com/vulnetix/cli/v4/internal/sensor/feed"
-	"github.com/vulnetix/cli/v4/internal/sensor/host"
-	"github.com/vulnetix/cli/v4/internal/sensor/lambdaext"
-	"github.com/vulnetix/cli/v4/internal/sensor/proxy"
-	"github.com/vulnetix/cli/v4/internal/sensor/uplink"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/brand"
+	"github.com/vulnesis/cli/internal/sensor/agent"
+	"github.com/vulnesis/cli/internal/sensor/decide"
+	"github.com/vulnesis/cli/internal/sensor/feed"
+	"github.com/vulnesis/cli/internal/sensor/host"
+	"github.com/vulnesis/cli/internal/sensor/lambdaext"
+	"github.com/vulnesis/cli/internal/sensor/proxy"
+	"github.com/vulnesis/cli/internal/sensor/uplink"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 // lambdaExtensionCmd runs the sensor as a Lambda external extension. It is
@@ -77,7 +77,7 @@ func lambdaExtensionCmd(_ []string) error {
 	if creds, err := auth.LoadCredentials(); err == nil && creds != nil {
 		cfg.Uplink = &uplink.Client{Endpoint: envOr("VULNETIX_ENDPOINT", brand.URL(uplink.DefaultEndpoint)), Creds: creds, Version: version}
 	} else {
-		log.Printf("vulnetix-sensor: no credentials; rules load and nothing is reported")
+		log.Printf("vulnesis-sensor: no credentials; rules load and nothing is reported")
 	}
 	cfg.Feeds = feedSources(feeds, key, cfg.Uplink)
 	if port := os.Getenv("VULNETIX_SENSOR_EGRESS"); port != "" {
@@ -96,7 +96,7 @@ func lambdaExtensionCmd(_ []string) error {
 	go func() { _ = http.Serve(ln, rp) }()
 
 	client := &http.Client{}
-	id, err := lambdaext.Register(ctx, client, realAPI, "vulnetix-sensor")
+	id, err := lambdaext.Register(ctx, client, realAPI, "vulnesis-sensor")
 	if err != nil {
 		return err
 	}

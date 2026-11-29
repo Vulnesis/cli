@@ -16,11 +16,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/host"
-	"github.com/vulnetix/cli/v4/internal/sensor/provision"
-	"github.com/vulnetix/cli/v4/internal/sensor/uplink"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/brand"
+	"github.com/vulnesis/cli/internal/sensor/host"
+	"github.com/vulnesis/cli/internal/sensor/provision"
+	"github.com/vulnesis/cli/internal/sensor/uplink"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 // systemctl runs systemctl; replaced in tests.
@@ -94,7 +94,7 @@ type enrollOptions struct {
 func defineEnrollFlags(fs *flag.FlagSet) *enrollOptions {
 	return &enrollOptions{
 		commonFlags:  defineCommon(fs),
-		fromCLILogin: fs.Bool("from-cli-login", false, "enroll as the person signed in with `vulnetix auth login` (under sudo, the invoking user's ~/.vulnetix/credentials.json; the keyring is not reachable from sudo, so log in with --store home); the default when no other credential is given"),
+		fromCLILogin: fs.Bool("from-cli-login", false, "enroll as the person signed in with `vulnesis auth login` (under sudo, the invoking user's ~/.vulnetix/credentials.json; the keyring is not reachable from sudo, so log in with --store home); the default when no other credential is given"),
 		apiKey:       fs.String("api-key", "", "enroll with this personal ApiKey instead (default: VULNETIX_API_KEY); prefer the environment, a flag shows in ps"),
 		orgID:        fs.String("org-id", "", "the ApiKey's organisation (default: VULNETIX_ORG_ID)"),
 		mdmKey:       fs.String("mdm-key", "", "file holding the MDM integration's base64 Ed25519 private key (32-byte seed); enrolls with no person"),
@@ -113,10 +113,10 @@ func defineEnrollFlags(fs *flag.FlagSet) *enrollOptions {
 // enrollCmd enrolls this host with a provisioning profile and installs the
 // sensor as a service.
 //
-//	sudo vulnetix-sensor enroll --from-cli-login
-//	sudo vulnetix-sensor enroll --mdm-key /etc/vulnetix/mdm.key --integration <uuid> --kid k1
+//	sudo vulnesis-sensor enroll --from-cli-login
+//	sudo vulnesis-sensor enroll --mdm-key /etc/vulnetix/mdm.key --integration <uuid> --kid k1
 func enrollCmd(args []string) error {
-	fs := flag.NewFlagSet("vulnetix-sensor enroll", flag.ContinueOnError)
+	fs := flag.NewFlagSet("vulnesis-sensor enroll", flag.ContinueOnError)
 	o := defineEnrollFlags(fs)
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -186,7 +186,7 @@ func enrollCmd(args []string) error {
 		}
 		h := auth.GetAuthHeader(creds)
 		if h == "" {
-			return errors.New("the signed-in credential cannot be sent as a person: log in again with `vulnetix auth login --store home`")
+			return errors.New("the signed-in credential cannot be sent as a person: log in again with `vulnesis auth login --store home`")
 		}
 		res, err = provision.EnrollWithPerson(ctx, endpoint, h, req)
 		if err != nil {
@@ -282,10 +282,10 @@ func personCredentials(apiKey, orgID string) (*auth.Credentials, error) {
 	creds, err := auth.LoadCredentials()
 	if err != nil {
 		if strings.Contains(err.Error(), "keyring") {
-			return nil, fmt.Errorf("%w\nthe keyring is not reachable under sudo: run `vulnetix auth login --store home` as yourself, then enroll again", err)
+			return nil, fmt.Errorf("%w\nthe keyring is not reachable under sudo: run `vulnesis auth login --store home` as yourself, then enroll again", err)
 		}
 
-		return nil, fmt.Errorf("%w\nsign in first with `vulnetix auth login --store home`, or pass --api-key and --org-id", err)
+		return nil, fmt.Errorf("%w\nsign in first with `vulnesis auth login --store home`, or pass --api-key and --org-id", err)
 	}
 
 	return creds, nil
@@ -441,7 +441,7 @@ type statusUpdate struct {
 	Bad       []string       `json:"bad,omitempty"`
 }
 
-// statusDoc is `vulnetix-sensor status -o json`. Its keys are stable, and it
+// statusDoc is `vulnesis-sensor status -o json`. Its keys are stable, and it
 // never carries the credential or any part of it.
 type statusDoc struct {
 	Installed  bool          `json:"installed"`
@@ -513,7 +513,7 @@ func defineStatusFlags(fs *flag.FlagSet) (commonFlags, *string) {
 // exits 3 when the service is not active; with -o json it prints the document
 // first and then exits 3 the same way.
 func statusCmd(args []string) error {
-	fs := flag.NewFlagSet("vulnetix-sensor status", flag.ContinueOnError)
+	fs := flag.NewFlagSet("vulnesis-sensor status", flag.ContinueOnError)
 	c, output := defineStatusFlags(fs)
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -567,14 +567,14 @@ func statusCmd(args []string) error {
 
 // configCmd prints the profile config the sensor runs.
 func configCmd(args []string) error {
-	fs := flag.NewFlagSet("vulnetix-sensor config", flag.ContinueOnError)
+	fs := flag.NewFlagSet("vulnesis-sensor config", flag.ContinueOnError)
 	c := defineCommon(fs)
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	snap, _, err := provision.LoadSnapshot(snapshotPaths(c.store(), *c.stateDir)...)
 	if errors.Is(err, iofs.ErrNotExist) {
-		return errors.New("not enrolled: no profile config (run vulnetix-sensor enroll)")
+		return errors.New("not enrolled: no profile config (run vulnesis-sensor enroll)")
 	}
 	if err != nil {
 		return err
@@ -613,7 +613,7 @@ func defineGoodbyeFlags(fs *flag.FlagSet) *goodbyeOptions {
 
 // goodbyeCmd tells the console the sensor stopped, and why.
 func goodbyeCmd(args []string) error {
-	fs := flag.NewFlagSet("vulnetix-sensor goodbye", flag.ContinueOnError)
+	fs := flag.NewFlagSet("vulnesis-sensor goodbye", flag.ContinueOnError)
 	o := defineGoodbyeFlags(fs)
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -641,7 +641,7 @@ func goodbyeCmd(args []string) error {
 // the units in step with the profile and, from hardened up, restores a
 // sensor that was masked, disabled or stopped, and reports that it had been.
 func guardCheckCmd(args []string) error {
-	fs := flag.NewFlagSet("vulnetix-sensor guard-check", flag.ContinueOnError)
+	fs := flag.NewFlagSet("vulnesis-sensor guard-check", flag.ContinueOnError)
 	c := defineCommon(fs)
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -767,7 +767,7 @@ func defineUninstallFlags(fs *flag.FlagSet) *uninstallOptions {
 // and config, and tells the site. A locked sensor needs a code from the
 // console, checked by the site before anything is stopped.
 func uninstallCmd(args []string) error {
-	fs := flag.NewFlagSet("vulnetix-sensor uninstall", flag.ContinueOnError)
+	fs := flag.NewFlagSet("vulnesis-sensor uninstall", flag.ContinueOnError)
 	o := defineUninstallFlags(fs)
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -851,7 +851,7 @@ func uninstallCmd(args []string) error {
 	if err := errors.Join(errs...); err != nil {
 		return err
 	}
-	fmt.Printf("vulnetix-sensor uninstalled (the binary %s and the sensor key in %s are left)\n", provision.DefaultBinPath, *o.stateDir)
+	fmt.Printf("vulnesis-sensor uninstalled (the binary %s and the sensor key in %s are left)\n", provision.DefaultBinPath, *o.stateDir)
 
 	return nil
 }

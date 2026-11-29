@@ -1,6 +1,6 @@
 package cmd
 
-// `vulnetix gha setup <tool>`: wire a third-party scanner into this repository.
+// `vulnesis gha setup <tool>`: wire a third-party scanner into this repository.
 //
 // The workflow it writes is the same shape that runs in production: each scanner
 // job uploads its report as a workflow artifact, and a single publish job hands
@@ -17,9 +17,9 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/ghasetup"
-	"github.com/vulnetix/cli/v4/pkg/brand"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/ghasetup"
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 var (
@@ -48,7 +48,7 @@ One publish job then hands every artifact to Vulnetix in a single call,
 attributed to the tool that produced it, so a gosec report is recorded as
 gosec, not as Vulnetix.
 
-The Vulnetix CLI is installed unpinned: install.sh resolves the latest release,
+The Vulnesis CLI is installed unpinned: install.sh resolves the latest release,
 so the workflow keeps working without anyone returning to bump a version. The
 third-party scanners themselves are pinned, because there a reproducible scan
 matters more than being current.
@@ -60,11 +60,11 @@ included. Tools that need a credential or a live target (Snyk, ZAP, Nuclei) are
 never selected automatically; name them when you have one.
 
 Examples:
-  vulnetix gha setup --list
-  vulnetix gha setup --detect
-  vulnetix gha setup gosec
-  vulnetix gha setup trivy-fs trivy-config checkov
-  vulnetix gha setup --all --dry-run`,
+  vulnesis gha setup --list
+  vulnesis gha setup --detect
+  vulnesis gha setup gosec
+  vulnesis gha setup trivy-fs trivy-config checkov
+  vulnesis gha setup --all --dry-run`,
 	RunE: runGHASetup,
 }
 
@@ -128,7 +128,7 @@ func runGHASetup(cmd *cobra.Command, args []string) error {
 			if s := catalog.Suggest(id); len(s) > 0 {
 				msg += fmt.Sprintf("; did you mean %s?", strings.Join(s, ", "))
 			} else {
-				msg += fmt.Sprintf("; run 'vulnetix gha setup --list' (%d available)", len(catalog.Tools))
+				msg += fmt.Sprintf("; run 'vulnesis gha setup --list' (%d available)", len(catalog.Tools))
 			}
 			return fmt.Errorf("%s", msg)
 		}
@@ -206,7 +206,7 @@ func runGHASetup(cmd *cobra.Command, args []string) error {
 	dctx.Logger.Info("  VULNETIX_ORG_ID    your organisation uuid")
 	dctx.Logger.Info("  VULNETIX_API_KEY   an API key for that organisation")
 	dctx.Logger.Info("")
-	dctx.Logger.Info("Then commit the workflow and push. After the run, `vulnetix gha status` reports what landed.")
+	dctx.Logger.Info("Then commit the workflow and push. After the run, `vulnesis gha status` reports what landed.")
 	return nil
 }
 
@@ -269,7 +269,7 @@ func printToolCatalog(dctx *display.Context, t *display.Terminal, c *ghasetup.Ca
 		}
 		dctx.Logger.Info("")
 	}
-	dctx.Logger.Info("Add one with: vulnetix gha setup <tool>")
+	dctx.Logger.Info("Add one with: vulnesis gha setup <tool>")
 }
 
 func orUnknownHost(h string) string {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0
 //
-// BPF LSM exec guard for vulnetix-sensor. Refuses an exec whose file is in the
+// BPF LSM exec guard for vulnesis-sensor. Refuses an exec whose file is in the
 // `blocked` map, keyed by inode number and device, and reports each refusal on
 // the `events` ring buffer. The sensor fills the map from its rules; nothing
 // here decides what to block.

@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// How long the graph-only pass (what `vulnetix scan` uploads as graph
+// How long the graph-only pass (what `vulnesis scan` uploads as graph
 // insights) takes over a real tree, and how big its report is. Run with:
 //
 //	GRAPH_BENCH_ROOT=/path/to/repo go test ./internal/analyze -run TestGraphOnlyCost -v

@@ -16,13 +16,13 @@ Server side: [vdb-api/.repo/auth-and-tenancy.md](https://github.com/vulnetix/vdb
 
 All three are read-only, all three carry an empty payload. The org is resolved from the authenticated request, and none of them creates anything server-side.
 
-The uuid in the API key identifies a **principal**. The policy that comes back belongs to that principal's **tenant**, resolved server-side by `TenantOrgID`. A Teams member and their owner run the same `vulnetix scan` and are gated by one policy, which is the entire point of the split.
+The uuid in the API key identifies a **principal**. The policy that comes back belongs to that principal's **tenant**, resolved server-side by `TenantOrgID`. A Teams member and their owner run the same `vulnesis scan` and are gated by one policy, which is the entire point of the split.
 
 ## Quality gate at scan time
 
 ```mermaid
 sequenceDiagram
-    participant Scan as vulnetix scan
+    participant Scan as vulnesis scan
     participant AQG as applyOrgQualityGate
     participant API as vdb-api
     participant SA as SaaS Postgres

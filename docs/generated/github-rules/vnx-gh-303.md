@@ -9,7 +9,7 @@ description: "Any member can publish a repository under the organisation's name.
 
 Public repositories can be created by mistake with internal code, or used to host look-alike actions that appear to be official.
 
-**Severity:** Low | **Confidence:** high | **CWE:** [CWE-200](https://cwe.mitre.org/data/definitions/200.html) | **Command:** `vulnetix gha org`
+**Severity:** Low | **Confidence:** high | **CWE:** [CWE-200](https://cwe.mitre.org/data/definitions/200.html) | **Command:** `vulnesis gha org`
 
 **Needs:** org. Without them the rule is reported as not evaluated.
 

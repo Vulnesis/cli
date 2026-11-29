@@ -9,7 +9,7 @@ description: "The default branch accepts unsigned commits."
 
 Commit author fields are free text. Without signature verification a commit can claim any author, which undermines audit trails and author-based automation.
 
-**Severity:** Low | **Confidence:** high | **CWE:** [CWE-345](https://cwe.mitre.org/data/definitions/345.html) | **Command:** `vulnetix gha settings`
+**Severity:** Low | **Confidence:** high | **CWE:** [CWE-345](https://cwe.mitre.org/data/definitions/345.html) | **Command:** `vulnesis gha settings`
 
 **Needs:** repo, branches. Without them the rule is reported as not evaluated.
 

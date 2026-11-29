@@ -60,6 +60,7 @@ src/@iconify/icons-bundle.js
 # Go specific
 /cli
 /vulnetix
+/vulnesis
 bin/
 dist/
 .cache/
@@ -78,6 +79,7 @@ coverage.out
 result
 /secretsgen
 /vulnetix-new
+/vulnesis-new
 /secrets.sarif
 internal/sast/secretsgen/batches/
 !.vulnetix/workflow.yaml

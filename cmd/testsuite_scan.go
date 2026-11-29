@@ -1,10 +1,10 @@
 package cmd
 
 import (
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/sast"
-	"github.com/vulnetix/cli/v4/internal/testsuite"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/sast"
+	"github.com/vulnesis/cli/internal/testsuite"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // testConfigsToWire converts detected test-runner config files into the typed

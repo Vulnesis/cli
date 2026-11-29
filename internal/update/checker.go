@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-const defaultReleasesURL = "https://api.github.com/repos/Vulnetix/cli/releases/latest"
+const defaultReleasesURL = "https://api.github.com/repos/Vulnesis/cli/releases/latest"
 
 // releaseURL is overridable in tests.
 var releaseURL = defaultReleasesURL
@@ -65,8 +65,8 @@ func FindAsset(release *Release) string {
 		suffix = ".exe"
 	}
 
-	// Try exact match first: vulnetix-linux-amd64, vulnetix-darwin-arm64.exe, etc.
-	target := fmt.Sprintf("vulnetix-%s-%s%s", goos, goarch, suffix)
+	// Try exact match first: vulnesis-linux-amd64, vulnesis-darwin-arm64.exe, etc.
+	target := fmt.Sprintf("vulnesis-%s-%s%s", goos, goarch, suffix)
 	for _, a := range release.Assets {
 		if strings.EqualFold(a.Name, target) {
 			return a.BrowserDownloadURL

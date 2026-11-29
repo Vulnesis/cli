@@ -2,8 +2,8 @@ package vdb
 
 // ─── /v2/cli.image and /v2/cli.container-sources ────────────────────────────
 // What container curation needs from the CLI: a container image's identity,
-// layer chain, traits and packages per layer (`vulnetix image`), and each
-// Dockerfile FROM and install line (`vulnetix containers`). The server owns
+// layer chain, traits and packages per layer (`vulnesis image`), and each
+// Dockerfile FROM and install line (`vulnesis containers`). The server owns
 // the contract; these mirror vdb-api's handler types.
 
 // CliImageRequest is the payload for POST /v2/cli.image.

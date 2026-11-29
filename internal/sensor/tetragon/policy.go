@@ -3,7 +3,7 @@
 //
 // This is the in-kernel counterpart to the seccomp guard, for nodes that run
 // Tetragon. It is off unless an operator renders the policy
-// (vulnetix-sensor tetragon-policy) and applies it with kubectl. The sensor
+// (vulnesis-sensor tetragon-policy) and applies it with kubectl. The sensor
 // does not apply it.
 //
 // Only what Tetragon can express is rendered: a Sigma process_creation rule
@@ -22,7 +22,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/vulnetix/cli/v4/internal/sensor/feed"
+	"github.com/vulnesis/cli/internal/sensor/feed"
 )
 
 // PolicyName is the TracingPolicy's name, and how the sensor recognises the
@@ -123,7 +123,7 @@ func Render(feeds []feed.Loaded) (Rendered, error) {
 	if err != nil {
 		return out, err
 	}
-	header := "# Rendered by vulnetix-sensor tetragon-policy from rules: " + strings.Join(out.Used, ", ") + "\n" +
+	header := "# Rendered by vulnesis-sensor tetragon-policy from rules: " + strings.Join(out.Used, ", ") + "\n" +
 		"# Refuses a matching exec with EPERM in the kernel, in every sensor mode. Re-render after a\n" +
 		"# rule changes or is marked a false positive.\n"
 	out.YAML = append([]byte(header), body...)

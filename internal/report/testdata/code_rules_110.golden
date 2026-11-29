@@ -22,7 +22,7 @@
              schemas/third_party/    1   VNX-CRYPTO-004 ×1
 
  NEXT
-   vulnetix sast --explain VNX-GO-014            the rule, and all 15 places with the matched code
-   vulnetix sast -v                              one snippet per rule, and every file it fired in
-   vulnetix sast --show tests                    rank test code with the rest
-   vulnetix sast --exclude schemas/third_party/  stop scanning code you did not write
+   vulnesis sast --explain VNX-GO-014            the rule, and all 15 places with the matched code
+   vulnesis sast -v                              one snippet per rule, and every file it fired in
+   vulnesis sast --show tests                    rank test code with the rest
+   vulnesis sast --exclude schemas/third_party/  stop scanning code you did not write

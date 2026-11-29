@@ -9,7 +9,7 @@ description: "A shell variable holding the head branch name is passed to git or 
 
 Moving an untrusted value into env: fixes script injection, but `git checkout $BRANCH` still lets a branch named --upload-pack=... or -o... inject options. Branch names can start with a dash.
 
-**Severity:** Medium | **Confidence:** medium | **CWE:** [CWE-88](https://cwe.mitre.org/data/definitions/88.html) | **Command:** `vulnetix gha workflows`
+**Severity:** Medium | **Confidence:** medium | **CWE:** [CWE-88](https://cwe.mitre.org/data/definitions/88.html) | **Command:** `vulnesis gha workflows`
 
 ## Remediation
 

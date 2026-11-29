@@ -14,29 +14,29 @@ import (
 
 	cyclonedx "github.com/Vulnetix/vdb-cyclonedx"
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/analytics"
-	"github.com/vulnetix/cli/v4/internal/artifacts"
-	"github.com/vulnetix/cli/v4/internal/cdx"
-	"github.com/vulnetix/cli/v4/internal/defences"
-	"github.com/vulnetix/cli/v4/internal/display"
-	autofix "github.com/vulnetix/cli/v4/internal/fix"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/license"
-	"github.com/vulnetix/cli/v4/internal/memory"
-	"github.com/vulnetix/cli/v4/internal/pipeline"
-	"github.com/vulnetix/cli/v4/internal/report"
-	"github.com/vulnetix/cli/v4/internal/sast"
-	"github.com/vulnetix/cli/v4/internal/scan"
-	"github.com/vulnetix/cli/v4/internal/scanopts"
-	"github.com/vulnetix/cli/v4/internal/suppress"
-	"github.com/vulnetix/cli/v4/internal/testsuite"
-	"github.com/vulnetix/cli/v4/internal/triage"
-	"github.com/vulnetix/cli/v4/internal/tui"
-	"github.com/vulnetix/cli/v4/internal/update"
-	"github.com/vulnetix/cli/v4/pkg/auth"
-	"github.com/vulnetix/cli/v4/pkg/brand"
-	"github.com/vulnetix/cli/v4/pkg/cache"
-	"github.com/vulnetix/cli/v4/pkg/vdb"
+	"github.com/vulnesis/cli/internal/analytics"
+	"github.com/vulnesis/cli/internal/artifacts"
+	"github.com/vulnesis/cli/internal/cdx"
+	"github.com/vulnesis/cli/internal/defences"
+	"github.com/vulnesis/cli/internal/display"
+	autofix "github.com/vulnesis/cli/internal/fix"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/license"
+	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/pipeline"
+	"github.com/vulnesis/cli/internal/report"
+	"github.com/vulnesis/cli/internal/sast"
+	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/internal/scanopts"
+	"github.com/vulnesis/cli/internal/suppress"
+	"github.com/vulnesis/cli/internal/testsuite"
+	"github.com/vulnesis/cli/internal/triage"
+	"github.com/vulnesis/cli/internal/tui"
+	"github.com/vulnesis/cli/internal/update"
+	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
+	"github.com/vulnesis/cli/pkg/cache"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // Package-level display toggles populated from flags before any scan runs.
@@ -249,40 +249,40 @@ Multiple --output flags can combine file outputs with pretty display.
 Two stdout formats (json-cyclonedx + json-sarif) in one invocation is an error.
 
 Examples:
-  vulnetix scan                        # pretty output, auto-discover manifests
-  vulnetix scan --path ./myproject
-  vulnetix scan --depth 5
-  vulnetix scan --exclude "test*"
-  vulnetix scan -o json-cyclonedx      # emit CycloneDX JSON to stdout
-  vulnetix scan -o json-sarif          # emit SARIF JSON to stdout
-  vulnetix scan -o /tmp/out.cdx.json   # save CDX to file, pretty to stdout
-  vulnetix scan -o /tmp/out.sarif      # save SARIF to file, pretty to stdout
-  vulnetix scan -o /tmp/out.cdx.json -o /tmp/out.sarif  # save both, pretty to stdout
-  vulnetix scan --no-progress          # suppress progress indicators
+  vulnesis scan                        # pretty output, auto-discover manifests
+  vulnesis scan --path ./myproject
+  vulnesis scan --depth 5
+  vulnesis scan --exclude "test*"
+  vulnesis scan -o json-cyclonedx      # emit CycloneDX JSON to stdout
+  vulnesis scan -o json-sarif          # emit SARIF JSON to stdout
+  vulnesis scan -o /tmp/out.cdx.json   # save CDX to file, pretty to stdout
+  vulnesis scan -o /tmp/out.sarif      # save SARIF to file, pretty to stdout
+  vulnesis scan -o /tmp/out.cdx.json -o /tmp/out.sarif  # save both, pretty to stdout
+  vulnesis scan --no-progress          # suppress progress indicators
 
 What to show:
-  vulnetix scan -v                     # add per-advisory version checks and scores
-  vulnetix sca --explain PYSEC-2024-38   # why one finding applies; asks only about the packages it affects
-  vulnetix scan --filter reachable,fixable   # only what is reachable and has a fix
-  vulnetix scan --min-severity high    # hide anything below high (does not change the exit code)
-  vulnetix scan --view findings        # one line per advisory instead of per package
-  vulnetix scan --hide defences        # skip the block-rule and detection lookup for no-fix findings
-  vulnetix scan -q                     # one line when there are findings, nothing when clean
+  vulnesis scan -v                     # add per-advisory version checks and scores
+  vulnesis sca --explain PYSEC-2024-38   # why one finding applies; asks only about the packages it affects
+  vulnesis scan --filter reachable,fixable   # only what is reachable and has a fix
+  vulnesis scan --min-severity high    # hide anything below high (does not change the exit code)
+  vulnesis scan --view findings        # one line per advisory instead of per package
+  vulnesis scan --hide defences        # skip the block-rule and detection lookup for no-fix findings
+  vulnesis scan -q                     # one line when there are findings, nothing when clean
 
 When to fail (exit 1):
-  vulnetix scan --fail-on high         # any vuln is high or critical
-  vulnetix scan --fail-on kev          # any vuln is actively exploited (CISA/EU KEV)
-  vulnetix scan --fail-on exploit=poc  # any vuln has a public exploit
-  vulnetix scan --fail-on malware      # any known malicious package
-  vulnetix scan --fail-on unprotected  # a finding has no fix and no recorded control
-  vulnetix scan --fail-on malware,unpinned,lag=1,cooldown=3d,high
-  vulnetix scan --fail-on high --strict  # also count findings the advisory rules out by version
-  vulnetix scan --from-memory                  # reconstruct pretty output from .vulnetix/sbom.cdx.json
-  vulnetix scan --from-memory --fresh-exploits # reconstruct + fetch latest exploit intel
-  vulnetix scan --from-memory --fresh-advisories # reconstruct + fetch latest remediation plans
-  vulnetix scan --from-memory --fresh-vulns    # reconstruct + re-check affected versions
-  vulnetix scan --dry-run                      # detect files + parse packages, then show memory — zero API calls
-  vulnetix scan --dry-run --path ./myproject   # dry run on a specific directory
+  vulnesis scan --fail-on high         # any vuln is high or critical
+  vulnesis scan --fail-on kev          # any vuln is actively exploited (CISA/EU KEV)
+  vulnesis scan --fail-on exploit=poc  # any vuln has a public exploit
+  vulnesis scan --fail-on malware      # any known malicious package
+  vulnesis scan --fail-on unprotected  # a finding has no fix and no recorded control
+  vulnesis scan --fail-on malware,unpinned,lag=1,cooldown=3d,high
+  vulnesis scan --fail-on high --strict  # also count findings the advisory rules out by version
+  vulnesis scan --from-memory                  # reconstruct pretty output from .vulnetix/sbom.cdx.json
+  vulnesis scan --from-memory --fresh-exploits # reconstruct + fetch latest exploit intel
+  vulnesis scan --from-memory --fresh-advisories # reconstruct + fetch latest remediation plans
+  vulnesis scan --from-memory --fresh-vulns    # reconstruct + re-check affected versions
+  vulnesis scan --dry-run                      # detect files + parse packages, then show memory — zero API calls
+  vulnesis scan --dry-run --path ./myproject   # dry run on a specific directory
 
 The flags --severity, --block-malware, --block-eol, --block-unpinned, --exploits,
 --version-lag, --cooldown, --results-only, --no-exploits, --no-remediation and the
@@ -306,7 +306,7 @@ The flags --severity, --block-malware, --block-eol, --block-unpinned, --exploits
 			}
 		}
 
-		// ── --from-memory path (deprecated: use `vulnetix report`) ────────
+		// ── --from-memory path (deprecated: use `vulnesis report`) ────────
 		// Replaying stored results is not a scan, so `report` owns it. The flags
 		// stay as aliases and delegate, with cobra printing the deprecation notice.
 		fromMemory, _ := cmd.Flags().GetBool("from-memory")
@@ -1816,7 +1816,7 @@ func runLocalScan(
 
 				// Verify-then-resolve via on-disk inspection. Only the kinds whose
 				// rules actually ran in this invocation may be reconciled: a
-				// `vulnetix secrets` run evaluates no Dockerfile rules, so every
+				// `vulnesis secrets` run evaluates no Dockerfile rules, so every
 				// container finding would look "absent" and be resolved.
 				verifier := func(loc memory.Location) (bool, string) {
 					return scan.VerifyLocationGone(rootPath, loc, 5)
@@ -1917,7 +1917,7 @@ func runLocalScan(
 				// Hand the container scan's snapshot to the ELF pass, which runs
 				// after this function returns (cmd/specialized_scans.go). Without
 				// it the binary inventory opens a second snapshot and one
-				// `vulnetix containers` shows up twice in the console.
+				// `vulnesis containers` shows up twice in the console.
 				if u := sarifSnapshotUuids["containers"]; u != "" {
 					lastContainerSnapshotUuid = u
 				} else {
@@ -2928,7 +2928,7 @@ type dryScanOptions struct {
 // runDryScan performs the local detection and parsing pipeline without making any
 // network (API) calls, scoped to the passes the invoking command enables. After
 // detection it checks for existing scan memory (.vulnetix/sbom.cdx.json) and
-// renders it exactly as `vulnetix report` would, but still without API calls.
+// renders it exactly as `vulnesis report` would, but still without API calls.
 func runDryScan(opts dryScanOptions) error {
 	scanPath := opts.RootPath
 	depth := opts.Depth
@@ -3162,7 +3162,7 @@ func enabledRuleKinds(scope scanFeatureScope) []string {
 }
 
 // dryRunRenderMemory renders previously-stored results with zero API calls. It is
-// the same replay `vulnetix report` performs, which is why both go through
+// the same replay `vulnesis report` performs, which is why both go through
 // LoadFromMemory.
 func dryRunRenderMemory(t *display.Terminal, scanPath string) error {
 	vulnetixDir := filepath.Join(scanPath, ".vulnetix")
@@ -3170,7 +3170,7 @@ func dryRunRenderMemory(t *display.Terminal, scanPath string) error {
 
 	if _, statErr := os.Stat(sbomPath); os.IsNotExist(statErr) {
 		fmt.Fprintln(os.Stderr)
-		fmt.Fprintf(os.Stderr, "%s No memory found at %s (run 'vulnetix scan' to create it)\n",
+		fmt.Fprintf(os.Stderr, "%s No memory found at %s (run 'vulnesis scan' to create it)\n",
 			display.Muted(t, "\u2139"), sbomPath)
 		return nil
 	}
@@ -3741,7 +3741,7 @@ func isUnauthenticatedScan() bool {
 func printCommunitySignupReminder() {
 	fmt.Fprintln(os.Stderr, "  ℹ Snapshots are skipped for unauthenticated scans.")
 	fmt.Fprintln(os.Stderr, "    Get a free Community Plan API key (your own dedicated quota) at")
-	fmt.Fprintln(os.Stderr, "    "+brand.URL("https://www.vulnetix.com/resolve/register")+", then run 'vulnetix auth login'.")
+	fmt.Fprintln(os.Stderr, "    "+brand.URL("https://www.vulnetix.com/resolve/register")+", then run 'vulnesis auth login'.")
 	fmt.Fprintln(os.Stderr)
 }
 
@@ -4272,7 +4272,7 @@ func addScanFlags(cmd *cobra.Command) {
 	cmd.Flags().String("severity", "", "Exit with code 1 if any vulnerability meets or exceeds this severity (low, medium, high, critical). Severity is coerced from all available scoring sources (CVSS, EPSS, Coalition ESS, SSVC).")
 	cmd.Flags().Bool("block-malware", false, "Exit with code 1 when any dependency is a known malicious package.")
 	cmd.Flags().Bool("no-malscan", false, "Skip the in-process malscan-engine pass over local dependency install dirs.")
-	cmd.Flags().Bool("jail", false, "After uploading, assess this repository against the organisation's jail policy and gate on the result. Exits 1 when a rule breaches and 3 when a rule cannot be evaluated against current scan coverage. Run 'vulnetix jail' for the standalone gate with artefacts.")
+	cmd.Flags().Bool("jail", false, "After uploading, assess this repository against the organisation's jail policy and gate on the result. Exits 1 when a rule breaches and 3 when a rule cannot be evaluated against current scan coverage. Run 'vulnesis jail' for the standalone gate with artefacts.")
 	cmd.Flags().Bool("block-eol", false, "Exit with code 1 when a runtime or package dependency is end-of-life. Runtimes: Go, Node.js, Python, Ruby. Package-level checks activate when VDB has EOL data (404s are silently skipped).")
 	cmd.Flags().String("block-eol-severity", "critical", "With --block-eol, the graded severity at which an end-of-life component fails the build (critical, high, medium, low). Components graded below it are reported, not blocked. The default blocks only what is already past its end-of-life date.")
 	cmd.Flags().Bool("block-unpinned", false, "Exit with code 1 when any direct dependency uses a version range (^, ~, >=) instead of an exact pin.")
@@ -4508,14 +4508,14 @@ func init() {
 		scanCmd.Flags().Lookup(name).Hidden = true
 	}
 
-	// Report replay, kept as deprecated aliases for `vulnetix report` so existing
+	// Report replay, kept as deprecated aliases for `vulnesis report` so existing
 	// pipelines keep working. `report` is the owner (cmd/report.go).
 	scanCmd.Flags().Bool("from-memory", false, "Reconstruct scan pretty output from .vulnetix/sbom.cdx.json without API calls")
 	scanCmd.Flags().Bool("fresh-exploits", false, "With --from-memory: fetch latest exploit intel from API")
 	scanCmd.Flags().Bool("fresh-advisories", false, "With --from-memory: fetch latest remediation plans from API")
 	scanCmd.Flags().Bool("fresh-vulns", false, "With --from-memory: re-fetch affected version checks and latest scoring from API")
 	for _, f := range []string{"from-memory", "fresh-exploits", "fresh-advisories", "fresh-vulns"} {
-		_ = scanCmd.Flags().MarkDeprecated(f, "use `vulnetix report`"+map[string]string{
+		_ = scanCmd.Flags().MarkDeprecated(f, "use `vulnesis report`"+map[string]string{
 			"from-memory":      "",
 			"fresh-exploits":   " --fresh-exploits",
 			"fresh-advisories": " --fresh-advisories",

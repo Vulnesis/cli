@@ -7,10 +7,10 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/attest"
-	"github.com/vulnetix/cli/v4/internal/display"
-	"github.com/vulnetix/cli/v4/internal/gitctx"
-	"github.com/vulnetix/cli/v4/internal/suppress"
+	"github.com/vulnesis/cli/internal/attest"
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/suppress"
 )
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -32,7 +32,7 @@ var attestCmd = &cobra.Command{
 	Short: "Verify signatures and provenance on artefacts",
 	Long: `Verify the signatures and in-toto provenance on an artefact.
 
-Reads what 'vulnetix cdx --sign' writes — a DSSE envelope and cosign-compatible
+Reads what 'vulnesis cdx --sign' writes — a DSSE envelope and cosign-compatible
 detached sidecars — and anything else in those formats.
 
 Run it with no flags. The Sigstore public-good root is built in, so the
@@ -52,7 +52,7 @@ var attestVerifyCmd = &cobra.Command{
 
 Run it with no flags:
 
-  vulnetix attest verify sbom.cdx.json
+  vulnesis attest verify sbom.cdx.json
 
 Sidecars are found beside the artefact — <artifact>.intoto.jsonl for a DSSE
 envelope, <artifact>.sig and <artifact>.pem for the detached cosign pair.
@@ -63,7 +63,7 @@ trusts made it — which, for GitHub Actions, is any workflow in any repository.
 To require a particular signer, pin the identity; the command prints the exact
 flag with the identity it found, so you can paste it back:
 
-  vulnetix attest verify sbom.cdx.json --identity 'https://github.com/acme/repo/...'
+  vulnesis attest verify sbom.cdx.json --identity 'https://github.com/acme/repo/...'
 
 --issuer pins the OIDC provider. --trusted-root points at a private Sigstore
 deployment's root instead of the built-in one. --require <check> fails the run
@@ -73,11 +73,11 @@ assurance rather than the default set.
 Exits 1 when any check fails.
 
 Examples:
-  vulnetix attest verify sbom.cdx.json
-  vulnetix attest verify sbom.cdx.json --identity 'https://github.com/acme/.*'
-  vulnetix attest verify sbom.cdx.json --trusted-root private-fulcio.pem
-  vulnetix attest verify sbom.cdx.json --verbose      # show every check
-  vulnetix attest verify sbom.cdx.json -o json`,
+  vulnesis attest verify sbom.cdx.json
+  vulnesis attest verify sbom.cdx.json --identity 'https://github.com/acme/.*'
+  vulnesis attest verify sbom.cdx.json --trusted-root private-fulcio.pem
+  vulnesis attest verify sbom.cdx.json --verbose      # show every check
+  vulnesis attest verify sbom.cdx.json -o json`,
 	Args:         cobra.ExactArgs(1),
 	RunE:         runAttestVerifyCmd,
 	SilenceUsage: true,
@@ -140,7 +140,7 @@ func runAttestVerify(opts AttestVerifyOptions) (*attest.Result, error) {
 		return nil, fmt.Errorf(
 			"no signature found for %s\n"+
 				"  expected %s.intoto.jsonl or %s.sig beside it, or name one with --envelope / --signature\n"+
-				"  to produce one:  vulnetix cdx --sign --output-file %s",
+				"  to produce one:  vulnesis cdx --sign --output-file %s",
 			opts.ArtifactPath,
 			filepath.Base(opts.ArtifactPath), filepath.Base(opts.ArtifactPath),
 			opts.ArtifactPath)
@@ -393,7 +393,7 @@ func suggestionCommand(res *attest.Result, s attest.Suggestion) string {
 	if s.Command != "" {
 		return s.Command
 	}
-	return fmt.Sprintf("vulnetix attest verify %s %s", res.Artifact, s.Flags)
+	return fmt.Sprintf("vulnesis attest verify %s %s", res.Artifact, s.Flags)
 }
 
 func renderPredicate(term *display.Terminal, p *attest.Predicate) {

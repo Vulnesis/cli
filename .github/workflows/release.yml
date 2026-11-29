@@ -86,7 +86,7 @@ jobs:
           # link past it and die with "no space left on device". runner.temp is
           # on the root volume.
           GOTMPDIR: ${{ runner.temp }}
-          # The feed signing public key pinned into vulnetix-sensor. A repository
+          # The feed signing public key pinned into vulnesis-sensor. A repository
           # variable, not a secret: it is public by design. Empty leaves sensors
           # needing --feed-key.
           VULNETIX_FEED_PUBLIC_KEY: ${{ vars.VULNETIX_FEED_PUBLIC_KEY }}
@@ -111,7 +111,7 @@ jobs:
               CXX="zig c++ -target ${triple}" \
               GOOS="${goos}" GOARCH="${goarch}" \
               go build -ldflags "$LDFLAGS" \
-              -o bin/vulnetix-${goos}-${goarch}${suffix} .
+              -o bin/vulnesis-${goos}-${goarch}${suffix} .
           }
 
           build_target linux   amd64 x86_64-linux-musl     ""
@@ -121,13 +121,13 @@ jobs:
           build_target windows amd64 x86_64-windows-gnu    ".exe"
           build_target windows arm64 aarch64-windows-gnu   ".exe"
 
-          # The runtime sensor (cmd/vulnetix-sensor): Linux only, static, no
+          # The runtime sensor (cmd/vulnesis-sensor): Linux only, static, no
           # CGO, so one file runs in a sidecar, a DaemonSet or a Lambda layer.
           for arch in amd64 arm64; do
-            echo "Building vulnetix-sensor linux/${arch}..."
+            echo "Building vulnesis-sensor linux/${arch}..."
             CGO_ENABLED=0 GOOS=linux GOARCH="${arch}" \
               go build -trimpath -ldflags "-s -w -X main.version=${VERSION} -X main.pinnedFeedKey=${VULNETIX_FEED_PUBLIC_KEY} -X main.releaseSigningKey=${VULNETIX_RELEASE_PUBLIC_KEY}" \
-              -o "bin/vulnetix-sensor-linux-${arch}" ./cmd/vulnetix-sensor
+              -o "bin/vulnesis-sensor-linux-${arch}" ./cmd/vulnesis-sensor
             # The same binary as a Lambda layer (deploy/sensor/lambda).
             sh deploy/sensor/lambda/build-layer.sh "${arch}" "${VERSION}" bin
           done
@@ -167,10 +167,10 @@ jobs:
 
           CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 \
             CGO_CFLAGS="-w" \
-            go build -ldflags "$LDFLAGS" -o bin/vulnetix-darwin-arm64 .
+            go build -ldflags "$LDFLAGS" -o bin/vulnesis-darwin-arm64 .
           CGO_ENABLED=1 GOOS=darwin GOARCH=amd64 \
             CGO_CFLAGS="-arch x86_64 -w" CGO_LDFLAGS="-arch x86_64" \
-            go build -ldflags "$LDFLAGS" -o bin/vulnetix-darwin-amd64 .
+            go build -ldflags "$LDFLAGS" -o bin/vulnesis-darwin-amd64 .
 
       - name: Stage darwin-binaries
         uses: actions/upload-artifact@v7
@@ -200,7 +200,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      # The Go module path (github.com/vulnetix/cli/v4),
+      # The Go module path (github.com/vulnesis/cli),
       # read from go.mod rather than written into this workflow, so a major
       # bump needs no edit here. The same line `go list -m` prints; this job
       # has no Go toolchain, and the jobs that do call `go list -m`.
@@ -369,15 +369,15 @@ jobs:
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          vulnetix version | tee "$RUNNER_TEMP/version.txt"
+          vulnesis version | tee "$RUNNER_TEMP/version.txt"
           grep -qF "$VERSION" "$RUNNER_TEMP/version.txt" || {
             echo "::error::the install is not $VERSION"; exit 1; }
 
       - name: A scoped scan runs on the release
-        run: vulnetix sast --language go --path internal/ghainit --no-banner --no-progress --disable-memory
+        run: vulnesis sast --language go --path internal/ghainit --no-banner --no-progress --disable-memory
 
-  # Move the major tag so `uses: Vulnetix/cli@v3` (and the subdirectory
-  # actions, Vulnetix/cli/sca@v3) track the newest release of that major.
+  # Move the major tag so `uses: Vulnesis/cli@v3` (and the subdirectory
+  # actions, Vulnesis/cli/sca@v3) track the newest release of that major.
   # Without it every workflow that consumes the action has to pin an exact
   # version and be revisited to bump it, which is how a fleet ends up spread
   # across three CLI versions with nobody noticing.
@@ -474,7 +474,7 @@ jobs:
             [ "$i" = 10 ] && exit 1
             sleep 30
           done
-          vulnetix --help || echo "Binary not found in PATH"
+          vulnesis --help || echo "Binary not found in PATH"
 
       - name: Test specific version install
         env:
@@ -483,7 +483,7 @@ jobs:
         run: |
           VERSION=${{ needs.release.outputs.version }}
           go install "${MODULE}@${VERSION}"
-          vulnetix version --short || echo "Version command failed"
+          vulnesis version --short || echo "Version command failed"
 
   update-flake:
     # After the canary: a release that cannot install must not reach the flake.
@@ -593,11 +593,11 @@ jobs:
       - name: Install the binary this release built
         run: |
           set -euo pipefail
-          chmod +x bin/vulnetix-linux-amd64
+          chmod +x bin/vulnesis-linux-amd64
           mkdir -p "$HOME/.local/bin"
-          mv bin/vulnetix-linux-amd64 "$HOME/.local/bin/vulnetix"
+          mv bin/vulnesis-linux-amd64 "$HOME/.local/bin/vulnesis"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          "$HOME/.local/bin/vulnetix" version --short
+          "$HOME/.local/bin/vulnesis" version --short
 
       - name: Download checksums
         run: |
@@ -614,7 +614,7 @@ jobs:
       # scanner workflows.
       - name: Generate the release SBOM
         continue-on-error: true
-        run: vulnetix sca --no-banner --no-progress -o vulnetix.cdx.json
+        run: vulnesis sca --no-banner --no-progress -o vulnetix.cdx.json
 
       # `tea release` drops files it cannot read and says so, so a missing SBOM
       # publishes the release and its download links rather than nothing.
@@ -692,13 +692,13 @@ jobs:
           # the digests from the same file a user verifies a download against.
           # The remaining channels have no single file to fetch, so they are
           # named rather than linked.
-          vulnetix tea release vulnetix.cdx.json provenance/provenance.sigstore.json \
+          vulnesis tea release vulnetix.cdx.json provenance/provenance.sigstore.json \
             --version "$VERSION" \
             --checksums checksums.txt \
             --exclude checksums.txt \
-            --channel "name=Homebrew: brew install Vulnetix/tap/vulnetix,url=https://github.com/Vulnetix/homebrew-tap" \
-            --channel "name=Scoop: scoop bucket add vulnetix https://github.com/Vulnetix/scoop-bucket,url=https://github.com/Vulnetix/scoop-bucket" \
-            --channel "name=Nix flake: nix run github:Vulnetix/cli,url=https://github.com/Vulnetix/cli/blob/main/flake.nix" \
+            --channel "name=Homebrew: brew install vulnesis/tap/vulnesis,url=https://github.com/Vulnesis/homebrew-tap" \
+            --channel "name=Scoop: scoop bucket add vulnesis https://github.com/Vulnesis/scoop-bucket,url=https://github.com/Vulnesis/scoop-bucket" \
+            --channel "name=Nix flake: nix run github:Vulnesis/cli,url=https://github.com/Vulnesis/cli/blob/main/flake.nix" \
             --channel "name=go install ${MODULE}@${VERSION},purl=pkg:golang/${MODULE}@${VERSION}" \
             --channel "name=Install script: curl -fsSL https://cli.vulnes.is/install.sh | sh,url=https://cli.vulnes.is/install.sh" \
             --visibility public

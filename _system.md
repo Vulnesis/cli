@@ -68,7 +68,7 @@
 
 ## Environment Command
 
-`vulnetix env` displays structured metadata about the current environment. Use `--output json` for machine-readable output consumed by the Claude Code Plugin.
+`vulnesis env` displays structured metadata about the current environment. Use `--output json` for machine-readable output consumed by the Claude Code Plugin.
 
 Output includes:
 - CLI version, commit, build date
@@ -82,7 +82,7 @@ Output includes:
 
 ## Triage Command
 
-The `vulnetix triage` command provides two operational modes:
+The `vulnesis triage` command provides two operational modes:
 
 ### 1. GitHub Alerts Triage (default)
 
@@ -90,9 +90,9 @@ Fetches vulnerability alerts from GitHub security tools (Dependabot, CodeQL, Sec
 and enriches them with VDB data for human review.
 
 ```
-vulnetix triage --provider dependabot
-vulnetix triage --provider codeql
-vulnetix triage --provider github
+vulnesis triage --provider dependabot
+vulnesis triage --provider codeql
+vulnesis triage --provider github
 ```
 
 **Flags:**
@@ -114,8 +114,8 @@ This mode aligns with the Claude Code plugin's bulk triage agent, sharing the sa
 memory file schema and VEX generation logic.
 
 ```
-vulnetix triage --provider vulnetix CVE-2021-44228 CVE-2022-22965
-echo "CVE-2021-44228" | vulnetix triage --provider vulnetix
+vulnesis triage --provider vulnetix CVE-2021-44228 CVE-2022-22965
+echo "CVE-2021-44228" | vulnesis triage --provider vulnetix
 ```
 
 **Flags:**
@@ -147,7 +147,7 @@ vulnerability management systems.
 
 ## License Command
 
-`vulnetix license` scans a directory tree for package manifests, resolves each dependency's license, detects conflicts, and evaluates against an optional allow list. Everything runs locally — no packages or results are uploaded.
+`vulnesis license` scans a directory tree for package manifests, resolves each dependency's license, detects conflicts, and evaluates against an optional allow list. Everything runs locally — no packages or results are uploaded.
 
 ### Flags
 
@@ -196,7 +196,7 @@ Findings are appended to `.vulnetix/sbom.cdx.json` (CycloneDX format) alongside 
 
 ## Scan Command
 
-`vulnetix scan` performs a comprehensive vulnerability scan of the local project. It discovers manifests, extracts packages, looks up vulnerabilities in the VDB, enriches results with EPSS/CVSS/SSVC scores, and applies configurable quality gates.
+`vulnesis scan` performs a comprehensive vulnerability scan of the local project. It discovers manifests, extracts packages, looks up vulnerabilities in the VDB, enriches results with EPSS/CVSS/SSVC scores, and applies configurable quality gates.
 
 ### Key Flags
 
@@ -313,7 +313,7 @@ The CBOM and AIBOM identifiers are synthetic — they are not CVEs — but they 
 
 A CBOM or AIBOM is an inventory, not a defect list. Recording every detected `SHA-256` as `under_investigation` would drown the triage queue, but a component still has to be tracked so its removal can be attested. Records therefore carry `status: inventory`:
 
-- Excluded from `GetOpenFindings` / `GetOpenFindingsByTools`, so `vulnetix triage` and the dashboard never see them.
+- Excluded from `GetOpenFindings` / `GetOpenFindingsByTools`, so `vulnesis triage` and the dashboard never see them.
 - Not terminal, so absence still flips them to `fixed` and emits VEX.
 - Re-detection returns them to `inventory`, not to the triage queue (`RegressionStatus`).
 
@@ -327,7 +327,7 @@ Reads and writes are skipped entirely, and no VEX artefact is produced.
 
 ## CLI Persistence Pipeline
 
-Every authenticated `vulnetix <scan-kind>` command produces a **snapshot URL** that anchors the run in the SaaS database and S3. The pipeline is **non-fatal**: a failed POST leaves the local artefacts (`.vulnetix/*.{sarif,cdx.json}` + `memory.yaml`) on disk as the source of truth; only the persistent snapshot is skipped.
+Every authenticated `vulnesis <scan-kind>` command produces a **snapshot URL** that anchors the run in the SaaS database and S3. The pipeline is **non-fatal**: a failed POST leaves the local artefacts (`.vulnetix/*.{sarif,cdx.json}` + `memory.yaml`) on disk as the source of truth; only the persistent snapshot is skipped.
 
 ### One pipeline, two artefact shapes
 
@@ -340,7 +340,7 @@ Every authenticated `vulnetix <scan-kind>` command produces a **snapshot URL** t
 | `containers` | (in `.vulnetix/sast.sarif`) | `POST /v2/cli.containers`      | SARIF 2.1.0 + OpenVEX 0.2.0                                        |
 | `license`  | `.vulnetix/sbom.cdx.json`     | `POST /v2/cli.license`         | SARIF 2.1.0 (license-policy rules) + OpenVEX 0.2.0                 |
 
-When `vulnetix scan` runs the consolidated multi-kind scanner, the CLI partitions the local SAST-engine output by `rule.Kind` (`sast` | `secrets` | `iac` | `oci`) and **submits one POST per non-empty kind**, each producing its own snapshot URL.
+When `vulnesis scan` runs the consolidated multi-kind scanner, the CLI partitions the local SAST-engine output by `rule.Kind` (`sast` | `secrets` | `iac` | `oci`) and **submits one POST per non-empty kind**, each producing its own snapshot URL.
 
 ### What gets persisted (server side)
 
@@ -359,7 +359,7 @@ For every authenticated submission the server writes, inside one PostgreSQL tran
 
 ### Per-package licenses, binary resolution, and SARIF snippets
 
-- **Per-package licenses (SCA)**: `vulnetix scan`/`sca` always runs the per-dependency license waterfall (`license.DetectLicenses`) and attaches each package's SPDX id to the SCA payload → `Dependency.license`. Detection runs regardless of `--no-licenses`; that flag only gates whether license output is *displayed* and whether the local license evaluation/findings run.
+- **Per-package licenses (SCA)**: `vulnesis scan`/`sca` always runs the per-dependency license waterfall (`license.DetectLicenses`) and attaches each package's SPDX id to the SCA payload → `Dependency.license`. Detection runs regardless of `--no-licenses`; that flag only gates whether license output is *displayed* and whether the local license evaluation/findings run.
 - **Package-manager binary resolution**: detected manifests map to candidate binaries (e.g. `pyproject.toml` → pip/uv/poetry/pdm/hatch/pipenv); a lockfile narrows to the authoritative resolver (`uv.lock` → uv). Each candidate is probed on `PATH` and, when found, its path + version are captured via a per-binary version command. See `internal/scan/binaries.go`.
 - **SARIF code snippets**: for findings with a file + line, the CLI captures the affected source plus surrounding context. `--snippet-context` controls the window: `-1` (default) is dynamic (3 non-empty surrounding lines when the affected span is < 10 lines, else 5); `>0` is a fixed count; `0` disables capture. Blank lines are skipped when counting but kept in the emitted text so line numbers stay aligned.
 
@@ -472,7 +472,7 @@ findings:                 # enriched by vdb vuln lookups
 graph TB
     User([User / CI Runner])
 
-    subgraph CLI["vulnetix binary"]
+    subgraph CLI["vulnesis binary"]
         Main["main.go<br/>os.Exit wrapper"]
         Cobra["cmd/ package<br/>Cobra commands"]
 
@@ -579,7 +579,7 @@ sequenceDiagram
     participant V as vdb.Client
     participant A as VDB API
 
-    U->>C: vulnetix vdb vuln CVE-2021-44228
+    U->>C: vulnesis vdb vuln CVE-2021-44228
     C->>C: PersistentPreRunE: load credentials
     C->>V: newVDBClient()
     V->>V: GetToken() — check cache
@@ -605,7 +605,7 @@ sequenceDiagram
     participant V as vdb.Client
     participant A as VDB API
 
-    U->>C: vulnetix vdb vuln CVE-2024-1234
+    U->>C: vulnesis vdb vuln CVE-2024-1234
     C->>V: newVDBClient() — sets FallbackCreds=community
     V->>A: GET /vuln/CVE-2024-1234 (user creds)
     A-->>V: 429 + RateLimit-Remaining: 0
@@ -628,7 +628,7 @@ sequenceDiagram
     participant UL as upload.Client
     participant S as Vulnesis SaaS
 
-    U->>C: vulnetix upload --file report.cdx.json
+    U->>C: vulnesis upload --file report.cdx.json
     C->>C: auth.LoadCredentials()
     C->>UL: NewClient(baseURL, creds)
     C->>UL: UploadFile(path, "")
@@ -884,7 +884,7 @@ func TestNewThingCommand(t *testing.T) {
 
 ```bash
 make fmt && make lint && make test
-make dev && ./bin/vulnetix vdb new-thing --help
+make dev && ./bin/vulnesis vdb new-thing --help
 ```
 
 ---

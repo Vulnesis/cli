@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vulnetix/cli/v4/internal/platformiac"
+	"github.com/vulnesis/cli/internal/platformiac"
 )
 
 // Where a scan's VEX comes from, beyond --vex-file:
@@ -284,7 +284,7 @@ func resolveVEXInputs(ctx context.Context, o vexInputsOptions) ([]string, func()
 				// authenticated scan reads them from there (scanConsoleVEX). Only an
 				// unauthenticated one has to be told it is not applying them.
 				if isUnauthenticatedScan() {
-					fmt.Fprintf(o.Notes, "  note: VexSource/%s reads a %s source, which the console fetches; sign in (vulnetix auth login) to have a scan apply its statements, or pass its documents with --vex\n", d.Name, d.Unsupported)
+					fmt.Fprintf(o.Notes, "  note: VexSource/%s reads a %s source, which the console fetches; sign in (vulnesis auth login) to have a scan apply its statements, or pass its documents with --vex\n", d.Name, d.Unsupported)
 				}
 				continue
 			}

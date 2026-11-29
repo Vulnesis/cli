@@ -2,7 +2,7 @@ package cmd
 
 import (
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/cli/v4/internal/display"
+	"github.com/vulnesis/cli/internal/display"
 )
 
 // pullCliRules was the pre-scan rule-pack pre-fetch path. After Phase-2 the
@@ -21,7 +21,7 @@ var scaCmd = &cobra.Command{
 	Use:   "sca",
 	Short: "Run only Software Composition Analysis (SCA) scan",
 	Long: `Run a scan with only SCA enabled. Equivalent to:
-  vulnetix scan --evaluate-sca --no-licenses --no-sast --no-containers --no-secrets --no-iac
+  vulnesis scan --evaluate-sca --no-licenses --no-sast --no-containers --no-secrets --no-iac
 
 Performs vulnerability analysis on package dependencies only, without running
 SAST, license analysis, secret detection, container analysis, or IaC analysis.`,
@@ -54,7 +54,7 @@ var sastCmd = &cobra.Command{
 	Use:   "sast",
 	Short: "Run only Static Application Security Testing (SAST) scan",
 	Long: `Run a scan with only SAST enabled. Equivalent to:
-  vulnetix scan --evaluate-sast --no-licenses --no-sast --no-containers --no-secrets --no-iac
+  vulnesis scan --evaluate-sast --no-licenses --no-sast --no-containers --no-secrets --no-iac
 
 Performs static code analysis for security vulnerabilities only, without
 analyzing package dependencies, licenses, secrets, containers, or IaC.`,
@@ -82,7 +82,7 @@ var secretsCmd = &cobra.Command{
 	Use:   "secrets",
 	Short: "Run only secret detection scan",
 	Long: `Run a scan with only secret detection enabled. Equivalent to:
-  vulnetix scan --evaluate-secrets --no-licenses --no-sast --no-sca --no-containers --no-iac
+  vulnesis scan --evaluate-secrets --no-licenses --no-sast --no-sca --no-containers --no-iac
 
 Detects hardcoded secrets (API keys, passwords, tokens, etc.) in source code
 only, without analyzing package dependencies, licenses, or other issues.`,
@@ -110,7 +110,7 @@ var containersCmd = &cobra.Command{
 	Use:   "containers",
 	Short: "Run only container file analysis",
 	Long: `Run a scan with only container analysis enabled. Equivalent to:
-  vulnetix scan --enable-containers --no-licenses --no-sast --no-sca --no-secrets --no-iac
+  vulnesis scan --enable-containers --no-licenses --no-sast --no-sca --no-secrets --no-iac
 
 Analyzes container files (Dockerfile, Containerfile) only, without analyzing
 package dependencies, licenses, or other security issues.`,
@@ -150,7 +150,7 @@ var iacCmd = &cobra.Command{
 	Use:   "iac",
 	Short: "Run only Infrastructure as Code (IaC) analysis",
 	Long: `Run a scan with only IaC analysis enabled. Equivalent to:
-  vulnetix scan --evaluate-iac --no-licenses --no-sast --no-sca --no-containers --no-secrets
+  vulnesis scan --evaluate-iac --no-licenses --no-sast --no-sca --no-containers --no-secrets
 
 Analyzes Infrastructure as Code files (Terraform HCL) for misconfigurations,
 without analyzing package dependencies, licenses, or other security issues.
