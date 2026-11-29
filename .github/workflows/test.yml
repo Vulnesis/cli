@@ -169,9 +169,9 @@ jobs:
         id: released
         if: runner.os == 'Linux'
         run: |
-          code=$(curl -sS -o /dev/null -w '%{http_code}' --retry 3 -I \
+          code=$(curl -sSL -o /dev/null -r 0-0 -w '%{http_code}' --retry 3 \
             "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/vulnesis-linux-amd64" || true)
-          if [ "$code" = 302 ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else
+          if [ "$code" = 206 ] || [ "$code" = 200 ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else
             echo "::notice::no release carries vulnesis-linux-amd64 yet (HTTP $code); skipping the release install checks"
             echo "ok=false" >> "$GITHUB_OUTPUT"; fi
         shell: bash
@@ -364,9 +364,9 @@ jobs:
       - name: A vulnesis release exists
         id: released
         run: |
-          code=$(curl -sS -o /dev/null -w '%{http_code}' --retry 3 -I \
+          code=$(curl -sSL -o /dev/null -r 0-0 -w '%{http_code}' --retry 3 \
             "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/vulnesis-linux-amd64" || true)
-          if [ "$code" = 302 ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else
+          if [ "$code" = 206 ] || [ "$code" = 200 ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else
             echo "::notice::no release carries vulnesis-linux-amd64 yet (HTTP $code); skipping the release install checks"
             echo "ok=false" >> "$GITHUB_OUTPUT"; fi
         shell: bash
