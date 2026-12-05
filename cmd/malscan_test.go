@@ -54,22 +54,30 @@ func TestMalscanEngineDetectsManifestMalware(t *testing.T) {
 		t.Fatalf("expected malicious result, got clean (%d findings)", len(res.Findings))
 	}
 
-	// The curl-pipe-bash postinstall must be flagged as evidence with a located line.
+	// The curl-pipe-bash postinstall must be flagged as evidence with a located
+	// line. malscan-engine v0.8.1 judges an npm lifecycle script on the install
+	// surface (P-INSTALL-PIPE-SHELL); the same text matched as manifest prose
+	// (P-CURL-PIPE) is context there, since a hint string is not a hook.
 	var curl *malscanFinding
 	for i := range res.Findings {
-		if res.Findings[i].RuleID == "P-CURL-PIPE" {
+		if res.Findings[i].RuleID == "P-INSTALL-PIPE-SHELL" && res.Findings[i].Package == "evil-pkg" {
 			curl = &res.Findings[i]
 			break
 		}
 	}
 	if curl == nil {
-		t.Fatalf("expected P-CURL-PIPE finding; got %+v", ruleIDs(res.Findings))
+		t.Fatalf("expected P-INSTALL-PIPE-SHELL finding; got %+v", ruleIDs(res.Findings))
 	}
 	if curl.Class != "evidence" || curl.Level != "error" {
-		t.Fatalf("P-CURL-PIPE should be evidence/error, got %s/%s", curl.Class, curl.Level)
+		t.Fatalf("P-INSTALL-PIPE-SHELL should be evidence/error, got %s/%s", curl.Class, curl.Level)
 	}
-	if curl.StartLine == 0 || curl.Snippet == "" {
-		t.Fatalf("P-CURL-PIPE should carry a located line + snippet, got line=%d snippet=%q", curl.StartLine, curl.Snippet)
+	if curl.StartLine != 4 || curl.Snippet == "" {
+		t.Fatalf("the postinstall finding should be located on package.json line 4, got line=%d snippet=%q", curl.StartLine, curl.Snippet)
+	}
+	for _, f := range res.Findings {
+		if f.Package == "exfil-pkg" && f.RuleID == "P-INSTALL-CURL" && f.StartLine == 0 {
+			t.Fatalf("a JSON-escaped lifecycle command should still be located: %+v", f)
+		}
 	}
 
 	// The exfil endpoint must surface as an IOC with a stored sample.
