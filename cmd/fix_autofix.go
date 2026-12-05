@@ -168,6 +168,12 @@ func rewriteAutofixCommandsForPackageManagers(plans []autofix.FixCandidate, file
 	yarnModernByDir := yarnModernByDir(files)
 	out := append([]autofix.FixCandidate(nil), plans...)
 	for i := range out {
+		// No package manager installs from a file that is not a manifest (an
+		// SBOM): BuildPlans left it manual with no command, and it stays so.
+		if !autofix.IsInstallableManifest(out[i].SourceFile) {
+			out[i].Command = ""
+			continue
+		}
 		eco := strings.ToLower(out[i].Ecosystem)
 		dir := filepath.Dir(filepath.Clean(out[i].SourceFile))
 		pm := pmByDir[dir]
