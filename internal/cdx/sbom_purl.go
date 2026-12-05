@@ -24,7 +24,19 @@ import (
 //     url.PathEscape, so its slashes become %2F:
 //     pkg:golang/github.com%2Fgin-gonic%2Fgin. The spec separates namespace
 //     segments with a literal "/" and percent-encodes each segment, so the
-//     canonical form is pkg:golang/github.com/gin-gonic/gin.
+//     canonical form is pkg:golang/github.com/gin-gonic/gin. The same holds
+//     for a Terraform source (hashicorp/aws, registry.terraform.io/hashicorp/aws)
+//     and a GitHub Actions or CI reference (actions/checkout): their slashes
+//     separate namespace from name and stay literal. A source that is a URL or a
+//     go-getter address (git::https://…, docker://alpine) has no namespace to
+//     split and is still escaped whole.
+//
+// oci is left as upstream writes it, deliberately: the oci purl type has no
+// namespace, and its spec puts the registry and repository in the
+// repository_url qualifier with the last path segment as the name, so
+// splitting ghcr.io/org/img on its slashes would invent a namespace the type
+// does not have. The escaped single name keeps the image's identity without
+// that claim.
 //
 // Remove this wrapper once SBOMPurl upstream emits both forms itself.
 func SBOMPurl(name, version, ecosystem string) string {
@@ -40,8 +52,8 @@ func SBOMPurl(name, version, ecosystem string) string {
 				return withVersion(fmt.Sprintf("pkg:npm/%%40%s/%s", url.PathEscape(scope), url.PathEscape(base)), version)
 			}
 		}
-	case "golang", "composer", "swift":
-		if strings.Contains(name, "/") {
+	case "golang", "composer", "swift", "terraform", "github-actions", "ci":
+		if strings.Contains(name, "/") && !strings.Contains(name, "://") && !strings.Contains(name, "::") && !strings.Contains(name, "//") {
 			segs := strings.Split(strings.Trim(name, "/"), "/")
 			for i, s := range segs {
 				segs[i] = url.PathEscape(s)

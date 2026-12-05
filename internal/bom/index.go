@@ -107,7 +107,7 @@ func (idx *Index) Summaries() []DocumentSummary {
 // packageKey is a component's identity across documents, version excluded.
 func packageKey(c *cdx.Component) string {
 	if c.Purl != "" {
-		return purlWithoutVersion(c.Purl)
+		return componentPurlKey(c)
 	}
 	if c.Name == "" {
 		return ""
@@ -373,8 +373,10 @@ func (idx *Index) Search(query string, limit int) *SearchResults {
 	q := strings.ToLower(strings.TrimSpace(query))
 	// Component keys are canonical purls (purlWithoutVersion), so a purl
 	// query is canonicalised the same way before the substring test.
+	// The version goes too: a key has none, so pkg:npm/@babel/core@7.0.0
+	// was a substring of no key and found nothing.
 	if strings.HasPrefix(q, "pkg:") {
-		q = strings.ToLower(canonicalPurl(q))
+		q = strings.ToLower(purlWithoutVersion(q))
 	}
 	if limit <= 0 {
 		limit = 25
