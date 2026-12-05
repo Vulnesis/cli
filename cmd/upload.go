@@ -55,6 +55,9 @@ Examples:
 	// Reject an unknown --format before reading the file or contacting the API.
 	// Previously the value was forwarded verbatim and only the server objected.
 	PreRunE: func(cmd *cobra.Command, args []string) error {
+		if err := scanopts.ValidateDeploymentTags(cmd); err != nil {
+			return err
+		}
 		return upload.ValidateFormat(uploadFormat)
 	},
 	RunE: runUpload,

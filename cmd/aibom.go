@@ -94,6 +94,7 @@ func init() {
 	// about itself.
 	scanopts.AddDeploymentFlags(aibomCmd.Flags())
 	scanopts.AddAuthorshipFlags(aibomCmd.Flags())
+	aibomCmd.PersistentPreRunE = documentCommandPreRun
 	rootCmd.AddCommand(aibomCmd)
 }
 
