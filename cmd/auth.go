@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -55,6 +56,8 @@ Examples:
 
   # Remove stored credentials
   vulnesis auth logout`,
+	// A mistyped subcommand ("auth statuss") must not start a login.
+	Args: rejectUnknownSubcommand,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return runAuthLogin(cmd)
 	},
@@ -339,10 +342,7 @@ func saveCredentialsWithFallback(ctx *display.Context, creds *auth.Credentials, 
 func fetchLivePlan(creds *auth.Credentials, baseURL string) string {
 	client := vdb.NewClientFromCredentials(creds)
 	if baseURL != "" {
-		base := strings.TrimRight(baseURL, "/")
-		base = strings.TrimSuffix(base, "/v1")
-		base = strings.TrimSuffix(base, "/v2")
-		client.BaseURL = base
+		client.BaseURL = trimAPIVersion(baseURL)
 	}
 	client.HTTPClient = &http.Client{Timeout: 3 * time.Second}
 	err := client.VerifyAuth()
@@ -651,13 +651,42 @@ func pollForToken(da *deviceAuth) (orgID string, apiKey string, err error) {
 	}
 }
 
-func testAuth(ctx *display.Context, creds *auth.Credentials) error {
+// trimAPIVersion turns a --base-url as documented (".../v1") into the VDB
+// client's base, which takes no version segment.
+func trimAPIVersion(raw string) string {
+	base := strings.TrimRight(strings.TrimSpace(raw), "/")
+	base = strings.TrimSuffix(base, "/v1")
+	return strings.TrimSuffix(base, "/v2")
+}
+
+// parseAPIBaseURL validates a --base-url and returns the VDB client base.
+func parseAPIBaseURL(raw string) (string, error) {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return "", fmt.Errorf("--base-url must be an http(s) URL, got: %s", raw)
+	}
+	return trimAPIVersion(raw), nil
+}
+
+// testAuth checks creds against the API. baseURL, when non-empty, replaces
+// the client's default base (auth verify --base-url).
+func testAuth(ctx *display.Context, creds *auth.Credentials, baseURL ...string) error {
+	override := ""
+	if len(baseURL) > 0 {
+		override = baseURL[0]
+	}
+	client := func(c *vdb.Client) *vdb.Client {
+		if override != "" {
+			c.BaseURL = override
+		}
+		return c
+	}
 	switch creds.Method {
 	case auth.Token:
 		if creds.Token == "" {
 			return fmt.Errorf("token is empty")
 		}
-		vdbClient := vdb.NewClientFromCredentials(creds)
+		vdbClient := client(vdb.NewClientFromCredentials(creds))
 		if err := vdbClient.VerifyAuth(); err != nil {
 			return err
 		}
@@ -670,7 +699,7 @@ func testAuth(ctx *display.Context, creds *auth.Credentials) error {
 			return fmt.Errorf("API key is empty")
 		}
 		// Test credentials against an authenticated GCVE endpoint
-		vdbClient := vdb.NewClientFromCredentials(creds)
+		vdbClient := client(vdb.NewClientFromCredentials(creds))
 		if err := vdbClient.VerifyAuth(); err != nil {
 			return err
 		}
@@ -679,7 +708,7 @@ func testAuth(ctx *display.Context, creds *auth.Credentials) error {
 
 	case auth.SigV4:
 		// For SigV4, do a full token exchange to validate the secret
-		vdbClient := vdb.NewClient(creds.OrgID, creds.Secret)
+		vdbClient := client(vdb.NewClient(creds.OrgID, creds.Secret))
 		_, err := vdbClient.GetToken()
 		return err
 
@@ -693,6 +722,16 @@ var verifyBaseURL string
 func runAuthVerify(cmd *cobra.Command) error {
 	ctx := display.FromCommand(cmd)
 	t := ctx.Term
+	// --base-url was declared and never read, so verify reported success
+	// against the default API whatever URL it was given.
+	baseURL := ""
+	if cmd.Flags().Changed("base-url") {
+		b, err := parseAPIBaseURL(verifyBaseURL)
+		if err != nil {
+			return err
+		}
+		baseURL = b
+	}
 	progress := ctx.Progress("Authentication verify", 3)
 
 	progress.SetStage("Loading stored credentials")
@@ -706,7 +745,7 @@ func runAuthVerify(cmd *cobra.Command) error {
 	progress.SetStage("Verifying credentials with Vulnetix API")
 	// Validate against an authenticated VDB endpoint (same path as login), not
 	// the /uploads/* service.
-	if err := testAuth(ctx, creds); err != nil {
+	if err := testAuth(ctx, creds, baseURL); err != nil {
 		progress.Fail("verification failed")
 		return fmt.Errorf("verification failed: %w", err)
 	}
