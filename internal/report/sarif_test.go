@@ -3,6 +3,7 @@ package report
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -43,5 +44,40 @@ func TestBuildSARIFForSCA(t *testing.T) {
 	empty := BuildSARIF(Report{}, dir, "test")
 	if len(empty.Runs) != 1 || empty.Runs[0].Results == nil {
 		t.Fatal("a clean report must still be a run with an empty result list")
+	}
+}
+
+// TestSARIFNamesUnresolvedPackages: an SCA SARIF with no results and no word
+// about the packages it never asked about reads as clean in code scanning.
+func TestSARIFNamesUnresolvedPackages(t *testing.T) {
+	log := BuildSARIF(Report{Meta: Meta{ScannedPackages: 2, Unresolved: []string{"fmt@>=11.0.2", "spdlog"}}}, t.TempDir(), "test")
+	invs := log.Runs[0].Invocations
+	if len(invs) != 1 || len(invs[0].ToolExecutionNotifications) != 1 {
+		t.Fatalf("want one execution notification, got %+v", invs)
+	}
+	msg := invs[0].ToolExecutionNotifications[0].Message.Text
+	for _, want := range []string{"fmt@>=11.0.2", "spdlog", "no resolved version"} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("notification %q should name %q", msg, want)
+		}
+	}
+	if got := BuildSARIF(Report{}, t.TempDir(), "test").Runs[0].Invocations; len(got) != 0 {
+		t.Errorf("a fully checked run carries no notification: %+v", got)
+	}
+}
+
+// TestStepSummaryIsNeverCleanOverUnresolved: the step summary said "No
+// vulnerabilities found." for a scan that checked nothing.
+func TestStepSummaryIsNeverCleanOverUnresolved(t *testing.T) {
+	none := StepSummary(Report{Meta: Meta{ScannedPackages: 2, Unresolved: []string{"fmt", "spdlog"}}})
+	if !strings.Contains(none, "NOT CHECKED") || strings.Contains(none, "No vulnerabilities found") {
+		t.Errorf("nothing checked must read NOT CHECKED:\n%s", none)
+	}
+	some := StepSummary(Report{Meta: Meta{ScannedPackages: 5, Unresolved: []string{"fmt", "spdlog"}}})
+	if !strings.Contains(some, "2 not checked (no resolved version)") || !strings.Contains(some, "3 packages") {
+		t.Errorf("a partial check must say how many were not checked:\n%s", some)
+	}
+	if got := StepSummary(Report{Meta: Meta{ScannedPackages: 5}}); !strings.Contains(got, "No vulnerabilities found") {
+		t.Errorf("a fully checked clean run is clean:\n%s", got)
 	}
 }

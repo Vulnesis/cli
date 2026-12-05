@@ -1,6 +1,7 @@
 package license
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -316,5 +317,35 @@ func TestExceptionSetNilSafe(t *testing.T) {
 	}
 	if got := set.Expiring(testNow, time.Hour); got != nil {
 		t.Errorf("a nil exception set returned %+v", got)
+	}
+}
+
+// TestExceptionSetWarnsOnUnknownLicences: a hand-written file with a misspelt
+// id loads (refusing it would hide every other exception) but is reported,
+// exactly as 'exceptions add' reports it. Markers and custom ids are silent.
+func TestExceptionSetWarnsOnUnknownLicences(t *testing.T) {
+	s := &ExceptionSet{
+		Blanket: []BlanketException{
+			{License: "MIT", Exception: Exception{Reason: "r"}},
+			{License: "UNKNOWN", Exception: Exception{Reason: "r"}},
+			{License: "NOASSERTION", Exception: Exception{Reason: "r"}},
+			{License: "LicenseRef-acme", Exception: Exception{Reason: "r"}},
+			{License: "MIT OR Apache-2.0", Exception: Exception{Reason: "r"}},
+			{License: "GPL-2.O", Exception: Exception{Reason: "r"}},
+		},
+		Packages: []PackageException{
+			{Purl: "pkg:npm/acme", License: "Custom Vendor Licence", Exception: Exception{Reason: "r"}},
+			{Purl: "pkg:npm/other", Exception: Exception{Reason: "r"}},
+		},
+	}
+	if err := s.Validate(); err != nil {
+		t.Fatalf("Validate: %v", err)
+	}
+	w := s.Warnings()
+	if len(w) != 2 {
+		t.Fatalf("warnings = %q, want one for GPL-2.O and one for the package text", w)
+	}
+	if !strings.Contains(w[0], "GPL-2.O") || !strings.Contains(w[1], "pkg:npm/acme") {
+		t.Errorf("warnings = %q", w)
 	}
 }

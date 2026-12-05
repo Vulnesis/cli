@@ -94,3 +94,23 @@ pytest = "^8"
 		t.Fatalf("the pypi graph should read lock direct-ness: %v", g.DirectDeps)
 	}
 }
+
+// TestReconcileKeepsARangeTheLockDoesNotHold: requirements-dev.txt's pytest>=8
+// beside a poetry.lock with no pytest. Dropping it hid pytest from the scan;
+// kept, it reaches Meta.Unresolved.
+func TestReconcileKeepsARangeTheLockDoesNotHold(t *testing.T) {
+	req := []ScopedPackage{
+		{Name: "pytest", Version: ">=8", VersionSpec: ">=8", IsDirect: true},
+		{Name: "Requests", Version: ">=2.0", VersionSpec: ">=2.0", IsDirect: true},
+	}
+	files := []ParsedManifest{
+		{RelPath: "requirements-dev.txt", Info: &ManifestInfo{Type: "requirements.txt", Ecosystem: "pypi"}, Declared: req, Packages: req},
+		{RelPath: "poetry.lock", Info: &ManifestInfo{Type: "poetry.lock", Ecosystem: "pypi", IsLock: true}, Packages: []ScopedPackage{
+			{Name: "requests", Version: "2.32.3"},
+		}},
+	}
+	ReconcileWithSiblingLocks(files)
+	if got := files[0].Packages; len(got) != 1 || got[0].Name != "pytest" {
+		t.Fatalf("pytest is not in the lock and must stay; requests is and must go: %+v", got)
+	}
+}

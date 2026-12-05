@@ -6,6 +6,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/purl"
 	"github.com/vulnesis/cli/pkg/vdb"
 )
 
@@ -39,7 +40,8 @@ Examples:
 		showVersions, _ := cmd.Flags().GetBool("versions")
 
 		client := newVDBClient()
-		if err := checkEcosystem(client, ecosystem); err != nil {
+		ecosystem, err := checkEcosystem(client, ecosystem)
+		if err != nil {
 			return err
 		}
 
@@ -84,7 +86,8 @@ Examples:
 		artifact := args[2]
 
 		client := newVDBClient()
-		if err := checkEcosystem(client, ecosystem); err != nil {
+		ecosystem, err := checkEcosystem(client, ecosystem)
+		if err != nil {
 			return err
 		}
 
@@ -120,27 +123,56 @@ var ecosystemAliases = map[string]bool{
 	"dotnet": true, ".net": true, "elixir": true, "erlang": true, "haskell": true,
 }
 
-// checkEcosystem refuses an ecosystem the database does not know. The API
-// resolves the package name and ignores an ecosystem it does not know, so
+// ecosystemSynonyms are spellings that name the same ecosystem but are not a
+// purl type, so the purl mapping alone does not reach them.
+var ecosystemSynonyms = map[string]string{
+	"go": "golang", "rubygems": "gem", "packagist": "composer", "crates.io": "cargo",
+	"crates": "cargo", "pub.dev": "pub", "hex.pm": "hex",
+}
+
+// canonicalEcosystem is the comparable form of an ecosystem name: its purl
+// type's database name where it has one (golang and go are Go, cargo is
+// crates.io, gem is RubyGems, composer is Packagist), lower-cased.
+func canonicalEcosystem(name string) string {
+	e := strings.ToLower(strings.TrimSpace(name))
+	if s, ok := ecosystemSynonyms[e]; ok {
+		e = s
+	}
+	if db, ok := purl.EcosystemForType(e); ok {
+		return strings.ToLower(db)
+	}
+	return e
+}
+
+// checkEcosystem refuses an ecosystem the database does not know, and returns
+// the name to send: the database's own spelling when the one given is a
+// common spelling of it (golang, go, cargo, gem, composer, any purl type). The
+// API resolves the package name and ignores an ecosystem it does not know, so
 // "ecosystem package notaneco express" answered with npm's express. When the
 // list cannot be fetched the ecosystem is sent unchecked.
-func checkEcosystem(client *vdb.Client, ecosystem string) error {
+func checkEcosystem(client *vdb.Client, ecosystem string) (string, error) {
 	e := strings.ToLower(strings.TrimSpace(ecosystem))
 	if ecosystemAliases[e] {
-		return nil
+		return ecosystem, nil
 	}
 	known, err := client.GetEcosystems()
 	if err != nil || len(known) == 0 {
-		return nil
+		return ecosystem, nil
 	}
-	names := make([]string, 0, len(known))
 	for _, k := range known {
 		if strings.EqualFold(k.Name, e) {
-			return nil
+			return k.Name, nil
+		}
+	}
+	want := canonicalEcosystem(e)
+	names := make([]string, 0, len(known))
+	for _, k := range known {
+		if canonicalEcosystem(k.Name) == want {
+			return k.Name, nil
 		}
 		if k.Name != "unknown" {
 			names = append(names, k.Name)
 		}
 	}
-	return fmt.Errorf("unknown ecosystem %q: use one of %s (vulnesis vdb ecosystems lists them)", ecosystem, strings.Join(names, ", "))
+	return "", fmt.Errorf("unknown ecosystem %q: use one of %s (vulnesis vdb ecosystems lists them)", ecosystem, strings.Join(names, ", "))
 }

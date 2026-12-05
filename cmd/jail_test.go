@@ -390,6 +390,45 @@ const (
 	jailTestRuleUUID      = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
 )
 
+// uuid.Parse accepts urn:uuid:, braces and upper case; the id the server
+// receives must be the canonical one, since it compares ids as strings.
+func TestJailNormalisesUUIDs(t *testing.T) {
+	for _, in := range []string{
+		"urn:uuid:" + jailTestExemptionUUID,
+		"{" + jailTestExemptionUUID + "}",
+		strings.ToUpper(jailTestExemptionUUID),
+	} {
+		opts := JailRunOptions{
+			Mode:             jailModeExempt,
+			ExemptDeactivate: in,
+			ExemptRuleUuid:   "urn:uuid:" + jailTestRuleUUID,
+			RuleUuids:        []string{"{" + jailTestRuleUUID + "}"},
+		}
+		if err := validateJailOptions(&opts); err != nil {
+			t.Fatalf("%s: %v", in, err)
+		}
+		if opts.ExemptDeactivate != jailTestExemptionUUID {
+			t.Errorf("--deactivate %q sent as %q", in, opts.ExemptDeactivate)
+		}
+		if opts.ExemptRuleUuid != jailTestRuleUUID || opts.RuleUuids[0] != jailTestRuleUUID {
+			t.Errorf("rule ids not normalised: %q %v", opts.ExemptRuleUuid, opts.RuleUuids)
+		}
+	}
+
+	m := newJailMockServer(t, func(*testing.T) any {
+		return map[string]any{"action": "deactivated", "exemption": map[string]any{"uuid": jailTestExemptionUUID}}
+	})
+	withJailMock(t, m)
+	if _, err := runJailPipeline(context.Background(), JailRunOptions{
+		Mode: jailModeExempt, ExemptDeactivate: "urn:uuid:" + jailTestExemptionUUID,
+	}); err != nil {
+		t.Fatalf("runJailPipeline: %v", err)
+	}
+	if m.LastExempt.Deactivate != jailTestExemptionUUID {
+		t.Fatalf("deactivate sent as %q, want %s", m.LastExempt.Deactivate, jailTestExemptionUUID)
+	}
+}
+
 // The server answers a retirement that matched nothing with the action and no
 // exemption; that printed "Exemption retired." for an id that does not exist.
 func TestJailDeactivateUnknownIDIsNotRetired(t *testing.T) {

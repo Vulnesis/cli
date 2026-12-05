@@ -32,3 +32,25 @@ func TestRecordedDigestsAreNotCryptoUse(t *testing.T) {
 		t.Errorf("real config lost: %v", keys(assets))
 	}
 }
+
+// TestDocumentMarkersOnlyScopeDataFiles: the content markers that recognise an
+// SBOM written under an unconventional name must not hide a source file that
+// merely mentions one. A Python module building a CycloneDX document still
+// uses MD5 when it calls hashlib.md5(.
+func TestDocumentMarkersOnlyScopeDataFiles(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "gen.py", "import hashlib\n\ndoc = {\"bomFormat\": \"CycloneDX\"}\ndigest = hashlib.md5(data).hexdigest()\n")
+	assets := detect(t, dir, Options{ScanSource: true})
+	if _, ok := assets["md5"]; !ok {
+		t.Errorf("MD5 in a .py file mentioning bomFormat was hidden: %v", keys(assets))
+	}
+	if isBOMDocument("gen.py", `{"bomFormat":"CycloneDX"}`) {
+		t.Error("a .py file was classed as a BOM document by content")
+	}
+	if !isBOMDocument("out.json", `{"bomFormat":"CycloneDX"}`) {
+		t.Error("an unconventionally named JSON SBOM is no longer recognised")
+	}
+	if !isBOMDocument("out", `{"bomFormat":"CycloneDX"}`) {
+		t.Error("an extensionless SBOM is no longer recognised")
+	}
+}

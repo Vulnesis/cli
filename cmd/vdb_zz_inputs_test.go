@@ -263,6 +263,76 @@ func TestFanoutJSONIsOneDocument(t *testing.T) {
 	}
 }
 
+// A purl that resolved to one id printed that id's raw document, and to two
+// ids the envelope: a script reading .results broke on packages with one
+// advisory. A non-id input always answers in the envelope; an id named
+// directly keeps the command's own document.
+func TestFanoutEnvelopeForEveryNonIDInput(t *testing.T) {
+	fakeResolveServer(t, `["CVE-2021-1"]`, nil)
+	run := func(args ...string) string {
+		c := &cobra.Command{Use: "probe <vuln-id>", Args: cobra.ExactArgs(1), RunE: func(_ *cobra.Command, a []string) error {
+			fmt.Printf("{\n  \"id\": %q\n}\n", a[0])
+			return nil
+		}}
+		c.Flags().StringP("output", "o", "pretty", "Output format (json, yaml, pretty)")
+		wrapVulnCommand(c)
+		var out bytes.Buffer
+		c.SetOut(&out)
+		c.SetErr(io.Discard)
+		c.SetArgs(append(args, "-o", "json"))
+		// A command that is not captured prints to the real stdout; capture it
+		// here the same way so both shapes can be read.
+		got, err := captureFanoutStdout(c, c.Execute)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out.String() + string(got)
+	}
+
+	var env struct {
+		Input   string
+		Results []struct {
+			VulnID string
+			Result map[string]string
+		}
+	}
+	got := run("pkg:npm/lodash@4.17.20")
+	if err := json.Unmarshal([]byte(got), &env); err != nil || len(env.Results) != 1 || env.Results[0].VulnID != "CVE-2021-1" || env.Input == "" {
+		t.Fatalf("a purl resolving to one id: want the envelope, got %s (%v)", got, err)
+	}
+
+	var raw map[string]any
+	got = run("CVE-2021-44228")
+	if err := json.Unmarshal([]byte(got), &raw); err != nil || raw["id"] != "CVE-2021-44228" || raw["results"] != nil {
+		t.Fatalf("an id named directly: want the raw document, got %s (%v)", got, err)
+	}
+}
+
+// A YAML run over several ids printed the documents back to back, which reads
+// as one document with duplicate keys. They are a YAML stream now.
+func TestFanoutYAMLSeparatesDocuments(t *testing.T) {
+	fakeResolveServer(t, `["CVE-2021-1","CVE-2021-2","CVE-2021-3"]`, nil)
+	c := &cobra.Command{Use: "probe <vuln-id>", Args: cobra.ExactArgs(1), RunE: func(_ *cobra.Command, a []string) error {
+		if a[0] == "CVE-2021-2" {
+			return errors.New("API error (404): Vulnerability not found")
+		}
+		fmt.Printf("id: %s\n", a[0])
+		return nil
+	}}
+	c.Flags().StringP("output", "o", "pretty", "Output format (json, yaml, pretty)")
+	wrapVulnCommand(c)
+	var out bytes.Buffer
+	c.SetOut(&out)
+	c.SetErr(io.Discard)
+	c.SetArgs([]string{"pkg:npm/lodash@4.17.20", "-o", "yaml"})
+	if err := c.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if want := "id: CVE-2021-3\n---\nid: CVE-2021-1\n"; out.String() != want {
+		t.Errorf("yaml stream = %q, want %q", out.String(), want)
+	}
+}
+
 // --vuln-id A --vuln-id B (or A,B) runs A and B. It used to send "A,B" to
 // resolve, which widened both through their alias groups to 85 ids.
 func TestRepeatedVulnIDsRunAsNamed(t *testing.T) {

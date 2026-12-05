@@ -184,6 +184,57 @@ func (s *ExceptionSet) Validate() error {
 	return nil
 }
 
+// IsNoLicenceMarker reports whether id is UNKNOWN or NOASSERTION: not SPDX
+// licence ids, but the values a finding carries when no licence was found,
+// and so a legitimate thing to write an exception against.
+func IsNoLicenceMarker(id string) bool {
+	id = strings.TrimSpace(id)
+	return strings.EqualFold(id, "UNKNOWN") || strings.EqualFold(id, "NOASSERTION")
+}
+
+// UnknownExceptionLicences returns the parts of a licence expression that are
+// not a known SPDX id, a LicenseRef-/DocumentRef- custom id or a no-licence
+// marker. Empty means every part is recognised.
+func UnknownExceptionLicences(id string) []string {
+	if strings.TrimSpace(id) == "" || IsNoLicenceMarker(id) {
+		return nil
+	}
+	parts := ParseSPDXExpression(id)
+	if len(parts) == 0 {
+		return []string{id}
+	}
+	var unknown []string
+	for _, part := range parts {
+		if strings.HasPrefix(part, "LicenseRef-") || strings.HasPrefix(part, "DocumentRef-") || IsNoLicenceMarker(part) {
+			continue
+		}
+		if CanonicalSPDXID(part) == "" {
+			unknown = append(unknown, part)
+		}
+	}
+	return unknown
+}
+
+// Warnings lists entries whose licence is not a recognised id. They are not
+// errors: a package exception may name the licence text a registry reported,
+// and refusing a hand-written file over it would hide every other exception.
+// But a misspelt id matches no finding, so 'exceptions add' and 'exceptions
+// ls' say so, and both treat a hand-written file the same way.
+func (s *ExceptionSet) Warnings() []string {
+	var out []string
+	for i, b := range s.Blanket {
+		if len(UnknownExceptionLicences(b.License)) > 0 {
+			out = append(out, fmt.Sprintf("blanket[%d]: %q is not a known SPDX licence id; it matches only a finding reporting exactly that text", i, b.License))
+		}
+	}
+	for i, p := range s.Packages {
+		if len(UnknownExceptionLicences(p.License)) > 0 {
+			out = append(out, fmt.Sprintf("packages[%d] (%s): %q is not a known SPDX licence id; it matches only a finding reporting exactly that text", i, firstNonEmptyStr(p.Purl, p.Name), p.License))
+		}
+	}
+	return out
+}
+
 // Applied is a matched exception, with why it matched.
 type Applied struct {
 	// Exception is the governance metadata.

@@ -3,7 +3,10 @@ package bom
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"github.com/vulnesis/cli/internal/cdx"
 )
 
 // corpusFixture writes a small multi-document corpus and returns its directory.
@@ -264,6 +267,58 @@ func TestWhereMatchesEveryPurlSpelling(t *testing.T) {
 	}
 	if res := idx.Search("pkg:npm/%40babel", 10); res.Totals["components"] != 1 {
 		t.Errorf("Search of an escaped purl prefix found %d components, want 1", res.Totals["components"])
+	}
+}
+
+// A purl search with a version was canonicalised with the version kept, and a
+// component key has none, so pkg:npm/@babel/core@7.0.0 found nothing.
+func TestSearchWithAVersionedPurl(t *testing.T) {
+	dir := t.TempDir()
+	body := testCDX(t, cdxTestDoc{
+		SerialNumber: "urn:uuid:eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+		Components: []cdxTestComponent{
+			{Type: "library", BOMRef: "b", Name: "@babel/core", Version: "7.0.0", Purl: "pkg:npm/%40babel/core@7.0.0"},
+		},
+	})
+	if err := os.WriteFile(filepath.Join(dir, "x.cdx.json"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	idx, _ := buildIndex(t, dir)
+	for _, q := range []string{"pkg:npm/%40babel/core@7.0.0", "pkg:npm/@babel/core@7.0.0", "pkg:npm/@babel/core"} {
+		if res := idx.Search(q, 10); res.Totals["components"] != 1 {
+			t.Errorf("Search(%q) found %d components, want 1", q, res.Totals["components"])
+		}
+	}
+}
+
+// Documents written before cdx.SBOMPurl spell a scoped npm package
+// pkg:npm/babel/core (the %40 dropped, the slash sometimes escaped). The
+// component's name says @babel/core, so where, skew and diff treat it as the
+// scoped package rather than an unrelated one named core in namespace babel.
+func TestOlderScopedNpmPurlsAreTheScopedPackage(t *testing.T) {
+	dir := t.TempDir()
+	for name, purl := range map[string]string{
+		"old.cdx.json":     "pkg:npm/babel/core@7.0.0",
+		"escaped.cdx.json": "pkg:npm/babel%2Fcore@7.1.0",
+		"new.cdx.json":     "pkg:npm/%40babel/core@7.2.0",
+	} {
+		ver := purl[strings.LastIndex(purl, "@")+1:]
+		body := testCDX(t, cdxTestDoc{
+			SerialNumber: "urn:uuid:" + map[string]string{"old.cdx.json": "11111111", "escaped.cdx.json": "22222222", "new.cdx.json": "33333333"}[name] + "-ffff-4fff-8fff-ffffffffffff",
+			Components:   []cdxTestComponent{{Type: "library", BOMRef: "b", Name: "@babel/core", Version: ver, Purl: purl}},
+		})
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	idx, _ := buildIndex(t, dir)
+	if br := idx.Where("pkg:npm/@babel/core"); len(br.Locations) != 3 {
+		t.Errorf("Where found %d documents, want all 3", len(br.Locations))
+	}
+	// A name that does not start with @ is left as written.
+	plain := &cdx.Component{Name: "core", Purl: "pkg:npm/babel/core@1.0.0"}
+	if got := componentPurlKey(plain); got != "pkg:npm/babel/core" {
+		t.Errorf("unscoped component keyed %q", got)
 	}
 }
 

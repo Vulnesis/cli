@@ -74,3 +74,28 @@ func TestLicenseExceptionsLsWithNoFileIsEmpty(t *testing.T) {
 		t.Error("ls --file missing.yaml succeeded")
 	}
 }
+
+// UNKNOWN and NOASSERTION are what a finding carries when no licence was
+// found, and a package exception may name its registry's licence text; both
+// were refused by add although a hand-written file accepted them.
+func TestLicenseExceptionsAddAcceptsMarkersAndPackageText(t *testing.T) {
+	root := t.TempDir()
+	for _, set := range []map[string]string{
+		{"license": "UNKNOWN", "reason": "r"},
+		{"license": "noassertion", "reason": "r"},
+		{"license": "Custom Vendor Licence", "purl": "pkg:npm/acme-lib", "reason": "r"},
+		{"license": "Custom Vendor Licence", "name": "acme-lib", "reason": "r"},
+	} {
+		if err := runLicenseExceptionsAdd(exceptionsTestCmd(t, root, set), nil); err != nil {
+			t.Errorf("%v rejected: %v", set, err)
+		}
+	}
+	data, _ := os.ReadFile(filepath.Join(root, defaultExceptionsPath))
+	if !strings.Contains(string(data), "NOASSERTION") {
+		t.Errorf("NOASSERTION not stored canonically:\n%s", data)
+	}
+	// A blanket exception still needs a real id.
+	if err := runLicenseExceptionsAdd(exceptionsTestCmd(t, root, map[string]string{"license": "Custom Vendor Licence", "reason": "r"}), nil); err == nil {
+		t.Error("a blanket exception for a non-SPDX licence was accepted")
+	}
+}

@@ -170,3 +170,24 @@ func TestSnippetContextRegisteredForSARIFFamily(t *testing.T) {
 		}
 	}
 }
+
+// TestScanFamilyRefusesABadTagAndDepth: --tag bad was dropped silently and
+// --depth 0 read no file and said CLEAN. Both are refused by every member of
+// the scan family, before any work.
+func TestScanFamilyRefusesABadTagAndDepth(t *testing.T) {
+	noAPICalls(t)
+	root := t.TempDir()
+	for _, name := range scanFamily {
+		resetScanFamilyFlags(t, name)
+		out, err := executeCommand(t, rootCmd, name, "--path", root, "--tag", "bad", "--no-analytics", "--no-banner", "--no-progress")
+		resetScanFlag(t, name, "tag")
+		if err == nil || !strings.Contains(err.Error(), "not key=value") {
+			t.Errorf("%s --tag bad: want a key=value error, got %v\n%s", name, err, out)
+		}
+		out, err = executeCommand(t, rootCmd, name, "--path", root, "--depth", "0", "--no-analytics", "--no-banner", "--no-progress")
+		resetScanFlag(t, name, "depth")
+		if err == nil || !strings.Contains(err.Error(), "--depth 0") {
+			t.Errorf("%s --depth 0: want a depth error, got %v\n%s", name, err, out)
+		}
+	}
+}

@@ -170,7 +170,13 @@ func rewriteAutofixCommandsForPackageManagers(plans []autofix.FixCandidate, file
 	for i := range out {
 		// No package manager installs from a file that is not a manifest (an
 		// SBOM): BuildPlans left it manual with no command, and it stays so.
-		if !autofix.IsInstallableManifest(out[i].SourceFile) {
+		// The file is classified at the path the scan found it, not by its
+		// relative name, which would be read from the working directory.
+		src := out[i].SourceFile
+		if abs := absByRel[filepath.Clean(src)]; abs != "" && src != "" {
+			src = abs
+		}
+		if out[i].NotAManifest() || !autofix.IsInstallableManifest(src) {
 			out[i].Command = ""
 			continue
 		}

@@ -1,6 +1,7 @@
 package cdx
 
 import (
+	"reflect"
 	"testing"
 
 	cyclonedx "github.com/Vulnetix/vdb-cyclonedx"
@@ -342,5 +343,37 @@ func TestReauthorKeepsAThirdPartyAuthor(t *testing.T) {
 	}
 	if existing.Metadata.Tools.Find(cyclonedx.ToolSCA) == nil || existing.Metadata.Tools.Find("syft") == nil {
 		t.Errorf("tools = %+v, want syft and this run", existing.Metadata.Tools.Components)
+	}
+}
+
+// TestMergeVulnerabilitiesTakesThisScansReading: the entry on disk kept its
+// vulnetix:version-status and exploit count forever, so memory and a replay
+// disagreed with every later scan. A hand-added property stays.
+func TestMergeVulnerabilitiesTakesThisScansReading(t *testing.T) {
+	bom := &BOM{Vulnerabilities: []Vulnerability{{ID: "CVE-1", BOMRef: "r1", Properties: []Property{
+		{Name: "vulnetix:version-status", Value: "affected"},
+		{Name: "vulnetix:exploit-count", Value: "1"},
+		{Name: "team:owner", Value: "payments"},
+		{Name: "vulnetix:note", Value: "hand-added"},
+	}}}}
+	mergeVulnerabilities(bom, []Vulnerability{{ID: "CVE-1", BOMRef: "r1", Properties: []Property{
+		{Name: "vulnetix:version-status", Value: "not-affected"},
+		{Name: "vulnetix:exploit-count", Value: "4"},
+		{Name: "vulnetix:aliases", Value: "GHSA-x"},
+		{Name: "team:owner", Value: "scanner"},
+	}}})
+	got := map[string][]string{}
+	for _, p := range bom.Vulnerabilities[0].Properties {
+		got[p.Name] = append(got[p.Name], p.Value)
+	}
+	want := map[string][]string{
+		"vulnetix:version-status": {"not-affected"},
+		"vulnetix:exploit-count":  {"4"},
+		"vulnetix:aliases":        {"GHSA-x"},
+		"team:owner":              {"payments"},
+		"vulnetix:note":           {"hand-added"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("properties = %v, want %v", got, want)
 	}
 }

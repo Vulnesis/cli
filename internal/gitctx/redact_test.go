@@ -8,17 +8,22 @@ import (
 
 func TestSanitizeRemoteURL(t *testing.T) {
 	cases := map[string]string{
-		"https://oauth2:SECRET@github.com/acme/demo.git": "https://github.com/acme/demo.git",
-		"https://SECRET@github.com/acme/demo.git":        "https://github.com/acme/demo.git",
-		"http://u:p@example.com:8080/r.git":              "http://example.com:8080/r.git",
-		"https://github.com/acme/demo.git":               "https://github.com/acme/demo.git",
-		"ssh://git:SECRET@github.com/acme/demo.git":      "ssh://git@github.com/acme/demo.git",
-		"ssh://git@github.com/acme/demo.git":             "ssh://git@github.com/acme/demo.git",
-		"git@github.com:acme/demo.git":                   "git@github.com:acme/demo.git",
-		"https://user:p%zz@host/x.git":                   "https://host/x.git",
-		"https://user:SE@CRET@host/x.git":                "https://host/x.git",
-		"/srv/git/demo.git":                              "/srv/git/demo.git",
-		"":                                               "",
+		"https://oauth2:SECRET@github.com/acme/demo.git":                "https://github.com/acme/demo.git",
+		"https://SECRET@github.com/acme/demo.git":                       "https://github.com/acme/demo.git",
+		"http://u:p@example.com:8080/r.git":                             "http://example.com:8080/r.git",
+		"https://github.com/acme/demo.git":                              "https://github.com/acme/demo.git",
+		"ssh://git:SECRET@github.com/acme/demo.git":                     "ssh://git@github.com/acme/demo.git",
+		"ssh://git@github.com/acme/demo.git":                            "ssh://git@github.com/acme/demo.git",
+		"git@github.com:acme/demo.git":                                  "git@github.com:acme/demo.git",
+		"https://user:p%zz@host/x.git":                                  "https://host/x.git",
+		"https://user:SE@CRET@host/x.git":                               "https://host/x.git",
+		"/srv/git/demo.git":                                             "/srv/git/demo.git",
+		"https://gitlab.com/acme/demo.git?private_token=SECRET":         "https://gitlab.com/acme/demo.git",
+		"https://gitlab.com/acme/demo.git?access_token=SECRET#frag":     "https://gitlab.com/acme/demo.git",
+		"https://u:SECRET@gitlab.com/acme/demo.git?access_token=SECRET": "https://gitlab.com/acme/demo.git",
+		"https://user:p%zz@host/x.git?private_token=SECRET":             "https://host/x.git",
+		"https://host/x.git?":                                           "https://host/x.git",
+		"":                                                              "",
 	}
 	for in, want := range cases {
 		if got := SanitizeRemoteURL(in); got != want {

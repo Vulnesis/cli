@@ -1831,13 +1831,26 @@ func unresolvedPackageNames(pkgs []scan.ScopedPackage) []string {
 
 // unresolvedOnlyNote says why a scan whose packages all lack a resolved version
 // asked the VDB nothing, naming the files they came from.
+//
+// The count is unique name and ecosystem, the set the report header counts, so
+// a package declared in two manifests is one dependency in both places. A run
+// whose packages all come from container files is told to pin image tags and
+// installed package versions: a lock file does not exist for a Dockerfile.
 func unresolvedOnlyNote(pkgs []scan.ScopedPackage) string {
 	var files []string
 	seen := map[string]bool{}
+	unique := map[string]bool{}
+	containerOnly := len(pkgs) > 0
 	for _, p := range pkgs {
+		if p.Name != "" {
+			unique[p.Name+"::"+p.Ecosystem] = true
+		}
 		if p.SourceFile != "" && !seen[p.SourceFile] {
 			seen[p.SourceFile] = true
 			files = append(files, p.SourceFile)
+		}
+		if !fromContainerFile(p) {
+			containerOnly = false
 		}
 	}
 	sort.Strings(files)
@@ -1845,5 +1858,23 @@ func unresolvedOnlyNote(pkgs []scan.ScopedPackage) string {
 	if len(files) > 0 {
 		where = " in " + strings.Join(files, ", ")
 	}
-	return fmt.Sprintf("none of the %d dependenc(ies)%s has a resolved version (a range, latest, or no version at all), so none can be checked for vulnerabilities: generate a lock file or pin exact versions, then re-run the scan", len(pkgs), where)
+	n := len(unique)
+	deps := "dependency"
+	if n != 1 {
+		deps = "dependencies"
+	}
+	advice := "generate a lock file or pin exact versions, then re-run the scan"
+	if containerOnly {
+		advice = "pin the image tags (or digests) and the package versions the build installs (apk add curl=8.9.1-r0, apt-get install curl=7.88.1-10), then re-run the scan"
+	}
+	return fmt.Sprintf("none of the %d %s%s has a resolved version (a range, latest, or no version at all), so none can be checked for vulnerabilities: %s", n, deps, where, advice)
+}
+
+// fromContainerFile reports whether a package was read from a container build
+// file or image rather than a language manifest.
+func fromContainerFile(p scan.ScopedPackage) bool {
+	if p.SourceType == scan.SourceTypeContainer || strings.EqualFold(p.Ecosystem, "docker") {
+		return true
+	}
+	return p.SourceFile != "" && isContainerfile(filepath.Base(p.SourceFile))
 }

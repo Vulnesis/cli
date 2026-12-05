@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -15,6 +16,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
+	"github.com/vulnesis/cli/internal/cdx"
 	"github.com/vulnesis/cli/internal/defences"
 	"github.com/vulnesis/cli/internal/display"
 	"github.com/vulnesis/cli/internal/pipeline"
@@ -422,4 +424,71 @@ func runJSONReport(rep report.Report, sr *sast.SASTReport, label string) ([]byte
 	}
 	cr := codeReportFrom(sr, label)
 	return report.RenderRunJSON(rep, &cr)
+}
+
+// scaPublishableKinds drops "sca" from the code scanning categories a scan
+// publishes when it checked no package because none had a resolved version.
+// Its SARIF has no results, and an empty upload closes every open dependency
+// alert though nothing was looked at.
+func scaPublishableKinds(kinds []string, rep report.Report, w io.Writer) []string {
+	if len(rep.Meta.Unresolved) == 0 || rep.Meta.CheckedPackages() > 0 {
+		return kinds
+	}
+	out := make([]string, 0, len(kinds))
+	for _, k := range kinds {
+		if k != "sca" {
+			out = append(out, k)
+		}
+	}
+	if len(out) != len(kinds) {
+		fmt.Fprintln(w, "  GitHub code scanning: SCA not published, no package has a resolved version (open alerts are left as they are)")
+	}
+	return out
+}
+
+// unresolvedProperty is the metadata property that carries the packages a scan
+// never looked up, so a replay of the BOM (vulnesis report) is not clean over
+// them either. Its value is a JSON array: a range such as ">=1.0,<2" has commas.
+const unresolvedProperty = "vulnetix:sca/unresolved"
+
+// stampUnresolved records names as unresolvedProperty, replacing the previous
+// run's value; no names removes it.
+func stampUnresolved(bom *cdx.BOM, names []string) {
+	if bom == nil {
+		return
+	}
+	if bom.Metadata == nil {
+		if len(names) == 0 {
+			return
+		}
+		bom.Metadata = &cdx.Metadata{}
+	}
+	props := bom.Metadata.Properties[:0:0]
+	for _, p := range bom.Metadata.Properties {
+		if p.Name != unresolvedProperty {
+			props = append(props, p)
+		}
+	}
+	if len(names) > 0 {
+		if data, err := json.Marshal(names); err == nil {
+			props = append(props, cdx.Property{Name: unresolvedProperty, Value: string(data)})
+		}
+	}
+	bom.Metadata.Properties = props
+}
+
+// storedUnresolved reads unresolvedProperty back.
+func storedUnresolved(bom *cdx.BOM) []string {
+	if bom == nil || bom.Metadata == nil {
+		return nil
+	}
+	for _, p := range bom.Metadata.Properties {
+		if p.Name == unresolvedProperty {
+			var names []string
+			if json.Unmarshal([]byte(p.Value), &names) == nil {
+				return names
+			}
+		}
+	}
+	return nil
 }

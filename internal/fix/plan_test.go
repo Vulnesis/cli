@@ -1,6 +1,8 @@
 package fix
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -77,9 +79,41 @@ func TestBuildPlansUsesTheAdvisoryRangeFix(t *testing.T) {
 }
 
 func TestRemediationFallbackTargetPicksTheVersionThatClearsMost(t *testing.T) {
-	target, decision := remediationFallbackTarget("1.7.7", []string{"1.8.2", "1.20.0", "1.12.0", "2.0.0"}, 0)
+	target, decision := remediationFallbackTarget("1.7.7", []string{"1.8.2", "1.20.0", "1.12.0", "2.0.0"}, 0,
+		map[string][]string{"1.8.2": {"CVE-A"}, "1.20.0": {"CVE-B"}, "1.12.0": {"CVE-C"}, "2.0.0": {"CVE-D"}})
 	require.False(t, decision.Skipped)
 	require.Equal(t, "1.20.0", target)
+	// 2.0.0 is beyond --max-major-bump 0: 1.20.0 is a partial fix, and the
+	// advisory only 2.0.0 fixes is named as left open.
+	require.Contains(t, decision.Note, "partial fix")
+	require.Contains(t, decision.Note, "CVE-D")
+	require.Contains(t, decision.Note, "2.0.0")
+	require.NotContains(t, decision.Note, "CVE-B")
+
+	// With no cap in the way the target is a complete fix and says nothing.
+	target, decision = remediationFallbackTarget("1.7.7", []string{"1.8.2", "1.20.0"}, 0, map[string][]string{"1.8.2": {"CVE-A"}, "1.20.0": {"CVE-B"}})
+	require.Equal(t, "1.20.0", target)
+	require.Empty(t, decision.Note)
+}
+
+// A capped fallback plan carries the partial reason through BuildPlans.
+func TestBuildPlansNamesTheAdvisoryAMajorCapLeavesOpen(t *testing.T) {
+	root := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(root, "requirements.txt"), []byte("requests==1.7.7\n"), 0o644))
+	pkg := scan.ScopedPackage{Name: "requests", Version: "1.7.7", Ecosystem: "pypi", SourceFile: "requirements.txt", IsDirect: true}
+	vuln := func(id, fix string) scan.EnrichedVuln {
+		return scan.EnrichedVuln{
+			VulnFinding: scan.VulnFinding{CveID: id, PackageName: "requests", PackageVer: "1.7.7", Ecosystem: "pypi", SourceFile: "requirements.txt"},
+			Remediation: &scan.RemediationInfo{FixVersion: fix},
+		}
+	}
+	batch := BuildPlans([]scan.EnrichedVuln{vuln("CVE-B", "1.20.0"), vuln("CVE-D", "2.0.0")}, []scan.ScopedPackage{pkg},
+		nil, nil, Options{Strategy: StrategyStable, MaxMajorBump: 0, Root: root})
+	require.Len(t, batch.Plans, 1)
+	p := batch.Plans[0]
+	require.Equal(t, "1.20.0", p.TargetVer)
+	require.Contains(t, p.Reason, "CVE-D")
+	require.Contains(t, p.Reason, "partial fix")
 }
 
 // TestBuildPlansNeverInstallsFromAnSBOM is the UAT finding F22: a directory
@@ -102,8 +136,39 @@ func TestBuildPlansNeverInstallsFromAnSBOM(t *testing.T) {
 	require.False(t, IsInstallableManifest("sbom.spdx.json"))
 }
 
+// The manifest check was given the source file's base name, so it classified
+// whatever file of that name the working directory held: a requirements file
+// recognised by its content (deps/base.txt) was "not a package manifest" when
+// fix ran from anywhere but the scan root. It is read at the scan root now.
+func TestBuildPlansReadsTheManifestAtTheScanRoot(t *testing.T) {
+	root := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "deps"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "deps", "base.txt"), []byte("requests==2.32.3\nflask==3.0.0\n"), 0o644))
+	t.Chdir(t.TempDir()) // somewhere with no deps/base.txt
+
+	plan := func(file string, opts Options) FixCandidate {
+		batch := BuildPlans([]scan.EnrichedVuln{{
+			VulnFinding: scan.VulnFinding{CveID: "CVE-1", PackageName: "requests", PackageVer: "2.32.3", Ecosystem: "pypi", SourceFile: file},
+			Remediation: &scan.RemediationInfo{FixVersion: "2.33.0"},
+		}}, []scan.ScopedPackage{{Name: "requests", Version: "2.32.3", Ecosystem: "pypi", SourceFile: file, IsDirect: true}},
+			nil, nil, opts)
+		require.Len(t, batch.Plans, 1)
+		return batch.Plans[0]
+	}
+	p := plan("deps/base.txt", Options{Strategy: StrategyStable, Root: root})
+	require.False(t, p.NotAManifest(), "deps/base.txt read from the working directory: %s", p.SkipReason)
+	require.NotContains(t, p.SkipReason, "not a package manifest")
+
+	// No file at all is no manifest, said without naming "." as the file.
+	p = plan("", Options{Strategy: StrategyStable, Root: root})
+	require.True(t, p.Skipped)
+	require.True(t, p.NotAManifest())
+	require.NotContains(t, p.SkipReason, ". is not")
+	require.Contains(t, p.SkipReason, "no manifest is recorded")
+}
+
 func TestRemediationFallbackTargetHonorsMajorGuardrail(t *testing.T) {
-	target, decision := remediationFallbackTarget("1.0.0", []string{"2.0.0"}, 0)
+	target, decision := remediationFallbackTarget("1.0.0", []string{"2.0.0"}, 0, nil)
 
 	require.Empty(t, target)
 	require.True(t, decision.Skipped)

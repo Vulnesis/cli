@@ -16,6 +16,7 @@ package report
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -104,7 +105,7 @@ func BuildSARIF(r Report, root, toolVersion string) *sarif.Log {
 	for _, id := range ruleOrder {
 		descriptors = append(descriptors, *rules[id])
 	}
-	return &sarif.Log{
+	log := &sarif.Log{
 		Schema:  "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json",
 		Version: "2.1.0",
 		Runs: []sarif.Run{{
@@ -118,6 +119,32 @@ func BuildSARIF(r Report, root, toolVersion string) *sarif.Log {
 			AutomationDetails: &sarif.RunAutomationDetails{ID: sast.AutomationID("sca")},
 		}},
 	}
+	log.AddExecutionNotifications(lookupNotifications(r.Meta))
+	return log
+}
+
+// lookupNotifications names the packages the run did not check, so an empty
+// results array beside them reads as "not looked at", never as clean.
+func lookupNotifications(m Meta) []string {
+	var notes []string
+	if len(m.Unresolved) > 0 {
+		notes = append(notes, fmt.Sprintf("%s not checked: no resolved version (generate a lock file or pin exact versions): %s",
+			plural(len(m.Unresolved), "package"), nameList(m.Unresolved)))
+	}
+	if len(m.Unchecked) > 0 {
+		notes = append(notes, fmt.Sprintf("%s could not be checked (the advisory lookup failed after retries): %s",
+			plural(len(m.Unchecked), "package"), nameList(m.Unchecked)))
+	}
+	return notes
+}
+
+// nameList joins names, capped so one notification stays readable.
+func nameList(names []string) string {
+	const max = 50
+	if len(names) <= max {
+		return strings.Join(names, ", ")
+	}
+	return strings.Join(names[:max], ", ") + fmt.Sprintf(" and %d more", len(names)-max)
 }
 
 // securitySeverityFor prefers the advisory's own CVSS score, which is what

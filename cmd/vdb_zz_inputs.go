@@ -30,6 +30,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
+	"github.com/vulnesis/cli/pkg/tty"
 	"github.com/vulnesis/cli/pkg/vdb"
 )
 
@@ -136,13 +137,18 @@ func wrapVulnCommand(c *cobra.Command) {
 			ids = ids[:maxInputFanout]
 		}
 		var failed, skipped []string
+		// An input that is not a vulnerability id always answers in the
+		// fan-out shape, even when it resolves to one id: a script reading
+		// .results must not have to guess whether the package had one advisory
+		// or several. Ids named directly keep each command's own document.
+		envelope := len(ids) > 1 || !onlyVulnIDs(in)
 		docs := newFanoutDocs(cmd, in.Label())
 		for i, id := range ids {
 			if len(ids) > 1 {
 				fmt.Fprintf(cmd.ErrOrStderr(), "\n── %s (%d of %d, from %s)\n", id, i+1, len(ids), in.Label())
 			}
 			var err error
-			if len(ids) > 1 {
+			if envelope {
 				err = docs.run(id, func() error { return orig(cmd, append([]string{id}, rest...)) })
 			} else {
 				err = orig(cmd, append([]string{id}, rest...))
@@ -325,25 +331,34 @@ func anyFlagChanged(cmd *cobra.Command, names []string) bool {
 	return false
 }
 
-// fanoutDocs keeps a multi-id JSON run one JSON document. Each id's run prints
+// fanoutDocs keeps a fan-out JSON run one JSON document. Each id's run prints
 // its own document; printed one after another they were N concatenated
 // documents that jq and every JSON parser reject. In a JSON run each id's
 // output is captured, and flush writes them once as
 //
 //	{"input": "<label>", "results": [{"vulnId": "...", "result": {...}}, ...]}
 //
-// Output that is not JSON (a pretty view, a file the command wrote) is written
-// through as it was printed, in order.
+// A YAML run is captured too and written as a YAML stream, one document per id
+// separated by "---". Output that is not JSON (a pretty view, a file the
+// command wrote) is written through as it was printed, in order.
 type fanoutDocs struct {
 	cmd     *cobra.Command
 	label   string
 	capture bool
+	yaml    bool
 	ids     []string
 	chunks  [][]byte
 }
 
 func newFanoutDocs(cmd *cobra.Command, label string) *fanoutDocs {
-	return &fanoutDocs{cmd: cmd, label: label, capture: jsonOutputRequested(cmd)}
+	y := yamlOutputRequested(cmd)
+	return &fanoutDocs{cmd: cmd, label: label, capture: y || jsonOutputRequested(cmd), yaml: y}
+}
+
+// yamlOutputRequested reports whether -o is the view and selects YAML.
+func yamlOutputRequested(cmd *cobra.Command) bool {
+	fl := cmd.Flags().Lookup("output")
+	return fl != nil && fl.DefValue == "pretty" && strings.EqualFold(strings.TrimSpace(fl.Value.String()), "yaml")
 }
 
 // jsonOutputRequested reports whether the command will print JSON. Where -o
@@ -418,6 +433,24 @@ func (d *fanoutDocs) flush() error {
 		return nil
 	}
 	out := d.cmd.OutOrStdout()
+	if d.yaml {
+		first := true
+		for _, c := range d.chunks {
+			if len(bytes.TrimSpace(c)) == 0 {
+				continue // skipped or failed: said on stderr
+			}
+			if !first {
+				if _, err := io.WriteString(out, "---\n"); err != nil {
+					return err
+				}
+			}
+			first = false
+			if _, err := out.Write(c); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
 	type result struct {
 		VulnID string          `json:"vulnId"`
 		Result json.RawMessage `json:"result"`
@@ -452,6 +485,14 @@ func (d *fanoutDocs) flush() error {
 	}{d.label, results}, "", resolveIndent())
 	if err != nil {
 		return err
+	}
+	// Each id's document was captured through a pipe, so printOutput never
+	// highlighted it; the envelope is highlighted here, as printOutput would.
+	if (vdbHighlight == "dark" || vdbHighlight == "light") && out == io.Writer(os.Stdout) && tty.StdoutIsTerminal() {
+		if h, herr := highlightJSON(string(body), vdbHighlight); herr == nil {
+			_, err = io.WriteString(out, h)
+			return err
+		}
 	}
 	_, err = fmt.Fprintln(out, string(body))
 	return err
