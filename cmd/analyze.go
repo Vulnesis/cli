@@ -100,6 +100,13 @@ func init() {
 func runAnalyze(cmd *cobra.Command, args []string) error {
 	dctx := display.FromCommand(cmd)
 
+	// Checked before any work: an unknown format used to be accepted and the
+	// pretty report printed after minutes of analysis.
+	outputFmt, _ := cmd.Flags().GetString("output")
+	if err := validateBOMOutput(outputFmt); err != nil {
+		return err
+	}
+
 	opts := analyze.DefaultOptions()
 	opts.Path, _ = cmd.Flags().GetString("path")
 	if len(args) == 1 {
@@ -173,6 +180,17 @@ func runAnalyze(cmd *cobra.Command, args []string) error {
 		}
 	}
 
+	// -o json prints the report itself, the same schema-validated bytes that
+	// were written to the file and uploaded; it used to print the pretty view.
+	if outputFmt == "json" {
+		if _, err := os.Stdout.Write(body); err != nil {
+			return err
+		}
+		if len(body) > 0 && body[len(body)-1] != '\n' {
+			fmt.Println()
+		}
+		return nil
+	}
 	return dctx.Render(report, func(_ interface{}, ctx *display.Context) string {
 		return renderAnalyze(ctx, report)
 	})
@@ -400,7 +418,16 @@ func renderAnalyze(dctx *display.Context, r *analyze.Report) string {
 	if len(r.Diagnostics) > 0 {
 		b.WriteString(display.Subheader(term, "Caveats"))
 		b.WriteString("\n")
+		// Several collectors can record the same caveat (each one skipped by
+		// --no-forge says so); the report keeps every record, the terminal
+		// prints each caveat once.
+		printed := map[string]bool{}
 		for _, d := range r.Diagnostics {
+			key := d.Level + "\x00" + d.Message
+			if printed[key] {
+				continue
+			}
+			printed[key] = true
 			mark := display.Muted(term, "note")
 			if d.Level == "warning" {
 				mark = "warn"
