@@ -54,6 +54,13 @@ type Options struct {
 	Manifest     string
 	Yes          bool
 	PathExplicit bool
+	// Root is the scan root that a finding's SourceFile is relative to. The
+	// manifest check reads some files to classify them (an arbitrarily named
+	// requirements file, CMakeLists.txt, package.yaml, compose YAML) and
+	// matches others by their path (CI pipelines); without it the relative
+	// path was read from the working directory, so a fix run from elsewhere
+	// classified whatever file of that name the working directory held.
+	Root string
 }
 
 // SafeVersionRejection records why a candidate Safe-Harbour version could not
@@ -84,7 +91,13 @@ type FixCandidate struct {
 	SkipReason       string
 	RejectedVersions []SafeVersionRejection // populated when SkipReason contains "no Safe-Harbour"
 	LatestAvailable  string                 // newest known version for context in the proof-of-work output
+
+	notManifest bool // SourceFile is not a manifest a package manager installs from
 }
+
+// NotAManifest reports whether BuildPlans left the candidate manual because its
+// source file is not a package manifest (an SBOM, or no file at all).
+func (c FixCandidate) NotAManifest() bool { return c.notManifest }
 
 type FixBatch struct {
 	SourceFile string
@@ -128,6 +141,10 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 
 	byFinding := map[string]*FixCandidate{}
 	legacyFixVersions := map[string][]string{}
+	// legacyFixAdvisories names, per plan key and fix version, the advisories
+	// that version fixes, so a guardrail that rules a version out can say which
+	// advisories the chosen target leaves open.
+	legacyFixAdvisories := map[string]map[string][]string{}
 	for _, v := range vulns {
 		p := pkgByKey[packageKey(v.PackageName, v.PackageVer, v.Ecosystem, v.SourceFile)]
 		if p.Name == "" {
@@ -165,6 +182,11 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 		fc.CveIDs = appendUnique(fc.CveIDs, v.CveID)
 		if fv := advisoryFixVersion(v); fv != "" {
 			legacyFixVersions[key] = appendUnique(legacyFixVersions[key], fv)
+			if legacyFixAdvisories[key] == nil {
+				legacyFixAdvisories[key] = map[string][]string{}
+			}
+			nv := normalizeVersion(fv)
+			legacyFixAdvisories[key][nv] = appendUnique(legacyFixAdvisories[key][nv], v.CveID)
 		}
 	}
 
@@ -176,8 +198,9 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 		// "pip3 install -r sbom.spdx.json" for one would run pip on a JSON
 		// document, so the finding is reported for a manual fix in the project
 		// the document describes, with no command.
-		if !IsInstallableManifest(fc.SourceFile) {
+		if !IsInstallableManifest(ResolveSourceFile(opts.Root, fc.SourceFile)) {
 			fc.Skipped = true
+			fc.notManifest = true
 			fc.SkipReason = notAManifestReason(fc.SourceFile)
 			if fc.IsDirect {
 				fc.Method = MethodDirectBump
@@ -190,10 +213,14 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 		ins := insightByPurl[purl]
 		target, decision := ResolveTarget(fc.CurrentVer, opts.Strategy, ins.LatestVersions, ins.SafeVersions, ins.SafeHarbour, opts.MaxMajorBump)
 		if decision.Skipped && strings.Contains(decision.Reason, "no Safe-Harbour") {
-			if fallback, fallbackDecision := remediationFallbackTarget(fc.CurrentVer, legacyFixVersions[packagePlanKey(fc.Ecosystem, fc.PackageName, fc.SourceFile)], opts.MaxMajorBump); fallback != "" {
+			planKey := packagePlanKey(fc.Ecosystem, fc.PackageName, fc.SourceFile)
+			if fallback, fallbackDecision := remediationFallbackTarget(fc.CurrentVer, legacyFixVersions[planKey], opts.MaxMajorBump, legacyFixAdvisories[planKey]); fallback != "" {
 				target = fallback
 				decision = fallbackDecision
 				fc.Reason = "using the advisories' fix version (legacy remediation): no Safe-Harbour target was available"
+				if decision.Note != "" {
+					fc.Reason += "; " + decision.Note
+				}
 			} else {
 				// Record why every candidate was rejected so the proof-of-work
 				// output can explain which options were considered.
@@ -441,7 +468,7 @@ func CountPlans(plans []FixCandidate) ProofCounts {
 	var counts ProofCounts
 	for _, p := range plans {
 		if p.Skipped {
-			if !p.IsDirect && IsInstallableManifest(p.SourceFile) {
+			if !p.IsDirect && !p.notManifest {
 				counts.UnresolvedDeepChains++
 			}
 			continue
@@ -514,12 +541,19 @@ func advisoryFixVersion(v scan.EnrichedVuln) string {
 // highest one inside the guardrails: the version that clears every advisory
 // it can, which is also what the report calls the package's fix. The lowest
 // would clear one advisory and leave the rest.
-func remediationFallbackTarget(current string, versions []string, maxMajorBump int) (string, TargetDecision) {
+//
+// When --max-major-bump rules out a version above the one chosen, the chosen
+// target is a partial fix, and the decision's Note says so, naming the
+// advisories (from advisories, fix version to ids) that stay open. Before,
+// the plan read as a complete fix and the open advisory surfaced only on the
+// next scan.
+func remediationFallbackTarget(current string, versions []string, maxMajorBump int, advisories map[string][]string) (string, TargetDecision) {
 	if len(versions) == 0 {
 		return "", TargetDecision{Skipped: true, Reason: "no remediation fix version available"}
 	}
 	current = normalizeVersion(current)
 	candidates := make([]string, 0, len(versions))
+	var overCap []string
 	seen := map[string]bool{}
 	for _, v := range versions {
 		v = normalizeVersion(v)
@@ -534,6 +568,7 @@ func remediationFallbackTarget(current string, versions []string, maxMajorBump i
 			curMajor, okCur := majorOf(current)
 			tgtMajor, okTarget := majorOf(v)
 			if okCur && okTarget && int(tgtMajor-curMajor) > maxMajorBump {
+				overCap = append(overCap, v)
 				continue
 			}
 		}
@@ -543,7 +578,26 @@ func remediationFallbackTarget(current string, versions []string, maxMajorBump i
 	if len(sorted) == 0 {
 		return "", TargetDecision{Skipped: true, Reason: "remediation fix version was unavailable within autofix guardrails"}
 	}
-	return sorted[0], TargetDecision{}
+	target := sorted[0]
+	var open []string
+	var needs []string
+	for _, v := range sortableVersions(overCap, true) {
+		if !lessThan(target, v) {
+			continue
+		}
+		needs = append(needs, v)
+		for _, id := range advisories[v] {
+			open = appendUnique(open, id)
+		}
+	}
+	if len(needs) == 0 {
+		return target, TargetDecision{}
+	}
+	what := "an advisory"
+	if len(open) > 0 {
+		what = strings.Join(open, ", ")
+	}
+	return target, TargetDecision{Note: fmt.Sprintf("partial fix: %s stays open (fixed in %s, beyond --max-major-bump %d)", what, strings.Join(needs, ", "), maxMajorBump)}
 }
 
 func sameManifest(want, got string) bool {
@@ -595,15 +649,30 @@ func editableManifestFor(sourceFile string, groups []scan.ManifestGroup) string 
 // the file: a manifest or lockfile the scanner recognises by name. An SBOM
 // (sbom.spdx.json, bom.cdx.json) is detected by content and is not one, so
 // it is never given to an install command.
+//
+// sourceFile must name the file itself (see ResolveSourceFile), not only its
+// name: the classification reads some files and matches others by path.
 func IsInstallableManifest(sourceFile string) bool {
 	if sourceFile == "" {
 		return false
 	}
-	_, ok := scan.DetectManifest(filepath.Base(sourceFile))
+	_, ok := scan.DetectManifest(sourceFile)
 	return ok
 }
 
+// ResolveSourceFile is a finding's source file as a path the process can open:
+// joined to the scan root when it is relative and a root is known.
+func ResolveSourceFile(root, sourceFile string) string {
+	if sourceFile == "" || root == "" || filepath.IsAbs(sourceFile) {
+		return sourceFile
+	}
+	return filepath.Join(root, sourceFile)
+}
+
 func notAManifestReason(sourceFile string) string {
+	if strings.TrimSpace(sourceFile) == "" {
+		return "no manifest is recorded for this finding, so there is nothing to install from: fix it where the package is declared"
+	}
 	return fmt.Sprintf("%s is not a package manifest (an SBOM lists packages, nothing installs from it): fix the project it describes", filepath.Base(sourceFile))
 }
 
