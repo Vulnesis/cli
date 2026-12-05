@@ -7,7 +7,7 @@ import data.vulnetix.helpers
 metadata := {
 	"id": "VNX-PY-007",
 	"name": "subprocess with shell=True",
-	"description": "A shell command line is built from non-constant text and run by /bin/sh: subprocess.call/run/Popen/check_call/check_output with shell=True (through the module, an `import subprocess as sp` alias or a name imported from subprocess, with the keyword anywhere in a call broken over several lines), or subprocess.getoutput/getstatusoutput and asyncio.create_subprocess_shell, which always use the shell, whose command is a variable, an f-string, a concatenation, a %-format or a .format() call; and the same call without shell=True whose argument list starts an explicit shell on a non-constant script (a list such as [sh, -c, f-string] or [cmd.exe, /c, name], inline or appended to a list in the 20 lines above). Shell metacharacters in any interpolated value (; | $() `) then run commands. A call into code the analysis cannot see is read as inert, and its value is constant, when it is not named like a source (read*, input, getenv, get_*param/header/cookie/value, query, execute, popen), every argument is a constant, and its receiver is a class, an imported module, or a local built from such a call or from a constructor with constant arguments that is only ever called with constant arguments; a call handed a run-time argument, made on a run-time receiver or named like a source stays reported. Not reported: a constant command string, or a variable assigned only constant strings in the 30 lines above, a command variable (or the script name of an explicit sh -c list) that the enclosing function (at most 120 lines up) proves holds a constant at the call (every reaching definition a literal or constant expression, after folding if/elif/else and conditional expressions whose condition is constant, a match on a constant, list/dict/ConfigParser reads at a constant index or key, copies of what a name held, and same-file functions whose every return is constant; anything unresolved stays reported), an argument list that does not start sh -c / cmd /c with a non-constant script, shell=False or a shell flag that is not the literal True, a command whose interpolations go through shlex.quote()/pipes.quote() (inline, or in the nearest assignment of the command variable), run methods of other objects (conn.run in Fabric), os.system/os.popen, and the names in comments or string literals. Whether the interpolated value is attacker-controlled is not judged.",
+	"description": "A shell command line is built from non-constant text and run by /bin/sh: subprocess.call/run/Popen/check_call/check_output with shell=True (through the module, an `import subprocess as sp` alias or a name imported from subprocess, with the keyword anywhere in a call broken over several lines), or subprocess.getoutput/getstatusoutput, asyncio.create_subprocess_shell and os.system/os.popen (through the module, an `import os as o` alias or a name imported from os), which always use the shell, whose command is a variable, an f-string, a concatenation, a %-format or a .format() call; and the same call without shell=True whose argument list starts an explicit shell on a non-constant script (a list such as [sh, -c, f-string] or [cmd.exe, /c, name], inline or appended to a list in the 20 lines above). Shell metacharacters in any interpolated value (; | $() `) then run commands. A call into code the analysis cannot see is read as inert, and its value is constant, when it is not named like a source (read*, input, getenv, get_*param/header/cookie/value, query, execute, popen), every argument is a constant, and its receiver is a class, an imported module, or a local built from such a call or from a constructor with constant arguments that is only ever called with constant arguments; a call handed a run-time argument, made on a run-time receiver or named like a source stays reported. Not reported: a constant command string, or a variable assigned only constant strings in the 30 lines above, a command variable (or the script name of an explicit sh -c list) that the enclosing function (at most 120 lines up) proves holds a constant at the call (every reaching definition a literal or constant expression, after folding if/elif/else and conditional expressions whose condition is constant, a match on a constant, list/dict/ConfigParser reads at a constant index or key, copies of what a name held, and same-file functions whose every return is constant; anything unresolved stays reported), an argument list that does not start sh -c / cmd /c with a non-constant script, shell=False or a shell flag that is not the literal True, a command whose interpolations go through shlex.quote()/pipes.quote() (inline, or in the nearest assignment of the command variable), run methods of other objects (conn.run in Fabric), and the names in comments or string literals. Whether the interpolated value is attacker-controlled is not judged.",
 	"help_uri": "https://docs.vulnetix.com/sast/rules/vnx-py-007/",
 	"languages": ["python"],
 	"severity": "high",
@@ -23,7 +23,7 @@ metadata := {
 
 _flag_fns := {"call", "run", "Popen", "check_call", "check_output"}
 
-_shell_fns := {"getoutput", "getstatusoutput", "create_subprocess_shell"}
+_shell_fns := {"getoutput", "getstatusoutput", "create_subprocess_shell", "system", "popen"}
 
 _code(line) := regex.replace(regex.replace(line, `"(\\.|[^"\\])*"`, `""`), `'(\\.|[^'\\])*'`, `''`)
 
@@ -44,10 +44,27 @@ _known(f) if f in _flag_fns
 
 _known(f) if f in {"getoutput", "getstatusoutput"}
 
+# os.system and os.popen always run their argument through /bin/sh, like
+# subprocess.getoutput: `import os as o` aliases and `from os import system`.
+_os_mods(content) := array.concat(["os"], [m[1] |
+	some m in regex.find_all_string_submatch_n(`(?m)^\s*import\s+os\s+as\s+(\w+)`, content, -1)
+])
+
+_os_bare(content) := {alias: ws[0] |
+	some m in regex.find_all_string_submatch_n(`(?m)^\s*from\s+os\s+import\s+\(?([^\n)#]+)`, content, -1)
+	some part in split(m[1], ",")
+	ws := regex.split(`\s+as\s+`, trim_space(part))
+	ws[0] in {"system", "popen"}
+	alias := ws[count(ws) - 1]
+}
+
+_all_bare(content) := object.union(_bare(content), _os_bare(content))
+
 _call_re(content) := re if {
 	fns := `(?:call|run|Popen|check_call|check_output|getoutput|getstatusoutput)`
 	mods := concat("", [`(?:`, concat("|", _mods(content)), `)\.`, fns])
-	alts := array.concat([mods, `asyncio\.create_subprocess_shell`], [a | some a, _ in _bare(content)])
+	osfns := concat("", [`(?:`, concat("|", _os_mods(content)), `)\.(?:system|popen)`])
+	alts := array.concat([mods, osfns, `asyncio\.create_subprocess_shell`], [a | some a, _ in _all_bare(content)])
 	re := concat("", [`(?:^|[^\w.])(`, concat("|", alts), `)\s*\((.*)$`])
 }
 
@@ -210,10 +227,10 @@ findings contains finding if {
 findings contains finding if {
 	some path, content in input.file_contents
 	endswith(path, ".py")
-	regex.match(`subprocess|create_subprocess_shell`, content)
+	regex.match(`subprocess|create_subprocess_shell|system|popen`, content)
 	re := _call_re(content)
 	regex.match(concat("", ["(?m)", re]), content)
-	bare := _bare(content)
+	bare := _all_bare(content)
 	lines := split(content, "\n")
 	some i, line in lines
 	contains(line, "(")

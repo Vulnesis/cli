@@ -73,7 +73,16 @@ generate_finding(severity, level, rule_id, message, artifact_uri, start_line, sn
 # continuation lines of a block comment).
 is_comment_line(line) if startswith(trim_space(line), "//")
 
-is_comment_line(line) if startswith(trim_space(line), "/*")
+# A line that opens with a block comment is a comment only when nothing but
+# further comments follows it: `/* note */ return eval(e);` is code. The
+# pattern is a run of closed block comments (one never contains "*/"), then an
+# optional unclosed block comment or line comment. It matches the engine's
+# isCommentSnippet (internal/sast/file_scope.go).
+is_comment_line(line) if {
+	t := trim_space(line)
+	startswith(t, "/*")
+	regex.match(`^(?:/\*[^*]*\*+(?:[^/*][^*]*\*+)*/\s*)*(?:/\*(?:[^*]|\*+[^*/])*\**|//.*)?$`, t)
+}
 
 is_comment_line(line) if startswith(trim_space(line), "*")
 
