@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"text/tabwriter"
@@ -108,6 +109,13 @@ func runSuppressAdd(cmd *cobra.Command, _ []string) error {
 		strings.TrimSpace(targetValue) == "" && strings.TrimSpace(filePath) == "" {
 		return fmt.Errorf("one of --rule, --finding, --value or --file is required")
 	}
+	category, err := normalizeSuppressCategory(category)
+	if err != nil {
+		return err
+	}
+	if err := validateLineRange(lineRange); err != nil {
+		return err
+	}
 	// A bare --line is not an anchor of its own: without a file it would narrow
 	// nothing, and silently ignoring it would look like it had taken effect.
 	if lineNumber > 0 && strings.TrimSpace(filePath) == "" {
@@ -159,7 +167,10 @@ func runSuppressAdd(cmd *cobra.Command, _ []string) error {
 	}
 
 	// Push to the backend first (best-effort) so we can persist the server uuid.
-	if client := newCliClient(); client != nil {
+	if isUnauthenticatedScan() {
+		fmt.Fprintln(os.Stderr, "note: not signed in; the rule is saved to .vulnetix/memory.yaml only. Run 'vulnesis auth login' to share rules with your organisation.")
+	}
+	if client := remoteSuppressionClient(); client != nil {
 		resp, err := client.CliSuppressionsSet(envForCliWithGit(git), toSetRequest(rec, expiresIn))
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "warning: could not save rule to Vulnetix backend (%v); saved locally only\n", err)
@@ -182,6 +193,57 @@ func runSuppressAdd(cmd *cobra.Command, _ []string) error {
 	}
 
 	fmt.Printf("Suppression rule added (%s).\n", suppressAnchorLabel(rec))
+	return nil
+}
+
+// remoteSuppressionClient returns a client for the organisation's shared rule
+// store, or nil for an unauthenticated run. Without a credential the client
+// falls back to the embedded community key, one organisation shared by every
+// anonymous caller: a rule written with it hid findings for every other
+// community user, and the rules read with it were theirs (43 of them hid a
+// real MD5 from cbom). So an unauthenticated run reads and writes local
+// memory.yaml only, and every remote read or write needs a real credential.
+func remoteSuppressionClient() *vdb.Client {
+	if isUnauthenticatedScan() {
+		return nil
+	}
+	return newCliClient()
+}
+
+// suppressCategories are the --category values 'ignore add' documents.
+var suppressCategories = []string{"sast", "secrets", "iac", "container", "sca", "license", "malware", "crypto", "ai"}
+
+// normalizeSuppressCategory lower-cases a --category and refuses one no
+// scanner reports, which would make a rule that never matches anything.
+func normalizeSuppressCategory(c string) (string, error) {
+	c = strings.ToLower(strings.TrimSpace(c))
+	if c == "containers" {
+		c = "container"
+	}
+	if c == "" || slices.Contains(suppressCategories, c) {
+		return c, nil
+	}
+	return "", fmt.Errorf("invalid --category %q: must be one of %s", c, strings.Join(suppressCategories, ", "))
+}
+
+// validateLineRange accepts a line ("12") or an inclusive range ("10-14").
+// The matcher ignores a range it cannot parse, so a typo would silently
+// widen the rule to the whole file.
+func validateLineRange(spec string) error {
+	spec = strings.TrimSpace(spec)
+	if spec == "" {
+		return nil
+	}
+	lo, hi, isRange := strings.Cut(spec, "-")
+	start, err := strconv.Atoi(strings.TrimSpace(lo))
+	bad := err != nil || start < 1
+	if isRange {
+		end, err := strconv.Atoi(strings.TrimSpace(hi))
+		bad = bad || err != nil || end < start
+	}
+	if bad {
+		return fmt.Errorf("invalid --line-range %q: want a line or an inclusive range such as 10-14", spec)
+	}
 	return nil
 }
 
@@ -221,7 +283,10 @@ func runSuppressList(cmd *cobra.Command, _ []string) error {
 			s.IsActive && (s.ExpiresAt == 0 || s.ExpiresAt > now), s.Type, suppressCategoryLabel(s.Category), suppressKeyLabel(s.RuleID, s.FindingID, s.TargetValue), s.FilePath, suppTruncate(s.Reason, 40), s.UUID)
 	}
 
-	if client := newCliClient(); client != nil {
+	if isUnauthenticatedScan() {
+		fmt.Fprintln(os.Stderr, "note: not signed in; showing local rules only. Run 'vulnesis auth login' to see your organisation's rules.")
+	}
+	if client := remoteSuppressionClient(); client != nil {
 		req := vdb.CliSuppressionsGetRequest{ActiveOnly: false}
 		if git != nil {
 			req.RepositoryFullName = suppress.RepoFullName(git.RemoteURLs)
@@ -275,7 +340,7 @@ func runSuppressRemove(cmd *cobra.Command, _ []string) error {
 	// refresh would put it back, and removing it here would hide where it
 	// really comes from. Say so before touching anything.
 	var owned map[string]vdb.CliSuppression
-	if client := newCliClient(); client != nil {
+	if client := remoteSuppressionClient(); client != nil {
 		owned = vexOwnedRules(client, git)
 	}
 	if r, ok := owned[uuid]; ok && uuid != "" {
@@ -308,7 +373,7 @@ func runSuppressRemove(cmd *cobra.Command, _ []string) error {
 		return err
 	}
 
-	if client := newCliClient(); client != nil {
+	if client := remoteSuppressionClient(); client != nil {
 		reason, _ := cmd.Flags().GetString("reason")
 		if len(remoteUUIDs) == 0 && !leftOwned {
 			remoteUUIDs = []string{uuid}
@@ -332,9 +397,9 @@ func runSuppressRemove(cmd *cobra.Command, _ []string) error {
 
 func runSuppressSync(cmd *cobra.Command, _ []string) error {
 	_, vulnetixDir, git := suppressResolveDir(cmd)
-	client := newCliClient()
+	client := remoteSuppressionClient()
 	if client == nil {
-		return fmt.Errorf("authentication required to sync remote rules")
+		return fmt.Errorf("authentication required to sync remote rules; run 'vulnesis auth login'")
 	}
 	req := vdb.CliSuppressionsGetRequest{ActiveOnly: false}
 	if git != nil {
