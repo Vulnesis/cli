@@ -371,6 +371,11 @@ func (idx *Index) Search(query string, limit int) *SearchResults {
 		return res
 	}
 	q := strings.ToLower(strings.TrimSpace(query))
+	// Component keys are canonical purls (purlWithoutVersion), so a purl
+	// query is canonicalised the same way before the substring test.
+	if strings.HasPrefix(q, "pkg:") {
+		q = strings.ToLower(canonicalPurl(q))
+	}
 	if limit <= 0 {
 		limit = 25
 	}

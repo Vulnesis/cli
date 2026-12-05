@@ -173,10 +173,17 @@ func resolveRef(bom *cdx.BOM, byRef map[string]*cdx.Component, selector string) 
 		return selector
 	}
 	lower := strings.ToLower(selector)
+	// A purl selector compares canonically, so an escaped and an unescaped
+	// spelling of one purl (%40, %2F) name the same component.
+	purlSel := ""
+	if strings.HasPrefix(lower, "pkg:") {
+		purlSel = canonicalPurl(selector)
+	}
 	var substringMatch string
 	for i := range bom.Components {
 		c := &bom.Components[i]
-		if c.Purl == selector || c.Name == selector || nameVersion(c) == selector {
+		if c.Purl == selector || c.Name == selector || nameVersion(c) == selector ||
+			(purlSel != "" && c.Purl != "" && canonicalPurl(c.Purl) == purlSel) {
 			return c.BOMRef
 		}
 		if substringMatch == "" && strings.Contains(strings.ToLower(c.Name), lower) {

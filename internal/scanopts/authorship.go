@@ -13,6 +13,7 @@ import (
 	"github.com/vulnesis/cli/internal/cdx"
 	"github.com/vulnesis/cli/internal/config"
 	"github.com/vulnesis/cli/internal/license"
+	"github.com/vulnesis/cli/internal/purl"
 )
 
 // ── BOM authoring identity flags ─────────────────────────────────────────────
@@ -182,6 +183,13 @@ func AuthoringInputsFromCommand(cmd *cobra.Command) (cdx.AuthoringInputs, error)
 		Type:    stringOrEnv(flags, ComponentTypeFlag, ComponentTypeEnv),
 		Group:   stringOrEnv(flags, ComponentGroupFlag, ComponentGroupEnv),
 		Purl:    stringOrEnv(flags, ComponentPurlFlag, ComponentPurlEnv),
+	}
+	// A subject purl that does not parse names nothing a consumer can look up;
+	// it was written into metadata.component.purl unchecked.
+	if p := in.Component.Purl; p != "" {
+		if _, err := purl.Parse(p); err != nil {
+			return in, fmt.Errorf("--%s: %q is not a package URL (%v); expected e.g. pkg:npm/%%40acme/app@1.2.0", ComponentPurlFlag, p, err)
+		}
 	}
 	if t := in.Component.Type; t != "" && !cdx.ValidComponentType(t) {
 		return in, fmt.Errorf("--%s: %q is not a CycloneDX component type (one of %s)", ComponentTypeFlag, t, strings.Join(cdx.ComponentTypes, ", "))

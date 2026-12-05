@@ -177,6 +177,9 @@ func runBOMEnrich(cmd *cobra.Command, args []string) error {
 
 // runBOMEnrichPass is the shared entry point for enrichment.
 func runBOMEnrichPass(cmd *cobra.Command, opts BOMEnrichOptions) (*BOMEnrichResult, error) {
+	if err := refuseOverwritingInput(opts.InputPath, opts.OutPath); err != nil {
+		return nil, err
+	}
 	// Through runBOMImport, so an SPDX or attestation-wrapped input is enriched
 	// exactly like a bare CycloneDX one.
 	imported, err := runBOMImport(BOMImportOptions{Path: opts.InputPath})
@@ -212,6 +215,35 @@ func runBOMEnrichPass(cmd *cobra.Command, opts BOMEnrichOptions) (*BOMEnrichResu
 		return nil, err
 	}
 	return res, nil
+}
+
+// refuseOverwritingInput stops an enrichment whose --out names the input.
+//
+// Enrichment is a transformation: the input's digest is stamped on the output
+// so the result can be traced back to it. Writing over the input destroys the
+// thing the stamp points at (and an SPDX input was silently replaced by
+// CycloneDX), so the command refuses rather than doing it quietly. Two paths
+// are the same file when they resolve to one inode (a symlink or hard link
+// included) or, for an output that does not exist yet, to one absolute path.
+func refuseOverwritingInput(in, out string) error {
+	if in == "" || in == "-" || out == "" {
+		return nil
+	}
+	same := false
+	if si, err := os.Stat(in); err == nil {
+		if so, err := os.Stat(out); err == nil {
+			same = os.SameFile(si, so)
+		}
+	}
+	if !same {
+		ai, err1 := filepath.Abs(in)
+		ao, err2 := filepath.Abs(out)
+		same = err1 == nil && err2 == nil && ai == ao
+	}
+	if same {
+		return fmt.Errorf("--out %s is the input document: enrichment writes a new document and records the input's digest on it, so it will not overwrite its input; choose a different --out path", out)
+	}
+	return nil
 }
 
 // enrichLicenses resolves components whose licence is absent or NOASSERTION.

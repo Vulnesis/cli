@@ -2,6 +2,7 @@ package scanopts
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"strings"
 
@@ -80,6 +81,25 @@ func DeploymentFromCommand(cmd *cobra.Command) DeploymentContext {
 		d.Environment = inferred.Environment
 	}
 	return d
+}
+
+// ValidateDeploymentTags rejects a --tag that is not key=value.
+//
+// parseDeploymentTags drops such a pair so a run never stores a label under an
+// empty key, but dropping it silently left `--tag bad` looking accepted. A
+// command that can fail before doing any work calls this first.
+func ValidateDeploymentTags(cmd *cobra.Command) error {
+	if cmd == nil || cmd.Flags().Lookup("tag") == nil {
+		return nil
+	}
+	raw, _ := cmd.Flags().GetStringArray("tag")
+	for _, kv := range raw {
+		key, _, found := strings.Cut(kv, "=")
+		if !found || strings.TrimSpace(key) == "" {
+			return fmt.Errorf("--tag %q is not key=value (for example --tag team=payments)", kv)
+		}
+	}
+	return nil
 }
 
 // parseDeploymentTags parses repeatable key=value flags.
