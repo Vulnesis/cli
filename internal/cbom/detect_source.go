@@ -24,7 +24,7 @@ func (c *collector) detectSource(input *sast.ScanInput) {
 	for _, path := range slices.Sorted(maps.Keys(input.FileContents)) {
 		content := input.FileContents[path]
 		langs := sast.LanguagesForPath(path)
-		if len(langs) == 0 {
+		if len(langs) == 0 || recordedData(path, content) {
 			continue
 		}
 		// A pattern is run only on a file holding a literal every match of

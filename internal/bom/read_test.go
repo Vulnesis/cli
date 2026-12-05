@@ -95,6 +95,45 @@ func TestDetectUnwrapsDSSE(t *testing.T) {
 	}
 }
 
+// TestSPDXConversionKeepsItsStampWhenWritten is the UAT finding F10: the
+// converted SPDX document was given spec 1.2 (ValidSpecVersions()[0], the
+// oldest), which has no metadata.properties, so marshalling it projected the
+// vulnetix:bom/source-* stamp and every deployment label away.
+func TestSPDXConversionKeepsItsStampWhenWritten(t *testing.T) {
+	doc := loadFixture(t, "syft.spdx.json")
+	cdx.ApplyDeploymentContext(doc.BOM, cdx.DeploymentContext{Project: "px", Environment: "staging"})
+	data, err := json.Marshal(doc.BOM)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var written struct {
+		SpecVersion string `json:"specVersion"`
+		Metadata    struct {
+			Properties []struct{ Name, Value string } `json:"properties"`
+		} `json:"metadata"`
+	}
+	if err := json.Unmarshal(data, &written); err != nil {
+		t.Fatal(err)
+	}
+	if written.SpecVersion == "1.2" {
+		t.Errorf("converted document written as CycloneDX 1.2")
+	}
+	props := map[string]string{}
+	for _, p := range written.Metadata.Properties {
+		props[p.Name] = p.Value
+	}
+	for name, want := range map[string]string{
+		PropSourceFormat:                  string(FormatSPDX),
+		PropSourceSpec:                    "SPDX-2.3",
+		"vulnetix:deployment/project":     "px",
+		"vulnetix:deployment/environment": "staging",
+	} {
+		if props[name] != want {
+			t.Errorf("written property %s = %q, want %q (all: %v)", name, props[name], want, props)
+		}
+	}
+}
+
 func TestDetectRejectsNonSBOM(t *testing.T) {
 	for _, input := range []string{
 		`{"hello":"world"}`,

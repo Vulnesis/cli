@@ -3,6 +3,8 @@ package ghasetup
 import (
 	"os/exec"
 	"strings"
+
+	"github.com/vulnesis/cli/internal/gitctx"
 )
 
 // Remote describes the repository's origin.
@@ -33,6 +35,9 @@ func DetectRemote(dir string) Remote {
 }
 
 func parseRemote(raw string) Remote {
+	// A remote can carry a credential (https://oauth2:TOKEN@host/...); it
+	// must never be printed in a warning or parsed into the host.
+	raw = gitctx.SanitizeRemoteURL(raw)
 	r := Remote{URL: raw}
 	s := strings.TrimSpace(raw)
 

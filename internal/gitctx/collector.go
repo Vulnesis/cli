@@ -65,7 +65,9 @@ func Collect(scanPath string) *GitContext {
 	if err == nil {
 		for _, r := range remotes {
 			cfg := r.Config()
-			ctx.RemoteURLs = append(ctx.RemoteURLs, cfg.URLs...)
+			for _, u := range cfg.URLs {
+				ctx.RemoteURLs = append(ctx.RemoteURLs, SanitizeRemoteURL(u))
+			}
 		}
 	}
 

@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -397,7 +398,19 @@ func readCDXOptions(cmd *cobra.Command, args []string) (cdxRunOptions, error) {
 	if err != nil {
 		return cdxRunOptions{}, err
 	}
+	// A path that does not exist is a typo, not an empty project: the run used
+	// to create it (and .vulnetix/sbom.cdx.json inside it) and report zero
+	// packages with exit 0.
+	if err := requireScanDir(rootPath, abs); err != nil {
+		return cdxRunOptions{}, err
+	}
 	depth, _ := cmd.Flags().GetInt("depth")
+	if depth < 1 {
+		return cdxRunOptions{}, fmt.Errorf("--depth %d: must be 1 or more (1 reads only the files in the scan root, 2 also its immediate subdirectories); a depth of 0 would read nothing", depth)
+	}
+	if err := scanopts.ValidateDeploymentTags(cmd); err != nil {
+		return cdxRunOptions{}, err
+	}
 	exclude, _ := cmd.Flags().GetStringArray("exclude")
 	ignore, _ := cmd.Flags().GetStringArray("ignore")
 	output, _ := cmd.Flags().GetString("output")
@@ -437,6 +450,18 @@ func readCDXOptions(cmd *cobra.Command, args []string) (cdxRunOptions, error) {
 	}
 	rootfs, _ := cmd.Flags().GetStringArray("container-rootfs")
 	archives, _ := cmd.Flags().GetStringArray("container-archive")
+	for _, p := range rootfs {
+		if err := requireScanDir(p, p); err != nil {
+			return cdxRunOptions{}, fmt.Errorf("--container-rootfs: %w", err)
+		}
+	}
+	for _, p := range archives {
+		if st, err := os.Stat(p); err != nil {
+			return cdxRunOptions{}, fmt.Errorf("--container-archive %s: %w", p, err)
+		} else if st.IsDir() {
+			return cdxRunOptions{}, fmt.Errorf("--container-archive %s is a directory; use --container-rootfs for an unpacked filesystem", p)
+		}
+	}
 	aibomCatalog, _ := cmd.Flags().GetString("aibom-catalog")
 	cbomCatalog, _ := cmd.Flags().GetString("cbom-catalog")
 	noBuiltinAIBOM, _ := cmd.Flags().GetBool("no-builtin-aibom-catalog")
@@ -457,6 +482,22 @@ func readCDXOptions(cmd *cobra.Command, args []string) (cdxRunOptions, error) {
 		Sign: sign, Deployment: scanopts.DeploymentFromCommand(cmd),
 		Authoring: authoring,
 	}, nil
+}
+
+// requireScanDir fails unless path names an existing directory. shown is the
+// spelling used in the message (what the user typed).
+func requireScanDir(shown, path string) error {
+	st, err := os.Stat(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("path %s does not exist", shown)
+	}
+	if err != nil {
+		return err
+	}
+	if !st.IsDir() {
+		return fmt.Errorf("path %s is not a directory", shown)
+	}
+	return nil
 }
 
 // finishAuthoredDocument applies the caller's content overrides to a document
@@ -662,7 +703,7 @@ func includeCDXDetectedFile(f scan.DetectedFile, opts cdxRunOptions) bool {
 func cdxPackageFromScan(p scan.ScopedPackage, root string, includeSignatures bool) cyclonedx.SBOMPackage {
 	out := cyclonedx.SBOMPackage{
 		Name: p.Name, Version: p.Version, VersionSpec: p.VersionSpec, Ecosystem: p.Ecosystem,
-		Scope: p.Scope, Purl: cyclonedx.SBOMPurl(p.Name, p.Version, p.Ecosystem),
+		Scope: p.Scope, Purl: cdx.SBOMPurl(p.Name, p.Version, p.Ecosystem),
 		SourceFile: p.SourceFile, SourceType: p.SourceType, InstalledPath: p.InstalledPath,
 		IsDirect: p.IsDirect, RegistryType: p.RegistryType, IsPrivateRegistry: p.IsPrivateRegistry,
 	}
@@ -921,7 +962,7 @@ func collectSystemDBPackages(root, labelRoot, sourceLabel string, includeSignatu
 		pkg := cyclonedx.SBOMPackage{
 			Name: p.Name, Version: p.Version, Ecosystem: p.Ecosystem, Scope: scan.ScopeProduction,
 			Purl:       p.Purl(res.Distro),
-			BOMRef:     cyclonedx.SBOMPurl(p.Name, p.Version, p.Ecosystem),
+			BOMRef:     cdx.SBOMPurl(p.Name, p.Version, p.Ecosystem),
 			SourceFile: rel, SourceType: scan.SourceTypeContainer,
 			Evidence:   []cyclonedx.SBOMEvidence{{Method: scan.SourceTypeContainer, Locator: rel, Confidence: "high"}},
 			Properties: map[string]string{},
@@ -1036,7 +1077,7 @@ func collectCDXBinariesOwned(opts cdxRunOptions, root, ownerRoot, labelRoot, sou
 		out := cyclonedx.SBOMPackage{
 			Name: p.Name, Version: p.Version, Ecosystem: p.Ecosystem,
 			Scope:      nonEmptyString(p.Scope, scan.ScopeProduction),
-			Purl:       cyclonedx.SBOMPurl(p.Name, p.Version, p.Ecosystem),
+			Purl:       cdx.SBOMPurl(p.Name, p.Version, p.Ecosystem),
 			SourceFile: locator, SourceType: scan.SourceTypeBinary,
 			InstalledPath: artifactRel, IsDirect: p.IsDirect,
 			Evidence: []cyclonedx.SBOMEvidence{{
@@ -1098,7 +1139,7 @@ func collectCDXBinariesOwned(opts cdxRunOptions, root, ownerRoot, labelRoot, sou
 			inv.Packages[idx].Properties[name] = value
 		}
 		if art.Owner != nil {
-			ownerRef := cyclonedx.SBOMPurl(art.Owner.Name, art.Owner.Version, art.Owner.Ecosystem)
+			ownerRef := cdx.SBOMPurl(art.Owner.Name, art.Owner.Version, art.Owner.Ecosystem)
 			if indexed && ownerRef != "" {
 				ownerEdges[ownerRef] = append(ownerEdges[ownerRef], ref)
 			}
@@ -1547,7 +1588,7 @@ func dedupeCDXPackages(in []cyclonedx.SBOMPackage) []cyclonedx.SBOMPackage {
 		// builder, so the dependency graph can reference components by ref — and so
 		// a component's ref is its purl whenever it has one.
 		if p.Purl == "" {
-			p.Purl = cyclonedx.SBOMPurl(p.Name, p.Version, p.Ecosystem)
+			p.Purl = cdx.SBOMPurl(p.Name, p.Version, p.Ecosystem)
 		}
 		p.BOMRef = cdxPackageRef(p)
 		key := p.Purl

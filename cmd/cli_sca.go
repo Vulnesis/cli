@@ -1785,3 +1785,65 @@ func reportScanFinalization(snapshotUuid string, breaches []GateBreach, controlF
 		fmt.Fprintf(os.Stderr, "  finalize: persisted=%v deferred=%v (exitCode=%d, gates=%d)\n", resp.Data.Persisted, resp.Data.Deferred, exitCode, len(gates))
 	}
 }
+
+// countResolvedPackages counts the packages tryCliSCA would put in a query:
+// those with a resolved version.
+func countResolvedPackages(pkgs []scan.ScopedPackage) int {
+	n := 0
+	for _, p := range pkgs {
+		if scan.IsResolvedVersion(p.Version) {
+			n++
+		}
+	}
+	return n
+}
+
+// unresolvedPackageNames names, once each and sorted, the packages tryCliSCA
+// leaves out of the query because they have no resolved version.
+//
+// A package is counted once per name and ecosystem, as the report counts the
+// packages it scanned, and not at all when another entry of it does have a
+// resolved version (a manifest range beside the version a lock pins).
+func unresolvedPackageNames(pkgs []scan.ScopedPackage) []string {
+	resolved := map[string]bool{}
+	for _, p := range pkgs {
+		if scan.IsResolvedVersion(p.Version) {
+			resolved[p.Name+"::"+p.Ecosystem] = true
+		}
+	}
+	seen := map[string]bool{}
+	var out []string
+	for _, p := range pkgs {
+		k := p.Name + "::" + p.Ecosystem
+		if p.Name == "" || scan.IsResolvedVersion(p.Version) || resolved[k] || seen[k] {
+			continue
+		}
+		seen[k] = true
+		label := p.Name
+		if p.Version != "" {
+			label += "@" + p.Version
+		}
+		out = append(out, label)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// unresolvedOnlyNote says why a scan whose packages all lack a resolved version
+// asked the VDB nothing, naming the files they came from.
+func unresolvedOnlyNote(pkgs []scan.ScopedPackage) string {
+	var files []string
+	seen := map[string]bool{}
+	for _, p := range pkgs {
+		if p.SourceFile != "" && !seen[p.SourceFile] {
+			seen[p.SourceFile] = true
+			files = append(files, p.SourceFile)
+		}
+	}
+	sort.Strings(files)
+	where := ""
+	if len(files) > 0 {
+		where = " in " + strings.Join(files, ", ")
+	}
+	return fmt.Sprintf("none of the %d dependenc(ies)%s has a resolved version (a range, latest, or no version at all), so none can be checked for vulnerabilities: generate a lock file or pin exact versions, then re-run the scan", len(pkgs), where)
+}

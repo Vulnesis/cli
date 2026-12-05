@@ -48,8 +48,8 @@ _module_aliases(content) := {m[1] |
 
 # exec/execSync imported by name, and promisified wrappers of them.
 _bare_names(content) := {n |
-	some m in regex.find_all_string_submatch_n(concat("", [`\{([^}]*)\}\s*(?:=\s*require\(\s*|from\s+)`, _cp_mod]), content, -1)
-	some item in split(m[1], ",")
+	some m in regex.find_all_string_submatch_n(concat("", [`\b(?:(?:const|let|var)\s*\{([^{}]*)\}\s*=\s*require\(\s*|import\s+(?:[\w$]+\s*,\s*)?\{([^{}]*)\}\s*from\s+)`, _cp_mod]), content, -1)
+	some item in split(concat("", [m[1], m[2]]), ",")
 	parts := regex.split(`\s*(?::|\bas\b)\s*`, trim_space(item))
 	parts[0] in {"exec", "execSync"}
 	n := trim_space(parts[count(parts) - 1])

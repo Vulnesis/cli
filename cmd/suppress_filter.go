@@ -70,7 +70,9 @@ func prefetchRemoteSuppressions(git *gitctx.GitContext) {
 }
 
 func remoteSuppressionFuture(git *gitctx.GitContext) *future[remoteSuppressionData] {
-	client := newCliClient()
+	// The community key's rule store is shared by every anonymous caller;
+	// an unauthenticated scan applies local memory.yaml rules only.
+	client := remoteSuppressionClient()
 	if client == nil {
 		return nil
 	}

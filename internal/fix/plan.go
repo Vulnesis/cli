@@ -163,14 +163,29 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 			byFinding[key] = fc
 		}
 		fc.CveIDs = appendUnique(fc.CveIDs, v.CveID)
-		if v.Remediation != nil && v.Remediation.FixVersion != "" {
-			legacyFixVersions[key] = appendUnique(legacyFixVersions[key], v.Remediation.FixVersion)
+		if fv := advisoryFixVersion(v); fv != "" {
+			legacyFixVersions[key] = appendUnique(legacyFixVersions[key], fv)
 		}
 	}
 
 	out := make([]FixCandidate, 0, len(byFinding))
 	var counts ProofCounts
 	for _, fc := range byFinding {
+		// An SBOM (or any file that is not a package manifest) records what a
+		// project contains; no package manager installs from it. Planning
+		// "pip3 install -r sbom.spdx.json" for one would run pip on a JSON
+		// document, so the finding is reported for a manual fix in the project
+		// the document describes, with no command.
+		if !IsInstallableManifest(fc.SourceFile) {
+			fc.Skipped = true
+			fc.SkipReason = notAManifestReason(fc.SourceFile)
+			if fc.IsDirect {
+				fc.Method = MethodDirectBump
+			}
+			// Not counted: it is no dependency chain, resolved or otherwise.
+			out = append(out, *fc)
+			continue
+		}
 		purl := cdx.BuildLocalPurl(fc.PackageName, fc.CurrentVer, fc.Ecosystem)
 		ins := insightByPurl[purl]
 		target, decision := ResolveTarget(fc.CurrentVer, opts.Strategy, ins.LatestVersions, ins.SafeVersions, ins.SafeHarbour, opts.MaxMajorBump)
@@ -178,7 +193,7 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 			if fallback, fallbackDecision := remediationFallbackTarget(fc.CurrentVer, legacyFixVersions[packagePlanKey(fc.Ecosystem, fc.PackageName, fc.SourceFile)], opts.MaxMajorBump); fallback != "" {
 				target = fallback
 				decision = fallbackDecision
-				fc.Reason = "using legacy remediation fix version because Safe-Harbour data was unavailable"
+				fc.Reason = "using the advisories' fix version (legacy remediation): no Safe-Harbour target was available"
 			} else {
 				// Record why every candidate was rejected so the proof-of-work
 				// output can explain which options were considered.
@@ -426,7 +441,7 @@ func CountPlans(plans []FixCandidate) ProofCounts {
 	var counts ProofCounts
 	for _, p := range plans {
 		if p.Skipped {
-			if !p.IsDirect {
+			if !p.IsDirect && IsInstallableManifest(p.SourceFile) {
 				counts.UnresolvedDeepChains++
 			}
 			continue
@@ -474,6 +489,31 @@ func packagePlanKey(ecosystem, name, source string) string {
 	return strings.ToLower(ecosystem) + "::" + strings.ToLower(name) + "::" + source
 }
 
+// advisoryFixVersion is the version one advisory says fixes the package, read
+// the way the report reads it (internal/report newAdvisory): the server's
+// recommendation, else the upper bound of the advisory's own affected range
+// when that range is what established the package as affected. Reading only
+// the recommendation made `fix` answer "no Safe-Harbour fix version
+// available" for packages whose advisories carry only a range, while sca and
+// report printed a fix for them (axios -> 1.20.0, lodash -> 4.18.0).
+func advisoryFixVersion(v scan.EnrichedVuln) string {
+	if v.Remediation != nil {
+		if fv := strings.TrimSpace(v.Remediation.FixVersion); fv != "" {
+			return fv
+		}
+	}
+	verdict := scan.EvaluateVerdict(v)
+	if verdict.Verdict == scan.VerdictAffected && verdict.Basis == "range" &&
+		verdict.FixedInSource == "advisory" && verdict.FixedIn != "" {
+		return verdict.FixedIn
+	}
+	return ""
+}
+
+// remediationFallbackTarget picks, from the per-advisory fix versions, the
+// highest one inside the guardrails: the version that clears every advisory
+// it can, which is also what the report calls the package's fix. The lowest
+// would clear one advisory and leave the rest.
 func remediationFallbackTarget(current string, versions []string, maxMajorBump int) (string, TargetDecision) {
 	if len(versions) == 0 {
 		return "", TargetDecision{Skipped: true, Reason: "no remediation fix version available"}
@@ -499,7 +539,7 @@ func remediationFallbackTarget(current string, versions []string, maxMajorBump i
 		}
 		candidates = append(candidates, v)
 	}
-	sorted := sortableVersions(candidates, true)
+	sorted := sortableVersions(candidates, false)
 	if len(sorted) == 0 {
 		return "", TargetDecision{Skipped: true, Reason: "remediation fix version was unavailable within autofix guardrails"}
 	}
@@ -549,6 +589,22 @@ func editableManifestFor(sourceFile string, groups []scan.ManifestGroup) string 
 		}
 	}
 	return sourceFile
+}
+
+// IsInstallableManifest reports whether a package manager can be pointed at
+// the file: a manifest or lockfile the scanner recognises by name. An SBOM
+// (sbom.spdx.json, bom.cdx.json) is detected by content and is not one, so
+// it is never given to an install command.
+func IsInstallableManifest(sourceFile string) bool {
+	if sourceFile == "" {
+		return false
+	}
+	_, ok := scan.DetectManifest(filepath.Base(sourceFile))
+	return ok
+}
+
+func notAManifestReason(sourceFile string) string {
+	return fmt.Sprintf("%s is not a package manifest (an SBOM lists packages, nothing installs from it): fix the project it describes", filepath.Base(sourceFile))
 }
 
 func isLockfile(sourceFile string) bool {

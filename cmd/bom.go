@@ -189,6 +189,9 @@ func runBOMImportCmd(cmd *cobra.Command, args []string) error {
 	if err := validateBOMOutput(outputFmt); err != nil {
 		return err
 	}
+	if err := scanopts.ValidateDeploymentTags(cmd); err != nil {
+		return err
+	}
 
 	opts := BOMImportOptions{
 		Path:       args[0],
@@ -710,6 +713,13 @@ func runBOMMerge(cmd *cobra.Command, args []string) error {
 		}
 	}
 
+	// Without --out the merged document is the output, in every format: it is
+	// already JSON. Printing only the summary under -o json, as this did, wrote
+	// "written": "" and threw the merge away.
+	if outPath == "" {
+		fmt.Println(string(data))
+		return nil
+	}
 	ctx := display.FromCommand(cmd)
 	if outputFmt == "json" || ctx.IsJSON() {
 		return emitJSON(map[string]any{
@@ -718,10 +728,6 @@ func runBOMMerge(cmd *cobra.Command, args []string) error {
 			"vulnerabilities": len(merged.Vulnerabilities),
 			"written":         outPath,
 		})
-	}
-	if outPath == "" {
-		fmt.Println(string(data))
-		return nil
 	}
 	term := display.NewTerminal()
 	fmt.Printf("%s merged %d documents into %s (%d components)\n",

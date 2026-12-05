@@ -1,6 +1,7 @@
 package bom
 
 import (
+	"net/url"
 	"sort"
 	"strings"
 
@@ -300,6 +301,14 @@ func canonicalKey(c *cdx.Component) string {
 // and splitting on the first '@' there yields `pkg:npm/` — a key every scoped
 // package in the document would collide on, silently pairing unrelated
 // components in a diff.
+//
+// The result is canonical (canonicalPurlPath): percent-escapes in the type,
+// namespace and name are decoded and the type is lower-cased, so the spellings
+// pkg:golang/github.com%2Fgin-gonic%2Fgin and pkg:golang/github.com/gin-gonic/gin,
+// or pkg:npm/%40babel/core and pkg:npm/@babel/core, are one key. Comparing the
+// text as written made `bom where <canonical purl>` answer "not present" for a
+// package the document held under an escaped spelling, so --fail-on-found
+// passed a document that contained it.
 func purlWithoutVersion(p string) string {
 	if p == "" {
 		return ""
@@ -309,9 +318,51 @@ func purlWithoutVersion(p string) string {
 	}
 	at := strings.LastIndex(p, "@")
 	if at > strings.LastIndex(p, "/") {
-		return p[:at]
+		p = p[:at]
+	}
+	return canonicalPurlPath(p)
+}
+
+// canonicalPurl is a purl's comparable form with its version kept: the path
+// is canonicalised as in purlWithoutVersion, qualifiers and subpath dropped.
+func canonicalPurl(p string) string {
+	if p == "" {
+		return ""
+	}
+	if i := strings.IndexAny(p, "?#"); i >= 0 {
+		p = p[:i]
+	}
+	version := ""
+	if at := strings.LastIndex(p, "@"); at > strings.LastIndex(p, "/") {
+		version = p[at+1:]
+		if v, err := url.PathUnescape(version); err == nil {
+			version = v
+		}
+		p = p[:at]
+	}
+	p = canonicalPurlPath(p)
+	if version != "" {
+		return p + "@" + version
 	}
 	return p
+}
+
+// canonicalPurlPath decodes the percent-escapes of a versionless purl's
+// type/namespace/name and lower-cases its scheme and type. A string that is
+// not a purl, or holds an invalid escape, is returned unchanged.
+func canonicalPurlPath(p string) string {
+	if !strings.HasPrefix(strings.ToLower(p), "pkg:") {
+		return p
+	}
+	rest := p[len("pkg:"):]
+	typ, path, ok := strings.Cut(rest, "/")
+	if !ok {
+		return "pkg:" + strings.ToLower(rest)
+	}
+	if dec, err := url.PathUnescape(path); err == nil {
+		path = dec
+	}
+	return "pkg:" + strings.ToLower(typ) + "/" + path
 }
 
 // nameVersion renders "name@version", or just the name when unversioned.

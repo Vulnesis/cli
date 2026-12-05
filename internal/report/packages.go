@@ -66,7 +66,12 @@ func renderHeader(r Report, c Counts, s *Style) string {
 			b.WriteString(s.Dim("   the advisory lookup failed after retries; re-run the scan") + "\n")
 			return b.String()
 		}
-		line := fmt.Sprintf(" %s %s", s.Good(s.G.OK), s.Bold("No vulnerabilities in "+plural(r.Meta.ScannedPackages, "package")))
+		if u := len(r.Meta.Unresolved); u > 0 && r.Meta.CheckedPackages() == 0 {
+			b.WriteString(fmt.Sprintf(" %s %s\n", s.Warn(s.G.Unknown), s.Bold("Not checked: none of "+plural(u, "package")+" has a resolved version")))
+			b.WriteString(s.Dim("   generate a lock file or pin exact versions, then re-run the scan") + "\n")
+			return b.String()
+		}
+		line := fmt.Sprintf(" %s %s", s.Good(s.G.OK), s.Bold("No vulnerabilities in "+plural(r.Meta.CheckedPackages(), "package")))
 		if r.Meta.ScannedPackages == 0 {
 			line = fmt.Sprintf(" %s %s", s.Good(s.G.OK), s.Bold("No vulnerabilities found"))
 		}
@@ -129,6 +134,9 @@ func renderHeader(r Report, c Counts, s *Style) string {
 	}
 	if n := len(r.Meta.Unchecked); n > 0 {
 		b.WriteString(s.Warn("   "+plural(n, "package")+" could not be checked (the advisory lookup failed after retries); the list above may be incomplete") + "\n")
+	}
+	if n := len(r.Meta.Unresolved); n > 0 {
+		b.WriteString(s.Warn("   "+plural(n, "package")+" not checked: no resolved version (generate a lock file or pin exact versions)") + "\n")
 	}
 	return b.String()
 }

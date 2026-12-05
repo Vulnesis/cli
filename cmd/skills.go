@@ -43,69 +43,7 @@ Supported agents for 'npx skills add':
 
 You can explicitly target an agent and/or skill using --agent and --skill flags.
 `,
-	RunE: func(cmd *cobra.Command, args []string) error {
-		dc := display.FromCommand(cmd)
-		t := dc.Term
-
-		fmt.Println(display.Subheader(t, "Installing Vulnetix Skills"))
-
-		if skillsSkill != "" || skillsAgent != "" {
-			return runExplicitInstall(cmd)
-		}
-
-		if commandExists("npx") {
-			fmt.Printf("  %s Detected %s, installing best effort...\n", display.CheckMark(t), display.Bold(t, "npx"))
-			if err := runCommand("npx", "skills", "add", "--all", "-y", "Vulnetix/pix-ai-coding-assistant"); err != nil {
-				fmt.Printf("    %s %s\n", display.CrossMark(t), display.ErrorStyle(t, fmt.Sprintf("npx skills add failed: %v", err)))
-			} else {
-				fmt.Printf("    %s %s\n", display.CheckMark(t), display.Success(t, "Successfully installed via npx"))
-			}
-			return nil
-		}
-
-		if commandExists("claude") {
-			fmt.Printf("  %s Detected %s, installing best effort...\n", display.CheckMark(t), display.Bold(t, "claude"))
-			if err := runCommand("claude", "plugin", "marketplace", "add", "Vulnetix/pix-ai-coding-assistant"); err != nil {
-				fmt.Printf("    %s %s\n", display.CrossMark(t), display.ErrorStyle(t, fmt.Sprintf("claude plugin marketplace add failed: %v", err)))
-			} else {
-				fmt.Printf("    %s %s\n", display.CheckMark(t), display.Success(t, "Added to claude plugin marketplace"))
-			}
-			if err := runCommand("claude", "plugin", "install", "vulnetix@vulnetix-plugins"); err != nil {
-				fmt.Printf("    %s %s\n", display.CrossMark(t), display.ErrorStyle(t, fmt.Sprintf("claude plugin install failed: %v", err)))
-			} else {
-				fmt.Printf("    %s %s\n", display.CheckMark(t), display.Success(t, "Successfully installed vulnetix@vulnetix-plugins"))
-			}
-			return nil
-		}
-
-		if commandExists("gh") {
-			fmt.Printf("  %s Detected %s, detecting installed agents...\n", display.CheckMark(t), display.Bold(t, "gh"))
-			installedAgents := detectInstalledAgents()
-			if len(installedAgents) == 0 {
-				fmt.Printf("    %s %s\n", display.WarningMark(t), display.Muted(t, "No supported agents detected with existing skill directories. Skipping 'gh skills add'."))
-				fmt.Printf("    %s %s\n", display.Muted(t, "ℹ"), "Tip: You can explicitly target an agent using --agent and --skill flags.")
-			} else {
-				up := resolveUpstreamSkills()
-				skills := sortedSkillNames(up.Names)
-				fmt.Printf("    %s Release %s: %d skills\n", display.Muted(t, "•"), display.Bold(t, up.Tag), len(skills))
-				for _, agent := range installedAgents {
-					fmt.Printf("    %s Installing skills for %s...\n", display.Muted(t, "•"), display.Bold(t, agent))
-					for _, skill := range skills {
-						if err := runCommand("gh", "skills", "add", "Vulnetix/claude-code-plugin", skill, "--agent", agent, "-f", "--scope", "user"); err != nil {
-							fmt.Printf("      %s %s\n", display.CrossMark(t), display.ErrorStyle(t, fmt.Sprintf("%s: %v", skill, err)))
-						} else {
-							fmt.Printf("      %s %s\n", display.CheckMark(t), display.Success(t, skill))
-						}
-					}
-				}
-			}
-			return nil
-		}
-
-		fmt.Printf("  %s %s\n", display.CrossMark(t), display.ErrorStyle(t, "No installation methods (npx, claude, gh) were detected."))
-		fmt.Println(display.Muted(t, "Please ensure you have 'npx', 'claude', or 'gh' installed, or use --agent and --skill flags to target a specific installation."))
-		return nil
-	},
+	RunE: runSkillsInstall,
 }
 
 var skillsCheckCmd = &cobra.Command{
@@ -300,75 +238,202 @@ func init() {
 	skillsCmd.AddCommand(skillsPruneCmd)
 }
 
+// Seams for tests: the installers run real tools.
+var (
+	skillsRun       = runCommand
+	skillsHasTool   = commandExists
+	skillsUpstream  = resolveUpstreamSkills
+	skillsDetectAll = detectInstalledAgents
+)
+
+// ghSkillAgents are the agents 'gh skills add --agent' accepts.
+var ghSkillAgents = []string{"github-copilot", "claude-code", "cursor", "codex", "gemini-cli", "antigravity", "adal", "amp", "augment", "bob", "cline", "codebuddy", "command-code", "continue", "cortex", "crush", "deepagents", "droid", "firebender", "goose", "iflow-cli", "junie", "kilo", "kimi-cli", "kiro-cli", "kode", "mcpjam", "mistral-vibe", "mux", "neovate", "openclaw", "opencode", "openhands", "pi", "pochi", "qoder", "qwen-code", "replit", "roo", "trae", "trae-cn", "universal", "warp", "windsurf", "zencoder"}
+
+// npxSkillsAgent reports whether 'npx skills add --agent' accepts agent;
+// agentDirs is that list.
+func npxSkillsAgent(agent string) bool { _, ok := agentDirs[agent]; return ok }
+
+func ghSkillsAgent(agent string) bool {
+	for _, a := range ghSkillAgents {
+		if a == agent {
+			return true
+		}
+	}
+	return false
+}
+
+// skillsInstallRun counts what an install did, so a run where every step
+// failed no longer exits 0.
+type skillsInstallRun struct {
+	t          *display.Terminal
+	ok, failed int
+	indent     string
+}
+
+func (r *skillsInstallRun) step(okMsg string, name string, arg ...string) {
+	if err := skillsRun(name, arg...); err != nil {
+		r.failed++
+		fmt.Printf("%s%s %s\n", r.indent, display.CrossMark(r.t), display.ErrorStyle(r.t, err.Error()))
+		return
+	}
+	r.ok++
+	fmt.Printf("%s%s %s\n", r.indent, display.CheckMark(r.t), display.Success(r.t, okMsg))
+}
+
+func (r *skillsInstallRun) result() error {
+	if r.failed == 0 && r.ok == 0 {
+		return fmt.Errorf("nothing was installed")
+	}
+	if r.failed > 0 {
+		return fmt.Errorf("%d of %d install step(s) failed", r.failed, r.failed+r.ok)
+	}
+	return nil
+}
+
+// validateSkillsFlags refuses an --agent no installer knows and a --skill the
+// release does not ship, before anything runs.
+func validateSkillsFlags() error {
+	if skillsAgent != "" && !npxSkillsAgent(skillsAgent) && !ghSkillsAgent(skillsAgent) {
+		return fmt.Errorf("unknown --agent %q; see 'vulnesis skills install --help' for the supported agents", skillsAgent)
+	}
+	if skillsSkill != "" {
+		up := skillsUpstream()
+		if len(up.Names) > 0 && !up.Names[skillsSkill] {
+			from := "release " + up.Tag
+			if up.Tag == "embedded" {
+				from = "the embedded skill list"
+			}
+			return fmt.Errorf("unknown --skill %q; %s has: %s", skillsSkill, from, strings.Join(sortedSkillNames(up.Names), ", "))
+		}
+	}
+	return nil
+}
+
+func runSkillsInstall(cmd *cobra.Command, _ []string) error {
+	dc := display.FromCommand(cmd)
+	t := dc.Term
+
+	fmt.Println(display.Subheader(t, "Installing Vulnetix Skills"))
+
+	if skillsSkill != "" || skillsAgent != "" {
+		if err := validateSkillsFlags(); err != nil {
+			return err
+		}
+		return runExplicitInstall(cmd)
+	}
+
+	run := &skillsInstallRun{t: t, indent: "    "}
+	switch {
+	case skillsHasTool("npx"):
+		fmt.Printf("  %s Detected %s, installing best effort...\n", display.CheckMark(t), display.Bold(t, "npx"))
+		run.step("Successfully installed via npx", "npx", "skills", "add", "--all", "-g", "-y", "Vulnetix/pix-ai-coding-assistant")
+	case skillsHasTool("claude"):
+		fmt.Printf("  %s Detected %s, installing best effort...\n", display.CheckMark(t), display.Bold(t, "claude"))
+		run.step("Added to claude plugin marketplace", "claude", "plugin", "marketplace", "add", "Vulnetix/pix-ai-coding-assistant")
+		run.step("Successfully installed vulnetix@vulnetix-plugins", "claude", "plugin", "install", "vulnetix@vulnetix-plugins")
+	case skillsHasTool("gh"):
+		fmt.Printf("  %s Detected %s, detecting installed agents...\n", display.CheckMark(t), display.Bold(t, "gh"))
+		var agents []string
+		for _, a := range skillsDetectAll() {
+			if ghSkillsAgent(a) {
+				agents = append(agents, a)
+			}
+		}
+		if len(agents) == 0 {
+			return fmt.Errorf("no agent that 'gh skills add' supports was detected; target one with --agent")
+		}
+		up := skillsUpstream()
+		skills := sortedSkillNames(up.Names)
+		fmt.Printf("    %s Release %s: %d skills\n", display.Muted(t, "•"), display.Bold(t, up.Tag), len(skills))
+		run.indent = "      "
+		for _, agent := range agents {
+			fmt.Printf("    %s Installing skills for %s...\n", display.Muted(t, "•"), display.Bold(t, agent))
+			for _, skill := range skills {
+				run.step(skill, "gh", "skills", "add", "Vulnetix/claude-code-plugin", skill, "--agent", agent, "-f", "--scope", "user")
+			}
+		}
+	default:
+		return fmt.Errorf("no installation method found: install 'npx', 'claude' or 'gh'")
+	}
+	return run.result()
+}
+
 func runExplicitInstall(cmd *cobra.Command) error {
 	dc := display.FromCommand(cmd)
 	t := dc.Term
 
 	var tools []string
-	if commandExists("npx") {
-		tools = append(tools, "npx")
+	for _, tool := range []string{"npx", "gh", "claude"} {
+		if skillsHasTool(tool) {
+			tools = append(tools, tool)
+		}
 	}
-	if commandExists("gh") {
-		tools = append(tools, "gh")
-	}
-	if commandExists("claude") {
-		tools = append(tools, "claude")
-	}
-
 	if len(tools) == 0 {
-		return fmt.Errorf("%s: no supported tools (npx, gh, claude) found in PATH", display.ErrorStyle(t, "Error"))
+		return fmt.Errorf("no supported tools (npx, gh, claude) found in PATH")
 	}
 
 	skillsToInstall := []string{skillsSkill}
 	if skillsSkill == "" {
-		skillsToInstall = sortedSkillNames(resolveUpstreamSkills().Names)
+		skillsToInstall = sortedSkillNames(skillsUpstream().Names)
 	}
 
 	agentsToInstall := []string{skillsAgent}
 	if skillsAgent == "" {
-		agentsToInstall = detectInstalledAgents()
+		agentsToInstall = skillsDetectAll()
 		if len(agentsToInstall) == 0 {
-			fmt.Println(display.Muted(t, "No installed agents detected. Please specify --agent or install an agent first."))
-			return nil
+			return fmt.Errorf("no installed agents detected; specify --agent")
 		}
 	}
 
+	run := &skillsInstallRun{t: t, indent: "    "}
 	for _, tool := range tools {
 		fmt.Printf("\n%s Installing via %s...\n", display.Subheader(t, "Action"), display.Bold(t, tool))
-		if tool == "npx" {
+		switch tool {
+		case "npx":
 			for _, agent := range agentsToInstall {
-				fmt.Printf("  %s Installing skills for agent %s...\n", display.Muted(t, "•"), display.Bold(t, agent))
-				if err := runCommand("npx", "skills", "add", "Vulnetix/pix-ai-coding-assistant", "--agent", agent); err != nil {
-					fmt.Printf("    %s %s\n", display.CrossMark(t), display.ErrorStyle(t, err.Error()))
-				} else {
-					fmt.Printf("    %s %s\n", display.CheckMark(t), display.Success(t, "Installed successfully"))
+				if !npxSkillsAgent(agent) {
+					fmt.Printf("  %s %s\n", display.Muted(t, "•"), display.Muted(t, "npx skills does not support "+agent+"; skipped"))
+					continue
 				}
+				fmt.Printf("  %s Installing skills for agent %s...\n", display.Muted(t, "•"), display.Bold(t, agent))
+				// -g: a user-level install, as gh's --scope user; without it npx
+				// wrote .agents/ and skills-lock.json into the current directory.
+				args := []string{"skills", "add", "Vulnetix/pix-ai-coding-assistant", "--agent", agent, "-g", "-y"}
+				if skillsSkill != "" {
+					// Without it npx installed every skill and reported the one asked for.
+					args = append(args, "--skill", skillsSkill)
+				} else {
+					args = append(args, "--skill", "*")
+				}
+				run.step("Installed successfully", "npx", args...)
 			}
-		} else if tool == "gh" {
+		case "gh":
 			for _, skill := range skillsToInstall {
 				for _, agent := range agentsToInstall {
-					fmt.Printf("  %s Installing %s for %s...\n", display.Muted(t, "•"), display.Bold(t, skill), display.Bold(t, agent))
-					if err := runCommand("gh", "skills", "add", "Vulnetix/claude-code-plugin", skill, "--agent", agent, "-f", "--scope", "user"); err != nil {
-						fmt.Printf("    %s %s\n", display.CrossMark(t), display.ErrorStyle(t, err.Error()))
-					} else {
-						fmt.Printf("    %s %s\n", display.CheckMark(t), display.Success(t, "Installed successfully"))
+					if !ghSkillsAgent(agent) {
+						continue
 					}
+					fmt.Printf("  %s Installing %s for %s...\n", display.Muted(t, "•"), display.Bold(t, skill), display.Bold(t, agent))
+					run.step("Installed successfully", "gh", "skills", "add", "Vulnetix/claude-code-plugin", skill, "--agent", agent, "-f", "--scope", "user")
 				}
 			}
-		} else if tool == "claude" {
-			if err := runCommand("claude", "plugin", "marketplace", "add", "Vulnetix/pix-ai-coding-assistant"); err != nil {
-				fmt.Printf("  %s %s\n", display.CrossMark(t), display.ErrorStyle(t, err.Error()))
-			} else {
-				fmt.Printf("  %s %s\n", display.CheckMark(t), display.Success(t, "Added to marketplace"))
+		case "claude":
+			// The plugin is Claude Code's and carries every skill: it is neither
+			// a single skill nor another agent's install.
+			if skillsSkill != "" || (skillsAgent != "" && skillsAgent != "claude-code") {
+				fmt.Printf("  %s %s\n", display.Muted(t, "•"), display.Muted(t, "the claude plugin installs every skill for claude-code only; skipped"))
+				continue
 			}
-			if err := runCommand("claude", "plugin", "install", "vulnetix@vulnetix-plugins"); err != nil {
-				fmt.Printf("  %s %s\n", display.CrossMark(t), display.ErrorStyle(t, err.Error()))
-			} else {
-				fmt.Printf("  %s %s\n", display.CheckMark(t), display.Success(t, "Installed successfully"))
-			}
+			run.indent = "  "
+			run.step("Added to marketplace", "claude", "plugin", "marketplace", "add", "Vulnetix/pix-ai-coding-assistant")
+			run.step("Installed successfully", "claude", "plugin", "install", "vulnetix@vulnetix-plugins")
+			run.indent = "    "
 		}
 	}
-	return nil
+	if run.ok+run.failed == 0 {
+		return fmt.Errorf("no available installer (%s) supports agent %q", strings.Join(tools, ", "), skillsAgent)
+	}
+	return run.result()
 }
 
 func commandExists(cmd string) bool {
@@ -384,7 +449,12 @@ func runCommand(name string, arg ...string) error {
 	cmd.Stderr = &stderr
 	err := cmd.Run()
 	if err != nil {
-		return fmt.Errorf("%s: %v, stderr: %s", strings.Join(append([]string{name}, arg...), " "), err, strings.TrimSpace(stderr.String()))
+		// A refused flag makes gh print its whole help text; keep the tail.
+		msg := strings.TrimSpace(stderr.String())
+		if len(msg) > 600 {
+			msg = "..." + msg[len(msg)-600:]
+		}
+		return fmt.Errorf("%s: %v, stderr: %s", strings.Join(append([]string{name}, arg...), " "), err, msg)
 	}
 	return nil
 }

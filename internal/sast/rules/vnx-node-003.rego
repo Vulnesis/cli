@@ -44,8 +44,8 @@ _module_names(content) := {m[1] |
 # Function names bound to exec/execSync by destructuring or named import.
 _fn_destructured(content) := {n |
 	some re in [
-		concat("", [`\{([^}]*)\}\s*=\s*require\(\s*`, _mod]),
-		concat("", [`import\s*\{([^}]*)\}\s*from\s*`, _mod]),
+		concat("", [`\b(?:const|let|var)\s*\{([^{}]*)\}\s*=\s*require\(\s*`, _mod]),
+		concat("", [`\bimport\s+(?:[\w$]+\s*,\s*)?\{([^{}]*)\}\s*from\s*`, _mod]),
 	]
 	some m in regex.find_all_string_submatch_n(re, content, -1)
 	some item in split(m[1], ",")

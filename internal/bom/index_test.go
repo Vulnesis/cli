@@ -233,6 +233,40 @@ func TestWhereByPurlAndMiss(t *testing.T) {
 	}
 }
 
+// TestWhereMatchesEveryPurlSpelling is the UAT false clean: cdx wrote
+// pkg:golang/github.com%2Fgin-gonic%2Fgin, the user asked for the canonical
+// pkg:golang/github.com/gin-gonic/gin, and "not present" let --fail-on-found
+// pass a document that held the package. Both sides are canonicalised now.
+func TestWhereMatchesEveryPurlSpelling(t *testing.T) {
+	dir := t.TempDir()
+	body := testCDX(t, cdxTestDoc{
+		SerialNumber: "urn:uuid:dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+		Components: []cdxTestComponent{
+			{Type: "library", BOMRef: "a", Name: "github.com/gin-gonic/gin", Version: "1.6.0", Purl: "pkg:golang/github.com%2Fgin-gonic%2Fgin@1.6.0"},
+			{Type: "library", BOMRef: "b", Name: "@babel/core", Version: "7.0.0", Purl: "pkg:npm/%40babel/core@7.0.0"},
+			{Type: "library", BOMRef: "c", Name: "monolog/monolog", Version: "1.25.1", Purl: "pkg:composer/monolog/monolog@1.25.1"},
+		},
+	})
+	if err := os.WriteFile(filepath.Join(dir, "x.cdx.json"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	idx, _ := buildIndex(t, dir)
+	for _, sel := range []string{
+		"pkg:golang/github.com/gin-gonic/gin",
+		"pkg:golang/github.com%2Fgin-gonic%2Fgin@1.6.0",
+		"pkg:npm/@babel/core",
+		"pkg:npm/%40babel/core@7.0.0",
+		"pkg:composer/monolog%2Fmonolog",
+	} {
+		if br := idx.Where(sel); len(br.Locations) != 1 {
+			t.Errorf("Where(%q) found %d locations, want 1", sel, len(br.Locations))
+		}
+	}
+	if res := idx.Search("pkg:npm/%40babel", 10); res.Totals["components"] != 1 {
+		t.Errorf("Search of an escaped purl prefix found %d components, want 1", res.Totals["components"])
+	}
+}
+
 // TestSkew is the "why do we have five versions of this" question.
 func TestSkew(t *testing.T) {
 	idx, _ := buildIndex(t, corpusFixture(t))

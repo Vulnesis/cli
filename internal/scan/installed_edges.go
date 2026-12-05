@@ -3,6 +3,7 @@ package scan
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -308,7 +309,8 @@ func populateCargoInstalledEdges(g *DepGraph, projectDir, relDir string) {
 	cmd.Dir = projectDir
 	out, err := cmd.Output()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "  warning: cargo metadata failed in %s: %v\n", relDir, err)
+		fmt.Fprintf(os.Stderr, "  warning: cargo metadata failed in %s: %s; the crate's dependency tree is not shown (Cargo.toml and Cargo.lock are still scanned)\n",
+			relDir, toolFailureReason(err))
 		return
 	}
 
@@ -489,4 +491,28 @@ func parseComposerDeps(path string) []string {
 		deps = append(deps, name)
 	}
 	return deps
+}
+
+// toolFailureReason says why a helper tool failed: the last "error:" line it
+// wrote to stderr (cargo explains itself there), else its last stderr line,
+// else the bare error. "exit status 1" alone told the user nothing (UAT F7).
+func toolFailureReason(err error) string {
+	if errors.Is(err, exec.ErrNotFound) {
+		return "not installed"
+	}
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) && len(exitErr.Stderr) > 0 {
+		lines := strings.Split(strings.TrimSpace(string(exitErr.Stderr)), "\n")
+		for i := len(lines) - 1; i >= 0; i-- {
+			if l := strings.TrimSpace(lines[i]); strings.HasPrefix(l, "error") {
+				return l
+			}
+		}
+		for i := len(lines) - 1; i >= 0; i-- {
+			if l := strings.TrimSpace(lines[i]); l != "" {
+				return l
+			}
+		}
+	}
+	return err.Error()
 }

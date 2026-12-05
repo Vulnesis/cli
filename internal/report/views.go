@@ -31,6 +31,10 @@ func RenderPlain(r Report, o Options, t *display.Terminal) string {
 		if n := len(r.Meta.Unchecked); n > 0 {
 			// Nothing found is not "clean" when part of the answer is missing.
 			fmt.Fprintf(&b, "vulnesis %s: INCOMPLETE  no vulnerabilities found, but %s could not be checked (the advisory lookup failed after retries); re-run the scan", cmd, plural(n, "package"))
+		} else if u := len(r.Meta.Unresolved); u > 0 && r.Meta.CheckedPackages() == 0 {
+			fmt.Fprintf(&b, "vulnesis %s: NOT CHECKED  none of %s has a resolved version; generate a lock file or pin exact versions", cmd, plural(u, "package"))
+		} else if u := len(r.Meta.Unresolved); u > 0 {
+			fmt.Fprintf(&b, "vulnesis %s: CLEAN  no vulnerabilities in %s, %d not checked (no resolved version)", cmd, plural(r.Meta.CheckedPackages(), "package"), u)
 		} else if r.Meta.ScannedPackages > 0 {
 			fmt.Fprintf(&b, "vulnesis %s: CLEAN  no vulnerabilities in %s", cmd, plural(r.Meta.ScannedPackages, "package"))
 		} else {
@@ -60,6 +64,9 @@ func RenderPlain(r Report, o Options, t *display.Terminal) string {
 	}
 	if n := len(r.Meta.Unchecked); n > 0 {
 		parts = append(parts, fmt.Sprintf("%d not checked", n))
+	}
+	if n := len(r.Meta.Unresolved); n > 0 {
+		parts = append(parts, fmt.Sprintf("%d not checked (no resolved version)", n))
 	}
 	fmt.Fprintf(&b, "vulnesis %s: FINDINGS  %s\n", cmd, strings.Join(parts, ", "))
 	for _, g := range groupOrder {

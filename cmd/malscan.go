@@ -236,6 +236,9 @@ func runMalscanCmd(cmd *cobra.Command, args []string) error {
 		rootPath = args[0]
 		pathExplicit = true
 	}
+	if err := requireScanPath(rootPath); err != nil {
+		return err
+	}
 	outputFmt, _ := cmd.Flags().GetString("output")
 	switch outputFmt {
 	case "pretty", "table", "json", "sarif":
@@ -936,12 +939,19 @@ func malscanJSONView(res *malscanResult) map[string]any {
 		}
 		iocs = append(iocs, m)
 	}
+	// Title is what the finding says is wrong, as the terminal shows it: an
+	// engine detection's Title is its category ("pkgbuild", "install"), a bucket.
+	findings := make([]malscanFinding, len(res.Findings))
+	for i, f := range res.Findings {
+		f.Title = findingTitle(f)
+		findings[i] = f
+	}
 	return map[string]any{
 		"host":           res.Host,
 		"malicious":      res.Malicious,
 		"filesScanned":   res.FilesScanned,
 		"indicatorCount": res.IndicatorCount,
-		"findings":       res.Findings,
+		"findings":       findings,
 		"iocs":           iocs,
 		"warnings":       res.Warnings,
 		"targets":        res.Targets,

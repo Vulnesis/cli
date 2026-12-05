@@ -517,6 +517,12 @@ func runVEXLs(cmd *cobra.Command, args []string) error {
 	if len(paths) == 0 {
 		return fmt.Errorf("--vex is required: pass one or more VEX files or directories")
 	}
+	// A status outside the vocabulary can match nothing; answering "No
+	// statements matched" made a typo look like an empty result.
+	if statusFilter != "" && !vex.Status(statusFilter).Valid() {
+		return fmt.Errorf("--status %q is not a VEX status: use one of %s, %s, %s, %s", statusFilter,
+			vex.StatusNotAffected, vex.StatusAffected, vex.StatusFixed, vex.StatusUnderInvestigation)
+	}
 
 	docs, skipped, err := vex.LoadAll(paths)
 	if err != nil {

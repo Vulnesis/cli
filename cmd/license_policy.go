@@ -354,7 +354,7 @@ func runLicenseExceptionsLs(cmd *cobra.Command, args []string) error {
 		Projects []string          `json:"projects,omitempty"`
 		Raw      license.Exception `json:"-"`
 	}
-	var rows []row
+	rows := []row{}
 	add := func(e license.Exception, kind, match, lic string) {
 		status := "active"
 		if e.Expired(now) {
@@ -536,6 +536,13 @@ func runLicenseExceptionsAdd(cmd *cobra.Command, args []string) error {
 	if licenseID == "" && purl == "" && name == "" {
 		return fmt.Errorf("pass --license for a blanket exception, or --purl / --name for a package exception")
 	}
+	if licenseID != "" {
+		canonical, err := validateExceptionLicense(licenseID)
+		if err != nil {
+			return err
+		}
+		licenseID = canonical
+	}
 
 	path := explicit
 	if path == "" {
@@ -559,6 +566,11 @@ func runLicenseExceptionsAdd(cmd *cobra.Command, args []string) error {
 	if expires != "" {
 		if _, err := exception.ExpiresAt(); err != nil {
 			return err
+		}
+		// An exception that has already lapsed would be written and then never
+		// apply, which reads as "[OK] added" while changing nothing.
+		if exception.Expired(time.Now()) {
+			return fmt.Errorf("--expires %s is in the past: the exception would never apply", expires)
 		}
 	}
 
@@ -596,7 +608,34 @@ func runLicenseExceptionsAdd(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
-// requireExceptions loads the exception set, erroring when there is none.
+// validateExceptionLicense checks that every licence an exception names is a
+// known SPDX id (or a LicenseRef-/DocumentRef- custom id) and returns a single
+// id in its canonical spelling. A misspelt id would be written, match no
+// finding, and leave the violation it was meant to cover.
+func validateExceptionLicense(id string) (string, error) {
+	ids := license.ParseSPDXExpression(id)
+	if len(ids) == 0 {
+		return "", fmt.Errorf("--license %q is not an SPDX licence id", id)
+	}
+	for _, part := range ids {
+		if strings.HasPrefix(part, "LicenseRef-") || strings.HasPrefix(part, "DocumentRef-") {
+			continue
+		}
+		if license.CanonicalSPDXID(part) == "" {
+			return "", fmt.Errorf("--license %q is not a known SPDX licence id (see https://spdx.org/licenses/; use LicenseRef-<name> for a custom licence)", part)
+		}
+	}
+	if single := strings.TrimSpace(id); !strings.ContainsAny(single, " ()") {
+		if canonical := license.CanonicalSPDXID(single); canonical != "" {
+			return canonical, nil
+		}
+	}
+	return id, nil
+}
+
+// requireExceptions loads the exception set. A missing default file is an empty
+// set, not an error: "no exceptions" is a valid answer to ls and check. A
+// missing --file the caller named is still an error.
 func requireExceptions(cmd *cobra.Command) (*license.ExceptionSet, string, error) {
 	rootPath, _ := cmd.Flags().GetString("path")
 	explicit, _ := cmd.Flags().GetString("file")
@@ -606,6 +645,9 @@ func requireExceptions(cmd *cobra.Command) (*license.ExceptionSet, string, error
 		path = filepath.Join(rootPath, defaultExceptionsPath)
 	}
 	if _, err := os.Stat(path); err != nil {
+		if explicit == "" && os.IsNotExist(err) {
+			return &license.ExceptionSet{APIVersion: license.ExceptionsAPIVersion, Kind: license.ExceptionsKind}, path, nil
+		}
 		return nil, path, fmt.Errorf("no exceptions at %s; add one with 'vulnesis license exceptions add'", path)
 	}
 	set, err := license.LoadExceptions(path)

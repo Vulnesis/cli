@@ -10,6 +10,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -18,6 +19,7 @@ import (
 	"time"
 
 	"github.com/go-git/go-git/v5"
+	"github.com/vulnesis/cli/internal/gitctx"
 	"github.com/vulnesis/cli/internal/gitopen"
 
 	"github.com/vulnesis/cli/internal/analyze/forge"
@@ -120,6 +122,17 @@ func Check(ctx context.Context, opts Options) (*Preflight, error) {
 	root, err := filepath.Abs(opts.Path)
 	if err != nil {
 		return nil, fmt.Errorf("resolve path: %w", err)
+	}
+
+	// A path that does not exist is an error up front, not after a whole
+	// analysis of nothing that then fails writing its output under it.
+	if st, err := os.Stat(root); err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, fmt.Errorf("--path %s: no such file or directory", opts.Path)
+		}
+		return nil, fmt.Errorf("--path %s: %w", opts.Path, err)
+	} else if !st.IsDir() {
+		return nil, fmt.Errorf("--path %s: not a directory", opts.Path)
 	}
 
 	p := &Preflight{Target: Target{RootPath: root}}
@@ -859,6 +872,7 @@ func fillTargetFromGit(t *Target, repo *git.Repository, root string) {
 	if remoteURL == "" && len(remotes[0].Config().URLs) > 0 {
 		remoteURL = remotes[0].Config().URLs[0]
 	}
+	remoteURL = gitctx.SanitizeRemoteURL(remoteURL)
 	t.RemoteURL = remoteURL
 
 	host, owner, name := parseRemote(remoteURL)
