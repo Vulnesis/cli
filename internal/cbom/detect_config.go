@@ -68,7 +68,7 @@ func (c *collector) detectConfig(input *sast.ScanInput) {
 	for _, path := range slices.Sorted(maps.Keys(input.FileContents)) {
 		content := input.FileContents[path]
 		budget := configBudget(path)
-		if budget == 0 || len(content) > budget {
+		if budget == 0 || len(content) > budget || recordedData(path, content) {
 			continue
 		}
 		for i := range c.cat.Algorithms {
