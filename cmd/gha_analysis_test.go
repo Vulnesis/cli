@@ -232,3 +232,57 @@ func TestGHAActionsNotesWhenAdvisoriesCannotBeChecked(t *testing.T) {
 		t.Fatalf("expected a note that VNX-GH-105 was not checked:\n%s", out.String())
 	}
 }
+
+// An Enterprise Managed Users owner (handle_shortcode) is a valid --repo.
+func TestGHARepoSlugAllowsUnderscoreOwner(t *testing.T) {
+	for _, ok := range []string{"acme/app", "jdoe_octocorp/app", "my-org/a.b_c", "a/b"} {
+		if !ghaRepoSlugRE.MatchString(ok) {
+			t.Errorf("%q rejected", ok)
+		}
+	}
+	for _, bad := range []string{"-acme/app", "acme", "acme/app/x", "ac me/app", "/app"} {
+		if ghaRepoSlugRE.MatchString(bad) {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+}
+
+// A SARIF log has no summary, so every rule that could not run must be named
+// in an execution notification; otherwise an offline run reads as a pass.
+// (ghaudit's Report.SARIF already emits one per rule; this pins it.)
+func TestGHASARIFNamesRulesNotEvaluated(t *testing.T) {
+	ghaStubAdvisories(t, nil)
+	dir := ghaTestCheckout(t)
+	var out, errOut bytes.Buffer
+	opt := ghaTaskOptions{format: "sarif", offline: true, maxActionRefs: 40}
+	if err := runGHATask(context.Background(), &out, &errOut, ghaudit.AllTasks, dir, opt); err != nil {
+		t.Fatal(err)
+	}
+	var log struct {
+		Runs []struct {
+			Invocations []struct {
+				Notes []struct {
+					Message struct {
+						Text string `json:"text"`
+					} `json:"message"`
+				} `json:"toolExecutionNotifications"`
+			} `json:"invocations"`
+		} `json:"runs"`
+	}
+	if err := json.Unmarshal(out.Bytes(), &log); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, r := range log.Runs {
+		for _, inv := range r.Invocations {
+			for _, n := range inv.Notes {
+				if strings.HasPrefix(n.Message.Text, "VNX-GH-201 not evaluated") {
+					found = true
+				}
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("no not-evaluated notification in SARIF:\n%s", out.String())
+	}
+}

@@ -90,7 +90,24 @@ func init() {
 	// about itself.
 	scanopts.AddDeploymentFlags(cbomCmd.Flags())
 	scanopts.AddAuthorshipFlags(cbomCmd.Flags())
+	cbomCmd.PersistentPreRunE = documentCommandPreRun
 	rootCmd.AddCommand(cbomCmd)
+}
+
+// documentCommandPreRun is the pre-run of cbom and aibom. Defining any
+// PersistentPreRunE replaces the root's, so it runs the root's first; then it
+// refuses a malformed --tag before any work and resolves credentials like the
+// other scans. Without that, vdbCreds stayed nil, isUnauthenticatedScan() was
+// always true, and a signed-in run never read the org's ignore rules
+// (remoteSuppressionClient), so it reported assets the org had suppressed.
+func documentCommandPreRun(cmd *cobra.Command, args []string) error {
+	if rootCmd.PersistentPreRun != nil {
+		rootCmd.PersistentPreRun(cmd, args)
+	}
+	if err := scanopts.ValidateDeploymentTags(cmd); err != nil {
+		return err
+	}
+	return resolveVDBCredentials(false)
 }
 
 func runCBOM(cmd *cobra.Command, args []string) error {

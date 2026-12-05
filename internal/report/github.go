@@ -78,8 +78,20 @@ func StepSummary(r Report) string {
 	c := r.Counts()
 	var b strings.Builder
 	b.WriteString("## Vulnetix scan\n\n")
+	// Nothing found is not "clean" when part of the answer is missing, here as
+	// in every other view: the step summary is what a reviewer reads.
+	unresolved := len(r.Meta.Unresolved)
 	if c.Packages == 0 {
-		b.WriteString("No vulnerabilities found.\n")
+		switch {
+		case len(r.Meta.Unchecked) > 0:
+			fmt.Fprintf(&b, "**INCOMPLETE**: no vulnerabilities found, but %s could not be checked (the advisory lookup failed after retries); re-run the scan.\n", plural(len(r.Meta.Unchecked), "package"))
+		case unresolved > 0 && r.Meta.CheckedPackages() == 0:
+			fmt.Fprintf(&b, "**NOT CHECKED**: none of %s has a resolved version; generate a lock file or pin exact versions.\n", plural(unresolved, "package"))
+		case unresolved > 0:
+			fmt.Fprintf(&b, "No vulnerabilities in %s, %d not checked (no resolved version).\n", plural(r.Meta.CheckedPackages(), "package"), unresolved)
+		default:
+			b.WriteString("No vulnerabilities found.\n")
+		}
 		return b.String()
 	}
 	fmt.Fprintf(&b, "**%s** &middot; %d need action &middot; %d can wait", advisoriesIn(c),
@@ -92,6 +104,12 @@ func StepSummary(r Report) string {
 	}
 	if n := c.ByGroup[GroupNotAffected]; n > 0 {
 		fmt.Fprintf(&b, " &middot; %d not affected", n)
+	}
+	if n := len(r.Meta.Unchecked); n > 0 {
+		fmt.Fprintf(&b, " &middot; %d not checked", n)
+	}
+	if unresolved > 0 {
+		fmt.Fprintf(&b, " &middot; %d not checked (no resolved version)", unresolved)
 	}
 	b.WriteString("\n\n| Group | Severity | Package | Fix | Advisory | Signals |\n|---|---|---|---|---|---|\n")
 	for _, g := range groupOrder {

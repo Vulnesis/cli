@@ -417,6 +417,15 @@ func runScanWithFeatures(ctx context.Context, cmd *cobra.Command, noSAST, noSCA,
 	if err != nil {
 		return err
 	}
+	// Refused before any work, here so every member of the family refuses them
+	// alike: a --tag that is not key=value was dropped silently, and --depth 0
+	// read no file at all and reported CLEAN.
+	if err := scanopts.ValidateDeploymentTags(cmd); err != nil {
+		return err
+	}
+	if cmd.Flags().Lookup("depth") != nil && opts.Depth < 1 {
+		return fmt.Errorf("--depth %d: must be 1 or more (1 reads only the files in the scan root, 2 also its immediate subdirectories); a depth of 0 would read nothing", opts.Depth)
+	}
 	scanScopeSlug = opts.ScopeSlug
 	// --github-publish: validated here; code scanning needs every finding,
 	// so a cached run cannot close an alert that is still real.
@@ -469,8 +478,12 @@ func runScanWithFeatures(ctx context.Context, cmd *cobra.Command, noSAST, noSCA,
 	}
 	// --view json is the JSON report on stdout, the same document as
 	// -o json-report. It was accepted, advertised, and drew the text view.
-	if err := applyJSONView(outCfg, surface.Display.View); err != nil {
-		return err
+	// Not under --explain, which has no JSON form: the JSON report printed every
+	// finding and skipped the "nothing to explain" check.
+	if opts.Explain == "" {
+		if err := applyJSONView(outCfg, surface.Display.View); err != nil {
+			return err
+		}
 	}
 	// Already normalised and validated by scanopts.FromCommand.
 	severityThreshold := opts.SeverityThreshold
@@ -868,6 +881,7 @@ func runScanWithFeatures(ctx context.Context, cmd *cobra.Command, noSAST, noSCA,
 		Manifest:     scaAutofixManifest,
 		Yes:          yes,
 		PathExplicit: pathExplicit,
+		Root:         scanPath,
 	}
 
 	// Single-rule mode (--rule-id) forces the feature booleans above, and the
@@ -920,6 +934,10 @@ func runLocalScan(
 	// deliberately untouched by this extraction, so the change is reviewable as
 	// "signature only" and the behaviour is provably identical.
 	scanStarted := time.Now()
+	// What the last scan could not look up belongs to that scan. Reset here,
+	// not in the SCA branch, so an in-process run that skips SCA (sast after
+	// sca, the language server) never reports the previous run's packages.
+	lastSCAUnresolved, lastSCAUnchecked = nil, nil
 	files := opts.Files
 	rootPath := opts.RootPath
 	depth := opts.Depth
@@ -1230,7 +1248,6 @@ func runLocalScan(
 		// round-trip used to come back as "cli.sca was unavailable (check
 		// credentials…)", exit 1, for a vcpkg.json, a DESCRIPTION or a
 		// Project.toml that simply declares no versions.
-		lastSCAUnresolved = nil
 		if runSCAQuery {
 			lastSCAUnresolved = unresolvedPackageNames(queryPackages)
 		}
@@ -2092,6 +2109,9 @@ func runLocalScan(
 				fmt.Fprintf(os.Stderr, "  warning: BOM identity: %v\n", err)
 			}
 		}
+		if !noSCA {
+			stampUnresolved(bom, lastSCAUnresolved)
+		}
 		finishScanBOM(bom)
 		// After the merge, so a resolution annotates the vulnerability entry the
 		// previous run left on disk instead of appending a twin under the same id.
@@ -2730,7 +2750,7 @@ func runLocalScan(
 	// Publish into GitHub (--github-publish). Independent of the Vulnetix
 	// upload above: a failure here warns and never fails the scan.
 	if len(opts.GitHubPublish) > 0 && !explaining && !opts.DryRun {
-		publishScanToGitHub(ctx, opts, rootPath, sastReport, githubPublishKinds(noSASTRules, noSecrets, noIAC, noContainers, noSCA), progressStderr)
+		publishScanToGitHub(ctx, opts, rootPath, sastReport, scaPublishableKinds(githubPublishKinds(noSASTRules, noSecrets, noIAC, noContainers, noSCA), scanReport, progressStderr), progressStderr)
 	}
 
 	// Stdout format: emit machine-readable JSON, no pretty output. The pretty

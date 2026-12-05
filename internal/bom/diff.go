@@ -218,7 +218,7 @@ func (idx *componentIndex) lookup(c *cdx.Component) (*cdx.Component, string) {
 		}
 		return nil, ""
 	}
-	if got, key := try(idx.byPurl, purlWithoutVersion(c.Purl)); got != nil {
+	if got, key := try(idx.byPurl, componentPurlKey(c)); got != nil {
 		return got, key
 	}
 	if got, key := try(idx.byRef, c.BOMRef); got != nil {
@@ -255,7 +255,7 @@ func indexComponents(bom *cdx.BOM) *componentIndex {
 		idx.byKey[key] = c
 		idx.order = append(idx.order, key)
 
-		if pu := purlWithoutVersion(c.Purl); pu != "" {
+		if pu := componentPurlKey(c); pu != "" {
 			if _, ok := idx.byPurl[pu]; !ok {
 				idx.byPurl[pu] = key
 			}
@@ -321,6 +321,25 @@ func purlWithoutVersion(p string) string {
 		p = p[:at]
 	}
 	return canonicalPurlPath(p)
+}
+
+// componentPurlKey is a component's purl without its version, repaired where
+// an older writer mangled it. vdb-cyclonedx before cdx.SBOMPurl corrected it
+// dropped the %40 of a scoped npm name, writing @babel/core as
+// pkg:npm/babel/core (or babel%2Fcore). The component's own name still says
+// @babel/core, so such a purl is read as the scoped one and a document written
+// then compares equal to one written now.
+func componentPurlKey(c *cdx.Component) string {
+	key := purlWithoutVersion(c.Purl)
+	const npm = "pkg:npm/"
+	if !strings.HasPrefix(key, npm) || !strings.HasPrefix(c.Name, "@") {
+		return key
+	}
+	path := key[len(npm):]
+	if !strings.HasPrefix(path, "@") && strings.Contains(path, "/") && strings.EqualFold("@"+path, c.Name) {
+		return npm + "@" + path
+	}
+	return key
 }
 
 // canonicalPurl is a purl's comparable form with its version kept: the path

@@ -36,16 +36,19 @@ _strip(line) := regex.replace(
 _module_names(content) := {m[1] |
 	some re in [
 		concat("", [`(?:const|let|var|import)\s+(\w+)\s*=\s*require\(\s*`, _mod, `\s*\)`]),
-		concat("", [`import\s+(?:\*\s+as\s+)?(\w+)\s+from\s+`, _mod]),
+		concat("", [`\bimport(?:\s+|\s*\*\s*as\s+)(\w+)\s+from\s*`, _mod]),
 	]
 	some m in regex.find_all_string_submatch_n(re, content, -1)
 }
 
-# Function names bound to exec/execSync by destructuring or named import.
+# Function names bound to exec/execSync by destructuring or named import,
+# minified (import{exec}from"child_process") or as a destructuring assignment
+# to an existing binding (({ exec } = require("child_process"))).
 _fn_destructured(content) := {n |
 	some re in [
 		concat("", [`\b(?:const|let|var)\s*\{([^{}]*)\}\s*=\s*require\(\s*`, _mod]),
-		concat("", [`\bimport\s+(?:[\w$]+\s*,\s*)?\{([^{}]*)\}\s*from\s*`, _mod]),
+		concat("", [`\(\s*\{([^{}]*)\}\s*=\s*require\(\s*`, _mod]),
+		concat("", [`\bimport\s*(?:[\w$]+\s*,\s*)?\{([^{}]*)\}\s*from\s*`, _mod]),
 	]
 	some m in regex.find_all_string_submatch_n(re, content, -1)
 	some item in split(m[1], ",")

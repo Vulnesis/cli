@@ -367,7 +367,9 @@ func ghaTasksInclude(tasks []ghaudit.Task, want ghaudit.Task) bool {
 }
 
 // ghaRepoSlugRE is a GitHub owner/name.
-var ghaRepoSlugRE = regexp.MustCompile(`^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?/[A-Za-z0-9._-]+$`)
+// An owner may hold an underscore: Enterprise Managed Users logins are
+// <handle>_<shortcode>, and GitHub Enterprise Server allows it too.
+var ghaRepoSlugRE = regexp.MustCompile(`^[A-Za-z0-9](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?/[A-Za-z0-9._-]+$`)
 
 // ghaVersionRE is a tag that names a version; only those are looked up.
 var ghaVersionRE = regexp.MustCompile(`^v?\d+\.\d+(\.\d+)?([-+][0-9A-Za-z.-]+)?$`)

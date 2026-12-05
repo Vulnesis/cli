@@ -37,8 +37,8 @@ _cp_mod := `['"](?:node:)?child_process['"]`
 # Names the child_process module is bound to in this file.
 _alias_res := [
 	concat("", [`(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*require\(\s*`, _cp_mod, `\s*\)`]),
-	concat("", [`import\s+\*\s+as\s+([A-Za-z_$][\w$]*)\s+from\s+`, _cp_mod]),
-	concat("", [`import\s+([A-Za-z_$][\w$]*)\s+from\s+`, _cp_mod]),
+	concat("", [`\bimport\s*\*\s*as\s+([A-Za-z_$][\w$]*)\s+from\s*`, _cp_mod]),
+	concat("", [`\bimport\s+([A-Za-z_$][\w$]*)\s+from\s*`, _cp_mod]),
 ]
 
 _module_aliases(content) := {m[1] |
@@ -46,10 +46,12 @@ _module_aliases(content) := {m[1] |
 	some m in regex.find_all_string_submatch_n(re, content, -1)
 }
 
-# exec/execSync imported by name, and promisified wrappers of them.
+# exec/execSync imported by name (minified import{exec}from"child_process"
+# included), destructured onto an existing binding (({ exec } = require(...))),
+# and promisified wrappers of them.
 _bare_names(content) := {n |
-	some m in regex.find_all_string_submatch_n(concat("", [`\b(?:(?:const|let|var)\s*\{([^{}]*)\}\s*=\s*require\(\s*|import\s+(?:[\w$]+\s*,\s*)?\{([^{}]*)\}\s*from\s+)`, _cp_mod]), content, -1)
-	some item in split(concat("", [m[1], m[2]]), ",")
+	some m in regex.find_all_string_submatch_n(concat("", [`(?:\b(?:const|let|var)\s*\{([^{}]*)\}\s*=\s*require\(\s*|\bimport\s*(?:[\w$]+\s*,\s*)?\{([^{}]*)\}\s*from\s*|\(\s*\{([^{}]*)\}\s*=\s*require\(\s*)`, _cp_mod]), content, -1)
+	some item in split(concat("", [m[1], ",", m[2], ",", m[3]]), ",")
 	parts := regex.split(`\s*(?::|\bas\b)\s*`, trim_space(item))
 	parts[0] in {"exec", "execSync"}
 	n := trim_space(parts[count(parts) - 1])

@@ -36,18 +36,24 @@ func LoadFromMemory(rootPath string, freshExploits, freshAdvisories, freshVulns 
 		return fmt.Errorf("failed to parse BOM: %w", err)
 	}
 
-	if len(bom.Vulnerabilities) == 0 {
-		if activeSurface.Explain != "" {
-			return fmt.Errorf("nothing to explain: no stored finding matches %q (the stored scan recorded no vulnerabilities)", activeSurface.Explain)
-		}
-		fmt.Fprintln(os.Stderr, "No vulnerabilities recorded in BOM (scan may have found none).")
-		return nil
-	}
-
 	// Build component lookup: bom-ref → Component.
 	compLookup := map[string]cdx.Component{}
 	for _, c := range bom.Components {
 		compLookup[c.BOMRef] = c
+	}
+	// The packages the stored scan never looked up: a replay is no more "clean"
+	// over them than the scan was.
+	storedMeta := report.Meta{
+		ScannedPackages: len(countUniqueMap(buildPackagesFromMemory(bom.Components))),
+		Kinds:           []string{"sca"},
+		Unresolved:      storedUnresolved(&bom),
+	}
+
+	if len(bom.Vulnerabilities) == 0 {
+		if activeSurface.Explain != "" {
+			return fmt.Errorf("nothing to explain: no stored finding matches %q (the stored scan recorded no vulnerabilities)", activeSurface.Explain)
+		}
+		return replayEmpty(storedMeta, "No vulnerabilities recorded in BOM (scan may have found none).")
 	}
 
 	// Convert each CDX vuln → EnrichedVuln.
@@ -60,8 +66,10 @@ func LoadFromMemory(rootPath string, freshExploits, freshAdvisories, freshVulns 
 	}
 
 	if len(enrichedVulns) == 0 {
-		fmt.Fprintln(os.Stderr, "No vulnerabilities could be reconstructed from BOM.")
-		return nil
+		if activeSurface.Explain != "" {
+			return fmt.Errorf("nothing to explain: no stored finding matches %q (no stored vulnerability could be reconstructed)", activeSurface.Explain)
+		}
+		return replayEmpty(storedMeta, "No vulnerabilities could be reconstructed from BOM.")
 	}
 
 	// ── Fresh data refetch (sequential: vulns first, then advisories, then exploits). ──
@@ -110,7 +118,7 @@ func LoadFromMemory(rootPath string, freshExploits, freshAdvisories, freshVulns 
 	shown := printScanReport(report.Build(report.Input{
 		Vulns:  enrichedVulns,
 		Groups: manifestGroups,
-		Meta:   report.Meta{ScannedPackages: len(countUniqueMap(allPackages)), Kinds: []string{"sca"}},
+		Meta:   report.Meta{ScannedPackages: len(countUniqueMap(allPackages)), Kinds: []string{"sca"}, Unresolved: storedMeta.Unresolved},
 	}), activeSurface)
 	// printScanReport returns false only when --explain matched nothing; a
 	// replay said nothing and exited 0, where a scan says so and fails.
@@ -124,6 +132,19 @@ func LoadFromMemory(rootPath string, freshExploits, freshAdvisories, freshVulns 
 	}
 	printScanArtifacts(sbomPath, sarifPath, filepath.Join(rootPath, ".vulnetix"), "", "", nil, nil)
 
+	return nil
+}
+
+// replayEmpty answers a stored scan with no findings. --view json still prints
+// one JSON document (a script reading stdout got nothing to parse), and a scan
+// that left packages unresolved replays NOT CHECKED, as it said when it ran.
+// Otherwise the note goes to stderr, as before.
+func replayEmpty(meta report.Meta, note string) error {
+	if strings.EqualFold(activeSurface.Display.View, report.ViewJSON) || len(meta.Unresolved) > 0 {
+		printScanReport(report.Build(report.Input{Meta: meta}), activeSurface)
+		return nil
+	}
+	fmt.Fprintln(os.Stderr, note)
 	return nil
 }
 

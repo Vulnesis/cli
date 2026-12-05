@@ -86,3 +86,45 @@ func TestSkillsInstallFailureExitsNonZero(t *testing.T) {
 		t.Fatal("no installer: returned nil")
 	}
 }
+
+// gh knows kimi-code-cli as kimi-cli; an agent gh cannot install for is
+// reported as skipped rather than silently left out; and the release's skill
+// list is fetched once per run.
+func TestSkillsInstallGHAgentsAndUpstreamOnce(t *testing.T) {
+	calls := withSkillsSeams(t, []string{"gh"}, false)
+	fetches := 0
+	skillsUpstream = func() upstreamSkills {
+		fetches++
+		return upstreamSkills{Names: map[string]bool{"fix": true}, Tag: "v1"}
+	}
+	skillsDetectAll = func() []string { return []string{"kimi-code-cli", "zed"} }
+	skillsSkill = "fix"
+	var err error
+	out := captureStdout(t, func() { err = runSkillsInstall(installCmd(), nil) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fetches != 1 {
+		t.Errorf("upstream skill list fetched %d times, want 1", fetches)
+	}
+	if len(*calls) != 1 || !strings.Contains(strings.Join((*calls)[0], " "), "--agent kimi-cli") {
+		t.Errorf("gh calls = %v, want one for --agent kimi-cli", *calls)
+	}
+	if !strings.Contains(out, "does not support zed; skipped") {
+		t.Errorf("zed was left out silently:\n%s", out)
+	}
+
+	// The automatic path says so too.
+	*calls = nil
+	skillsSkill = ""
+	out = captureStdout(t, func() { err = runSkillsInstall(installCmd(), nil) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "does not support zed; skipped") {
+		t.Errorf("auto install left zed out silently:\n%s", out)
+	}
+	if len(*calls) != 1 || !strings.Contains(strings.Join((*calls)[0], " "), "--agent kimi-cli") {
+		t.Errorf("auto gh calls = %v", *calls)
+	}
+}

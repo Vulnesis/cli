@@ -375,8 +375,13 @@ func runLicenseExceptionsLs(cmd *cobra.Command, args []string) error {
 
 	ctx := display.FromCommand(cmd)
 	if outputFmt == "json" || ctx.IsJSON() {
-		return emitJSON(map[string]any{"source": path, "exceptions": rows})
+		doc := map[string]any{"source": path, "exceptions": rows}
+		if w := set.Warnings(); len(w) > 0 {
+			doc["warnings"] = w
+		}
+		return emitJSON(doc)
 	}
+	printExceptionWarnings(set)
 
 	term := display.NewTerminal()
 	fmt.Println(display.Header(term, "Licence exceptions"))
@@ -537,7 +542,7 @@ func runLicenseExceptionsAdd(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("pass --license for a blanket exception, or --purl / --name for a package exception")
 	}
 	if licenseID != "" {
-		canonical, err := validateExceptionLicense(licenseID)
+		canonical, err := validateExceptionLicense(licenseID, purl != "" || name != "")
 		if err != nil {
 			return err
 		}
@@ -605,25 +610,39 @@ func runLicenseExceptionsAdd(cmd *cobra.Command, args []string) error {
 
 	term := display.NewTerminal()
 	fmt.Printf("%s exception added to %s\n", display.CheckMark(term), display.Bold(term, path))
+	printExceptionWarnings(set)
 	return nil
+}
+
+// printExceptionWarnings writes ExceptionSet.Warnings to stderr.
+func printExceptionWarnings(set *license.ExceptionSet) {
+	for _, w := range set.Warnings() {
+		fmt.Fprintf(os.Stderr, "warning: %s\n", w)
+	}
 }
 
 // validateExceptionLicense checks that every licence an exception names is a
 // known SPDX id (or a LicenseRef-/DocumentRef- custom id) and returns a single
 // id in its canonical spelling. A misspelt id would be written, match no
 // finding, and leave the violation it was meant to cover.
-func validateExceptionLicense(id string) (string, error) {
+//
+// UNKNOWN and NOASSERTION are accepted (upper-cased): they are what a finding
+// carries when no licence was found. With --purl or --name, any other text is accepted
+// too, because a package exception may name the licence its registry reports;
+// the caller warns about it, as 'exceptions ls' does for a hand-written file.
+func validateExceptionLicense(id string, forPackage bool) (string, error) {
+	if license.IsNoLicenceMarker(id) {
+		return strings.ToUpper(strings.TrimSpace(id)), nil
+	}
 	ids := license.ParseSPDXExpression(id)
 	if len(ids) == 0 {
 		return "", fmt.Errorf("--license %q is not an SPDX licence id", id)
 	}
-	for _, part := range ids {
-		if strings.HasPrefix(part, "LicenseRef-") || strings.HasPrefix(part, "DocumentRef-") {
-			continue
+	if unknown := license.UnknownExceptionLicences(id); len(unknown) > 0 {
+		if forPackage {
+			return strings.TrimSpace(id), nil
 		}
-		if license.CanonicalSPDXID(part) == "" {
-			return "", fmt.Errorf("--license %q is not a known SPDX licence id (see https://spdx.org/licenses/; use LicenseRef-<name> for a custom licence)", part)
-		}
+		return "", fmt.Errorf("--license %q is not a known SPDX licence id (see https://spdx.org/licenses/; use LicenseRef-<name> for a custom licence, or UNKNOWN / NOASSERTION; any text is accepted with --purl or --name)", unknown[0])
 	}
 	if single := strings.TrimSpace(id); !strings.ContainsAny(single, " ()") {
 		if canonical := license.CanonicalSPDXID(single); canonical != "" {

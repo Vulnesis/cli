@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/spf13/cobra"
 	"github.com/vulnesis/cli/internal/display"
@@ -253,13 +254,32 @@ var ghSkillAgents = []string{"github-copilot", "claude-code", "cursor", "codex",
 // agentDirs is that list.
 func npxSkillsAgent(agent string) bool { _, ok := agentDirs[agent]; return ok }
 
+// ghAgentAliases maps an npx skills agent name to the name 'gh skills add'
+// knows the same agent by.
+var ghAgentAliases = map[string]string{"kimi-code-cli": "kimi-cli"}
+
+// ghAgentName is the --agent value gh expects for agent.
+func ghAgentName(agent string) string {
+	if a, ok := ghAgentAliases[agent]; ok {
+		return a
+	}
+	return agent
+}
+
 func ghSkillsAgent(agent string) bool {
+	agent = ghAgentName(agent)
 	for _, a := range ghSkillAgents {
 		if a == agent {
 			return true
 		}
 	}
 	return false
+}
+
+// ghSkipNote is printed for an agent gh cannot install for, so an agent left
+// out is never mistaken for one that was installed.
+func ghSkipNote(t *display.Terminal, indent, agent string) {
+	fmt.Printf("%s%s %s\n", indent, display.Muted(t, "•"), display.Muted(t, "gh skills does not support "+agent+"; skipped"))
 }
 
 // skillsInstallRun counts what an install did, so a run where every step
@@ -315,6 +335,11 @@ func runSkillsInstall(cmd *cobra.Command, _ []string) error {
 
 	fmt.Println(display.Subheader(t, "Installing Vulnetix Skills"))
 
+	// The release's skill list is a network lookup; validation and the
+	// installers each asked for it, so one run fetched it twice.
+	defer func(prev func() upstreamSkills) { skillsUpstream = prev }(skillsUpstream)
+	skillsUpstream = sync.OnceValue(skillsUpstream)
+
 	if skillsSkill != "" || skillsAgent != "" {
 		if err := validateSkillsFlags(); err != nil {
 			return err
@@ -337,6 +362,8 @@ func runSkillsInstall(cmd *cobra.Command, _ []string) error {
 		for _, a := range skillsDetectAll() {
 			if ghSkillsAgent(a) {
 				agents = append(agents, a)
+			} else {
+				ghSkipNote(t, "    ", a)
 			}
 		}
 		if len(agents) == 0 {
@@ -349,7 +376,7 @@ func runSkillsInstall(cmd *cobra.Command, _ []string) error {
 		for _, agent := range agents {
 			fmt.Printf("    %s Installing skills for %s...\n", display.Muted(t, "•"), display.Bold(t, agent))
 			for _, skill := range skills {
-				run.step(skill, "gh", "skills", "add", "Vulnetix/claude-code-plugin", skill, "--agent", agent, "-f", "--scope", "user")
+				run.step(skill, "gh", "skills", "add", "Vulnetix/claude-code-plugin", skill, "--agent", ghAgentName(agent), "-f", "--scope", "user")
 			}
 		}
 	default:
@@ -408,13 +435,18 @@ func runExplicitInstall(cmd *cobra.Command) error {
 				run.step("Installed successfully", "npx", args...)
 			}
 		case "gh":
+			for _, agent := range agentsToInstall {
+				if !ghSkillsAgent(agent) {
+					ghSkipNote(t, "  ", agent)
+				}
+			}
 			for _, skill := range skillsToInstall {
 				for _, agent := range agentsToInstall {
 					if !ghSkillsAgent(agent) {
 						continue
 					}
 					fmt.Printf("  %s Installing %s for %s...\n", display.Muted(t, "•"), display.Bold(t, skill), display.Bold(t, agent))
-					run.step("Installed successfully", "gh", "skills", "add", "Vulnetix/claude-code-plugin", skill, "--agent", agent, "-f", "--scope", "user")
+					run.step("Installed successfully", "gh", "skills", "add", "Vulnetix/claude-code-plugin", skill, "--agent", ghAgentName(agent), "-f", "--scope", "user")
 				}
 			}
 		case "claude":

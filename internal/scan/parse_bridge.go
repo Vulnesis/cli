@@ -56,6 +56,9 @@ func ParseManifestWithScope(filePath, manifestType string) ([]ScopedPackage, err
 	if err == nil && len(pkgs) == 0 && manifestType == "deno.lock" {
 		pkgs = parseDenoLockV4(filePath) // lock v4 (Deno 2); see deno_lock_v4.go
 	}
+	if err == nil && manifestType == "deno.json" {
+		markDenoNPMImports(filePath, pkgs) // npm: imports are npm packages
+	}
 	return filterCommandPackages(filePath, manifestType, pkgs), err
 }
 

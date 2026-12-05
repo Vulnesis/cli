@@ -3,6 +3,8 @@ package cbom
 import (
 	"path/filepath"
 	"strings"
+
+	"github.com/vulnesis/cli/internal/sast"
 )
 
 // A hash written in a lockfile or an SBOM is a record of an artefact's digest,
@@ -41,6 +43,22 @@ var documentMarkers = []string{
 	`xmlns="http://cyclonedx.org/schema/bom`, `"$schema": "https://json.schemastore.org/sarif`,
 }
 
+// dataFileExts are the extensions a BOM, VEX, SARIF or attestation document is
+// written with. Only such a file (or one no language claims) is tested for
+// documentMarkers: a Python module that mentions "bomFormat" in a string is
+// still source code, and its hashlib.md5( call is still crypto use.
+var dataFileExts = map[string]bool{
+	".json": true, ".jsonl": true, ".xml": true, ".yaml": true, ".yml": true, ".spdx": true,
+}
+
+// isDataFile reports whether path may hold a document identified by content.
+func isDataFile(path string) bool {
+	if dataFileExts[strings.ToLower(filepath.Ext(path))] {
+		return true
+	}
+	return len(sast.LanguagesForPath(path)) == 0
+}
+
 // isLockfile reports whether path is a dependency lockfile.
 func isLockfile(path string) bool {
 	return lockfileNames[strings.ToLower(filepath.Base(path))]
@@ -54,6 +72,9 @@ func isBOMDocument(path, content string) bool {
 		if strings.HasSuffix(lower, s) {
 			return true
 		}
+	}
+	if !isDataFile(path) {
+		return false
 	}
 	head := content
 	if len(head) > 4096 {

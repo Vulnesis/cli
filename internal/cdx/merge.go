@@ -171,6 +171,8 @@ func mergeVulnerabilities(bom *BOM, incoming []Vulnerability) {
 			// filled in: a finding recorded before a property existed (aliases,
 			// exploit intelligence) would otherwise never gain it, and a replay
 			// of the file would keep disagreeing with the scan that wrote it.
+			// A vulnetix:* property this scan produced is this scan's reading
+			// (version-status, exploit counts) and replaces the stale one.
 			if i, ok := at[key]; ok {
 				bom.Vulnerabilities[i].Properties = addMissingPropertyNames(bom.Vulnerabilities[i].Properties, v.Properties)
 			}
@@ -552,17 +554,33 @@ func carryOverUnsetProperties(current, prev []Property) []Property {
 	return current
 }
 
-// addMissingPropertyNames appends each incoming property whose name the
-// existing list does not use at all. Existing values are never replaced.
+// addMissingPropertyNames merges a finding's properties from a new scan into
+// the entry on disk. A scan-derived property (a vulnetix:* name the incoming
+// scan emitted) takes the incoming values, every value under that name, because
+// keeping the old one froze version-status and exploit counts at the first
+// scan's answer. Any other incoming property is added only when the existing
+// list does not use its name. Properties the incoming scan did not emit, such
+// as hand-added ones, are kept.
 func addMissingPropertyNames(existing, incoming []Property) []Property {
-	have := map[string]bool{}
-	for _, p := range existing {
-		have[p.Name] = true
-	}
+	replace := map[string]bool{}
 	for _, p := range incoming {
-		if !have[p.Name] {
-			existing = append(existing, p)
+		if strings.HasPrefix(p.Name, "vulnetix:") {
+			replace[p.Name] = true
 		}
 	}
-	return existing
+	out := make([]Property, 0, len(existing)+len(incoming))
+	have := map[string]bool{}
+	for _, p := range existing {
+		if replace[p.Name] {
+			continue
+		}
+		have[p.Name] = true
+		out = append(out, p)
+	}
+	for _, p := range incoming {
+		if replace[p.Name] || !have[p.Name] {
+			out = append(out, p)
+		}
+	}
+	return out
 }

@@ -297,14 +297,16 @@ func validateJailOptions(opts *JailRunOptions) error {
 	// Every id the server keys on is a UUID. A typo used to reach the server
 	// and come back as success ("Exemption retired." for an id that cannot
 	// exist), or as an evaluation restricted to no rule at all.
-	if err := jailCheckUUID("--deactivate", opts.ExemptDeactivate); err != nil {
+	// uuid.Parse also accepts urn:uuid:, braces and upper case, so the
+	// canonical form is written back: the server compares ids as strings.
+	if err := jailCheckUUID("--deactivate", &opts.ExemptDeactivate); err != nil {
 		return err
 	}
-	if err := jailCheckUUID("--rule", opts.ExemptRuleUuid); err != nil {
+	if err := jailCheckUUID("--rule", &opts.ExemptRuleUuid); err != nil {
 		return err
 	}
-	for _, id := range opts.RuleUuids {
-		if err := jailCheckUUID("--rule-uuid", id); err != nil {
+	for i := range opts.RuleUuids {
+		if err := jailCheckUUID("--rule-uuid", &opts.RuleUuids[i]); err != nil {
 			return err
 		}
 	}
@@ -515,14 +517,17 @@ func jailOptionsFromCommand(cmd *cobra.Command, mode string) JailRunOptions {
 	return opts
 }
 
-// jailCheckUUID refuses a non-empty value that is not a UUID.
-func jailCheckUUID(flag, v string) error {
-	if v == "" {
+// jailCheckUUID refuses a non-empty value that is not a UUID and rewrites one
+// that is into its canonical lower-case hyphenated form.
+func jailCheckUUID(flag string, v *string) error {
+	if *v == "" {
 		return nil
 	}
-	if _, err := uuid.Parse(strings.TrimSpace(v)); err != nil {
-		return jailUsage("%s must be a UUID, got %q", flag, v)
+	u, err := uuid.Parse(strings.TrimSpace(*v))
+	if err != nil {
+		return jailUsage("%s must be a UUID, got %q", flag, *v)
 	}
+	*v = u.String()
 	return nil
 }
 
