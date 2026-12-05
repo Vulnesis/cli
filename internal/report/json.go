@@ -2,6 +2,7 @@ package report
 
 import (
 	"encoding/json"
+	"strings"
 
 	"github.com/vulnesis/cli/internal/cdx"
 )
@@ -55,6 +56,7 @@ type jsonReport struct {
 	Schema   string         `json:"schema"`
 	Counts   jsonCounts     `json:"counts"`
 	Packages []jsonPackage  `json:"packages"`
+	Code     []jsonCode     `json:"code,omitempty"`
 	Meta     map[string]any `json:"meta"`
 }
 
@@ -62,12 +64,38 @@ type jsonCounts struct {
 	Advisories int            `json:"advisories"`
 	Packages   int            `json:"packages"`
 	ByGroup    map[string]int `json:"byGroup"`
+	// Code counts the rule engine's findings, when it ran.
+	Code *int `json:"code,omitempty"`
+}
+
+// jsonCode is one rule-engine finding (sast, secrets, iac, containers). It
+// never carries the matched source, and for a secret not the message either:
+// a secret's value is never printed, in any view.
+type jsonCode struct {
+	RuleID    string `json:"ruleId"`
+	Name      string `json:"name,omitempty"`
+	Kind      string `json:"kind,omitempty"`
+	Severity  string `json:"severity"`
+	Path      string `json:"path"`
+	Line      int    `json:"line,omitempty"`
+	EndLine   int    `json:"endLine,omitempty"`
+	Message   string `json:"message,omitempty"`
+	CWE       []int  `json:"cwe,omitempty"`
+	TestSuite bool   `json:"testSuite,omitempty"`
 }
 
 // RenderJSON is the machine-readable view: every package with its group, fix and,
 // for each advisory, the verdict and the working behind it. Findings the verdict
 // rules out are included under ruledOut; nothing is dropped.
 func RenderJSON(r Report) ([]byte, error) {
+	return RenderRunJSON(r, nil)
+}
+
+// RenderRunJSON is RenderJSON for a whole run: the packages, and when the rule
+// engine ran (code is non-nil), its findings under "code". --view json and
+// -o json-report print it, so a sast, secrets, iac or containers run has a JSON
+// report too rather than an empty package list.
+func RenderRunJSON(r Report, code *CodeReport) ([]byte, error) {
 	c := r.Counts()
 	out := jsonReport{
 		Schema: JSONSchema,
@@ -79,6 +107,9 @@ func RenderJSON(r Report) ([]byte, error) {
 	}
 	if len(r.Meta.Unchecked) > 0 {
 		out.Meta["unchecked"] = r.Meta.Unchecked
+	}
+	if len(r.Meta.Unresolved) > 0 {
+		out.Meta["unresolved"] = r.Meta.Unresolved
 	}
 	for g, n := range c.ByGroup {
 		out.Counts.ByGroup[string(g)] = n
@@ -98,6 +129,24 @@ func RenderJSON(r Report) ([]byte, error) {
 			jp.RuledOut = append(jp.RuledOut, toJSONAdvisory(a))
 		}
 		out.Packages = append(out.Packages, jp)
+	}
+	if out.Packages == nil {
+		out.Packages = []jsonPackage{}
+	}
+	if code != nil {
+		n := len(code.Findings)
+		secretRun := strings.EqualFold(code.Label, "Secrets")
+		out.Counts.Code = &n
+		for _, f := range code.Findings {
+			jc := jsonCode{
+				RuleID: f.RuleID, Name: f.Name, Kind: f.Kind, Severity: f.Severity,
+				Path: f.Path, Line: f.Line, EndLine: f.EndLine, CWE: f.CWE, TestSuite: f.TestSuite,
+			}
+			if !secretRun && !isSecretKind(f.Kind) {
+				jc.Message = f.Message
+			}
+			out.Code = append(out.Code, jc)
+		}
 	}
 	return json.MarshalIndent(out, "", "  ")
 }
@@ -126,4 +175,9 @@ func fixStateName(s FixState) string {
 		return "none"
 	}
 	return "unknown"
+}
+
+func isSecretKind(kind string) bool {
+	k := strings.ToLower(strings.TrimSpace(kind))
+	return k == "secrets" || k == "secret"
 }

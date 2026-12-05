@@ -135,6 +135,18 @@ func BuildFromLocalScan(results []LocalScanResult, specVersion string, scanCtx *
 		}
 	}
 
+	// A package any parsed file declares directly is direct, whichever file
+	// the deduplicated component came from. Recorded so a replay of this
+	// document (vulnesis report, --dry-run) can tell direct from transitive:
+	// without it "report --filter direct" said CLEAN over direct dependencies.
+	directKeys := map[string]bool{}
+	for _, result := range results {
+		for _, pkg := range result.Packages {
+			if pkg.IsDirect {
+				directKeys[pkg.Name+"@"+pkg.Version] = true
+			}
+		}
+	}
 	for _, result := range results {
 		for _, pkg := range result.Packages {
 			compKey := pkg.Name + "@" + pkg.Version
@@ -165,6 +177,9 @@ func BuildFromLocalScan(results []LocalScanResult, specVersion string, scanCtx *
 					{Name: "vulnetix:environment", Value: nativeScopeToEnvironment(pkg.Scope)},
 					{Name: "vulnetix:ecosystem", Value: pkg.Ecosystem},
 				},
+			}
+			if directKeys[compKey] {
+				comp.Properties = append(comp.Properties, Property{Name: cyclonedx.PropSBOMDirect, Value: "true"})
 			}
 			if pkg.SourceFile != "" {
 				comp.Properties = append(comp.Properties, Property{
@@ -340,6 +355,30 @@ func BuildFromLocalScan(results []LocalScanResult, specVersion string, scanCtx *
 						Value: ev.Remediation.FixVersion,
 					})
 				}
+				// What the report needs to replay this finding as the scan drew it
+				// (vulnesis report, --dry-run): exploit intelligence decides its
+				// urgency, the verdict inputs decide whether it counts.
+				exploits := v.ExploitCount
+				if ev.ExploitIntel != nil {
+					if ev.ExploitIntel.ExploitCount > exploits {
+						exploits = ev.ExploitIntel.ExploitCount
+					}
+					if ev.ExploitIntel.HasWeaponized {
+						vuln.Properties = append(vuln.Properties, Property{Name: "vulnetix:exploit-weaponized", Value: "true"})
+					}
+					if ev.ExploitIntel.HighestMaturity != "" {
+						vuln.Properties = append(vuln.Properties, Property{Name: "vulnetix:exploit-maturity", Value: ev.ExploitIntel.HighestMaturity})
+					}
+				}
+				if exploits > 0 {
+					vuln.Properties = append(vuln.Properties, Property{Name: "vulnetix:exploit-count", Value: strconv.Itoa(exploits)})
+				}
+				if ev.VersionStatus != "" {
+					vuln.Properties = append(vuln.Properties, Property{Name: "vulnetix:version-status", Value: ev.VersionStatus})
+				}
+				if ev.Reachability != "" {
+					vuln.Properties = append(vuln.Properties, Property{Name: "vulnetix:reachability", Value: ev.Reachability})
+				}
 				if ev.IsMalicious {
 					vuln.Analysis = &Analysis{State: "exploitable"}
 					vuln.Properties = append(vuln.Properties, Property{
@@ -378,6 +417,14 @@ func BuildFromLocalScan(results []LocalScanResult, specVersion string, scanCtx *
 				vuln.Properties = append(vuln.Properties, Property{
 					Name:  "vulnetix:scope",
 					Value: v.Scope,
+				})
+			}
+			// The other ids the advisory is known by, so a replay folds a CVE and
+			// its GHSA into one row as the scan did.
+			if len(v.Aliases) > 0 {
+				vuln.Properties = append(vuln.Properties, Property{
+					Name:  "vulnetix:aliases",
+					Value: strings.Join(v.Aliases, ","),
 				})
 			}
 			if v.InCisaKev {

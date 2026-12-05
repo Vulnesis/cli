@@ -190,8 +190,21 @@ type Meta struct {
 	// Unchecked are packages the advisory lookup could not answer for after retries.
 	// A report that omits them is incomplete, and must not read as "clean".
 	Unchecked []string
+	// Unresolved are packages that were never looked up because they have no
+	// resolved version (a range, latest, no version at all). Like Unchecked,
+	// nothing found among them is not "clean".
+	Unresolved []string
 	// Strict records that not-affected findings were counted anyway.
 	Strict bool
+}
+
+// CheckedPackages is how many scanned packages were actually looked up: the
+// ones with a resolved version.
+func (m Meta) CheckedPackages() int {
+	if n := m.ScannedPackages - len(m.Unresolved); n > 0 {
+		return n
+	}
+	return 0
 }
 
 // Report is the whole result.

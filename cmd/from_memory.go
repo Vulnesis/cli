@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -36,6 +37,9 @@ func LoadFromMemory(rootPath string, freshExploits, freshAdvisories, freshVulns 
 	}
 
 	if len(bom.Vulnerabilities) == 0 {
+		if activeSurface.Explain != "" {
+			return fmt.Errorf("nothing to explain: no stored finding matches %q (the stored scan recorded no vulnerabilities)", activeSurface.Explain)
+		}
 		fmt.Fprintln(os.Stderr, "No vulnerabilities recorded in BOM (scan may have found none).")
 		return nil
 	}
@@ -91,7 +95,7 @@ func LoadFromMemory(rootPath string, freshExploits, freshAdvisories, freshVulns 
 	}
 
 	// ── Build display data. ──
-	manifestGroups := buildGroupsFromMemory(enrichedVulns)
+	manifestGroups := buildGroupsFromMemory(enrichedVulns, compLookup)
 	allPackages := buildPackagesFromMemory(bom.Components)
 
 	// Surface the SARIF artefact line if a prior scan left one on disk.
@@ -103,12 +107,21 @@ func LoadFromMemory(rootPath string, freshExploits, freshAdvisories, freshVulns 
 	// ── Print pretty summary (same renderer as full scan). ──
 	// Same renderer as a live scan. No defence lookup: a stored report makes no
 	// API calls, so it says nothing about defences rather than claiming none.
-	printScanReport(report.Build(report.Input{
+	shown := printScanReport(report.Build(report.Input{
 		Vulns:  enrichedVulns,
 		Groups: manifestGroups,
 		Meta:   report.Meta{ScannedPackages: len(countUniqueMap(allPackages)), Kinds: []string{"sca"}},
 	}), activeSurface)
-	// Artefact links at the bottom (no snapshots in the offline render).
+	// printScanReport returns false only when --explain matched nothing; a
+	// replay said nothing and exited 0, where a scan says so and fails.
+	if !shown {
+		return fmt.Errorf("nothing to explain: no stored finding matches %q. Use an advisory id, a package name or name@version", activeSurface.Explain)
+	}
+	// Artefact links at the bottom (no snapshots in the offline render). Not
+	// under --view json, whose stdout is one JSON document.
+	if strings.EqualFold(activeSurface.Display.View, report.ViewJSON) {
+		return nil
+	}
 	printScanArtifacts(sbomPath, sarifPath, filepath.Join(rootPath, ".vulnetix"), "", "", nil, nil)
 
 	return nil
@@ -123,6 +136,12 @@ func cdxToEnrichedVuln(bv *cdx.Vulnerability, compLookup map[string]cdx.Componen
 		Confirmed: true,
 	}
 
+	exploitIntel := func() *scan.ExploitSummary {
+		if ev.ExploitIntel == nil {
+			ev.ExploitIntel = &scan.ExploitSummary{}
+		}
+		return ev.ExploitIntel
+	}
 	// Parse properties.
 	for _, p := range bv.Properties {
 		switch p.Name {
@@ -150,6 +169,27 @@ func cdxToEnrichedVuln(bv *cdx.Vulnerability, compLookup map[string]cdx.Componen
 			ev.VulnFinding.InVulnCheckKev = p.Value == "true"
 		case "vulnetix:in-eu-kev":
 			ev.VulnFinding.InEuKev = p.Value == "true"
+		case "vulnetix:aliases":
+			for _, a := range strings.Split(p.Value, ",") {
+				if a = strings.TrimSpace(a); a != "" {
+					ev.VulnFinding.Aliases = append(ev.VulnFinding.Aliases, a)
+				}
+			}
+		case "vulnetix:exploit-count":
+			if n, err := strconv.Atoi(strings.TrimSpace(p.Value)); err == nil && n > 0 {
+				ev.VulnFinding.ExploitCount = n
+				exploitIntel().ExploitCount = n
+			}
+		case "vulnetix:exploit-weaponized":
+			if p.Value == "true" {
+				exploitIntel().HasWeaponized = true
+			}
+		case "vulnetix:exploit-maturity":
+			exploitIntel().HighestMaturity = p.Value
+		case "vulnetix:version-status":
+			ev.VersionStatus = p.Value
+		case "vulnetix:reachability":
+			ev.Reachability = p.Value
 		}
 	}
 
@@ -542,7 +582,19 @@ func uniqueCVEs(vulns []scan.EnrichedVuln) []string {
 
 // buildGroupsFromMemory creates ManifestGroup entries by correlating vulns
 // with the files that source them.
-func buildGroupsFromMemory(vulns []scan.EnrichedVuln) []scan.ManifestGroup {
+func buildGroupsFromMemory(vulns []scan.EnrichedVuln, comps map[string]cdx.Component) []scan.ManifestGroup {
+	// Which packages the scan found direct, as it recorded them on each
+	// component. The replay has only the vulnerable packages, none of the
+	// manifests, so without this every package read as transitive and
+	// "report --filter direct" said CLEAN over vulnerable direct dependencies.
+	direct := map[string]bool{}
+	for _, c := range comps {
+		for _, p := range c.Properties {
+			if p.Name == "vulnetix:direct" && p.Value == "true" {
+				direct[c.Name+"@"+c.Version] = true
+			}
+		}
+	}
 	// Collect unique source files.
 	fileSet := map[string]bool{}
 	for _, v := range vulns {
@@ -567,6 +619,7 @@ func buildGroupsFromMemory(vulns []scan.EnrichedVuln) []scan.ManifestGroup {
 			Version:    v.PackageVer,
 			Ecosystem:  v.Ecosystem,
 			SourceFile: v.SourceFile,
+			IsDirect:   direct[v.PackageName+"@"+v.PackageVer],
 		}
 		filePkgs[v.SourceFile] = append(filePkgs[v.SourceFile], pkg)
 	}
