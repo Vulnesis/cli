@@ -259,13 +259,46 @@ func findLineInContent(content, matched string) int {
 	if matched == "" || content == "" {
 		return 0
 	}
+	if n := lineContaining(content, matched); n > 0 {
+		return n
+	}
+	// An npm lifecycle script reaches the engine as the line "postinstall: cmd"
+	// (npmInstallScripts), which is not in package.json; the command is, as a
+	// JSON string, so look for it raw and as JSON escapes it.
+	if hook, cmd, ok := strings.Cut(matched, ": "); ok && npmLifecycleHooks[hook] && cmd != "" {
+		if n := lineContaining(content, cmd); n > 0 {
+			return n
+		}
+		if esc, err := json.Marshal(cmd); err == nil {
+			if n := lineContaining(content, strings.Trim(string(esc), "\"")); n > 0 {
+				return n
+			}
+		}
+	}
+	return 0
+}
+
+// lineContaining is the 1-based number of the first line of content holding s.
+func lineContaining(content, s string) int {
 	for i, line := range strings.Split(content, "\n") {
-		if strings.Contains(line, matched) {
+		if strings.Contains(line, s) {
 			return i + 1
 		}
 	}
 	return 0
 }
+
+// npmLifecycleOrder is the install-lifecycle scripts npmInstallScripts reads,
+// in the order it writes them.
+var npmLifecycleOrder = []string{"preinstall", "install", "postinstall", "preuninstall", "postuninstall", "prepare", "prepublish"}
+
+var npmLifecycleHooks = func() map[string]bool {
+	m := map[string]bool{}
+	for _, k := range npmLifecycleOrder {
+		m[k] = true
+	}
+	return m
+}()
 
 // classSeverity maps a detect.Class to (severity, SARIF level).
 func classSeverity(c detect.Class) (string, string) {
@@ -289,7 +322,7 @@ func npmInstallScripts(pkgJSON string) string {
 		return ""
 	}
 	var b strings.Builder
-	for _, k := range []string{"preinstall", "install", "postinstall", "preuninstall", "postuninstall", "prepare", "prepublish"} {
+	for _, k := range npmLifecycleOrder {
 		if v := doc.Scripts[k]; v != "" {
 			fmt.Fprintf(&b, "%s: %s\n", k, v)
 		}

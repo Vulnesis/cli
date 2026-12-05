@@ -31,13 +31,13 @@ import (
 // the result against iocscan.Scan.
 
 // malscanTierSegments are the directory names the engine (malscan-engine
-// v0.6.1 iocFileTier) classifies a path by. An entry named one of these is
+// v0.8.1 iocFileTier) classifies a path by. An entry named one of these is
 // classified differently when it is the walk's root, so its target is not
 // split. TestMalscanEnginePinnedForSplit fails when the engine is bumped, to
 // make this list be checked against the new engine.
 var malscanTierSegments = map[string]bool{
 	"test": true, "tests": true, "__tests__": true, "__fixtures__": true, "fixtures": true,
-	"spec": true, "__mocks__": true,
+	"spec": true, "__mocks__": true, "testdata": true,
 	"example": true, "examples": true, "sample": true, "samples": true, "demo": true, "demos": true,
 	"dist": true,
 }
