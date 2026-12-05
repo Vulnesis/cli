@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 	"github.com/vulnesis/cli/internal/display"
 	"github.com/vulnesis/cli/internal/gitctx"
@@ -241,6 +242,12 @@ func runJailExempt(ctx context.Context, client *vdb.Client, env vdb.CliEnv, opts
 	if err != nil {
 		return nil, fmt.Errorf("jail exemption failed: %w", err)
 	}
+	// The server answers a retirement that changed nothing (no such id, an
+	// exemption already retired, or another organisation's) with the same
+	// action and no exemption. That is not "Exemption retired.".
+	if opts.ExemptDeactivate != "" && (resp.Data.Exemption == nil || resp.Data.Exemption.Uuid == "") {
+		return nil, fmt.Errorf("no active exemption %s was found (it does not exist, is already retired, or belongs to another organisation); nothing was retired", opts.ExemptDeactivate)
+	}
 	return &JailRunResult{Exemption: &resp.Data, ExitCode: ExitOK}, nil
 }
 
@@ -284,6 +291,26 @@ func validateJailOptions(opts *JailRunOptions) error {
 	if opts.Mode == jailModeExempt {
 		if opts.ExemptDeactivate == "" && strings.TrimSpace(opts.ExemptReason) == "" {
 			return jailUsage("--reason is required to create an exemption")
+		}
+	}
+
+	// Every id the server keys on is a UUID. A typo used to reach the server
+	// and come back as success ("Exemption retired." for an id that cannot
+	// exist), or as an evaluation restricted to no rule at all.
+	if err := jailCheckUUID("--deactivate", opts.ExemptDeactivate); err != nil {
+		return err
+	}
+	if err := jailCheckUUID("--rule", opts.ExemptRuleUuid); err != nil {
+		return err
+	}
+	for _, id := range opts.RuleUuids {
+		if err := jailCheckUUID("--rule-uuid", id); err != nil {
+			return err
+		}
+	}
+	if opts.RootPath != "" {
+		if st, err := os.Stat(opts.RootPath); err != nil || !st.IsDir() {
+			return jailUsage("--path %s is not a directory", opts.RootPath)
 		}
 	}
 
@@ -486,6 +513,17 @@ func jailOptionsFromCommand(cmd *cobra.Command, mode string) JailRunOptions {
 	}
 
 	return opts
+}
+
+// jailCheckUUID refuses a non-empty value that is not a UUID.
+func jailCheckUUID(flag, v string) error {
+	if v == "" {
+		return nil
+	}
+	if _, err := uuid.Parse(strings.TrimSpace(v)); err != nil {
+		return jailUsage("%s must be a UUID, got %q", flag, v)
+	}
+	return nil
 }
 
 func runJailCmd(cmd *cobra.Command, mode string) error {

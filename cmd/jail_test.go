@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -331,7 +332,7 @@ func TestJailPipelineExempt(t *testing.T) {
 		return map[string]any{
 			"action": "created",
 			"exemption": map[string]any{
-				"uuid": "ex-1", "ruleUuid": "r1", "reason": "tracked in JIRA-42",
+				"uuid": jailTestExemptionUUID, "ruleUuid": jailTestRuleUUID, "reason": "tracked in JIRA-42",
 				"approvedBy": "someone", "expiresAt": time.Now().Add(24 * time.Hour).UnixMilli(),
 			},
 		}
@@ -340,7 +341,7 @@ func TestJailPipelineExempt(t *testing.T) {
 
 	result, err := runJailPipeline(context.Background(), JailRunOptions{
 		Mode:           jailModeExempt,
-		ExemptRuleUuid: "r1",
+		ExemptRuleUuid: jailTestRuleUUID,
 		ExemptReason:   "tracked in JIRA-42",
 		ExemptExpires:  24 * time.Hour,
 	})
@@ -350,7 +351,7 @@ func TestJailPipelineExempt(t *testing.T) {
 	if m.LastPath != "/v2/cli.jail-exempt" {
 		t.Fatalf("posted to %q, want /v2/cli.jail-exempt", m.LastPath)
 	}
-	if m.LastExempt.Reason != "tracked in JIRA-42" || m.LastExempt.RuleUuid != "r1" {
+	if m.LastExempt.Reason != "tracked in JIRA-42" || m.LastExempt.RuleUuid != jailTestRuleUUID {
 		t.Fatalf("exempt request = %+v", m.LastExempt)
 	}
 	if m.LastExempt.ExpiresAt == 0 {
@@ -369,18 +370,57 @@ func TestJailPipelineExempt(t *testing.T) {
 // require the create-path reason.
 func TestJailPipelineDeactivateNeedsNoReason(t *testing.T) {
 	m := newJailMockServer(t, func(*testing.T) any {
-		return map[string]any{"action": "deactivated"}
+		return map[string]any{"action": "deactivated", "exemption": map[string]any{"uuid": jailTestExemptionUUID}}
 	})
 	withJailMock(t, m)
 
 	if _, err := runJailPipeline(context.Background(), JailRunOptions{
 		Mode:             jailModeExempt,
-		ExemptDeactivate: "ex-1",
+		ExemptDeactivate: jailTestExemptionUUID,
 	}); err != nil {
 		t.Fatalf("runJailPipeline: %v", err)
 	}
-	if m.LastExempt.Deactivate != "ex-1" {
-		t.Fatalf("deactivate = %q, want ex-1", m.LastExempt.Deactivate)
+	if m.LastExempt.Deactivate != jailTestExemptionUUID {
+		t.Fatalf("deactivate = %q, want %s", m.LastExempt.Deactivate, jailTestExemptionUUID)
+	}
+}
+
+const (
+	jailTestExemptionUUID = "6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b"
+	jailTestRuleUUID      = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+)
+
+// The server answers a retirement that matched nothing with the action and no
+// exemption; that printed "Exemption retired." for an id that does not exist.
+func TestJailDeactivateUnknownIDIsNotRetired(t *testing.T) {
+	m := newJailMockServer(t, func(*testing.T) any {
+		return map[string]any{"action": "deactivated"}
+	})
+	withJailMock(t, m)
+
+	_, err := runJailPipeline(context.Background(), JailRunOptions{Mode: jailModeExempt, ExemptDeactivate: jailTestExemptionUUID})
+	if err == nil || !strings.Contains(err.Error(), "nothing was retired") {
+		t.Fatalf("err = %v, want not found", err)
+	}
+}
+
+// A malformed id never reaches the server.
+func TestJailRejectsMalformedUUIDsLocally(t *testing.T) {
+	m := newJailMockServer(t, func(*testing.T) any { return map[string]any{"action": "deactivated"} })
+	withJailMock(t, m)
+
+	for name, opts := range map[string]JailRunOptions{
+		"deactivate": {Mode: jailModeExempt, ExemptDeactivate: "x"},
+		"rule":       {Mode: jailModeExempt, ExemptReason: "tracked in JIRA-42", ExemptRuleUuid: "r1"},
+		"rule-uuid":  {Mode: jailModeExplain, RuleUuids: []string{"notauuid"}},
+		"path":       {Mode: jailModeExplain, RootPath: "/nonexistent/path/for/jail"},
+	} {
+		if _, err := runJailPipeline(context.Background(), opts); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	if m.LastPath != "" {
+		t.Fatalf("a malformed request reached the server: %s", m.LastPath)
 	}
 }
 
