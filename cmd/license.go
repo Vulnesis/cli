@@ -255,6 +255,9 @@ Examples:
 		printBanner(cmd)
 		initDisplayContext(cmd, display.ModeText)
 		applyScanDisplayFlags(cmd)
+		if err := scanopts.ValidateDeploymentTags(cmd); err != nil {
+			return err
+		}
 		return resolveVDBCredentials(false)
 	},
 	RunE: runLicense,
