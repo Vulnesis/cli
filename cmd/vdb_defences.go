@@ -140,6 +140,14 @@ func (l defenceLaneCLI) summarise() string {
 func (l defenceLaneCLI) emit(cmd *cobra.Command, resp map[string]interface{}) error {
 	format := strings.ToLower(strings.TrimSpace(l.flags.format))
 	if format == "" || format == "json" {
+		// -o pretty and -o table were listed in the help and printed JSON.
+		switch view, _ := l.flags.target(); view {
+		case "pretty", "table":
+			_, err := fmt.Fprint(cmd.OutOrStdout(), l.renderTable(resp))
+			return err
+		case "yaml":
+			return printOutput(resp, "yaml")
+		}
 		body, err := json.MarshalIndent(resp, "", "  ")
 		if err != nil {
 			return err
@@ -565,4 +573,50 @@ func countsTotal(resp *vdb.DefenceCountsResponse, rel string) int {
 		}
 	}
 	return n
+}
+
+// renderTable is the -o pretty / -o table view of a get or list answer: one row
+// per defence (kind, deploy mode, confidence, title, uuid) under a count line.
+func (l defenceLaneCLI) renderTable(resp map[string]interface{}) string {
+	items, _ := resp[l.rel].([]interface{})
+	noun := strings.ReplaceAll(l.rel, "-", " ")
+	var b strings.Builder
+	total := display.ToIntVal(resp["total"])
+	if total < len(items) {
+		total = len(items)
+	}
+	byKind := map[string]int{}
+	if m, ok := resp["byKind"].(map[string]interface{}); ok {
+		for k, v := range m {
+			byKind[k] = display.ToIntVal(v)
+		}
+	}
+	fmt.Fprintf(&b, "%d of %d %s%s\n", len(items), total, noun, byKindSummary(byKind))
+	if len(items) == 0 {
+		return b.String()
+	}
+	cols := []display.Column{
+		{Header: "Kind", Width: 11},
+		{Header: "Mode", Width: 5},
+		{Header: "Confidence", Width: 10},
+		{Header: "Title", MinWidth: 20, MaxWidth: 70},
+		{Header: "UUID", Width: 36},
+	}
+	rows := make([][]string, 0, len(items))
+	for _, it := range items {
+		m, ok := it.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		rows = append(rows, []string{
+			display.ToStringVal(m["kind"]), display.ToStringVal(m["deployMode"]),
+			display.ToStringVal(m["confidence"]), display.ToStringVal(m["title"]),
+			display.ToStringVal(m["uuid"]),
+		})
+	}
+	b.WriteString(display.Table(display.NewTerminal(), cols, rows))
+	if hm, _ := resp["hasMore"].(bool); hm {
+		fmt.Fprintf(&b, "\nMore on the next page: --offset %d\n", display.ToIntVal(resp["offset"])+len(items))
+	}
+	return b.String()
 }

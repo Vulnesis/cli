@@ -497,12 +497,17 @@ func (c *Client) V2VulnExploits(id string) (map[string]interface{}, error) {
 	return doV2Get(c, fmt.Sprintf("/vuln/%s/exploits", url.PathEscape(id)))
 }
 
-// V2ExploitPoC — GET /v2/exploits/{exploitUuid}/poc. Returns raw bytes,
-// the original filename (from Content-Disposition), and the SHA-256 hash
-// (from X-Vulnetix-Sha256). The CLI uses these to write a file with a
-// chain-of-custody-friendly name + integrity check.
+// V2ExploitPoC — GET /v2/exploits/{exploitUuid}/archive (the route the API
+// defines, and the archiveUrl every /v2/vuln/{id}/exploits row carries; there
+// is no /poc route, and asking for one answered 404 for every exploit).
+// Returns raw bytes, the original filename (from Content-Disposition), and the
+// SHA-256 hash (from X-Vulnetix-Sha256). The CLI uses these to write a file
+// with a chain-of-custody-friendly name + integrity check.
+//
+// Below Pro the route answers 200 with a planLocked marker instead of the
+// file; that is returned as a *PlanLockedError, never written out as the PoC.
 func (c *Client) V2ExploitPoC(exploitUUID string) (body []byte, filename, sha256, originalURL string, err error) {
-	path := fmt.Sprintf("/exploits/%s/poc", url.PathEscape(exploitUUID))
+	path := fmt.Sprintf("/exploits/%s/archive", url.PathEscape(exploitUUID))
 	urlStr := c.BaseURL + c.APIVersion + path
 	req, err := http.NewRequest("GET", urlStr, nil)
 	if err != nil {
@@ -525,6 +530,13 @@ func (c *Client) V2ExploitPoC(exploitUUID string) (body []byte, filename, sha256
 		return nil, "", "", "", fmt.Errorf("API error (%d): %s", resp.StatusCode, string(body))
 	}
 	cd := resp.Header.Get("Content-Disposition")
+	// An archived PoC may itself be JSON, so only an answer that is not an
+	// attachment is read as the plan marker.
+	if !strings.Contains(strings.ToLower(cd), "attachment") {
+		if pl, locked := decodePlanLocked(body); locked {
+			return nil, "", "", "", pl
+		}
+	}
 	if i := strings.Index(cd, `filename="`); i >= 0 {
 		rest := cd[i+len(`filename="`):]
 		if j := strings.Index(rest, `"`); j > 0 {

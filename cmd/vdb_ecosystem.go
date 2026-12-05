@@ -2,9 +2,11 @@ package cmd
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/spf13/cobra"
 	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // ecosystemCmd is the parent for ecosystem-scoped subcommands
@@ -37,6 +39,9 @@ Examples:
 		showVersions, _ := cmd.Flags().GetBool("versions")
 
 		client := newVDBClient()
+		if err := checkEcosystem(client, ecosystem); err != nil {
+			return err
+		}
 
 		if showVersions {
 			vdbLog(cmd).Infof("📦 Fetching versions for %s/%s...\n", ecosystem, pkg)
@@ -79,6 +84,9 @@ Examples:
 		artifact := args[2]
 
 		client := newVDBClient()
+		if err := checkEcosystem(client, ecosystem); err != nil {
+			return err
+		}
 
 		vdbLog(cmd).Infof("📦 Fetching %s/%s/%s...\n", ecosystem, group, artifact)
 
@@ -102,4 +110,37 @@ func init() {
 
 	// Flags
 	ecosystemPackageCmd.Flags().Bool("versions", false, "Show version information instead of package info")
+}
+
+// ecosystemAliases are the spellings people use for an ecosystem the database
+// names differently.
+var ecosystemAliases = map[string]bool{
+	"pip": true, "python": true, "pypa": true, "crates": true, "crates.io": true, "rust": true,
+	"java": true, "php": true, "ruby": true, "node": true, "nodejs": true, "javascript": true,
+	"dotnet": true, ".net": true, "elixir": true, "erlang": true, "haskell": true,
+}
+
+// checkEcosystem refuses an ecosystem the database does not know. The API
+// resolves the package name and ignores an ecosystem it does not know, so
+// "ecosystem package notaneco express" answered with npm's express. When the
+// list cannot be fetched the ecosystem is sent unchecked.
+func checkEcosystem(client *vdb.Client, ecosystem string) error {
+	e := strings.ToLower(strings.TrimSpace(ecosystem))
+	if ecosystemAliases[e] {
+		return nil
+	}
+	known, err := client.GetEcosystems()
+	if err != nil || len(known) == 0 {
+		return nil
+	}
+	names := make([]string, 0, len(known))
+	for _, k := range known {
+		if strings.EqualFold(k.Name, e) {
+			return nil
+		}
+		if k.Name != "unknown" {
+			names = append(names, k.Name)
+		}
+	}
+	return fmt.Errorf("unknown ecosystem %q: use one of %s (vulnesis vdb ecosystems lists them)", ecosystem, strings.Join(names, ", "))
 }
