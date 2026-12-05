@@ -18,6 +18,10 @@ import (
 // name. For ssh:// and git+ssh:// the user name is kept (git@ is part of the
 // address, not a secret) and only a password is dropped. An SCP-style address
 // (git@host:path) cannot carry a password and is returned as it is.
+//
+// A non-SSH URL also loses its query and fragment: GitLab and others accept
+// a token as ?private_token= or ?access_token=, which git keeps in the remote
+// exactly as typed. A git remote never needs either to identify a repository.
 func SanitizeRemoteURL(raw string) string {
 	s := strings.TrimSpace(raw)
 	if s == "" {
@@ -29,8 +33,11 @@ func SanitizeRemoteURL(raw string) string {
 	}
 	keepUser := isSSHScheme(scheme)
 	if u, err := url.Parse(s); err == nil && u.Host != "" {
+		if !keepUser {
+			u.RawQuery, u.ForceQuery, u.Fragment, u.RawFragment = "", false, "", ""
+		}
 		if u.User == nil {
-			return s
+			return u.String()
 		}
 		if keepUser {
 			u.User = url.User(u.User.Username())
@@ -46,9 +53,14 @@ func SanitizeRemoteURL(raw string) string {
 	if end >= 0 {
 		authority, tail = rest[:end], rest[end:]
 	}
+	if !keepUser {
+		if i := strings.IndexAny(tail, "?#"); i >= 0 {
+			tail = tail[:i]
+		}
+	}
 	at := strings.LastIndexByte(authority, '@')
 	if at < 0 {
-		return s
+		return scheme + "://" + authority + tail
 	}
 	userinfo, host := authority[:at], authority[at+1:]
 	if keepUser {
