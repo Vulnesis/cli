@@ -28,7 +28,9 @@ type ParsedManifest struct {
 //     took from a requirement is not a version: Cargo's "1.0" means ^1.0, and
 //     kept, tokio@1.0 was queried beside the tokio 1.40.0 the lock pins and
 //     reported CRITICAL for advisories fixed years earlier. Such packages are
-//     dropped from the manifest. Exact pins stay, as before.
+//     dropped from the manifest when the lock holds them. Exact pins stay, as
+//     before, and so does a range the lock does not hold: it is reported
+//     unresolved rather than vanishing.
 //   - The manifest is what says which dependencies are direct, and most locks
 //     (poetry.lock, Cargo.lock, composer.lock, Gemfile.lock) do not record it.
 //     Each lock package the manifest declares directly is marked IsDirect, so
@@ -67,10 +69,13 @@ func ReconcileWithSiblingLocks(files []ParsedManifest) {
 				direct[lockPackageKey(eco, p.Name)] = true
 			}
 		}
+		inLock := map[string]bool{}
 		for _, li := range lockIdx {
 			lp := files[li].Packages
 			for j := range lp {
-				if direct[lockPackageKey(eco, lp[j].Name)] {
+				k := lockPackageKey(eco, lp[j].Name)
+				inLock[k] = true
+				if direct[k] {
 					lp[j].IsDirect = true
 				}
 			}
@@ -79,8 +84,12 @@ func ReconcileWithSiblingLocks(files []ParsedManifest) {
 		for _, p := range f.Packages {
 			// A parser that leaves VersionSpec empty and puts the range in Version
 			// (deno.json's "jsr:@std/http@^1.0.0" → "^1.0.0") is judged by the
-			// version itself.
-			if p.Version != "" && len(p.Checksums) == 0 && (!IsResolvedVersion(p.Version) || !IsVersionSpecPinnedFor(eco, p.VersionSpec)) {
+			// version itself. A range is dropped only when a sibling lock holds the
+			// package: requirements-dev.txt's pytest>=8 beside a poetry.lock with no
+			// pytest is not installed by that lock, and dropping it hid it from
+			// the scan entirely instead of reporting it unresolved.
+			if p.Version != "" && len(p.Checksums) == 0 && (!IsResolvedVersion(p.Version) || !IsVersionSpecPinnedFor(eco, p.VersionSpec)) &&
+				inLock[lockPackageKey(eco, p.Name)] {
 				continue
 			}
 			kept = append(kept, p)
