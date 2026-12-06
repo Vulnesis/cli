@@ -239,7 +239,7 @@ sudo vulnesis-sensor enroll --mdm-key /etc/vulnesis/mdm.key --integration <uuid>
 curl -fsSL https://raw.githubusercontent.com/Vulnesis/cli/main/deploy/sensor/install.sh | sudo sh -s -- --enroll --from-cli-login
 ```
 
-`--from-cli-login` reads `~/.vulnetix/credentials.json` of the user who ran
+`--from-cli-login` reads `~/.vulnesis/credentials.json` of the user who ran
 `sudo`, not root's. The OS keyring is not reachable under `sudo`, so sign in
 with `--store home` first. `--api-key` with `--org-id` (or
 `VULNETIX_API_KEY` and `VULNETIX_ORG_ID`) enrolls with a personal key instead.

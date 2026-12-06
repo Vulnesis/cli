@@ -44,7 +44,7 @@ var (
 )
 
 // vulnetixToolKinds is the canonical set of vulnetix sub-tools that can be
-// triaged from the on-disk .vulnetix/memory.yaml.
+// triaged from the on-disk .vulnesis/memory.yaml.
 var vulnetixToolKinds = []string{
 	memory.ToolSCA,
 	memory.ToolSAST,
@@ -71,7 +71,7 @@ Sub-tools (--tool, comma-separated, or "all") select what to triage:
 
 When --provider=github, alerts are fetched from the GitHub API and enriched
 with VDB data. When --provider=vulnetix, vulnerability IDs are read from
-arguments / STDIN / .vulnetix memory (filtered by --tool) and triaged
+arguments / STDIN / .vulnesis memory (filtered by --tool) and triaged
 against the Vulnetix VDB with VEX output.
 
 Examples:
@@ -109,8 +109,8 @@ func init() {
 
 	// Flags for vulnetix provider
 	triageCmd.Flags().StringVar(&triageVEXFormat, "vex-format", "cdx", "VEX output format when provider=vulnetix: openvex, cdx, json")
-	triageCmd.Flags().StringVar(&triageVEXOutput, "vex-output", ".vulnetix/sbom.cdx.json", "VEX output file")
-	triageCmd.Flags().StringVar(&triageMemoryDir, "memory-dir", ".vulnetix", "Path to .vulnetix directory")
+	triageCmd.Flags().StringVar(&triageVEXOutput, "vex-output", ".vulnesis/sbom.cdx.json", "VEX output file")
+	triageCmd.Flags().StringVar(&triageMemoryDir, "memory-dir", ".vulnesis", "Path to .vulnesis directory")
 	triageCmd.Flags().BoolVar(&triageDisableMemory, "disable-memory", false, "Disable memory updates for vulnetix provider")
 	triageCmd.Flags().StringVar(&triagePkg, "pkg", "", "Package name for vulnesis triage (used when vuln not in memory)")
 	triageCmd.Flags().StringVar(&triageVersion, "version", "", "Installed version for vulnesis triage")
@@ -245,7 +245,7 @@ func runGitHubTriage(cmd *cobra.Command, args []string) error {
 	// fixed/dismissed upstream.
 	memDir := triageMemoryDir
 	if memDir == "" {
-		memDir = ".vulnetix"
+		memDir = ".vulnesis"
 	}
 	if !triageDisableMemory {
 		mem, merr := memory.Load(memDir)
@@ -384,7 +384,7 @@ func runVulnetixTriage(cmd *cobra.Command, args []string) error {
 	// Resolve memory directory
 	memDir := triageMemoryDir
 	if memDir == "" {
-		memDir = ".vulnetix"
+		memDir = ".vulnesis"
 	}
 
 	// Load or create memory

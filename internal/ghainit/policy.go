@@ -20,7 +20,7 @@ import (
 )
 
 // PolicyPath is the policy file, relative to the repository root.
-const PolicyPath = ".vulnetix/workflow.yaml"
+const PolicyPath = ".vulnesis/workflow.yaml"
 
 // WorkflowPath is the file `gha init` manages.
 const WorkflowPath = ".github/workflows/vulnetix.yml"
@@ -79,7 +79,7 @@ type Extra struct {
 	Permissions map[string]string `yaml:"permissions,omitempty"`
 }
 
-// Policy is .vulnetix/workflow.yaml.
+// Policy is .vulnesis/workflow.yaml.
 type Policy struct {
 	Version  int    `yaml:"version"`
 	Triggers string `yaml:"triggers"`

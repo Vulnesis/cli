@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-const managedHeader = "# Managed by `vulnesis gha init`. Edit .vulnetix/workflow.yaml and re-run it.\n"
+const managedHeader = "# Managed by `vulnesis gha init`. Edit .vulnesis/workflow.yaml and re-run it.\n"
 
 // IsManaged reports whether a workflow is this command's.
 func IsManaged(content string) bool { return strings.HasPrefix(content, managedHeader) }

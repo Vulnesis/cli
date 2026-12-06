@@ -56,7 +56,7 @@ inputs:
     description: 'Attach every file the command wrote to the GitHub release with this tag (needs contents: write)'
     required: false
   sarif:
-    description: 'SARIF files to read, one per line (default: .vulnetix/sast.sarif)'
+    description: 'SARIF files to read, one per line (default: .vulnesis/sast.sarif)'
     required: false
   min-severity:
     description: 'Lowest severity that gets an advisory'

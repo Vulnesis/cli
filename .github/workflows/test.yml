@@ -196,7 +196,7 @@ jobs:
           set -euo pipefail
           got=$(command -v vulnesis)
           cmp "$got" "$WANT"
-          test ! -e .vulnetix/credentials.json
+          test ! -e .vulnesis/credentials.json
         shell: bash
 
   # Runs the unit tests and `analyze` from a git worktree rather than a clone.
@@ -397,7 +397,7 @@ jobs:
 
   # The subdirectory actions and the root action, run as a consumer runs them
   # but against the binary this branch builds (binary-path), on a fixture with
-  # a vulnerable package.json, a SAST pattern, a fake secret and a .vulnetix
+  # a vulnerable package.json, a SAST pattern, a fake secret and a .vulnesis
   # folder that mixes config documents with SARIF and CycloneDX files.
   # Nothing is published: GitHub publishing is checked with --dry-run, and
   # real uploads happen only on main through vulnetix.yml.
@@ -453,7 +453,7 @@ jobs:
           dir="$RUNNER_TEMP/action-fixture"
           rm -rf "$dir"
           cp -r testdata/action-fixture "$dir"
-          mv "$dir/vulnetix-config" "$dir/.vulnetix"
+          mv "$dir/vulnetix-config" "$dir/.vulnesis"
           echo "dir=$dir" >> "$GITHUB_OUTPUT"
           echo "bin=$RUNNER_TEMP/vulnesis" >> "$GITHUB_OUTPUT"
         shell: bash
@@ -510,8 +510,8 @@ jobs:
         with:
           binary-path: ${{ steps.fixture.outputs.bin }}
           config-path: |
-            ${{ steps.fixture.outputs.dir }}/.vulnetix/config
-            ${{ steps.fixture.outputs.dir }}/.vulnetix/ai-firewall.yaml
+            ${{ steps.fixture.outputs.dir }}/.vulnesis/config
+            ${{ steps.fixture.outputs.dir }}/.vulnesis/ai-firewall.yaml
           validate-only: 'true'
 
       - name: Check the outputs
@@ -531,7 +531,7 @@ jobs:
           [ -n "$SCA_FILES" ] || fail "sca listed no files"
           [ -n "$SCA_EXIT" ] || fail "sca reported no exit code"
           grep -q 'sca.sarif$' <<<"$SCA_FILES" || fail "sca did not write sca.sarif: $SCA_FILES"
-          [ -f "$DIR/.vulnetix/code-scanning/sca.sarif" ] || fail "sca did not accept --github-publish (no code-scanning/sca.sarif)"
+          [ -f "$DIR/.vulnesis/code-scanning/sca.sarif" ] || fail "sca did not accept --github-publish (no code-scanning/sca.sarif)"
           sarif=$(head -n1 <<<"$SAST_SARIF")
           [ -f "$sarif" ] || fail "sast listed no SARIF"
           jq -e '.runs[0].automationDetails.id == "vulnetix/sast/"' "$sarif" >/dev/null || fail "no automationDetails"
@@ -541,8 +541,8 @@ jobs:
           "$BIN" gha publish dependency-graph --dry-run --no-banner --path "$DIR" --sbom "$SBOM" > "$RUNNER_TEMP/snapshot.json"
           jq -e '.manifests | length > 0' "$RUNNER_TEMP/snapshot.json" >/dev/null || fail "the snapshot has no manifests"
           "$BIN" gha publish code-scanning --dry-run --no-banner --path "$DIR"
-          ls "$DIR/.vulnetix/code-scanning/"*.sarif
+          ls "$DIR/.vulnesis/code-scanning/"*.sarif
           [ "$CONFIG_RESULT" = success ] || fail "config-plan validate: $CONFIG_RESULT"
-          [ ! -e "$DIR/.vulnetix/credentials.json" ] || fail "a credentials file was written"
-          [ ! -e .vulnetix/credentials.json ] || fail "a credentials file was written to the workspace"
+          [ ! -e "$DIR/.vulnesis/credentials.json" ] || fail "a credentials file was written"
+          [ ! -e .vulnesis/credentials.json ] || fail "a credentials file was written to the workspace"
         shell: bash

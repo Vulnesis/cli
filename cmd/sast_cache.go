@@ -20,7 +20,7 @@ func sastCacheDir(off bool) string {
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(base, "vulnetix", "sast")
+	return filepath.Join(base, "vulnesis", "sast")
 }
 
 // sastCacheSalt identifies this build in the cache key, so a new binary never

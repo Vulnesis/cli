@@ -34,7 +34,7 @@ func aiFirewallLegacy(cmd *cobra.Command, command, reason string) {
 
 // aiFirewallDocument loads the policy document the alias sends: the file named
 // with --file, else the well-known file or an AiFirewallPolicy under
-// .vulnetix/config.
+// .vulnesis/config.
 func aiFirewallDocument(cmd *cobra.Command, path string) (*configDocument, error) {
 	var doc *platformiac.Document
 	if cmd.Flags().Changed("file") {

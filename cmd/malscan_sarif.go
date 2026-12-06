@@ -1,6 +1,6 @@
 package cmd
 
-// SARIF assembly + upload for `malscan`. The on-disk .vulnetix/malscan.sarif and
+// SARIF assembly + upload for `malscan`. The on-disk .vulnesis/malscan.sarif and
 // the /v2/cli.malscan payload are both built from the unified malscanFinding set:
 // the file reuses the shared sast.BuildSARIF builder (adapting findings into
 // sast.Finding/RuleMetadata, exactly like postLicenseSARIF), with the host env

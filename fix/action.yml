@@ -65,7 +65,7 @@ inputs:
   patch-file:
     description: 'Where to write the patch of the applied fixes'
     required: false
-    default: '.vulnetix/fix.patch'
+    default: '.vulnesis/fix.patch'
 
 outputs:
   files:

@@ -67,7 +67,7 @@ inputs:
   output-file:
     description: 'Write the image''s CycloneDX SBOM to this file'
     required: false
-    default: '.vulnetix/image.cdx.json'
+    default: '.vulnesis/image.cdx.json'
 
 outputs:
   files:

@@ -405,7 +405,7 @@ func loadMemoryRecordsForSARIF(gitCtx *gitctx.GitContext) map[string]memory.Find
 	if gitCtx == nil || gitCtx.RepoRootPath == "" {
 		return nil
 	}
-	vulnetixDir := filepath.Join(gitCtx.RepoRootPath, ".vulnetix")
+	vulnetixDir := filepath.Join(gitCtx.RepoRootPath, ".vulnesis")
 	store, err := memory.Load(vulnetixDir)
 	if err != nil || store == nil {
 		return nil

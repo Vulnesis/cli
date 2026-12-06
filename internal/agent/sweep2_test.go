@@ -155,10 +155,10 @@ func TestPolicy_MalwareUnresolvedIsWarnByDefault(t *testing.T) {
 		t.Fatal("malware should still block by default")
 	}
 	root := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(root, ".vulnetix"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, ".vulnesis"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, ".vulnetix", "agent.yaml"),
+	if err := os.WriteFile(filepath.Join(root, ".vulnesis", "agent.yaml"),
 		[]byte("agent:\n  dependencyGuard:\n    block: [malware, malware-unresolved]\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}

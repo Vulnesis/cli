@@ -216,7 +216,7 @@ func defaultBinaryVersionDir() string {
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(home, ".vulnetix", "cache", "binaries")
+	return filepath.Join(home, ".vulnesis", "cache", "binaries")
 }
 
 func binaryVersionKey(path string, args []string) string {

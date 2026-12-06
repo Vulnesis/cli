@@ -56,7 +56,7 @@ extras:
     prior:
       - sbom
     with:
-      file: .vulnetix/sbom.cdx.json
+      file: .vulnesis/sbom.cdx.json
   - action: license-policy-validate
     prior:
       - setup
@@ -91,7 +91,7 @@ extras:
     prior:
       - sbom
     with:
-      upload-file: .vulnetix/sbom.cdx.json
+      upload-file: .vulnesis/sbom.cdx.json
   - action: config-plan
     with:
       config-path: testdata/action-fixture/vulnetix-config/config

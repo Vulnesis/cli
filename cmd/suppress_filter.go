@@ -153,7 +153,7 @@ func fetchRemoteSuppressions(client *vdb.Client, git *gitctx.GitContext, req vdb
 // loading memory.yaml itself (for choke points that run before the shared mem
 // is loaded, e.g. the SCA path).
 func scanSuppressionSetLoad(rootPath string, git *gitctx.GitContext) *suppress.Set {
-	mem, _ := memory.Load(filepath.Join(rootPath, ".vulnetix"))
+	mem, _ := memory.Load(filepath.Join(rootPath, ".vulnesis"))
 	return buildScanSuppressionSet(mem, git)
 }
 

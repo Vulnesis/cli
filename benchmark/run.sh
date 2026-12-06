@@ -3,7 +3,7 @@
 # benchmark/run.sh — Benchmark the vulnesis CLI subcommands against this repo.
 #
 # Runs five scenarios, each on a FRESH copy of the repo (autofix mutates go.mod
-# + writes .vulnetix/, so every run starts clean), records wall-clock timing
+# + writes .vulnesis/, so every run starts clean), records wall-clock timing
 # across RUNS iterations, and writes a Markdown report under benchmark/results/.
 #
 # Scenarios (in order):
@@ -55,11 +55,11 @@ prepare_copy() {
   rm -rf "$dst"; mkdir -p "$dst"
   if command -v rsync >/dev/null 2>&1; then
     rsync -a --delete \
-      --exclude '.git' --exclude '.vulnetix' --exclude 'node_modules' \
+      --exclude '.git' --exclude '.vulnesis' --exclude 'node_modules' \
       --exclude 'benchmark/results' "$REPO_ROOT/" "$dst/"
   else
     cp -a "$REPO_ROOT/." "$dst/"
-    rm -rf "$dst/.git" "$dst/.vulnetix" "$dst/node_modules" "$dst/benchmark/results"
+    rm -rf "$dst/.git" "$dst/.vulnesis" "$dst/node_modules" "$dst/benchmark/results"
   fi
 }
 

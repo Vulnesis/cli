@@ -37,7 +37,7 @@ func defaultLicenseStoreDir() string {
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(home, ".vulnetix", "cache", "licenses")
+	return filepath.Join(home, ".vulnesis", "cache", "licenses")
 }
 
 type storedLicense struct {

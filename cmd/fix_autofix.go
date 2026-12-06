@@ -631,7 +631,7 @@ func writeAutofixVEX(root string, findings []*triage.TriageFinding) (string, err
 	if err != nil {
 		return "", err
 	}
-	path := filepath.Join(root, ".vulnetix", "vex-autofix.json")
+	path := filepath.Join(root, ".vulnesis", "vex-autofix.json")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return "", err
 	}
@@ -764,7 +764,7 @@ func skippedPlansWithNoSafeVersion(plans []autofix.FixCandidate) []autofix.FixCa
 // writeRiskAcceptedVEX generates an OpenVEX document for packages that could
 // not be fixed because every available version has vulnerabilities. The
 // document records a risk-accepted decision and is written to
-// .vulnetix/vex-risk-accepted.json.
+// .vulnesis/vex-risk-accepted.json.
 func writeRiskAcceptedVEX(root string, skipped []autofix.FixCandidate, enrichedVulns []scan.EnrichedVuln) (string, error) {
 	if len(skipped) == 0 {
 		return "", nil
@@ -804,7 +804,7 @@ func writeRiskAcceptedVEX(root string, skipped []autofix.FixCandidate, enrichedV
 	if err != nil {
 		return "", err
 	}
-	path := filepath.Join(root, ".vulnetix", "vex-risk-accepted.json")
+	path := filepath.Join(root, ".vulnesis", "vex-risk-accepted.json")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return "", err
 	}

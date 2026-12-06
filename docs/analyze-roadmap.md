@@ -989,7 +989,7 @@ uncertain.
 
 ## Part 10 — Surfaces
 
-**Report.** `.vulnetix/analyze.report.json`, validated against `schemas/vulnetix-analyze-report.schema.json` before it
+**Report.** `.vulnesis/analyze.report.json`, validated against `schemas/vulnetix-analyze-report.schema.json` before it
 is written or uploaded. Attachments — SARIF, OpenVEX, CycloneDX, SPDX, Scorecard — are each complete, standalone
 documents of their own format, so `attachments.sarif` can be lifted out and fed to any SARIF tool untouched.
 

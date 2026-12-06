@@ -26,7 +26,7 @@ var AccountActor func() string
 // decisionActor is who a decision written under vulnetixDir is attributed to,
 // the strongest identity available: the signed-in Vulnetix account
 // (vulnetix:<account id>, which the key proves), else the git config email of
-// the project the .vulnetix directory belongs to, else user@host. The last two
+// the project the .vulnesis directory belongs to, else user@host. The last two
 // are claims, used only when no account is signed in.
 func decisionActor(vulnetixDir string) string {
 	if AccountActor != nil {
@@ -318,7 +318,7 @@ func ApplyResolution(ctx context.Context, client *GitHubClient, repo string, a A
 // Memory persistence
 // ---------------------------------------------------------------------------
 
-// RecordResolutionInMemory persists the chosen resolution to .vulnetix/memory.yaml.
+// RecordResolutionInMemory persists the chosen resolution to .vulnesis/memory.yaml.
 func RecordResolutionInMemory(vulnetixDir string, a Alert, opt ResolutionOption, rationale string) error {
 	if err := os.MkdirAll(vulnetixDir, 0o755); err != nil {
 		return fmt.Errorf("create vulnetix dir: %w", err)
@@ -522,12 +522,12 @@ func WriteVEXForResolution(vulnetixDir string, a Alert, opt ResolutionOption, ra
 	return path, nil
 }
 
-// DefaultVulnetixDir returns the .vulnetix directory relative to the current
+// DefaultVulnetixDir returns the .vulnesis directory relative to the current
 // working directory, matching the convention used by scan and other commands.
 func DefaultVulnetixDir() string {
 	cwd, err := os.Getwd()
 	if err != nil {
-		return ".vulnetix"
+		return ".vulnesis"
 	}
-	return filepath.Join(cwd, ".vulnetix")
+	return filepath.Join(cwd, ".vulnesis")
 }

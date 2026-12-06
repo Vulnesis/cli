@@ -30,7 +30,7 @@ func TestGitHubPublishDryRunSubmitsNothing(t *testing.T) {
 	t.Setenv("GH_TOKEN", "")
 	t.Setenv("GITHUB_REPOSITORY", "")
 	root := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(root, ".vulnetix"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, ".vulnesis"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	var out bytes.Buffer
@@ -39,7 +39,7 @@ func TestGitHubPublishDryRunSubmitsNothing(t *testing.T) {
 	if strings.Contains(out.String(), "warning") || !strings.Contains(out.String(), "dry run") {
 		t.Fatalf("a dry run needs no token and uploads nothing:\n%s", out.String())
 	}
-	if _, err := os.Stat(filepath.Join(root, ".vulnetix", "code-scanning", "sca.sarif")); err != nil {
+	if _, err := os.Stat(filepath.Join(root, ".vulnesis", "code-scanning", "sca.sarif")); err != nil {
 		t.Fatalf("the per-kind file should be written: %v", err)
 	}
 }

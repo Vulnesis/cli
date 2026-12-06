@@ -151,11 +151,11 @@ func gatherFullEnvironment(cwd string) *envFullOutput {
 	// Memory status
 	var memPath string
 	if gc != nil && gc.RepoRootPath != "" {
-		memPath = filepath.Join(gc.RepoRootPath, ".vulnetix", "memory.yaml")
+		memPath = filepath.Join(gc.RepoRootPath, ".vulnesis", "memory.yaml")
 	} else {
 		homeDir, err := os.UserHomeDir()
 		if err == nil {
-			memPath = filepath.Join(homeDir, ".vulnetix", "memory.yaml")
+			memPath = filepath.Join(homeDir, ".vulnesis", "memory.yaml")
 		}
 	}
 	if memPath != "" {

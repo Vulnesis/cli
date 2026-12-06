@@ -20,10 +20,10 @@ import (
 // use, so a jail artefact is byte-compatible with everything else the CLI emits.
 // ─────────────────────────────────────────────────────────────────────────
 
-// Default artefact paths, alongside the rest of the .vulnetix directory.
+// Default artefact paths, alongside the rest of the .vulnesis directory.
 const (
-	defaultJailVEXPath   = ".vulnetix/jail.vex.json"
-	defaultJailSARIFPath = ".vulnetix/jail.sarif"
+	defaultJailVEXPath   = ".vulnesis/jail.vex.json"
+	defaultJailSARIFPath = ".vulnesis/jail.sarif"
 )
 
 // jailFallbackJustification is used only if the server ever sends a statement

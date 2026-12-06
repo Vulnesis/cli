@@ -57,12 +57,12 @@ type LicenseRunOptions struct {
 	AllowFile string
 	// SeverityThreshold filters findings below the given severity.
 	SeverityThreshold string
-	// PolicyFile is a declarative licence policy (.vulnetix/license-policy.yaml).
+	// PolicyFile is a declarative licence policy (.vulnesis/license-policy.yaml).
 	// Empty means the default policy, which reproduces what the evaluator did
 	// before policies existed.
 	PolicyFile string
 	// ExceptionsFile is the approved-exception set
-	// (.vulnetix/license-exceptions.yaml). Empty means no exceptions.
+	// (.vulnesis/license-exceptions.yaml). Empty means no exceptions.
 	ExceptionsFile string
 	// Project selects per-project policy overrides, from --project.
 	Project string
@@ -228,10 +228,10 @@ GitHub Actions, where the job token's quota belongs to the whole repository.
 They also stop when GitHub answers with a rate limit. A license they did not
 check stays UNKNOWN, and a warning says how many repositories went unchecked.
 
-License findings are stored in the CycloneDX SBOM at .vulnetix/sbom.cdx.json
+License findings are stored in the CycloneDX SBOM at .vulnesis/sbom.cdx.json
 alongside vulnerability findings (neither overwrites the other).
 
-Findings are tracked in .vulnetix/memory.yaml. A finding that disappears from a
+Findings are tracked in .vulnesis/memory.yaml. A finding that disappears from a
 later run — the package was removed, or its license changed — is marked resolved
 and attested as a CycloneDX VEX entry in the same SBOM. Pass --disable-memory to
 turn this off.
@@ -240,7 +240,7 @@ Examples:
   vulnesis license                                # scan current directory
   vulnesis license --path ./myproject             # scan a specific directory
   vulnesis license --allow MIT,Apache-2.0         # only allow these licenses
-  vulnesis license --allow-file .vulnetix/license-allow.yaml
+  vulnesis license --allow-file .vulnesis/license-allow.yaml
   vulnesis license --severity high                # exit 1 if any high+ findings
   vulnesis license -o json                        # output as CycloneDX JSON
   vulnesis license -o json-spdx                   # output as SPDX 2.3 JSON
@@ -290,7 +290,7 @@ func runLicense(cmd *cobra.Command, args []string) (retErr error) {
 		return fmt.Errorf("--output must be one of: pretty, json, json-spdx")
 	}
 
-	vulnetixDir := filepath.Join(rootPath, ".vulnetix")
+	vulnetixDir := filepath.Join(rootPath, ".vulnesis")
 	progress := dctx.Progress("License analysis", 6)
 	progress.SetStage("Discovering package manifests")
 	progressComplete := false
@@ -1127,7 +1127,7 @@ func init() {
 	scanopts.AddDeploymentFlags(licenseCmd.Flags())
 	licenseCmd.Flags().String("severity", "", "Exit with code 1 if any finding meets or exceeds this severity (low, medium, high, critical)")
 	licenseCmd.Flags().StringP("output", "o", "", "Output format: pretty (default), json (CycloneDX), json-spdx (SPDX 2.3)")
-	licenseCmd.Flags().Bool("from-memory", false, "Reconstruct license output from .vulnetix/memory.yaml without re-scanning")
+	licenseCmd.Flags().Bool("from-memory", false, "Reconstruct license output from .vulnesis/memory.yaml without re-scanning")
 	licenseCmd.Flags().Bool("dry-run", false, "Detect files and parse packages only — no license evaluation")
 	licenseCmd.Flags().Bool("results-only", false, "Only show output when there are findings or conflicts (summary + issues only, no full package table)")
 

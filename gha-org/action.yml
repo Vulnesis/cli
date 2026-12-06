@@ -78,7 +78,7 @@ inputs:
   output-file:
     description: 'SARIF report path'
     required: false
-    default: '.vulnetix/gha-org.sarif'
+    default: '.vulnesis/gha-org.sarif'
   org:
     description: 'Organisation to check (default: the repository owner)'
     required: false

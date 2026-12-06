@@ -13,7 +13,7 @@ import (
 
 // PolicyFile is where a repository states what its agents may do without being
 // interrupted.
-const PolicyFile = ".vulnetix/agent.yaml"
+const PolicyFile = ".vulnesis/agent.yaml"
 
 // Signal is one reason a guard might speak up. Naming them lets a repository
 // tune the guard without the guard growing a flag per condition.

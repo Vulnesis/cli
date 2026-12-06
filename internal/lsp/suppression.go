@@ -11,7 +11,7 @@ import (
 )
 
 // vulnetixDirName is the per-repository state directory holding memory.yaml.
-const vulnetixDirName = ".vulnetix"
+const vulnetixDirName = ".vulnesis"
 
 // suppressionStore holds the active ignore rules for the workspace.
 //
@@ -116,7 +116,7 @@ func (s *suppressionStore) Filter(relPath string, diags []protocol.Diagnostic, s
 
 // memoryDir resolves the directory holding memory.yaml.
 //
-// A configured path may name either the .vulnetix directory or the memory file
+// A configured path may name either the .vulnesis directory or the memory file
 // inside it; both are what a user reaching for the setting would reasonably
 // type, so both are accepted. A relative path is resolved against the
 // workspace root rather than the server's working directory, which the user has

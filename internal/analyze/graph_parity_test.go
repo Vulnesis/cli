@@ -46,7 +46,7 @@ func Fetch() { http.Get("https://api.acme-cdn.io/v1") }
 		"web/util.js":          "export function x() { return 1 }\n",
 		"deploy/ci.yaml":       "steps:\n  - run: curl https://api.acme-cdn.io/health\n  - url: https://downloads.example-mirror.net/tool\n",
 		"README.md":            "See https://docs.acme-cdn.io for the API.\n",
-		".vulnetix/sast.sarif": `{"runs":[{"tool":{"driver":{"informationUri":"https://scanner-output.example.org"}}}]}`,
+		".vulnesis/sast.sarif": `{"runs":[{"tool":{"driver":{"informationUri":"https://scanner-output.example.org"}}}]}`,
 	}
 	for p, body := range files {
 		full := filepath.Join(root, filepath.FromSlash(p))
@@ -102,7 +102,7 @@ func TestGraphOnlyCacheParity(t *testing.T) {
 	require.Equal(t, string(edited), string(graphReport(t, root, cached)), "after an edit and a delete")
 }
 
-// The scanner's own output is not the repository's: a host named only in .vulnetix/ is not
+// The scanner's own output is not the repository's: a host named only in .vulnesis/ is not
 // egress.
 func TestGraphOnlySkipsScannerOutput(t *testing.T) {
 	report := string(graphReport(t, writeGraphFixture(t), Options{}))

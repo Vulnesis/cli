@@ -13,10 +13,10 @@ import (
 // Config-as-code documents: the vulnetix.com/v1 kinds whose schemas live in
 // github.com/vulnetix/config-schemas. This file holds the offline subcommands
 // (validate, kinds, schema). They need no credentials and no network, so a
-// pipeline can lint .vulnetix/config/ before anything is planned or applied.
+// pipeline can lint .vulnesis/config/ before anything is planned or applied.
 
 // defaultConfigDir is where config documents live in a repository.
-const defaultConfigDir = ".vulnetix/config"
+const defaultConfigDir = ".vulnesis/config"
 
 // configDocument is one decoded document and the file it came from.
 type configDocument struct {
@@ -27,9 +27,9 @@ type configDocument struct {
 
 // discoverConfigDocuments reads documents through internal/platformiac, which
 // owns the rule for what a Platform IaC document is: apiVersion vulnetix.com/v1
-// and a known kind. With no -f it reads .vulnetix/config/** (skipping SARIF,
+// and a known kind. With no -f it reads .vulnesis/config/** (skipping SARIF,
 // CycloneDX and anything else that is not a document, with a note under -v)
-// and, with wellKnown, .vulnetix/ai-firewall.yaml, license-policy.yaml and
+// and, with wellKnown, .vulnesis/ai-firewall.yaml, license-policy.yaml and
 // license-exceptions.yaml. A file named with -f must be a document. It
 // returns the documents and how many files they came from.
 func discoverConfigDocuments(cmd *cobra.Command, files []string, wellKnown bool) ([]configDocument, int, error) {
@@ -94,8 +94,8 @@ func newConfigValidateCommand() *cobra.Command {
 		Long: `Check vulnetix.com/v1 config documents against the schema of their kind.
 
 A document is Platform IaC when its apiVersion is vulnetix.com/v1 and its kind is
-one "vulnesis config kinds" lists. Reads .vulnetix/config/ (recursively) and the
-well-known files .vulnetix/ai-firewall.yaml, license-policy.yaml and
+one "vulnesis config kinds" lists. Reads .vulnesis/config/ (recursively) and the
+well-known files .vulnesis/ai-firewall.yaml, license-policy.yaml and
 license-exceptions.yaml, or the files and directories given with -f. "-f -"
 reads standard input. A file may hold several documents separated by "---".
 
@@ -108,7 +108,7 @@ Validation runs offline against the schemas built into this binary. It also
 fails when two documents define the same kind and name. Exit status is 1 when
 any document is invalid.`,
 		Example: `  vulnesis config validate
-  vulnesis config validate -f .vulnetix/config/quality-gate.yaml
+  vulnesis config validate -f .vulnesis/config/quality-gate.yaml
   cat gate.yaml | vulnesis config validate -f -`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {

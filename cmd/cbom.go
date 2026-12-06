@@ -48,16 +48,16 @@ Four detection passes, all driven by a maintainable catalog:
 The catalog is embedded and can be extended or replaced at runtime with
 --catalog. No source content is ever uploaded.
 
-The CycloneDX CBOM is always written to .vulnetix/cbom.cdx.json (override the
+The CycloneDX CBOM is always written to .vulnesis/cbom.cdx.json (override the
 path with --output-file). The terminal output format is set by -o. Use --fail-on
 to make CI exit non-zero when quantum-vulnerable or deprecated crypto is found.
 
-Detected assets are tracked in .vulnetix/memory.yaml. An asset that disappears
+Detected assets are tracked in .vulnesis/memory.yaml. An asset that disappears
 from a later scan is marked resolved and attested in
-.vulnetix/vex-cbom.openvex.json. Pass --disable-memory to turn this off.
+.vulnesis/vex-cbom.openvex.json. Pass --disable-memory to turn this off.
 
 Examples:
-  vulnesis cbom                                   # pretty summary; writes .vulnetix/cbom.cdx.json
+  vulnesis cbom                                   # pretty summary; writes .vulnesis/cbom.cdx.json
   vulnesis cbom ./service -o json                 # print detections as JSON
   vulnesis cbom -o cyclonedx-json                 # print CycloneDX to stdout (still saved to file)
   vulnesis cbom --no-certs --no-deps              # source + config only
@@ -73,7 +73,7 @@ func init() {
 	cbomCmd.Flags().Int("depth", 25, "Maximum recursion depth for file discovery")
 	cbomCmd.Flags().StringArray("ignore", nil, "Exclude paths matching glob pattern (repeatable)")
 	cbomCmd.Flags().StringP("output", "o", "pretty", "Terminal output format: pretty (alias: table), json, cyclonedx-json")
-	cbomCmd.Flags().String("output-file", "", "Path to write the CycloneDX CBOM (default: <path>/.vulnetix/cbom.cdx.json)")
+	cbomCmd.Flags().String("output-file", "", "Path to write the CycloneDX CBOM (default: <path>/.vulnesis/cbom.cdx.json)")
 	cbomCmd.Flags().String("spec-version", "1.7", "CycloneDX spec version: 1.6 or 1.7")
 	cbomCmd.Flags().String("catalog", "", "Path to a catalog file to merge over (or replace) the builtin catalog")
 	cbomCmd.Flags().Bool("no-builtin-catalog", false, "Do not load the embedded catalog (use only --catalog)")
@@ -174,7 +174,7 @@ func runCBOM(cmd *cobra.Command, args []string) error {
 	warnOutputExtension(outputFile, ".cdx.json")
 	outFile := outputFile
 	if outFile == "" {
-		outFile = filepath.Join(rootPath, ".vulnetix", "cbom.cdx.json")
+		outFile = filepath.Join(rootPath, ".vulnesis", "cbom.cdx.json")
 	}
 	bomData = labelAndSign(cmd, outFile, bomData, deployment, sign)
 	if err := writeCBOMFile(outFile, bomData); err != nil {
@@ -311,7 +311,7 @@ func cbomReconcileScope(p cbomPasses) []string {
 
 // reconcileCBOMMemory records the detected cryptographic inventory and resolves
 // anything that has left the codebase since the last run, attesting resolutions
-// in .vulnetix/vex-cbom.openvex.json.
+// in .vulnesis/vex-cbom.openvex.json.
 //
 // It must run even when the current detection is empty — that is precisely the
 // case where every prior asset should be resolved.

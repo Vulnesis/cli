@@ -224,7 +224,7 @@ func TestJailSARIFRendersNonVulnBreaches(t *testing.T) {
 }
 
 // TestJailArtifactCreatesParentDirectory pins that a first run in a fresh
-// checkout, where .vulnetix does not exist yet, still writes its evidence.
+// checkout, where .vulnesis does not exist yet, still writes its evidence.
 func TestJailArtifactCreatesParentDirectory(t *testing.T) {
 	dir := t.TempDir()
 	out := filepath.Join(dir, "nested", "deeper", "jail.vex.json")

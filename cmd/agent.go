@@ -192,7 +192,7 @@ implement.`,
 var agentCapabilitiesCmd = &cobra.Command{
 	Use:   "capabilities",
 	Short: "Record what this machine and this repository can do",
-	Long: `Write .vulnetix/capabilities.yaml.
+	Long: `Write .vulnesis/capabilities.yaml.
 
 Skills and hooks read that file to scope themselves to the tools actually
 installed and the project markers actually present, so a skill does not offer a

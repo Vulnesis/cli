@@ -18,7 +18,7 @@ func TestShouldCheckForUpdate_MissingFile(t *testing.T) {
 func TestShouldCheckForUpdate_StaleTimestamp(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	dir := filepath.Join(home, ".vulnetix", "state")
+	dir := filepath.Join(home, ".vulnesis", "state")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -36,7 +36,7 @@ func TestShouldCheckForUpdate_StaleTimestamp(t *testing.T) {
 func TestShouldCheckForUpdate_FreshTimestamp(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	dir := filepath.Join(home, ".vulnetix", "state")
+	dir := filepath.Join(home, ".vulnesis", "state")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func TestRecordUpdateCheck(t *testing.T) {
 
 	RecordUpdateCheck()
 
-	data, err := os.ReadFile(filepath.Join(home, ".vulnetix", "state", "last-update-check"))
+	data, err := os.ReadFile(filepath.Join(home, ".vulnesis", "state", "last-update-check"))
 	if err != nil {
 		t.Fatalf("state file should exist after RecordUpdateCheck: %v", err)
 	}

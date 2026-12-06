@@ -106,7 +106,7 @@ func stubCanonical(id string) string {
 // TestPopulateLicenses_DemotesUnrecognisedIDToName is the regression guard for
 // the canonical SBOM write: an unrecognised SPDX id from the license detector
 // must land in the free-text license.name, never the enum-constrained
-// license.id, so .vulnetix/sbom.cdx.json keeps passing schema validation.
+// license.id, so .vulnesis/sbom.cdx.json keeps passing schema validation.
 func TestPopulateLicenses_DemotesUnrecognisedIDToName(t *testing.T) {
 	bom := &BOM{
 		BOMFormat:   "CycloneDX",

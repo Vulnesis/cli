@@ -85,7 +85,7 @@ func init() {
 	analyzeCmd.Flags().Int("max-commits", 20000, "Cap on commits walked; when hit, the report declares it")
 	analyzeCmd.Flags().Int("complexity-threshold", 15, "Cyclomatic complexity at which a file counts as highly complex")
 	analyzeCmd.Flags().StringP("output", "o", "pretty", "Terminal output format: pretty, json")
-	analyzeCmd.Flags().String("output-file", "", "Where to write the report (default: <path>/.vulnetix/analyze.report.json)")
+	analyzeCmd.Flags().String("output-file", "", "Where to write the report (default: <path>/.vulnesis/analyze.report.json)")
 	analyzeCmd.Flags().Bool("no-git", false, "Skip the history walk (activity, contributor and ownership metrics are then absent, not zero)")
 	analyzeCmd.Flags().Bool("no-files", false, "Skip the file and complexity pass")
 	analyzeCmd.Flags().Bool("no-deps", false, "Skip the dependency pass (and therefore the cross-repo package edges)")
@@ -165,7 +165,7 @@ func runAnalyze(cmd *cobra.Command, args []string) error {
 	root, _ := filepath.Abs(opts.Path)
 	outFile := outputFile
 	if outFile == "" {
-		outFile = filepath.Join(root, ".vulnetix", "analyze.report.json")
+		outFile = filepath.Join(root, ".vulnesis", "analyze.report.json")
 	}
 	if err := writeAnalyzeReport(outFile, body); err != nil {
 		return err

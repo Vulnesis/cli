@@ -10,13 +10,13 @@ import (
 
 const updateCheckCooldown = 24 * time.Hour
 
-// stateDir returns ~/.vulnetix/state, creating it if needed.
+// stateDir returns ~/.vulnesis/state, creating it if needed.
 func stateDir() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
-	dir := filepath.Join(home, ".vulnetix", "state")
+	dir := filepath.Join(home, ".vulnesis", "state")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return "", err
 	}

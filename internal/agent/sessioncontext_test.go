@@ -65,11 +65,11 @@ func TestAdvisoryIDsIn(t *testing.T) {
 	}
 }
 
-// memoryRepo writes a .vulnetix/memory.yaml and returns the repository root.
+// memoryRepo writes a .vulnesis/memory.yaml and returns the repository root.
 func memoryRepo(t *testing.T, body string) string {
 	t.Helper()
 	root := t.TempDir()
-	dir := filepath.Join(root, ".vulnetix")
+	dir := filepath.Join(root, ".vulnesis")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}

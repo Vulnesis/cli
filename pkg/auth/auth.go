@@ -40,8 +40,8 @@ func ValidateMethod(method string) (AuthMethod, error) {
 type CredentialStore string
 
 const (
-	StoreHome    CredentialStore = "home"    // ~/.vulnetix/credentials.json
-	StoreProject CredentialStore = "project" // .vulnetix/credentials.json
+	StoreHome    CredentialStore = "home"    // ~/.vulnesis/credentials.json
+	StoreProject CredentialStore = "project" // .vulnesis/credentials.json
 	StoreKeyring CredentialStore = "keyring" // system keyring (stub)
 )
 

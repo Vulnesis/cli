@@ -10,7 +10,7 @@ import (
 )
 
 // reportCmd owns replaying stored scan results. It is the report view over
-// .vulnetix/sbom.cdx.json — the file every scanner writes into — so it belongs to
+// .vulnesis/sbom.cdx.json — the file every scanner writes into — so it belongs to
 // no single scanner and is not a scan itself: nothing is discovered, parsed or
 // evaluated here.
 //
@@ -19,7 +19,7 @@ import (
 var reportCmd = &cobra.Command{
 	Use:   "report",
 	Short: "Render the stored scan results without rescanning",
-	Long: `Render the results of the last scan from .vulnetix/sbom.cdx.json.
+	Long: `Render the results of the last scan from .vulnesis/sbom.cdx.json.
 
 Nothing is discovered, parsed or evaluated: this reads the CycloneDX document the
 scanners already wrote and prints the same tables a scan prints. It is the fast
@@ -51,7 +51,7 @@ Examples:
 }
 
 func init() {
-	reportCmd.Flags().String("path", ".", "Project directory whose .vulnetix/ results are rendered")
+	reportCmd.Flags().String("path", ".", "Project directory whose .vulnesis/ results are rendered")
 	reportCmd.Flags().Bool("fresh-exploits", false, "Re-fetch exploit intelligence for the stored findings")
 	reportCmd.Flags().Bool("fresh-advisories", false, "Re-fetch remediation plans for the stored findings")
 	scanopts.AddDisplayFlags(reportCmd)
@@ -87,7 +87,7 @@ func renderStoredReport(rootPath string, freshExploits, freshAdvisories, freshVu
 	if rootPath == "" {
 		rootPath = "."
 	}
-	// LoadFromMemory resolves .vulnetix/ relative to the path it is given; keep it
+	// LoadFromMemory resolves .vulnesis/ relative to the path it is given; keep it
 	// relative to the process CWD so a relative --path behaves the same as the
 	// scan commands.
 	if rel, err := filepath.Rel(".", rootPath); err == nil && rel != "" {

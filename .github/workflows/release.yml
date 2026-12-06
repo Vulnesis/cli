@@ -312,9 +312,13 @@ jobs:
           if [ -n "$ID" ]; then
             bash scripts/release-asset-upload.sh "$GITHUB_REPOSITORY" "$VERSION" "$ID" bin/*
           else
+            # A -rc or -beta tag is published as a pre-release.
+            PRE=()
+            case "$VERSION" in *-*) PRE=(--prerelease) ;; esac
             gh release create "$VERSION" bin/* \
               --title "Release $VERSION" \
               --latest=${{ steps.newest.outputs.newest }} \
+              "${PRE[@]}" \
               --generate-notes
             for attempt in 1 2 3 4 5 6; do
               ID=$(release_id) || ID=''

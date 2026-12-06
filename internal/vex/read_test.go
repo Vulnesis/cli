@@ -150,7 +150,7 @@ func TestParseCDXVEX(t *testing.T) {
 func TestLoadAllSkipsNonVEX(t *testing.T) {
 	dir := t.TempDir()
 	copyFixture(t, "vendor.openvex.json", filepath.Join(dir, "vendor.openvex.json"))
-	// The usual invocation points at .vulnetix/, which also holds SBOMs and
+	// The usual invocation points at .vulnesis/, which also holds SBOMs and
 	// SARIF. Refusing to run because a sibling file is not VEX would be
 	// obstructive, so non-VEX is skipped, not fatal.
 	if err := os.WriteFile(filepath.Join(dir, "sbom.cdx.json"),

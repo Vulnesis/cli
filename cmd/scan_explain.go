@@ -66,7 +66,7 @@ func explainPackages(pkgs []scan.ScopedPackage, query, rootPath string) (out []s
 	if !looksLikeAdvisoryID(q) {
 		return nil, false, true
 	}
-	names := advisoryPackagesFromSBOM(filepath.Join(rootPath, ".vulnetix", "sbom.cdx.json"), q)
+	names := advisoryPackagesFromSBOM(filepath.Join(rootPath, ".vulnesis", "sbom.cdx.json"), q)
 	if len(names) == 0 {
 		names = advisoryPackagesFromVDB(query)
 	}

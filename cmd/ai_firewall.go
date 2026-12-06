@@ -45,7 +45,7 @@ forwards the request upstream.
     status      show what is wired, and where local config conflicts with policy
     policy      provider / model / guardrail rules the gateway enforces
     key         store this org's provider API keys (BYOK)
-    apply       reconcile the org's policy from .vulnetix/ai-firewall.yaml
+    apply       reconcile the org's policy from .vulnesis/ai-firewall.yaml
     snippet     print ready-to-run code wired to the gateway`),
 	}
 	cmd.AddCommand(newAiFirewallStatusCommand())

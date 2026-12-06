@@ -26,7 +26,7 @@ func TestDecisionActorPrefersSignedInAccount(t *testing.T) {
 			t.Fatalf("git %v: %v %s", args, err, out)
 		}
 	}
-	vulnetixDir := filepath.Join(dir, ".vulnetix")
+	vulnetixDir := filepath.Join(dir, ".vulnesis")
 
 	prev := AccountActor
 	t.Cleanup(func() { AccountActor = prev })

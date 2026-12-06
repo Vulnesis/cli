@@ -40,7 +40,7 @@ func TestSCAWithOnlyUnresolvedVersionsMakesNoAPICall(t *testing.T) {
 }
 
 // TestScanFamilyRefusesAMissingPath: a typo in --path used to print CLEAN and
-// exit 0, then fail writing .vulnetix/ under it.
+// exit 0, then fail writing .vulnesis/ under it.
 func TestScanFamilyRefusesAMissingPath(t *testing.T) {
 	noAPICalls(t)
 	missing := filepath.Join(t.TempDir(), "nope")

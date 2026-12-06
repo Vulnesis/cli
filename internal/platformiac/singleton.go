@@ -10,7 +10,7 @@ import (
 )
 
 // LoadSingleton finds the one document of a singleton kind in a repository:
-// its well-known file, or a document of that kind under .vulnetix/config.
+// its well-known file, or a document of that kind under .vulnesis/config.
 // Defining it in both is an error, as is defining it twice, because which one
 // wins would be a guess. It returns nil when there is none.
 func LoadSingleton(root, kind string) (*Document, error) {

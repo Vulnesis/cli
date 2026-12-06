@@ -7,7 +7,7 @@
 #   --output-file      cbom, aibom, malscan
 #                      Single path. -o on these selects the TERMINAL format.
 #   (neither)          license
-#                      Writes .vulnetix/sbom.cdx.json. Copy it out.
+#                      Writes .vulnesis/sbom.cdx.json. Copy it out.
 #
 # artifacts:when: always keeps the evidence from the run that failed the gate.
 # Without it a breached --severity discards the very file you want to read.
@@ -19,7 +19,7 @@
 stages:
   - security
 
-.vulnetix:
+.vulnesis:
   stage: security
   image: alpine:3.20
   variables:
@@ -32,7 +32,7 @@ stages:
 
 # CycloneDX via -o <path>.
 sca:
-  extends: .vulnetix
+  extends: .vulnesis
   script:
     - vulnesis sca --severity high -o dist/sbom.cdx.json
   artifacts:
@@ -47,7 +47,7 @@ sca:
 # SARIF via -o <path>. A clean scan writes no file, so the artifact upload
 # warns rather than fails.
 sast:
-  extends: .vulnetix
+  extends: .vulnesis
   script:
     - vulnesis sast --severity high -o dist/sast.sarif
   artifacts:
@@ -59,7 +59,7 @@ sast:
       sarif: dist/sast.sarif
 
 secrets:
-  extends: .vulnetix
+  extends: .vulnesis
   script:
     - vulnesis secrets -o dist/secrets.sarif
   artifacts:
@@ -69,7 +69,7 @@ secrets:
       - dist/secrets.sarif
 
 containers:
-  extends: .vulnetix
+  extends: .vulnesis
   script:
     - vulnesis containers -o dist/containers.sarif
   artifacts:
@@ -79,7 +79,7 @@ containers:
       - dist/containers.sarif
 
 iac:
-  extends: .vulnetix
+  extends: .vulnesis
   script:
     - vulnesis iac -o dist/iac.sarif
   artifacts:
@@ -88,13 +88,13 @@ iac:
     paths:
       - dist/iac.sarif
 
-# license has no --output-file. Copy the CycloneDX out of .vulnetix/, and
+# license has no --output-file. Copy the CycloneDX out of .vulnesis/, and
 # redirect stdout for the SPDX view.
 license:
-  extends: .vulnetix
+  extends: .vulnesis
   script:
     - vulnesis license --allow MIT,Apache-2.0,BSD-3-Clause
-    - cp .vulnetix/sbom.cdx.json dist/licenses.cdx.json
+    - cp .vulnesis/sbom.cdx.json dist/licenses.cdx.json
     - vulnesis license --allow MIT,Apache-2.0,BSD-3-Clause -o json-spdx > dist/licenses.spdx.json
   artifacts:
     when: always
@@ -108,7 +108,7 @@ license:
 
 # cbom, aibom and malscan take --output-file, not -o.
 cbom:
-  extends: .vulnetix
+  extends: .vulnesis
   script:
     - vulnesis cbom --output-file dist/cbom.cdx.json --fail-on quantum-vulnerable
   artifacts:
@@ -121,7 +121,7 @@ cbom:
         - dist/cbom.cdx.json
 
 aibom:
-  extends: .vulnetix
+  extends: .vulnesis
   script:
     - vulnesis aibom --output-file dist/aibom.cdx.json
   artifacts:
@@ -134,7 +134,7 @@ aibom:
         - dist/aibom.cdx.json
 
 malscan:
-  extends: .vulnetix
+  extends: .vulnesis
   image: node:20-alpine
   script:
     - npm ci

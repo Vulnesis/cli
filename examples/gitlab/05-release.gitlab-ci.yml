@@ -21,7 +21,7 @@ variables:
   VULNETIX_VERSION: v3.59.4
   PACKAGE_NAME: vulnetix-artifacts
 
-.vulnetix:
+.vulnesis:
   image: alpine:3.20
   before_script:
     - apk add --no-cache bash ca-certificates curl tar
@@ -30,7 +30,7 @@ variables:
     - mkdir -p dist
 
 analyze:
-  extends: .vulnetix
+  extends: .vulnesis
   stage: security
   rules:
     - if: $CI_COMMIT_TAG
@@ -55,7 +55,7 @@ analyze:
     - |
       if [ -z "$OUT_FLAG" ]; then
         vulnesis "$SCAN"
-        cp .vulnetix/sbom.cdx.json "$OUT"
+        cp .vulnesis/sbom.cdx.json "$OUT"
       else
         # A clean secrets scan writes no SARIF. Do not fail the release for it.
         vulnesis "$SCAN" "$OUT_FLAG" "$OUT" || [ "$SCAN" = secrets ]

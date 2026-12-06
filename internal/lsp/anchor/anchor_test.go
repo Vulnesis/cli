@@ -6,7 +6,7 @@ import (
 )
 
 // The cases below mirror the "anchors" block of the extension fixture at
-// vulnetix-vscode/test/fixtures/vulnetix-fixture-app/.vulnetix/expected.json,
+// vulnetix-vscode/test/fixtures/vulnetix-fixture-app/.vulnesis/expected.json,
 // which is hand-maintained precisely so it does not agree with whatever this
 // implementation happens to do.
 func TestFindMatchesFixtureAnchors(t *testing.T) {

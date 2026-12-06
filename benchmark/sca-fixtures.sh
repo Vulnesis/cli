@@ -8,7 +8,7 @@
 #   ./benchmark/sca-fixtures.sh <binary> <label> [fixture ...]
 #   ./benchmark/sca-fixtures.sh --compare <labelA> <labelB>
 #
-# Each fixture runs on a fresh copy without a previous scan's .vulnetix.
+# Each fixture runs on a fresh copy without a previous scan's .vulnesis.
 # Output lands in benchmark/results/sca/<label>/: timings.tsv (wall ms, exit
 # code, component/vulnerability counts, HTTP request count), the CycloneDX
 # document, stderr (with the VULNETIX_HTTP_TRACE request timeline) and a
@@ -60,7 +60,7 @@ if [ $# -eq 0 ]; then
 fi
 printf "fixture\tms\texit\tcomponents\tvulns\thttp\n" > "$OUT/timings.tsv"
 for f in "$@"; do
-  cp -r "$FIX/$f" "$WORK/$f"; rm -rf "$WORK/$f/.vulnetix"
+  cp -r "$FIX/$f" "$WORK/$f"; rm -rf "$WORK/$f/.vulnesis"
   s=$(date +%s%N)
   # shellcheck disable=SC2086
   VULNETIX_HTTP_TRACE=1 "$BIN" sca --path "$WORK/$f" --no-progress -o json-cyclonedx ${SCA_ARGS:-} >"$OUT/$f.cdx.json" 2>"$OUT/$f.err"

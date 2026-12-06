@@ -47,7 +47,7 @@ func posture(name, title, desc string, positionalPath bool, extra ...input) acti
 	task := name[len("gha-"):]
 	return action{Name: name, Title: title, Desc: desc,
 		Command: []string{"gha", task, "--format", "sarif"}, CodeScanning: true,
-		Inputs: append(append(postureInputs(positionalPath), fileOutput("--output", ".vulnetix/"+name+".sarif", "SARIF report path")), extra...)}
+		Inputs: append(append(postureInputs(positionalPath), fileOutput("--output", ".vulnesis/"+name+".sarif", "SARIF report path")), extra...)}
 }
 
 func init() {
@@ -74,7 +74,7 @@ func init() {
 				{Name: "platform", Desc: "Platform to read from a multi-platform image, for example linux/arm64", Flag: "--platform"},
 				{Name: "source", Desc: "Where to read the image: auto, registry, docker, podman or archive", Flag: "--source"},
 				{Name: "no-upload", Desc: "Inventory locally only and record nothing: true or false", Default: "false", Flag: "bool:--no-upload"},
-				fileOutput("--output", ".vulnetix/image.cdx.json", "Write the image's CycloneDX SBOM to this file"),
+				fileOutput("--output", ".vulnesis/image.cdx.json", "Write the image's CycloneDX SBOM to this file"),
 			}},
 		action{Name: "report", Title: "Report", Desc: "Render the stored scan results of an earlier step without rescanning (vulnesis report).",
 			Command: []string{"report"}, Path: true,
@@ -88,7 +88,7 @@ func init() {
 			Inputs: []input{
 				{Name: "strategy", Desc: "Target strategy: stable, safest, latest or rolling", Default: "stable", Flag: "--strategy"},
 				{Name: "manifest", Desc: "Restrict edits to one manifest", Flag: "--manifest"},
-				{Name: "patch-file", Desc: "Where to write the patch of the applied fixes", Default: ".vulnetix/fix.patch"},
+				{Name: "patch-file", Desc: "Where to write the patch of the applied fixes", Default: ".vulnesis/fix.patch"},
 			}},
 		action{Name: "triage", Title: "Triage", Desc: "Triage this repository's GitHub or Vulnetix alerts into a report (vulnesis triage --format json).",
 			Command: []string{"triage", "--format", "json"},
@@ -98,7 +98,7 @@ func init() {
 				{Name: "severity", Desc: "Only alerts at or above this severity", Flag: "--severity"},
 				{Name: "repo", Desc: "Repository as owner/name (default: this repository)", Flag: "--repo"},
 			}},
-		action{Name: "ignore-sync", Title: "Ignore sync", Desc: "Pull the organisation's suppression rules into .vulnetix/memory.yaml before a scan (vulnesis ignore sync).",
+		action{Name: "ignore-sync", Title: "Ignore sync", Desc: "Pull the organisation's suppression rules into .vulnesis/memory.yaml before a scan (vulnesis ignore sync).",
 			Command: []string{"ignore", "sync"}, Path: true},
 
 		posture("gha-workflows", "GHA workflows", "Find injection, privilege and trust flaws in this repository's GitHub Actions workflows (vulnesis gha workflows).", true),
@@ -116,7 +116,7 @@ func init() {
 		action{Name: "github-advisories", Title: "GitHub advisories", Desc: "Draft GitHub repository security advisories for this repository's SAST findings (vulnesis gha publish advisories).",
 			Command: []string{"gha", "publish", "advisories"}, Path: true,
 			Inputs: []input{
-				{Name: "sarif", Desc: "SARIF files to read, one per line (default: .vulnetix/sast.sarif)", Flag: "lines:--sarif"},
+				{Name: "sarif", Desc: "SARIF files to read, one per line (default: .vulnesis/sast.sarif)", Flag: "lines:--sarif"},
 				{Name: "min-severity", Desc: "Lowest severity that gets an advisory", Flag: "--min-severity"},
 				{Name: "max", Desc: "Most advisories to draft or update in one run", Flag: "--max"},
 				{Name: "dry-run", Desc: "Print what would be drafted and call nothing: true or false", Default: "false", Flag: "bool:--dry-run"},
@@ -139,13 +139,13 @@ func init() {
 			Command: []string{"bom", "merge"},
 			Inputs: []input{
 				{Name: "files", Desc: "SBOMs to merge, one per line", Flag: "lines"},
-				fileOutput("--out", ".vulnetix/merged.cdx.json", "Where to write the merged document"),
+				fileOutput("--out", ".vulnesis/merged.cdx.json", "Where to write the merged document"),
 			}},
 		action{Name: "bom-enrich", Title: "BOM enrich", Desc: "Resolve licences and attach vulnerabilities and VEX to a supplied SBOM (vulnesis bom enrich).",
 			Command: []string{"bom", "enrich"},
 			Inputs: []input{
 				{Name: "file", Desc: "The SBOM to enrich", Flag: "lines"},
-				fileOutput("--out", ".vulnetix/enriched.cdx.json", "Where to write the enriched document"),
+				fileOutput("--out", ".vulnesis/enriched.cdx.json", "Where to write the enriched document"),
 				{Name: "no-licenses", Desc: "Skip licence resolution: true or false", Default: "false", Flag: "bool:--no-licenses"},
 				{Name: "no-vulns", Desc: "Skip the vulnerability lookup: true or false", Default: "false", Flag: "bool:--no-vulns"},
 				{Name: "no-vex", Desc: "Skip VEX application: true or false", Default: "false", Flag: "bool:--no-vex"},
@@ -167,7 +167,7 @@ func init() {
 				{Name: "format", Desc: "yaml, hcl or sh", Flag: "--format"},
 				{Name: "kind", Desc: "Only this kind", Flag: "--kind"},
 				{Name: "manager", Desc: "Only objects owned by this manager", Flag: "--manager"},
-				fileOutput("--output", ".vulnetix/config-export.yaml", "Where to write the documents"),
+				fileOutput("--output", ".vulnesis/config-export.yaml", "Where to write the documents"),
 			}},
 		action{Name: "jail-explain", Title: "Jail explain", Desc: "Show why the repository is or is not jailed, rule by rule (vulnesis jail explain).",
 			Command: []string{"jail", "explain"}, Path: true,
@@ -184,7 +184,7 @@ func init() {
 		action{Name: "ai-firewall-apply", Title: "AI Firewall apply", Desc: "Reconcile the organisation's AI Firewall policy from a file (vulnesis ai-firewall apply).",
 			Command: []string{"ai-firewall", "apply"},
 			Inputs: []input{
-				{Name: "file", Desc: "Policy file (default: .vulnetix/ai-firewall.yaml)", Flag: "--file"},
+				{Name: "file", Desc: "Policy file (default: .vulnesis/ai-firewall.yaml)", Flag: "--file"},
 				{Name: "dry-run", Desc: "Print the plan without changing anything: true or false", Default: "false", Flag: "bool:--dry-run"},
 				{Name: "prune", Desc: "Delete server objects the file does not mention: true or false", Default: "false", Flag: "bool:--prune"},
 				{Name: "baseline-required", Desc: "Fail if the baseline cannot be fetched: true or false", Default: "true", Flag: "bool:--baseline-required"},

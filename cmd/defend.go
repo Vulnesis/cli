@@ -53,7 +53,7 @@ Examples:
   vulnesis defend CVE-2025-12345 --for modsecurity \
       --record "ModSecurity, prod-eu ingress" --until 2027-01-10
 
-Recording writes .vulnetix/controls.json and a VEX statement. The finding stays
+Recording writes .vulnesis/controls.json and a VEX statement. The finding stays
 affected and stays counted; the next scan lists it under PROTECTED (a blocking
 rule) or MONITORED (a detection, or a rule still in log-only mode) until the
 control expires. The CLI cannot verify a rule is deployed: the record is your
@@ -91,7 +91,7 @@ statement.`,
 			}
 			ingestVEX(cmd.Context(), vexIngestInput{
 				Origin: vdb.VexOriginDefend,
-				Docs:   readVEXFiles([]string{filepath.Join(root, ".vulnetix", "vex-compensating-controls.json")}),
+				Docs:   readVEXFiles([]string{filepath.Join(root, ".vulnesis", "vex-compensating-controls.json")}),
 				Git:    cwdGitContext(root),
 			})
 		}
@@ -421,7 +421,7 @@ func recordDefenceControl(o defendOptions, pkgs []report.Package, rules []defenc
 
 	fmt.Fprintf(w, "\n %s recorded: %s\n", st.Good(st.G.OK), st.Bold(o.Record))
 	fmt.Fprintf(w, "   %s for %s, until %s\n", laneNoun(lane, mode), strings.Join(pkgLabels(targets), ", "), until.Format("2006-01-02"))
-	fmt.Fprintf(w, "   %s\n", st.Dim(filepath.Join(".vulnetix", "controls.json")+" "+st.G.Sep+" "+vexPath))
+	fmt.Fprintf(w, "   %s\n", st.Dim(filepath.Join(".vulnesis", "controls.json")+" "+st.G.Sep+" "+vexPath))
 	fmt.Fprintf(w, "   %s\n", st.Dim("The finding is still affected and still counted. The CLI cannot verify the rule is deployed."))
 	if lane == defences.LaneDetect || mode == "log" {
 		fmt.Fprintf(w, "   %s\n", st.Warn("This stops nothing: the next scan lists it under MONITORED, not PROTECTED."))
@@ -484,7 +484,7 @@ func writeControlsVEX(root string, set defences.ControlSet, now time.Time) (stri
 				strings.TrimSpace(c.Where), modeSuffix(c), c.Until.Format("2006-01-02")),
 		})
 	}
-	path := filepath.Join(root, ".vulnetix", "vex-compensating-controls.json")
+	path := filepath.Join(root, ".vulnesis", "vex-compensating-controls.json")
 	if len(findings) == 0 {
 		_ = os.Remove(path)
 		return path, nil
@@ -512,7 +512,7 @@ func modeSuffix(c defences.Control) string {
 // storedReport rebuilds the report from the last scan's BOM. It returns false
 // when there is none, which is not an error for `defend`.
 func storedReport(root string) (report.Report, bool) {
-	data, err := os.ReadFile(filepath.Join(root, ".vulnetix", "sbom.cdx.json"))
+	data, err := os.ReadFile(filepath.Join(root, ".vulnesis", "sbom.cdx.json"))
 	if err != nil {
 		return report.Report{}, false
 	}

@@ -39,7 +39,7 @@ import (
 // cdxCmd is named for the format it emits. `sbom` is an alias rather than the
 // canonical name on purpose: an SPDX generator will land beside it as its own
 // command, and until then "sbom" resolves to CycloneDX — the format this tool
-// prefers and produces natively everywhere else (.vulnetix/*.cdx.json, VEX,
+// prefers and produces natively everywhere else (.vulnesis/*.cdx.json, VEX,
 // AIBOM, CBOM).
 var cdxCmd = &cobra.Command{
 	Use:     "cdx [path]",
@@ -195,7 +195,7 @@ func init() {
 	cdxCmd.Flags().StringArray("exclude", nil, "Exclude paths matching glob pattern during manifest discovery (repeatable)")
 	cdxCmd.Flags().StringArray("ignore", nil, "Exclude paths matching glob pattern during local inventory discovery (repeatable)")
 	cdxCmd.Flags().StringP("output", "o", "pretty", "Terminal output format: pretty (alias: table), json, cyclonedx-json")
-	cdxCmd.Flags().String("output-file", "", "Path to write the CycloneDX SBOM (default: <path>/.vulnetix/sbom.cdx.json)")
+	cdxCmd.Flags().String("output-file", "", "Path to write the CycloneDX SBOM (default: <path>/.vulnesis/sbom.cdx.json)")
 	cdxCmd.Flags().String("spec-version", "1.7", "CycloneDX spec version: 1.6 or 1.7")
 	cdxCmd.Flags().Bool("no-manifests", false, "Skip package manifest and lockfile parsing")
 	cdxCmd.Flags().Bool("no-filesystem", false, "Skip installed-package filesystem discovery")
@@ -399,7 +399,7 @@ func readCDXOptions(cmd *cobra.Command, args []string) (cdxRunOptions, error) {
 		return cdxRunOptions{}, err
 	}
 	// A path that does not exist is a typo, not an empty project: the run used
-	// to create it (and .vulnetix/sbom.cdx.json inside it) and report zero
+	// to create it (and .vulnesis/sbom.cdx.json inside it) and report zero
 	// packages with exit 0.
 	if err := requireScanDir(rootPath, abs); err != nil {
 		return cdxRunOptions{}, err
@@ -427,7 +427,7 @@ func readCDXOptions(cmd *cobra.Command, args []string) (cdxRunOptions, error) {
 		return cdxRunOptions{}, fmt.Errorf("--spec-version must be one of: 1.6, 1.7")
 	}
 	if outputFile == "" {
-		outputFile = filepath.Join(abs, ".vulnetix", "sbom.cdx.json")
+		outputFile = filepath.Join(abs, ".vulnesis", "sbom.cdx.json")
 	}
 	warnOutputExtension(outputFile, ".cdx.json")
 	noManifests, _ := cmd.Flags().GetBool("no-manifests")

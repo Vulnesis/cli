@@ -45,7 +45,7 @@ jobs:
           dir="$RUNNER_TEMP/catalogue-fixture"
           rm -rf "$dir"
           cp -r testdata/action-fixture "$dir"
-          mv "$dir/vulnetix-config" "$dir/.vulnetix"
+          mv "$dir/vulnetix-config" "$dir/.vulnesis"
           echo "dir=$dir" >> "$GITHUB_OUTPUT"
           echo "bin=$RUNNER_TEMP/vulnetix" >> "$GITHUB_OUTPUT"
 
@@ -156,7 +156,7 @@ jobs:
           verify-provenance: 'false'
           fail-on-findings: 'false'
           tea-dry-run: true
-          tea-files: ${{ steps.fixture.outputs.dir }}/.vulnetix/sast.sarif
+          tea-files: ${{ steps.fixture.outputs.dir }}/.vulnesis/sast.sarif
 
       - name: config-plan
         id: a_config_plan
@@ -174,7 +174,7 @@ jobs:
           binary-path: ${{ steps.fixture.outputs.bin }}
           verify-provenance: 'false'
           fail-on-findings: 'false'
-          subject: ${{ steps.fixture.outputs.dir }}/.vulnetix/sast.sarif
+          subject: ${{ steps.fixture.outputs.dir }}/.vulnesis/sast.sarif
 
       - name: jail
         id: a_jail
@@ -602,7 +602,7 @@ jobs:
           fail-on-findings: 'false'
           path: ${{ steps.fixture.outputs.dir }}
           dry-run: true
-          sarif: ${{ steps.fixture.outputs.dir }}/.vulnetix/sast.sarif
+          sarif: ${{ steps.fixture.outputs.dir }}/.vulnesis/sast.sarif
 
       - name: bom-diff
         id: a_bom_diff
@@ -611,8 +611,8 @@ jobs:
           binary-path: ${{ steps.fixture.outputs.bin }}
           verify-provenance: 'false'
           fail-on-findings: 'false'
-          after: ${{ steps.fixture.outputs.dir }}/.vulnetix/sbom.cdx.json
-          before: ${{ steps.fixture.outputs.dir }}/.vulnetix/sbom.cdx.json
+          after: ${{ steps.fixture.outputs.dir }}/.vulnesis/sbom.cdx.json
+          before: ${{ steps.fixture.outputs.dir }}/.vulnesis/sbom.cdx.json
 
       - name: bom-validate
         id: a_bom_validate
@@ -621,7 +621,7 @@ jobs:
           binary-path: ${{ steps.fixture.outputs.bin }}
           verify-provenance: 'false'
           fail-on-findings: 'false'
-          file: ${{ steps.fixture.outputs.dir }}/.vulnetix/sbom.cdx.json
+          file: ${{ steps.fixture.outputs.dir }}/.vulnesis/sbom.cdx.json
 
       - name: bom-merge
         id: a_bom_merge
@@ -631,9 +631,9 @@ jobs:
           verify-provenance: 'false'
           fail-on-findings: 'false'
           files: |
-            ${{ steps.fixture.outputs.dir }}/.vulnetix/sbom.cdx.json
-            ${{ steps.fixture.outputs.dir }}/.vulnetix/sbom.cdx.json
-          output-file: ${{ steps.fixture.outputs.dir }}/.vulnetix/merged.cdx.json
+            ${{ steps.fixture.outputs.dir }}/.vulnesis/sbom.cdx.json
+            ${{ steps.fixture.outputs.dir }}/.vulnesis/sbom.cdx.json
+          output-file: ${{ steps.fixture.outputs.dir }}/.vulnesis/merged.cdx.json
 
       - name: bom-enrich
         id: a_bom_enrich
@@ -642,11 +642,11 @@ jobs:
           binary-path: ${{ steps.fixture.outputs.bin }}
           verify-provenance: 'false'
           fail-on-findings: 'false'
-          file: ${{ steps.fixture.outputs.dir }}/.vulnetix/sbom.cdx.json
+          file: ${{ steps.fixture.outputs.dir }}/.vulnesis/sbom.cdx.json
           no-licenses: true
           no-vex: true
           no-vulns: true
-          output-file: ${{ steps.fixture.outputs.dir }}/.vulnetix/enriched.cdx.json
+          output-file: ${{ steps.fixture.outputs.dir }}/.vulnesis/enriched.cdx.json
 
       - name: api-discover
         id: a_api_discover
@@ -665,7 +665,7 @@ jobs:
           binary-path: ${{ steps.fixture.outputs.bin }}
           verify-provenance: 'false'
           fail-on-findings: 'false'
-          file: ${{ steps.fixture.outputs.dir }}/.vulnetix/sast.sarif
+          file: ${{ steps.fixture.outputs.dir }}/.vulnesis/sast.sarif
 
       - name: config-export
         id: a_config_export

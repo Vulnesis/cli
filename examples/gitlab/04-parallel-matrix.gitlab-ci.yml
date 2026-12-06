@@ -41,7 +41,7 @@ vulnetix:
     - |
       if [ -z "$OUT_FLAG" ]; then
         vulnesis "$SCAN"
-        cp .vulnetix/sbom.cdx.json "$OUT"
+        cp .vulnesis/sbom.cdx.json "$OUT"
       else
         vulnesis "$SCAN" "$OUT_FLAG" "$OUT"
       fi

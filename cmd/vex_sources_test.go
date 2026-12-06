@@ -21,7 +21,7 @@ func vexConfigRepo(t *testing.T, sources map[string]string) string {
 	t.Helper()
 	root := t.TempDir()
 	for name, body := range sources {
-		writeConfigFile(t, filepath.Join(root, ".vulnetix", "config"), name+".yaml", vexSourceYAML(name, body))
+		writeConfigFile(t, filepath.Join(root, ".vulnesis", "config"), name+".yaml", vexSourceYAML(name, body))
 	}
 	writeConfigFile(t, root, "vex/openvex.json", openVEXDoc)
 	writeConfigFile(t, root, "vex/sbom.json", `{"bomFormat":"CycloneDX","specVersion":"1.6"}`)

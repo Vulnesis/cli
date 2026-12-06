@@ -82,7 +82,7 @@ inputs:
   output-file:
     description: 'SARIF report path'
     required: false
-    default: '.vulnetix/gha-workflows.sarif'
+    default: '.vulnesis/gha-workflows.sarif'
 
 outputs:
   files:

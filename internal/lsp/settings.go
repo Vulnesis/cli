@@ -28,7 +28,7 @@ type Settings struct {
 	// ShowSuppressed publishes suppressed findings as hints instead of dropping
 	// them.
 	ShowSuppressed bool
-	// MemoryPath overrides the location of the .vulnetix directory holding
+	// MemoryPath overrides the location of the .vulnesis directory holding
 	// memory.yaml. Empty means the workspace default.
 	MemoryPath string
 	// Suppressions are editor-level ignore rules, which take precedence over the

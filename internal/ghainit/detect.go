@@ -30,7 +30,7 @@ type Signals struct {
 }
 
 var skipDirs = map[string]bool{".git": true, "node_modules": true, "vendor": true, ".venv": true, "venv": true,
-	"dist": true, "build": true, "target": true, ".vulnetix": true, "__pycache__": true, ".terraform": true}
+	"dist": true, "build": true, "target": true, ".vulnesis": true, "__pycache__": true, ".terraform": true}
 
 // Detect walks root.
 func Detect(root string) (*Signals, error) {

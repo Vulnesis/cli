@@ -51,7 +51,7 @@ var markers = []marker{
 }
 
 var skipDirs = map[string]bool{
-	".git": true, "node_modules": true, "vendor": true, ".vulnetix": true,
+	".git": true, "node_modules": true, "vendor": true, ".vulnesis": true,
 	".terraform": true, "dist": true, "target": true, ".venv": true, "__pycache__": true,
 }
 

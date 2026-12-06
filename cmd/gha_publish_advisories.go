@@ -62,7 +62,7 @@ App installation token. The workflow GITHUB_TOKEN cannot create advisories.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		files := advSARIF
 		if len(files) == 0 {
-			files = []string{filepath.Join(advPath, ".vulnetix", "sast.sarif")}
+			files = []string{filepath.Join(advPath, ".vulnesis", "sast.sarif")}
 		}
 		var logs []*sast.SARIFLog
 		for _, f := range files {
@@ -373,7 +373,7 @@ func runAdvisoriesPublish(ctx context.Context, o advisoriesOptions, w io.Writer)
 func init() {
 	ghaPublishAdvisoriesCmd.Flags().StringVar(&advRepo, "repo", "", "Repository owner/name (default: GITHUB_REPOSITORY, then the git remote)")
 	ghaPublishAdvisoriesCmd.Flags().StringVar(&advPath, "path", ".", "Repository root (its manifest names the affected package)")
-	ghaPublishAdvisoriesCmd.Flags().StringArrayVar(&advSARIF, "sarif", nil, "SARIF file to read (repeatable; default: <path>/.vulnetix/sast.sarif)")
+	ghaPublishAdvisoriesCmd.Flags().StringArrayVar(&advSARIF, "sarif", nil, "SARIF file to read (repeatable; default: <path>/.vulnesis/sast.sarif)")
 	ghaPublishAdvisoriesCmd.Flags().StringVar(&advMinSeverity, "min-severity", "high", "Lowest severity that gets an advisory: critical, high, medium or low")
 	ghaPublishAdvisoriesCmd.Flags().IntVar(&advMax, "max", 10, "Most advisories to draft or update in one run")
 	ghaPublishAdvisoriesCmd.Flags().BoolVar(&advDryRun, "dry-run", false, "Print what would be drafted and call nothing")

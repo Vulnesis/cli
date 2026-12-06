@@ -58,9 +58,9 @@ func TestUnsupportedFormatErrorIsActionable(t *testing.T) {
 
 // Republishing a Vulnetix report would mint a second ScannerRun for a scan
 // that is already recorded, doubling its findings. Discovery mode walks
-// .vulnetix/, so this is the common case, not an edge case.
+// .vulnesis/, so this is the common case, not an edge case.
 func TestAlreadyPublishedIsRecognisedAndExplained(t *testing.T) {
-	err := alreadyPublishedError("/repo/.vulnetix/sast.sarif", "Vulnetix SAST")
+	err := alreadyPublishedError("/repo/.vulnesis/sast.sarif", "Vulnetix SAST")
 	if !isAlreadyPublished(err) {
 		t.Fatal("discovery mode must be able to tell this from a real failure")
 	}

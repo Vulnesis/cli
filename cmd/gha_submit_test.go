@@ -57,7 +57,7 @@ func TestPublishRejectsBrokenRedirectOutput(t *testing.T) {
 	})
 }
 
-// vulnetix.yml uploads .vulnetix/*.sarif and *.cdx.json as workflow artifacts,
+// vulnetix.yml uploads .vulnesis/*.sarif and *.cdx.json as workflow artifacts,
 // and this command collects every artifact in the run. Those reports were
 // already persisted by the subcommand that produced them, so republishing them
 // would mint a second ScannerRun for every first-party scan and double every

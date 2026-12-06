@@ -22,7 +22,7 @@ test vectors are codeql-action's own, so a value computed here equals the one co
 upload step would compute.
 
 A run with one kind of rule gets its category in `sast.BuildSARIF`. `scan` writes every rule
-kind into one `.vulnetix/sast.sarif`; `sast.SplitByKind` splits such a file into one log per
+kind into one `.vulnesis/sast.sarif`; `sast.SplitByKind` splits such a file into one log per
 kind before it is published. Code scanning accepts at most 25,000 results per run, so
 `sast.PrepareForGitHub` keeps the most severe 25,000.
 
@@ -30,8 +30,8 @@ kind before it is published. Code scanning accepts at most 25,000 results per ru
 
 | File | Written by | Builder |
 |---|---|---|
-| `.vulnetix/sca.sarif` | every scan that runs SCA, clean or not | `report.BuildSARIF` |
-| `.vulnetix/license.sarif` | `vulnesis license` | `license.BuildLog` |
+| `.vulnesis/sca.sarif` | every scan that runs SCA, clean or not | `report.BuildSARIF` |
+| `.vulnesis/license.sarif` | `vulnesis license` | `license.BuildLog` |
 
 Both are written even when clean, so a publish closes alerts that are fixed. A result sits on
 the manifest line that declares the package (`sast.ManifestLines`). Its fingerprint hashes the
@@ -52,8 +52,8 @@ pull request from a fork has a read-only token, so its publish warns and the job
 
 ## `vulnesis gha publish code-scanning`
 
-Uploads every `.vulnetix/*.sarif` under `--path` (or each `--sarif`), merged and split into one
-upload per kind, and writes what it uploaded to `.vulnetix/code-scanning/<kind>.sarif`. It waits
+Uploads every `.vulnesis/*.sarif` under `--path` (or each `--sarif`), merged and split into one
+upload per kind, and writes what it uploaded to `.vulnesis/code-scanning/<kind>.sarif`. It waits
 up to `--wait` (2 minutes) for GitHub to process each upload. Permissions:
 `security-events: write`, plus `actions: read` on a private repository.
 
@@ -68,7 +68,7 @@ community run (no Vulnesis credentials) still publishes to GitHub.
 ## `vulnesis gha publish dependency-graph`
 
 Builds a dependency graph snapshot from a CycloneDX SBOM (`--sbom`, default
-`.vulnetix/sbom.cdx.json`) and posts it to `POST /repos/{o}/{r}/dependency-graph/snapshots`
+`.vulnesis/sbom.cdx.json`) and posts it to `POST /repos/{o}/{r}/dependency-graph/snapshots`
 (`internal/github/depgraph.go`). Permission: `contents: write`.
 
 | Snapshot field | From |
@@ -88,7 +88,7 @@ Components without a purl cannot be named to the dependency graph and are skippe
 file to which every file the CLI writes is appended: path, kind (`sarif`, `cyclonedx`, `vex`,
 `signature`, `certificate`, `attestation`, `report`), SHA-256, size and command. Writers go
 through `artifacts.WriteFile` or record after writing: `sast.WriteSARIF` (every SARIF, including
-`sca.sarif`, `license.sarif` and `.vulnetix/code-scanning/`), `writeBOMToFile` (the scan SBOM),
+`sca.sarif`, `license.sarif` and `.vulnesis/code-scanning/`), `writeBOMToFile` (the scan SBOM),
 `cdx`, `cbom`, `aibom`, `malscan`, `jail`, `vex`, `analyze`, and the cdxsign `.sig`, `.pem` and
 `.intoto.jsonl` sidecars. Appends use `O_APPEND`, so several commands in one job share one
 manifest; `artifacts.Read` keeps the last entry per path and drops files that no longer exist.
@@ -111,7 +111,7 @@ this repository's own SAST findings (`cmd/gha_publish_advisories.go`,
 
 | Rule | Detail |
 |---|---|
-| Scope | Findings of kind `sast` at or above `--min-severity` (default `high`), read from `--sarif` (default `.vulnetix/sast.sarif`). Suppressed findings, test-suite findings (`vulnetix/test-suite`) and confidence-gap findings are excluded |
+| Scope | Findings of kind `sast` at or above `--min-severity` (default `high`), read from `--sarif` (default `.vulnesis/sast.sarif`). Suppressed findings, test-suite findings (`vulnetix/test-suite`) and confidence-gap findings are excluded |
 | Grouping | One advisory per rule and CWE set, worst severity first, then most locations, capped at `--max` (default 10) |
 | Fields | `summary` `[Vulnesis] <rule>`, a description listing up to 25 locations, `cwe_ids`, `severity`; never a CVSS vector. The package is the repository's own, from `package.json`, `go.mod`, `Cargo.toml`, `pyproject.toml` or `composer.json`, else ecosystem `other` with the repository name |
 | Dedupe | The description ends with `<!-- vulnetix-advisory:<hash> -->` (hash of rule and CWEs). A later run updates the matching draft with `PATCH` and leaves a published or closed one alone |

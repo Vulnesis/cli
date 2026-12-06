@@ -82,7 +82,7 @@ func TestDefendSavesVerifiesAndRecords(t *testing.T) {
 		t.Error("a rule recorded in log mode must not count as blocking")
 	}
 
-	vex, err := os.ReadFile(filepath.Join(root, ".vulnetix", "vex-compensating-controls.json"))
+	vex, err := os.ReadFile(filepath.Join(root, ".vulnesis", "vex-compensating-controls.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

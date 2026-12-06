@@ -21,7 +21,7 @@ import (
 )
 
 // MergeBOMs merges two locally-built CycloneDX documents. It is designed for
-// the shared .vulnetix/sbom.cdx.json file where SCA and container scans both
+// the shared .vulnesis/sbom.cdx.json file where SCA and container scans both
 // write component inventory. Existing data is preserved, incoming data fills
 // gaps and adds new components, tools, vulnerabilities, and dependencies.
 func MergeBOMs(existing, incoming *BOM) *BOM {

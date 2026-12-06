@@ -29,8 +29,8 @@ type TriageOptions struct {
 	GHClient *triage.GitHubClient
 	// Repo is the "owner/repo" string for GitHub API calls.
 	Repo string
-	// VulnetixDir is the path to the .vulnetix directory for memory persistence.
-	// Defaults to ".vulnetix" in the current working directory when empty.
+	// VulnetixDir is the path to the .vulnesis directory for memory persistence.
+	// Defaults to ".vulnesis" in the current working directory when empty.
 	VulnetixDir string
 	// VexFormat controls the VEX document format written on resolve: openvex, cdx, or json.
 	// Defaults to "openvex" when empty.

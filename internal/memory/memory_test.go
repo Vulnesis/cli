@@ -8,7 +8,7 @@ import (
 
 func tmpVulnetixDir(t *testing.T) string {
 	t.Helper()
-	d := filepath.Join(t.TempDir(), ".vulnetix")
+	d := filepath.Join(t.TempDir(), ".vulnesis")
 	if err := os.MkdirAll(d, 0755); err != nil {
 		t.Fatal(err)
 	}

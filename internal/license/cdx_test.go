@@ -12,7 +12,7 @@ import (
 )
 
 // TestPopulateLicenses_InvalidSPDXIDStillValidates is the end-to-end regression
-// guard for the canonical .vulnetix/sbom.cdx.json write. Before the fix, an
+// guard for the canonical .vulnesis/sbom.cdx.json write. Before the fix, an
 // unrecognised SPDX id from the license detector (registry strings like "BSD",
 // proprietary names, typos) was emitted as the enum-constrained CycloneDX
 // license.id, so MarshalValidatedJSON — the write-time schema guard — rejected
@@ -54,7 +54,7 @@ func TestPopulateLicenses_InvalidSPDXIDStillValidates(t *testing.T) {
 }
 
 func TestLicenseOnlyBOMHasValidIdentityAndOwnToolMetadata(t *testing.T) {
-	bomPath := filepath.Join(t.TempDir(), ".vulnetix", "sbom.cdx.json")
+	bomPath := filepath.Join(t.TempDir(), ".vulnesis", "sbom.cdx.json")
 	if err := MergeBOM(bomPath, nil, CDXSourceName); err != nil {
 		t.Fatalf("MergeBOM: %v", err)
 	}

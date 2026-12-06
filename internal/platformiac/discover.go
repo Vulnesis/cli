@@ -15,7 +15,7 @@ import (
 )
 
 // ConfigDir is the folder of Platform IaC documents in a repository.
-const ConfigDir = ".vulnetix/config"
+const ConfigDir = ".vulnesis/config"
 
 // WellKnownFile is a singleton document with a fixed path of its own.
 type WellKnownFile struct {
@@ -23,11 +23,11 @@ type WellKnownFile struct {
 	Kind string
 }
 
-// WellKnown are the files read beside .vulnetix/config.
+// WellKnown are the files read beside .vulnesis/config.
 var WellKnown = []WellKnownFile{
-	{Path: ".vulnetix/ai-firewall.yaml", Kind: "AiFirewallPolicy"},
-	{Path: ".vulnetix/license-policy.yaml", Kind: "LicensePolicy"},
-	{Path: ".vulnetix/license-exceptions.yaml", Kind: "LicenseExceptions"},
+	{Path: ".vulnesis/ai-firewall.yaml", Kind: "AiFirewallPolicy"},
+	{Path: ".vulnesis/license-policy.yaml", Kind: "LicensePolicy"},
+	{Path: ".vulnesis/license-exceptions.yaml", Kind: "LicenseExceptions"},
 }
 
 // WellKnownPath returns the well-known file for kind, or "".
@@ -51,7 +51,7 @@ type Document struct {
 
 // Options select what Discover reads.
 type Options struct {
-	// Root is the repository root; .vulnetix/config and the well-known files
+	// Root is the repository root; .vulnesis/config and the well-known files
 	// are under it.
 	Root string
 	// Files are -f arguments: files, directories ("-" is Stdin). When set,

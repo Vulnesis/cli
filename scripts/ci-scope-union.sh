@@ -12,14 +12,14 @@ fail=0
 
 cd "$sast_dir" || exit 2
 vulnesis sast "${flags[@]}" >/dev/null 2>&1
-jq -r "$key" .vulnetix/sast.sarif | sort >"$tmp/full"
+jq -r "$key" .vulnesis/sast.sarif | sort >"$tmp/full"
 langs=(python go javascript java php csharp shell ruby rust c-cpp kotlin)
 for l in "${langs[@]}"; do
   vulnesis sast "${flags[@]}" --language "$l" >/dev/null 2>&1
-  [ -f ".vulnetix/sast.$l.sarif" ] && jq -r "$key" ".vulnetix/sast.$l.sarif" >>"$tmp/legs"
+  [ -f ".vulnesis/sast.$l.sarif" ] && jq -r "$key" ".vulnesis/sast.$l.sarif" >>"$tmp/legs"
 done
 vulnesis sast "${flags[@]}" --not-language "$(IFS=,; echo "${langs[*]}")" >/dev/null 2>&1
-for f in .vulnetix/sast.not-*.sarif; do [ -f "$f" ] && jq -r "$key" "$f" >>"$tmp/legs"; done
+for f in .vulnesis/sast.not-*.sarif; do [ -f "$f" ] && jq -r "$key" "$f" >>"$tmp/legs"; done
 sort "$tmp/legs" -o "$tmp/legs"
 echo "sast: full $(wc -l <"$tmp/full"), legs $(wc -l <"$tmp/legs")"
 if ! diff -q "$tmp/full" "$tmp/legs" >/dev/null; then

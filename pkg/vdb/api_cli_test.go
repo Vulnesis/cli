@@ -13,7 +13,7 @@ func TestCliEnv_Marshaling(t *testing.T) {
 		OS:         "linux",
 		Hostname:   "test-host",
 		Shell:      "/bin/bash",
-		MemoryPath: "/tmp/.vulnetix/memory.yaml",
+		MemoryPath: "/tmp/.vulnesis/memory.yaml",
 	}
 	data, err := json.Marshal(env)
 	if err != nil {

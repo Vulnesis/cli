@@ -236,9 +236,9 @@ Results are organised by the native scope of each package manager:
   Yarn / pnpm   production  (scope requires correlation with package.json)
 
 After scanning:
-  • A CycloneDX SBOM is written to .vulnetix/sbom.cdx.json
-  • SAST SARIF report is written to .vulnetix/sast.sarif
-  • Scan state is recorded in .vulnetix/memory.yaml
+  • A CycloneDX SBOM is written to .vulnesis/sbom.cdx.json
+  • SAST SARIF report is written to .vulnesis/sast.sarif
+  • Scan state is recorded in .vulnesis/memory.yaml
   • A summary or machine-readable JSON is printed to stdout
 
 Output routing (--output, repeatable):
@@ -279,7 +279,7 @@ When to fail (exit 1):
   vulnesis scan --fail-on unprotected  # a finding has no fix and no recorded control
   vulnesis scan --fail-on malware,unpinned,lag=1,cooldown=3d,high
   vulnesis scan --fail-on high --strict  # also count findings the advisory rules out by version
-  vulnesis scan --from-memory                  # reconstruct pretty output from .vulnetix/sbom.cdx.json
+  vulnesis scan --from-memory                  # reconstruct pretty output from .vulnesis/sbom.cdx.json
   vulnesis scan --from-memory --fresh-exploits # reconstruct + fetch latest exploit intel
   vulnesis scan --from-memory --fresh-advisories # reconstruct + fetch latest remediation plans
   vulnesis scan --from-memory --fresh-vulns    # reconstruct + re-check affected versions
@@ -453,7 +453,7 @@ func runScanWithFeatures(ctx context.Context, cmd *cobra.Command, noSAST, noSCA,
 	scanPath := opts.RootPath
 	// A path that does not exist has nothing in it to find. Walking it found
 	// nothing, printed CLEAN and exited 0, and only then failed writing
-	// .vulnetix/ under it: a typo in a CI step passed the gate.
+	// .vulnesis/ under it: a typo in a CI step passed the gate.
 	if err := requireScanPath(cmp.Or(scanPath, ".")); err != nil {
 		return err
 	}
@@ -911,8 +911,8 @@ func runScanWithFeatures(ctx context.Context, cmd *cobra.Command, noSAST, noSCA,
 //  1. Parse each manifest file locally → []ScopedPackage
 //  2. Query VDB SearchPackages for each unique (name, ecosystem) pair
 //  3. Build scan results organised by scope
-//  4. Write CycloneDX BOM to .vulnetix/sbom.cdx.json
-//  5. Update .vulnetix/memory.yaml
+//  4. Write CycloneDX BOM to .vulnesis/sbom.cdx.json
+//  5. Update .vulnesis/memory.yaml
 //  6. Output pretty summary or CDX JSON to stdout
 //
 // When --severity is set and any enriched vulnerability's MaxSeverity meets or
@@ -1492,10 +1492,10 @@ func runLocalScan(
 	// Collect IDS rules.
 	idsRules := scan.CollectIDSRules(enrichedVulns)
 
-	// ── Update .vulnetix/memory.yaml ──────────────────────────────────────
+	// ── Update .vulnesis/memory.yaml ──────────────────────────────────────
 	// Memory is loaded and reconciled BEFORE building the BOM so that VEX
 	// entries for remediated / regressed findings can be included in the SBOM.
-	vulnetixDir := filepath.Join(rootPath, ".vulnetix")
+	vulnetixDir := filepath.Join(rootPath, ".vulnesis")
 	if opts.BeforeMemory != nil {
 		opts.BeforeMemory()
 	}
@@ -1655,7 +1655,7 @@ func runLocalScan(
 		}
 	}
 	if rulesPath != "" {
-		rec.IDSRulesPath = ".vulnetix/detection-rules.rules"
+		rec.IDSRulesPath = ".vulnesis/detection-rules.rules"
 		rec.IDSRulesCount = len(idsRules)
 	}
 
@@ -1666,7 +1666,7 @@ func runLocalScan(
 	// The graph insights read only the tree, so they are built while SAST evaluates and
 	// joined after the local scan state is written. Every file the scan has changed by now
 	// (autofix runs above, through its own scan) is in place; what the scan writes from here
-	// on goes under .vulnetix/, which the graph does not read.
+	// on goes under .vulnesis/, which the graph does not read.
 	var graphInsights *future[*scannerGraph]
 	if !explaining {
 		graphToolName := "vulnetix-scan-graph"
@@ -1920,7 +1920,7 @@ func runLocalScan(
 				if werr := sast.WriteSARIF(sarifLog, sarifPath); werr != nil {
 					fmt.Fprintf(progressStderr, "  warning: could not write %s: %v\n", sarifFileName, werr)
 				} else {
-					rec.SARIFPath = ".vulnetix/" + sarifFileName
+					rec.SARIFPath = ".vulnesis/" + sarifFileName
 				}
 			} else if !explaining {
 				_ = os.Remove(sarifPath)
@@ -1996,7 +1996,7 @@ func runLocalScan(
 
 	rep.Stage("Persisting scan memory")
 
-	// ── Build .vulnetix/sbom.cdx.json (written below only if non-empty) ──
+	// ── Build .vulnesis/sbom.cdx.json (written below only if non-empty) ──
 	// What this pass actually read decides which lifecycle stages it may claim.
 	// Reading a manifest says what a build is *intended* to resolve — the
 	// artefacts do not exist yet — so that is pre-build, not the `build` every
@@ -2728,7 +2728,7 @@ func runLocalScan(
 	if outCfg.cdxFile != "" {
 		outBOM := cdx.BuildFromLocalScan(localResults, "1.7", scanCtx, seedBOM)
 		// Carry the dependency tree into the file output too, so `-o file.cdx.json`
-		// is as complete as the canonical .vulnetix/sbom.cdx.json.
+		// is as complete as the canonical .vulnesis/sbom.cdx.json.
 		outBOM.Dependencies = cdx.BuildDependencies(manifestGroups, cdx.ExportCompRefs(outBOM))
 		finishScanBOM(outBOM)
 		cdx.ApplyDeploymentContext(outBOM, opts.Deployment)
@@ -2986,7 +2986,7 @@ type dryScanOptions struct {
 
 // runDryScan performs the local detection and parsing pipeline without making any
 // network (API) calls, scoped to the passes the invoking command enables. After
-// detection it checks for existing scan memory (.vulnetix/sbom.cdx.json) and
+// detection it checks for existing scan memory (.vulnesis/sbom.cdx.json) and
 // renders it exactly as `vulnesis report` would, but still without API calls.
 func runDryScan(opts dryScanOptions) error {
 	scanPath := opts.RootPath
@@ -3224,7 +3224,7 @@ func enabledRuleKinds(scope scanFeatureScope) []string {
 // the same replay `vulnesis report` performs, which is why both go through
 // LoadFromMemory.
 func dryRunRenderMemory(t *display.Terminal, scanPath string) error {
-	vulnetixDir := filepath.Join(scanPath, ".vulnetix")
+	vulnetixDir := filepath.Join(scanPath, ".vulnesis")
 	sbomPath := filepath.Join(vulnetixDir, "sbom.cdx.json")
 
 	if _, statErr := os.Stat(sbomPath); os.IsNotExist(statErr) {
@@ -3244,7 +3244,7 @@ func dryRunRenderMemory(t *display.Terminal, scanPath string) error {
 		display.CheckMark(t), relSBOM)
 	fmt.Fprintln(os.Stderr)
 
-	// Resolve a path relative to cwd so LoadFromMemory resolves .vulnetix/ correctly.
+	// Resolve a path relative to cwd so LoadFromMemory resolves .vulnesis/ correctly.
 	memRoot, relErr := filepath.Rel(".", scanPath)
 	if relErr != nil || memRoot == "" {
 		memRoot = "."
@@ -4299,7 +4299,7 @@ func addScanFlags(cmd *cobra.Command) {
 	cmd.Flags().StringArray("vex-file", nil,
 		"Apply VEX statements from this file or directory before gates are evaluated (repeatable)")
 	cmd.Flags().StringArray("vex", nil,
-		"Apply VEX statements from this file, directory or https URL before gates are evaluated (repeatable). VexSource documents under .vulnetix/config (path and urls sources) apply too")
+		"Apply VEX statements from this file, directory or https URL before gates are evaluated (repeatable). VexSource documents under .vulnesis/config (path and urls sources) apply too")
 	cmd.Flags().Bool("no-vex", false, "Ignore --vex-file, --vex, the VexSource documents and the organisation's statements, and apply no third-party VEX")
 	// Licence governance, family-wide so `scan --evaluate-licenses` and
 	// `license` reach the same verdict from the same policy.
@@ -4569,7 +4569,7 @@ func init() {
 
 	// Report replay, kept as deprecated aliases for `vulnesis report` so existing
 	// pipelines keep working. `report` is the owner (cmd/report.go).
-	scanCmd.Flags().Bool("from-memory", false, "Reconstruct scan pretty output from .vulnetix/sbom.cdx.json without API calls")
+	scanCmd.Flags().Bool("from-memory", false, "Reconstruct scan pretty output from .vulnesis/sbom.cdx.json without API calls")
 	scanCmd.Flags().Bool("fresh-exploits", false, "With --from-memory: fetch latest exploit intel from API")
 	scanCmd.Flags().Bool("fresh-advisories", false, "With --from-memory: fetch latest remediation plans from API")
 	scanCmd.Flags().Bool("fresh-vulns", false, "With --from-memory: re-fetch affected version checks and latest scoring from API")
@@ -4624,8 +4624,8 @@ func requireScanPath(p string) error {
 }
 
 // runSARIF is the SARIF that -o asks for: one run per scanner that ran. The SCA
-// run is the one written to .vulnetix/sca.sarif and the rule-engine run the one
-// written to .vulnetix/sast.sarif (or its kind's file), so -o carries the same
+// run is the one written to .vulnesis/sca.sarif and the rule-engine run the one
+// written to .vulnesis/sast.sarif (or its kind's file), so -o carries the same
 // findings as the artefacts. It used to carry only the rule engine's, so
 // "sca -o out.sarif" wrote nothing and "-o json-sarif" printed zero results.
 func runSARIF(scaLog *sast.SARIFLog, sastReport *sast.SASTReport, rootPath string) *sast.SARIFLog {

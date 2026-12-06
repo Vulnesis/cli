@@ -16,7 +16,7 @@
 //     fallback regardless.
 //
 // The expected anchors are pinned per ecosystem in the extension's fixture at
-// test/fixtures/vulnetix-fixture-app/.vulnetix/expected.json ("anchors"), which
+// test/fixtures/vulnetix-fixture-app/.vulnesis/expected.json ("anchors"), which
 // is the acceptance spec for this package.
 package anchor
 

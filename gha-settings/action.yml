@@ -78,7 +78,7 @@ inputs:
   output-file:
     description: 'SARIF report path'
     required: false
-    default: '.vulnetix/gha-settings.sarif'
+    default: '.vulnesis/gha-settings.sarif'
 
 outputs:
   files:

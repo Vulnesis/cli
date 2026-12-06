@@ -18,10 +18,10 @@ import (
 	"github.com/vulnesis/cli/pkg/vdb"
 )
 
-// LoadFromMemory reconstructs the scan pretty output from .vulnetix/sbom.cdx.json.
+// LoadFromMemory reconstructs the scan pretty output from .vulnesis/sbom.cdx.json.
 // When fresh* flags are true, selective API calls are made to refresh that data.
 func LoadFromMemory(rootPath string, freshExploits, freshAdvisories, freshVulns bool) error {
-	sbomPath := filepath.Join(rootPath, ".vulnetix", "sbom.cdx.json")
+	sbomPath := filepath.Join(rootPath, ".vulnesis", "sbom.cdx.json")
 
 	data, err := os.ReadFile(sbomPath)
 	if err != nil {
@@ -107,7 +107,7 @@ func LoadFromMemory(rootPath string, freshExploits, freshAdvisories, freshVulns 
 	allPackages := buildPackagesFromMemory(bom.Components)
 
 	// Surface the SARIF artefact line if a prior scan left one on disk.
-	sarifPath := filepath.Join(rootPath, ".vulnetix", "sast.sarif")
+	sarifPath := filepath.Join(rootPath, ".vulnesis", "sast.sarif")
 	if _, statErr := os.Stat(sarifPath); statErr != nil {
 		sarifPath = ""
 	}
@@ -130,7 +130,7 @@ func LoadFromMemory(rootPath string, freshExploits, freshAdvisories, freshVulns 
 	if strings.EqualFold(activeSurface.Display.View, report.ViewJSON) {
 		return nil
 	}
-	printScanArtifacts(sbomPath, sarifPath, filepath.Join(rootPath, ".vulnetix"), "", "", nil, nil)
+	printScanArtifacts(sbomPath, sarifPath, filepath.Join(rootPath, ".vulnesis"), "", "", nil, nil)
 
 	return nil
 }

@@ -138,7 +138,7 @@ func loadBaseline(cmd *cobra.Command, required bool) (*aifw.Baseline, string, er
 func newAiFirewallApplyCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "apply",
-		Short: "Reconcile the org's policy from .vulnetix/ai-firewall.yaml",
+		Short: "Reconcile the org's policy from .vulnesis/ai-firewall.yaml",
 		Long: `Make the org's AI Firewall policy match a policy file.
 
 Changes are applied in a deliberate order — guardrails, then models, then
@@ -446,7 +446,7 @@ func newAiFirewallExportCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "export",
 		Short: "Write the org's current policy to a policy file",
-		Long: `Serialise the org's live AI Firewall policy into .vulnetix/ai-firewall.yaml, so
+		Long: `Serialise the org's live AI Firewall policy into .vulnesis/ai-firewall.yaml, so
 it can be reviewed, committed, and re-applied.
 
 Provider keys are never written: the server does not return them.`,
@@ -664,8 +664,8 @@ func defaultModelFor(fwctx *aiFirewallContext, provider string) string {
 
 // loadAiFirewallPolicy reads the policy apply works from. A file named with -f
 // is read as given. Otherwise the policy is the repository's one
-// AiFirewallPolicy, found by internal/platformiac: .vulnetix/ai-firewall.yaml
-// or a document in .vulnetix/config, and defining it in both is an error.
+// AiFirewallPolicy, found by internal/platformiac: .vulnesis/ai-firewall.yaml
+// or a document in .vulnesis/config, and defining it in both is an error.
 func loadAiFirewallPolicy(cmd *cobra.Command, path string) (*aifw.PolicyFile, error) {
 	if cmd.Flags().Changed("file") {
 		return aifw.LoadPolicyFile(path)

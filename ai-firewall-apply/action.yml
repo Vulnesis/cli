@@ -52,7 +52,7 @@ inputs:
     description: 'Attach every file the command wrote to the GitHub release with this tag (needs contents: write)'
     required: false
   file:
-    description: 'Policy file (default: .vulnetix/ai-firewall.yaml)'
+    description: 'Policy file (default: .vulnesis/ai-firewall.yaml)'
     required: false
   dry-run:
     description: 'Print the plan without changing anything: true or false'

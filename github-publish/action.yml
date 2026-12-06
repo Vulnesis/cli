@@ -58,10 +58,10 @@ inputs:
     description: 'Attach every file the command wrote to the GitHub release with this tag (needs contents: write)'
     required: false
   sarif:
-    description: 'SARIF files to upload to code scanning, one per line (default: every .vulnetix/*.sarif under path)'
+    description: 'SARIF files to upload to code scanning, one per line (default: every .vulnesis/*.sarif under path)'
     required: false
   sbom:
-    description: 'CycloneDX SBOM to submit to the dependency graph (default: .vulnetix/sbom.cdx.json under path)'
+    description: 'CycloneDX SBOM to submit to the dependency graph (default: .vulnesis/sbom.cdx.json under path)'
     required: false
   campaigns:
     description: 'Mirror Vulnetix remediation campaigns (Pro) as GitHub security campaigns (vulnesis gha publish campaigns). Run it as an organization-level scheduled job after code scanning has published: true or false'

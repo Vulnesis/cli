@@ -40,7 +40,7 @@ func addManagerScopeFlags(cmd *cobra.Command) {
 	cmd.Flags().StringSlice("not-package-manager", nil, "Scan everything except the manifests of these package managers, including committed SBOMs and packages named in CI pipelines and shell scripts")
 }
 
-// scopedArtifact names a leg's file under .vulnetix: sast.python.sarif.
+// scopedArtifact names a leg's file under .vulnesis: sast.python.sarif.
 func scopedArtifact(stem, slug, ext string) string {
 	if slug == "" {
 		return stem + "." + ext

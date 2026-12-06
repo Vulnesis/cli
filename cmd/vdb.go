@@ -84,14 +84,14 @@ The VDB API provides comprehensive vulnerability intelligence from multiple auth
 including MITRE CVE, NIST NVD, CISA KEV, and many others.
 
 Authentication (recommended):
-  vulnesis auth login        # interactive setup — saves to ~/.vulnetix/credentials.json
+  vulnesis auth login        # interactive setup — saves to ~/.vulnesis/credentials.json
 
 Credential sources (checked in order):
   1. Command-line flags (--org-id + --api-key or --secret)
   2. Environment variables: VULNETIX_API_KEY + VULNETIX_ORG_ID (Direct API Key)
   3. Environment variables: VVD_ORG + VVD_SECRET (SigV4)
-  4. Project file: .vulnetix/credentials.json
-  5. Home file: ~/.vulnetix/credentials.json
+  4. Project file: .vulnesis/credentials.json
+  5. Home file: ~/.vulnesis/credentials.json
   6. netrc machine ` + auth.PackageFirewallMachine() + ` (Direct API Key)
   7. Unauthenticated Community (built-in, --no-community to disable)
 
@@ -1245,17 +1245,17 @@ func applyContextFlagOverrides(env *memory.EnvironmentContext) {
 	}
 }
 
-// resolveVulnetixDir returns the path to the .vulnetix directory.
-// If inside a git repo, uses the repo root. Otherwise, uses ~/.vulnetix.
+// resolveVulnetixDir returns the path to the .vulnesis directory.
+// If inside a git repo, uses the repo root. Otherwise, uses ~/.vulnesis.
 func resolveVulnetixDir(gc *gitctx.GitContext) string {
 	if gc != nil && gc.RepoRootPath != "" {
-		return filepath.Join(gc.RepoRootPath, ".vulnetix")
+		return filepath.Join(gc.RepoRootPath, ".vulnesis")
 	}
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
-		return ".vulnetix"
+		return ".vulnesis"
 	}
-	return filepath.Join(homeDir, ".vulnetix")
+	return filepath.Join(homeDir, ".vulnesis")
 }
 
 // recordVDBQuery appends a VDB query entry to the in-memory log.
@@ -1930,7 +1930,7 @@ Examples:
 var cacheClearCmd = &cobra.Command{
 	Use:   "clear",
 	Short: "Remove all cached VDB API responses",
-	Long: `Clear the local disk cache at ~/.vulnetix/cache/vdb/vX.Y/ for the current CLI version.
+	Long: `Clear the local disk cache at ~/.vulnesis/cache/vdb/vX.Y/ for the current CLI version.
 
 This forces the next API call to fetch fresh data from the server.
 

@@ -94,7 +94,7 @@ type enrollOptions struct {
 func defineEnrollFlags(fs *flag.FlagSet) *enrollOptions {
 	return &enrollOptions{
 		commonFlags:  defineCommon(fs),
-		fromCLILogin: fs.Bool("from-cli-login", false, "enroll as the person signed in with `vulnesis auth login` (under sudo, the invoking user's ~/.vulnetix/credentials.json; the keyring is not reachable from sudo, so log in with --store home); the default when no other credential is given"),
+		fromCLILogin: fs.Bool("from-cli-login", false, "enroll as the person signed in with `vulnesis auth login` (under sudo, the invoking user's ~/.vulnesis/credentials.json; the keyring is not reachable from sudo, so log in with --store home); the default when no other credential is given"),
 		apiKey:       fs.String("api-key", "", "enroll with this personal ApiKey instead (default: VULNETIX_API_KEY); prefer the environment, a flag shows in ps"),
 		orgID:        fs.String("org-id", "", "the ApiKey's organisation (default: VULNETIX_ORG_ID)"),
 		mdmKey:       fs.String("mdm-key", "", "file holding the MDM integration's base64 Ed25519 private key (32-byte seed); enrolls with no person"),
@@ -276,7 +276,14 @@ func personCredentials(apiKey, orgID string) (*auth.Credentials, error) {
 	}
 	if sudoUser := os.Getenv("SUDO_USER"); sudoUser != "" && os.Getenv(auth.CredentialsDirEnv) == "" {
 		if u, err := user.Lookup(sudoUser); err == nil && u.HomeDir != "" {
-			_ = os.Setenv(auth.CredentialsDirEnv, filepath.Join(u.HomeDir, ".vulnetix"))
+			_ = os.Setenv(auth.CredentialsDirEnv, filepath.Join(u.HomeDir, ".vulnesis"))
+			// Root must not migrate another user's home (it would leave files
+			// they cannot write); their own vulnesis run does it.
+			if _, err := os.Stat(filepath.Join(u.HomeDir, ".vulnetix")); err == nil {
+				if _, err := os.Stat(filepath.Join(u.HomeDir, ".vulnesis")); err != nil {
+					return nil, fmt.Errorf("%s/.vulnetix has not been moved to .vulnesis yet: run `vulnesis auth status` as %s once, then enroll again", u.HomeDir, sudoUser)
+				}
+			}
 		}
 	}
 	creds, err := auth.LoadCredentials()

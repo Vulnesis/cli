@@ -150,7 +150,7 @@ delim="vx_$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
 # The credentials only ever travel as environment variables; if a credentials
 # file appears in the workspace, something stored one, and an artifact upload
 # could ship it.
-if [ -f "${VX_PATH:-.}/.vulnetix/credentials.json" ] || [ -f .vulnetix/credentials.json ]; then
-  echo "::warning::a .vulnetix/credentials.json exists in the workspace; do not upload it as an artifact"
+if [ -f "${VX_PATH:-.}/.vulnesis/credentials.json" ] || [ -f .vulnesis/credentials.json ]; then
+  echo "::warning::a .vulnesis/credentials.json exists in the workspace; do not upload it as an artifact"
 fi
 exit 0

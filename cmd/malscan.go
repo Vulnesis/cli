@@ -9,7 +9,7 @@ package cmd
 // IOC extraction (ioc), and the known-bad artifact-hash blocklist (badhash).
 //
 // Findings are emitted as SARIF (with code samples, evidence context and host
-// env), saved to .vulnetix/malscan.sarif by default, and uploaded to
+// env), saved to .vulnesis/malscan.sarif by default, and uploaded to
 // /v2/cli.malscan. Direct usage exits non-zero when any malware is found; the
 // scan/sca hooks (see scan.go) gate only when --block-malware / org blockMalware
 // is in effect.
@@ -76,13 +76,13 @@ account's home, and the system binary directories (/usr/bin, /usr/local/bin,
 /opt, …). --system-root points it at a mounted volume, an unpacked image or
 /proc/<pid>/root instead of the running system.
 
-Evidence is SARIF, always written to .vulnetix/malscan.sarif (override with
+Evidence is SARIF, always written to .vulnesis/malscan.sarif (override with
 --output-file) and uploaded to Vulnetix when authenticated. The terminal output
 format is set by -o (pretty by default). Exit status is non-zero when malware is
 found.
 
-Findings are tracked in .vulnetix/memory.yaml. A finding the engine no longer
-reports is marked resolved and attested in .vulnetix/vex-malscan.openvex.json.
+Findings are tracked in .vulnesis/memory.yaml. A finding the engine no longer
+reports is marked resolved and attested in .vulnesis/vex-malscan.openvex.json.
 Pass --disable-memory to turn this off.
 
 Threat-intel definitions: the engine ships an embedded bad-IP/host/email
@@ -93,7 +93,7 @@ engine releases without recompiling. Pass --feeds with --fetch-definitions to
 use a custom feeds.json source/parser mapping for the badnet blocklist refresh.
 
 Examples:
-  vulnesis malscan                       # pretty findings; writes .vulnetix/malscan.sarif
+  vulnesis malscan                       # pretty findings; writes .vulnesis/malscan.sarif
   vulnesis malscan ./app -o json         # detections as JSON
   vulnesis malscan --include-home        # also scan ~/.npm, ~/go/pkg/mod, …
   vulnesis malscan --include-system      # the whole machine: system installs, every home, /usr/bin, /opt
@@ -119,7 +119,7 @@ func init() {
 	malscanCmd.Flags().Bool("include-system", false, "Scan the whole system: machine-wide installs, every account's caches and the system binary directories")
 	malscanCmd.Flags().String("system-root", "/", "Filesystem --include-system describes: a mounted volume, an unpacked image or /proc/<pid>/root")
 	malscanCmd.Flags().StringP("output", "o", "pretty", "Terminal output format: pretty (alias: table), json, sarif")
-	malscanCmd.Flags().String("output-file", "", "Path to write the SARIF report (default: <path>/.vulnetix/malscan.sarif)")
+	malscanCmd.Flags().String("output-file", "", "Path to write the SARIF report (default: <path>/.vulnesis/malscan.sarif)")
 	malscanCmd.Flags().Bool("no-binary-analysis", false, "Do not extract/match IOCs in binary files")
 	malscanCmd.Flags().Int("scan-depth", 0, "Max directory depth per target (0 = unlimited)")
 	malscanCmd.Flags().Int64("max-file-size", iocscan.DefaultMaxFileSize, "Skip files larger than this many bytes")
@@ -319,11 +319,11 @@ func runMalscanCmd(cmd *cobra.Command, args []string) error {
 		}
 	}
 
-	// Always persist the SARIF report. Default .vulnetix/malscan.sarif; --output-file overrides.
+	// Always persist the SARIF report. Default .vulnesis/malscan.sarif; --output-file overrides.
 	warnOutputExtension(outputFile, ".sarif")
 	outFile := outputFile
 	if outFile == "" {
-		outFile = filepath.Join(rootPath, ".vulnetix", "malscan.sarif")
+		outFile = filepath.Join(rootPath, ".vulnesis", "malscan.sarif")
 	}
 	progress.SetStage("Building SARIF report")
 	sarifBytes, err := buildMalscanSARIFBytes(res, rootPath, gitCtx)
@@ -390,7 +390,7 @@ func malscanDefinitionsDir() string {
 	if err != nil || base == "" {
 		base = os.TempDir()
 	}
-	return filepath.Join(base, "vulnetix", "malscan", "definitions")
+	return filepath.Join(base, "vulnesis", "malscan", "definitions")
 }
 
 // runFetchDefinitions downloads the upstream threat-intel feeds, rebuilds the
@@ -691,7 +691,7 @@ func malscanFindingRecords(res *malscanResult) map[string]memory.FindingRecord {
 
 // reconcileMalscanMemory records this run's malware findings and resolves any
 // prior finding the engine no longer reports, attesting the resolutions in
-// .vulnetix/vex-malscan.openvex.json.
+// .vulnesis/vex-malscan.openvex.json.
 //
 // Absence is proof enough: malscan re-walks every resolved dependency install
 // directory on every run, so a finding that vanished means the artefact is gone
@@ -757,7 +757,7 @@ func finishMalscanForGate(rootPath string, gitCtx *gitctx.GitContext, res *malsc
 	}
 	// Persist the SARIF next to the other scan artefacts and upload.
 	if sarifBytes, berr := buildMalscanSARIFBytes(res, rootPath, gitCtx); berr == nil {
-		_ = writeMalscanFile(filepath.Join(rootPath, ".vulnetix", "malscan.sarif"), sarifBytes)
+		_ = writeMalscanFile(filepath.Join(rootPath, ".vulnesis", "malscan.sarif"), sarifBytes)
 	}
 	reconcileMalscanMemory(rootPath, gitCtx, res)
 	uploadMalscan(res, gitCtx)

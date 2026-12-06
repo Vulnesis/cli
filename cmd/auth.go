@@ -382,8 +382,8 @@ func promptStore(reader *bufio.Reader) (auth.CredentialStore, error) {
 		keyringNote = "System keyring (no backend detected - will fall back to file)"
 	}
 	fmt.Println("Where to store credentials?")
-	fmt.Println("  [1] Home directory ~/.vulnetix/ (default)")
-	fmt.Println("  [2] Project .vulnetix/")
+	fmt.Println("  [1] Home directory ~/.vulnesis/ (default)")
+	fmt.Println("  [2] Project .vulnesis/")
 	fmt.Println("  [3] " + keyringNote)
 	fmt.Print("Choice [1]: ")
 	storeChoice, _ := reader.ReadString('\n')
@@ -783,7 +783,7 @@ func init() {
 	authLoginCmd.Flags().StringVar(&authAPIKey, "api-key", "", "ApiKey credential from your VDB account (requires --org-id)")
 	authLoginCmd.Flags().StringVar(&authSecret, "secret", "", "SigV4 secret from your VDB account (requires --org-id)")
 	authLoginCmd.Flags().StringVar(&authStore, "store", "home", "Credential storage: home, project, keyring")
-	authLoginCmd.Flags().StringVar(&authStoreDir, "store-dir", "", "Directory for home/keyring credential metadata instead of $HOME/.vulnetix")
+	authLoginCmd.Flags().StringVar(&authStoreDir, "store-dir", "", "Directory for home/keyring credential metadata instead of $HOME/.vulnesis")
 	authLoginCmd.Flags().BoolVar(&authNoninteractive, "noninteractive", false, "Sign in without a browser or prompt: ApiKey from --api-key or VULNETIX_API_KEY, or SigV4 from VVD_ORG and VVD_SECRET")
 	_ = authLoginCmd.Flags().MarkHidden("token")
 	_ = authLoginCmd.RegisterFlagCompletionFunc("method", cobra.FixedCompletions([]string{"apikey", "sigv4"}, cobra.ShellCompDirectiveNoFileComp))
@@ -796,7 +796,7 @@ func init() {
 	authCmd.Flags().StringVar(&authAPIKey, "api-key", "", "ApiKey credential from your VDB account (requires --org-id)")
 	authCmd.Flags().StringVar(&authSecret, "secret", "", "SigV4 secret from your VDB account (requires --org-id)")
 	authCmd.Flags().StringVar(&authStore, "store", "home", "Credential storage: home, project, keyring")
-	authCmd.Flags().StringVar(&authStoreDir, "store-dir", "", "Directory for home/keyring credential metadata instead of $HOME/.vulnetix")
+	authCmd.Flags().StringVar(&authStoreDir, "store-dir", "", "Directory for home/keyring credential metadata instead of $HOME/.vulnesis")
 	authCmd.Flags().BoolVar(&authNoninteractive, "noninteractive", false, "Sign in without a browser or prompt: ApiKey from --api-key or VULNETIX_API_KEY, or SigV4 from VVD_ORG and VVD_SECRET")
 	_ = authCmd.Flags().MarkHidden("token")
 	_ = authCmd.RegisterFlagCompletionFunc("method", cobra.FixedCompletions([]string{"apikey", "sigv4"}, cobra.ShellCompDirectiveNoFileComp))

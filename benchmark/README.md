@@ -72,7 +72,7 @@ same things:
 ./benchmark/sca-fixtures.sh --compare before after
 ```
 
-Each fixture is scanned from a fresh copy with no `.vulnetix` directory. For each
+Each fixture is scanned from a fresh copy with no `.vulnesis` directory. For each
 run, `benchmark/results/sca/<label>/` gets `timings.tsv` (wall ms, exit code,
 component and vulnerability counts, HTTP request count), each fixture's
 CycloneDX output, its stderr with the `VULNETIX_HTTP_TRACE=1` request timeline,

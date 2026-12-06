@@ -41,7 +41,7 @@ const (
 )
 
 // Program is the name of the CLI binary and its root command, whatever the
-// brand. Stored identifiers (VULNETIX_* variables, .vulnetix/ paths, the
+// brand. Stored identifiers (VULNETIX_* variables, .vulnesis/ paths, the
 // vulnetix.com/v1 apiVersion) keep their names.
 const Program = "vulnesis"
 

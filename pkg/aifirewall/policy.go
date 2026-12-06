@@ -12,7 +12,7 @@ import (
 )
 
 // DefaultPolicyPath is where the declarative policy lives in a repository.
-const DefaultPolicyPath = ".vulnetix/ai-firewall.yaml"
+const DefaultPolicyPath = ".vulnesis/ai-firewall.yaml"
 
 // PolicyAPIVersion / PolicyKind identify the document.
 const (
@@ -719,7 +719,7 @@ func Export(org string, server ServerState, providerCatalog []string) ([]byte, e
 func boolPtr(b bool) *bool { return &b }
 
 // ParsePolicyValue reads a policy from a decoded document (the JSON-shaped
-// value internal/platformiac returns), so a policy kept in .vulnetix/config
+// value internal/platformiac returns), so a policy kept in .vulnesis/config
 // is read exactly as the well-known file is.
 func ParsePolicyValue(v any) (*PolicyFile, error) {
 	data, err := yaml.Marshal(v)

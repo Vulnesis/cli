@@ -70,9 +70,9 @@ func TestFindVulnetixDir_ProjectRelative(t *testing.T) {
 	oldDir, _ := os.Getwd()
 	defer func() { _ = os.Chdir(oldDir) }()
 
-	// Create a temp dir with .vulnetix/ and override HOME so home fallback doesn't fire
+	// Create a temp dir with .vulnesis/ and override HOME so home fallback doesn't fire
 	tmpDir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(tmpDir, ".vulnetix"), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Join(tmpDir, ".vulnesis"), 0755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Chdir(tmpDir); err != nil {
@@ -82,10 +82,10 @@ func TestFindVulnetixDir_ProjectRelative(t *testing.T) {
 
 	dir, found := FindVulnetixDir()
 	if !found {
-		t.Fatal("expected found when ./.vulnetix exists")
+		t.Fatal("expected found when ./.vulnesis exists")
 	}
-	if dir != ".vulnetix" {
-		t.Errorf("expected '.vulnetix', got %q", dir)
+	if dir != ".vulnesis" {
+		t.Errorf("expected '.vulnesis', got %q", dir)
 	}
 }
 
@@ -196,7 +196,7 @@ func TestValidateFormat(t *testing.T) {
 	}
 }
 
-// A `.cdx` file in .vulnetix/ used to be invisible to directory discovery,
+// A `.cdx` file in .vulnesis/ used to be invisible to directory discovery,
 // because the glob set only covered *.json, *.xml and *.sarif.
 func TestDiscoverVulnetixFiles_FindsBareCdx(t *testing.T) {
 	tmpDir := t.TempDir()

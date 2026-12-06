@@ -24,7 +24,7 @@ func vexRepo(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 	t.Chdir(dir)
-	writeConfigFile(t, filepath.Join(dir, ".vulnetix", "config"), "vex.yaml", vexSourceDoc)
+	writeConfigFile(t, filepath.Join(dir, ".vulnesis", "config"), "vex.yaml", vexSourceDoc)
 	writeConfigFile(t, dir, "vex/openvex.json", openVEXDoc)
 	writeConfigFile(t, dir, "vex/notes.json", `{"not":"vex"}`)
 	return dir

@@ -3,24 +3,24 @@
 # Each subcommand runs standalone and uploads its findings to Vulnetix
 # automatically when VULNETIX_ORG_ID + VULNETIX_API_KEY are present.
 #
-# Results always land under .vulnetix/ in the scanned directory:
+# Results always land under .vulnesis/ in the scanned directory:
 #
-#   sca         .vulnetix/sbom.cdx.json     CycloneDX
-#   sast        .vulnetix/sast.sarif        SARIF
-#   secrets     .vulnetix/sast.sarif        SARIF
-#   containers  .vulnetix/containers.sarif  SARIF
-#   iac         .vulnetix/sast.sarif        SARIF
-#   license     .vulnetix/sbom.cdx.json     CycloneDX
-#   cbom        .vulnetix/cbom.cdx.json     CycloneDX (CBOM)
-#   aibom       .vulnetix/ai-bom.cdx.json   CycloneDX (AIBOM)
-#   malscan     .vulnetix/malscan.sarif     SARIF
+#   sca         .vulnesis/sbom.cdx.json     CycloneDX
+#   sast        .vulnesis/sast.sarif        SARIF
+#   secrets     .vulnesis/sast.sarif        SARIF
+#   containers  .vulnesis/containers.sarif  SARIF
+#   iac         .vulnesis/sast.sarif        SARIF
+#   license     .vulnesis/sbom.cdx.json     CycloneDX
+#   cbom        .vulnesis/cbom.cdx.json     CycloneDX (CBOM)
+#   aibom       .vulnesis/ai-bom.cdx.json   CycloneDX (AIBOM)
+#   malscan     .vulnesis/malscan.sarif     SARIF
 #
 # The SARIF-producing scans write their file only when there are findings.
 
 stages:
   - security
 
-.vulnetix:
+.vulnesis:
   stage: security
   image: alpine:3.20
   variables:
@@ -32,56 +32,56 @@ stages:
 
 # Dependency vulnerabilities.
 sca:
-  extends: .vulnetix
+  extends: .vulnesis
   script:
     - vulnesis sca --severity high
 
 # Source code analysis.
 sast:
-  extends: .vulnetix
+  extends: .vulnesis
   script:
     - vulnesis sast --severity high
 
 # Hardcoded credentials.
 secrets:
-  extends: .vulnetix
+  extends: .vulnesis
   script:
     - vulnesis secrets
 
 # Dockerfile and image layers.
 containers:
-  extends: .vulnetix
+  extends: .vulnesis
   script:
     - vulnesis containers
 
 # Terraform, OpenTofu, Nix, Kubernetes manifests.
 iac:
-  extends: .vulnetix
+  extends: .vulnesis
   script:
     - vulnesis iac
 
 # SPDX policy compliance.
 license:
-  extends: .vulnetix
+  extends: .vulnesis
   script:
     - vulnesis license --allow MIT,Apache-2.0,BSD-3-Clause --severity high
 
 # Cryptographic inventory and post-quantum posture.
 cbom:
-  extends: .vulnetix
+  extends: .vulnesis
   script:
     - vulnesis cbom --fail-on quantum-vulnerable
 
 # AI coding agents, SDKs, and model usage.
 aibom:
-  extends: .vulnetix
+  extends: .vulnesis
   script:
     - vulnesis aibom
 
 # Malware in installed dependencies. Reads the bytes on disk, so the
 # dependencies must actually be installed first.
 malscan:
-  extends: .vulnetix
+  extends: .vulnesis
   image: node:20-alpine
   script:
     - npm ci

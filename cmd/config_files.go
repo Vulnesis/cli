@@ -13,7 +13,7 @@ import (
 // the file and sends its text as the value, and that the server never reads a
 // path, so before a plan or an apply every `file` in these documents becomes a
 // `body`. The path is relative to the config root (the directory named with -f,
-// else .vulnetix/config), then to the document's own directory.
+// else .vulnesis/config), then to the document's own directory.
 
 // configFileKinds are the kinds whose `file` fields are configFile values.
 var configFileKinds = map[string]bool{"DetectionRule": true, "AgentProfile": true, "LibraryItem": true}

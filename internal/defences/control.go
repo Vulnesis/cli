@@ -13,7 +13,7 @@ import (
 
 // ControlsFile is where recorded compensating controls live, relative to the
 // project root.
-const ControlsFile = ".vulnetix/controls.json"
+const ControlsFile = ".vulnesis/controls.json"
 
 // DefaultControlLife is how long a recorded control lasts when --until is not
 // given. A compensating control is a loan against a patch that has not arrived,
