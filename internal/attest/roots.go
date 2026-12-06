@@ -68,17 +68,17 @@ func LoadTrustAnchor(path string) (*TrustAnchor, error) {
 // ProjectTrustRootPath is where a repository keeps its own trust root.
 //
 // A team running a private Sigstore commits this once and never types
-// --trusted-root again. It is the same shape as .vulnetix/license-policy.yaml
-// and .vulnetix/ai-firewall.yaml: the project states its own defaults in the
+// --trusted-root again. It is the same shape as .vulnesis/license-policy.yaml
+// and .vulnesis/ai-firewall.yaml: the project states its own defaults in the
 // repository, so the knowledge lives with the code rather than in whoever
 // remembers the flag.
-const ProjectTrustRootPath = ".vulnetix/trusted-root.pem"
+const ProjectTrustRootPath = ".vulnesis/trusted-root.pem"
 
 // resolveAnchor picks the trust anchor, most-specific source first.
 //
 //	--trusted-root            this run
 //	SIGSTORE_ROOT_FILE        this shell or CI job
-//	.vulnetix/trusted-root.pem  this repository
+//	.vulnesis/trusted-root.pem  this repository
 //	embedded                  the Sigstore public-good instance
 //
 // The same resolution shape as credentials in pkg/auth: an explicit answer

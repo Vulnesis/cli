@@ -24,7 +24,7 @@ func aiFirewallPolicyFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := filepath.Join(dir, ".vulnetix", "ai-firewall.yaml")
+	p := filepath.Join(dir, ".vulnesis", "ai-firewall.yaml")
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		t.Fatal(err)
 	}

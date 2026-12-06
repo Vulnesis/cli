@@ -25,11 +25,11 @@ var probes = map[string]probe{
 	"setup":                    {Skip: "every other step installs through it"},
 	"upload":                   {Skip: "publishes to Vulnetix; the release workflow uses it for real"},
 	"gha-upload":               {Skip: "reads this run's artifacts and publishes them; vulnetix.yml uses it for real"},
-	"tea-release":              {With: map[string]string{"tea-files": fx + "/.vulnetix/sast.sarif", "tea-dry-run": "true"}, AnyExit: true},
+	"tea-release":              {With: map[string]string{"tea-files": fx + "/.vulnesis/sast.sarif", "tea-dry-run": "true"}, AnyExit: true},
 	"config-plan":              {With: map[string]string{"validate-only": "true"}},
 	"config-apply":             {Skip: "changes live organisation configuration; config-plan validates the same documents"},
 	"github-publish":           {With: map[string]string{"github-code-scanning": "false"}},
-	"attest":                   {With: map[string]string{"subject": fx + "/.vulnetix/sast.sarif"}, AnyExit: true},
+	"attest":                   {With: map[string]string{"subject": fx + "/.vulnesis/sast.sarif"}, AnyExit: true},
 	"jail":                     {AnyExit: true},
 	"vex":                      {AnyExit: true},
 	"report":                   {AnyExit: true},
@@ -43,13 +43,13 @@ var probes = map[string]probe{
 	"gha-org":                  {With: map[string]string{"offline": "true"}, AnyExit: true},
 	"gha-audit":                {With: map[string]string{"target": fx, "offline": "true"}},
 	"gha-status":               {AnyExit: true},
-	"github-advisories":        {With: map[string]string{"sarif": fx + "/.vulnetix/sast.sarif", "dry-run": "true"}, AnyExit: true},
-	"bom-diff":                 {With: map[string]string{"before": fx + "/.vulnetix/sbom.cdx.json", "after": fx + "/.vulnetix/sbom.cdx.json"}},
-	"bom-validate":             {With: map[string]string{"file": fx + "/.vulnetix/sbom.cdx.json"}},
-	"bom-merge":                {With: map[string]string{"files": fx + "/.vulnetix/sbom.cdx.json\n" + fx + "/.vulnetix/sbom.cdx.json", "output-file": fx + "/.vulnetix/merged.cdx.json"}},
-	"bom-enrich":               {With: map[string]string{"file": fx + "/.vulnetix/sbom.cdx.json", "output-file": fx + "/.vulnetix/enriched.cdx.json", "no-vulns": "true", "no-licenses": "true", "no-vex": "true"}},
+	"github-advisories":        {With: map[string]string{"sarif": fx + "/.vulnesis/sast.sarif", "dry-run": "true"}, AnyExit: true},
+	"bom-diff":                 {With: map[string]string{"before": fx + "/.vulnesis/sbom.cdx.json", "after": fx + "/.vulnesis/sbom.cdx.json"}},
+	"bom-validate":             {With: map[string]string{"file": fx + "/.vulnesis/sbom.cdx.json"}},
+	"bom-merge":                {With: map[string]string{"files": fx + "/.vulnesis/sbom.cdx.json\n" + fx + "/.vulnesis/sbom.cdx.json", "output-file": fx + "/.vulnesis/merged.cdx.json"}},
+	"bom-enrich":               {With: map[string]string{"file": fx + "/.vulnesis/sbom.cdx.json", "output-file": fx + "/.vulnesis/enriched.cdx.json", "no-vulns": "true", "no-licenses": "true", "no-vex": "true"}},
 	"api-discover":             {With: map[string]string{"target": fx, "no-upload": "true"}},
-	"api-upload":               {With: map[string]string{"file": fx + "/.vulnetix/sast.sarif"}, AnyExit: true},
+	"api-upload":               {With: map[string]string{"file": fx + "/.vulnesis/sast.sarif"}, AnyExit: true},
 	"config-export":            {AnyExit: true},
 	"jail-explain":             {AnyExit: true},
 	"license-policy-validate":  {AnyExit: true},
@@ -109,7 +109,7 @@ jobs:
           dir="$RUNNER_TEMP/catalogue-fixture"
           rm -rf "$dir"
           cp -r testdata/action-fixture "$dir"
-          mv "$dir/vulnetix-config" "$dir/.vulnetix"
+          mv "$dir/vulnetix-config" "$dir/.vulnesis"
           echo "dir=$dir" >> "$GITHUB_OUTPUT"
           echo "bin=$RUNNER_TEMP/vulnetix" >> "$GITHUB_OUTPUT"
 `)

@@ -1,9 +1,9 @@
 package platformiac
 
 // Singleton kinds have a repository form older than the config form: the
-// fields at the top level with no metadata (.vulnetix/license-policy.yaml as
+// fields at the top level with no metadata (.vulnesis/license-policy.yaml as
 // vulnesis license policy init writes it), or metadata without a name
-// (.vulnetix/ai-firewall.yaml). Both forms validate. Normalize gives the
+// (.vulnesis/ai-firewall.yaml). Both forms validate. Normalize gives the
 // config form the engine reads; Flatten gives the repository form the CLI's
 // own parsers read.
 

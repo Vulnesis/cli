@@ -52,7 +52,7 @@ src/@iconify/icons-bundle.js
 **/vulnetix.db
 
 # Vulnesis credentials
-.vulnetix/*
+.vulnesis/*
 .claude/
 **/credentials.json
 **/vdb.json
@@ -82,6 +82,6 @@ result
 /vulnesis-new
 /secrets.sarif
 internal/sast/secretsgen/batches/
-!.vulnetix/workflow.yaml
-!.vulnetix/vex/
-!.vulnetix/config/
+!.vulnesis/workflow.yaml
+!.vulnesis/vex/
+!.vulnesis/config/

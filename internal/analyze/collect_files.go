@@ -78,7 +78,7 @@ var decisionQueries = map[treesitter.LanguageID]string{
 }
 
 // skipDirs are never walked. Vendored and generated trees are not this repository's code, and
-// counting them makes every metric about somebody else's work. .vulnetix is the scanner's own
+// counting them makes every metric about somebody else's work. .vulnesis is the scanner's own
 // output (SARIF, SBOM, memory.yaml): reading it reported the scanner's findings as the
 // repository's egress and infrastructure, and a scan that writes it while the graph is built
 // would make the graph depend on timing.
@@ -87,7 +87,7 @@ var skipDirs = map[string]bool{
 	"__pycache__": true, "dist": true, "build": true, "target": true, ".gradle": true,
 	".idea": true, ".vscode": true, ".next": true, ".nuxt": true, "coverage": true,
 	".cache": true, "site-packages": true, "third_party": true, ".terraform": true,
-	".vulnetix": true,
+	".vulnesis": true,
 }
 
 const maxFileBytes = 1 << 20 // 1 MiB. Past this a source file is generated, not written.

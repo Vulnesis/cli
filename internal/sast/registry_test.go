@@ -85,7 +85,7 @@ func TestCacheDir(t *testing.T) {
 	}
 	// Should follow the documented pattern
 	base, _ := os.UserCacheDir()
-	expected := filepath.Join(base, "vulnetix", "rules", "vulnetix", "rules")
+	expected := filepath.Join(base, "vulnesis", "rules", "vulnetix", "rules")
 	if dir != expected {
 		t.Fatalf("expected %q, got %q", expected, dir)
 	}

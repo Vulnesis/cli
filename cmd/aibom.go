@@ -51,15 +51,15 @@ Detection passes, all driven by a maintainable catalog:
 The catalog is embedded and can be extended or replaced at runtime with
 --catalog. No source content is ever uploaded.
 
-The CycloneDX AIBOM is always written to .vulnetix/ai-bom.cdx.json (override the
+The CycloneDX AIBOM is always written to .vulnesis/ai-bom.cdx.json (override the
 path with --output-file). The terminal output format is set by -o.
 
-Detected components are tracked in .vulnetix/memory.yaml. A component that
+Detected components are tracked in .vulnesis/memory.yaml. A component that
 disappears from a later scan is marked resolved and attested in
-.vulnetix/vex-aibom.openvex.json. Pass --disable-memory to turn this off.
+.vulnesis/vex-aibom.openvex.json. Pass --disable-memory to turn this off.
 
 Examples:
-  vulnesis aibom                                  # pretty summary; writes .vulnetix/ai-bom.cdx.json
+  vulnesis aibom                                  # pretty summary; writes .vulnesis/ai-bom.cdx.json
   vulnesis aibom ./myproject -o json              # print detections as JSON
   vulnesis aibom -o cyclonedx-json                # print CycloneDX to stdout (still saved to file)
   vulnesis aibom --output-file build/aibom.json   # write the AIBOM to a custom path
@@ -74,7 +74,7 @@ func init() {
 	aibomCmd.Flags().Int("depth", 25, "Maximum recursion depth for file discovery")
 	aibomCmd.Flags().StringArray("ignore", nil, "Exclude paths matching glob pattern (repeatable)")
 	aibomCmd.Flags().StringP("output", "o", "pretty", "Terminal output format: pretty (alias: table), json, cyclonedx-json")
-	aibomCmd.Flags().String("output-file", "", "Path to write the CycloneDX AIBOM (default: <path>/.vulnetix/ai-bom.cdx.json)")
+	aibomCmd.Flags().String("output-file", "", "Path to write the CycloneDX AIBOM (default: <path>/.vulnesis/ai-bom.cdx.json)")
 	aibomCmd.Flags().String("spec-version", "1.7", "CycloneDX spec version: 1.6 or 1.7")
 	aibomCmd.Flags().String("catalog", "", "Path to a catalog file to merge over (or replace) the builtin catalog")
 	aibomCmd.Flags().Bool("no-builtin-catalog", false, "Do not load the embedded catalog (use only --catalog)")
@@ -163,11 +163,11 @@ func runAIBOM(cmd *cobra.Command, args []string) error {
 	det, bomData := pass.Detections, pass.BOM
 
 	// Always persist the CycloneDX AIBOM to a file. Default location is
-	// <path>/.vulnetix/ai-bom.cdx.json; --output-file overrides the path.
+	// <path>/.vulnesis/ai-bom.cdx.json; --output-file overrides the path.
 	warnOutputExtension(outputFile, ".cdx.json")
 	outFile := outputFile
 	if outFile == "" {
-		outFile = filepath.Join(rootPath, ".vulnetix", "ai-bom.cdx.json")
+		outFile = filepath.Join(rootPath, ".vulnesis", "ai-bom.cdx.json")
 	}
 	bomData = labelAndSign(cmd, outFile, bomData, deployment, sign)
 	if err := writeAIBOMFile(outFile, bomData); err != nil {
@@ -323,7 +323,7 @@ func aibomReconcileScope(p aibomPasses) []string {
 
 // reconcileAIBOMMemory records the detected AI inventory and resolves anything
 // that has left the codebase since the last run, attesting resolutions in
-// .vulnetix/vex-aibom.openvex.json.
+// .vulnesis/vex-aibom.openvex.json.
 //
 // It must run even when the current detection is empty — that is precisely the
 // case where every prior component should be resolved.
@@ -558,7 +558,7 @@ func uploadAIBOM(specVersion string, det cyclonedx.AIDetections, bomData []byte,
 }
 
 // writeAIBOMFile writes the CycloneDX AIBOM to path, creating the parent
-// directory (e.g. .vulnetix/) when needed.
+// directory (e.g. .vulnesis/) when needed.
 func writeAIBOMFile(path string, data []byte) error {
 	if dir := filepath.Dir(path); dir != "" && dir != "." {
 		if err := os.MkdirAll(dir, 0o755); err != nil {

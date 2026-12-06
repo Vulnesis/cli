@@ -46,7 +46,7 @@ var skipDirs = map[string]bool{
 	".venv":        true,
 	"vendor":       true,
 	".cargo":       true,
-	".vulnetix":    true,
+	".vulnesis":    true,
 }
 
 // BuildScanInput walks the filesystem at rootPath and builds the OPA input document.

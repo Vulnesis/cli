@@ -19,7 +19,7 @@ import (
 // has. It is reproduced here rather than redesigned: the point of moving
 // detection into Go is that it becomes correct and cross-platform, not that it
 // becomes different.
-const CapabilitiesFile = ".vulnetix/capabilities.yaml"
+const CapabilitiesFile = ".vulnesis/capabilities.yaml"
 
 // capabilitiesTTL is how long a detection stays fresh.
 //
@@ -223,7 +223,7 @@ func deriveCapabilities(c Capabilities, auth Auth) CapabilityDerived {
 	return d
 }
 
-// WriteCapabilities records a detection, creating .vulnetix/ if it is missing.
+// WriteCapabilities records a detection, creating .vulnesis/ if it is missing.
 func WriteCapabilities(root string, c Capabilities) (string, error) {
 	path := filepath.Join(root, filepath.FromSlash(CapabilitiesFile))
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {

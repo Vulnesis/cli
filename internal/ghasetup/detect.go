@@ -31,7 +31,7 @@ var scanDirSkip = map[string]bool{
 	// treats testdata/ as "not code"; the rest follow the same convention.
 	"testdata": true, "test_data": true, "fixtures": true,
 	"__fixtures__": true, "third_party": true, "thirdparty": true,
-	".vulnetix": true, "tmp": true, ".cache": true,
+	".vulnesis": true, "tmp": true, ".cache": true,
 }
 
 // scanMaxDepth bounds the walk. A manifest that identifies a project's language

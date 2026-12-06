@@ -21,7 +21,7 @@ func withMemoryEnabled(t *testing.T) {
 
 func readMemory(t *testing.T, root string) *memory.Memory {
 	t.Helper()
-	mem, err := memory.Load(filepath.Join(root, ".vulnetix"))
+	mem, err := memory.Load(filepath.Join(root, ".vulnesis"))
 	if err != nil {
 		t.Fatalf("load memory: %v", err)
 	}
@@ -29,10 +29,10 @@ func readMemory(t *testing.T, root string) *memory.Memory {
 }
 
 func TestVulnetixDirFor(t *testing.T) {
-	if got := vulnetixDirFor(""); got != filepath.Join(".", ".vulnetix") {
+	if got := vulnetixDirFor(""); got != filepath.Join(".", ".vulnesis") {
 		t.Errorf("empty root: got %q", got)
 	}
-	if got := vulnetixDirFor("/tmp/proj"); got != "/tmp/proj/.vulnetix" {
+	if got := vulnetixDirFor("/tmp/proj"); got != "/tmp/proj/.vulnesis" {
 		t.Errorf("explicit root: got %q", got)
 	}
 }
@@ -51,10 +51,10 @@ func TestReconcileStandalone_WritesMemoryUnderScanRoot(t *testing.T) {
 		"fp-1": {Aliases: []string{"IOC-STIX-MATCH"}, Severity: "critical", Status: "affected"},
 	}, reconcileOptions{Mode: memory.ResolveOnAbsence})
 
-	if _, err := os.Stat(filepath.Join(root, ".vulnetix", "memory.yaml")); err != nil {
+	if _, err := os.Stat(filepath.Join(root, ".vulnesis", "memory.yaml")); err != nil {
 		t.Fatalf("memory.yaml not written under the scan root: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(cwd, ".vulnetix")); err == nil {
+	if _, err := os.Stat(filepath.Join(cwd, ".vulnesis")); err == nil {
 		t.Error("memory leaked into the process working directory")
 	}
 }
@@ -90,7 +90,7 @@ func TestReconcileStandalone_ResolvesDisappearedFinding(t *testing.T) {
 	if err != nil {
 		t.Fatalf("writeToolOpenVEX: %v", err)
 	}
-	if vexPath != filepath.Join(root, ".vulnetix", "vex-malscan.openvex.json") {
+	if vexPath != filepath.Join(root, ".vulnesis", "vex-malscan.openvex.json") {
 		t.Fatalf("unexpected VEX path %q", vexPath)
 	}
 	data, err := os.ReadFile(vexPath)
@@ -121,7 +121,7 @@ func TestWriteToolOpenVEX_NoChangesWritesNothing(t *testing.T) {
 	if err != nil || path != "" {
 		t.Fatalf("got (%q, %v), want (\"\", nil)", path, err)
 	}
-	if _, err := os.Stat(filepath.Join(root, ".vulnetix", "vex-cbom.openvex.json")); err == nil {
+	if _, err := os.Stat(filepath.Join(root, ".vulnesis", "vex-cbom.openvex.json")); err == nil {
 		t.Error("an empty change set must not leave a VEX artefact behind")
 	}
 }
@@ -155,7 +155,7 @@ func TestWriteOpenVEXForPartition_MergesSharedArtefact(t *testing.T) {
 		t.Fatalf("expected 2 artefacts (shared static-analysis + cbom), got %v", paths)
 	}
 
-	data, err := os.ReadFile(filepath.Join(root, ".vulnetix", "vex.openvex.json"))
+	data, err := os.ReadFile(filepath.Join(root, ".vulnesis", "vex.openvex.json"))
 	if err != nil {
 		t.Fatalf("read shared VEX: %v", err)
 	}
@@ -168,7 +168,7 @@ func TestWriteOpenVEXForPartition_MergesSharedArtefact(t *testing.T) {
 	if len(doc.Statements) != 4 {
 		t.Errorf("expected all 4 static-analysis statements in one document, got %d", len(doc.Statements))
 	}
-	if _, err := os.Stat(filepath.Join(root, ".vulnetix", "vex-cbom.openvex.json")); err != nil {
+	if _, err := os.Stat(filepath.Join(root, ".vulnesis", "vex-cbom.openvex.json")); err != nil {
 		t.Errorf("cbom VEX not written: %v", err)
 	}
 }
@@ -542,8 +542,8 @@ func TestDisableMemory_NoArtefacts(t *testing.T) {
 		Findings: []malscanFinding{{Fingerprint: "fp-1", RuleID: "R1", Severity: "critical"}},
 	})
 
-	if entries, err := os.ReadDir(filepath.Join(root, ".vulnetix")); err == nil && len(entries) > 0 {
-		t.Errorf("--disable-memory wrote %d file(s) into .vulnetix", len(entries))
+	if entries, err := os.ReadDir(filepath.Join(root, ".vulnesis")); err == nil && len(entries) > 0 {
+		t.Errorf("--disable-memory wrote %d file(s) into .vulnesis", len(entries))
 	}
 }
 

@@ -80,12 +80,12 @@ Each file is split into one upload per scanner kind, with the category
 vulnetix/<kind>/, so a secrets upload never closes a SAST alert. Results get
 GitHub's line-hash fingerprint where they lack one, and each run keeps its
 25,000 most severe results. The files actually uploaded are written to
---out-dir (default .vulnetix/code-scanning/).
+--out-dir (default .vulnesis/code-scanning/).
 
 Needs permissions: security-events: write (and actions: read on a private
 repository).`,
 	Example: `  vulnesis gha publish code-scanning
-  vulnesis gha publish code-scanning --sarif .vulnetix/sast.sarif --sarif .vulnetix/sca.sarif`,
+  vulnesis gha publish code-scanning --sarif .vulnesis/sast.sarif --sarif .vulnesis/sca.sarif`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		files := csSARIF
@@ -93,7 +93,7 @@ repository).`,
 			files = defaultSARIFFiles(csPath)
 		}
 		if len(files) == 0 {
-			return fmt.Errorf("no SARIF files in %s; run a scan first or pass --sarif", filepath.Join(csPath, ".vulnetix"))
+			return fmt.Errorf("no SARIF files in %s; run a scan first or pass --sarif", filepath.Join(csPath, ".vulnesis"))
 		}
 		var logs []*sast.SARIFLog
 		for _, f := range files {
@@ -112,9 +112,9 @@ repository).`,
 	},
 }
 
-// defaultSARIFFiles are the SARIF files a scan writes under root/.vulnetix.
+// defaultSARIFFiles are the SARIF files a scan writes under root/.vulnesis.
 func defaultSARIFFiles(root string) []string {
-	matches, _ := filepath.Glob(filepath.Join(root, ".vulnetix", "*.sarif"))
+	matches, _ := filepath.Glob(filepath.Join(root, ".vulnesis", "*.sarif"))
 	sort.Strings(matches)
 	return matches
 }
@@ -173,7 +173,7 @@ func runCodeScanningPublish(ctx context.Context, o codeScanningPublishOptions, w
 		o.Root = "."
 	}
 	if o.OutDir == "" {
-		o.OutDir = filepath.Join(o.Root, ".vulnetix", "code-scanning")
+		o.OutDir = filepath.Join(o.Root, ".vulnesis", "code-scanning")
 	}
 	byKind := codeScanningLogs(o.Logs, o.EnsureKinds)
 	if len(byKind) == 0 {
@@ -293,8 +293,8 @@ func hasPublishTarget(targets []string, t string) bool {
 func init() {
 	csTarget.register(ghaPublishCodeScanningCmd)
 	ghaPublishCodeScanningCmd.Flags().StringVar(&csPath, "path", ".", "Repository root the SARIF locations are relative to")
-	ghaPublishCodeScanningCmd.Flags().StringArrayVar(&csSARIF, "sarif", nil, "SARIF file to upload (repeatable; default: every .vulnetix/*.sarif under --path)")
-	ghaPublishCodeScanningCmd.Flags().StringVar(&csOutDir, "out-dir", "", "Where to write the per-kind SARIF that is uploaded (default: <path>/.vulnetix/code-scanning)")
+	ghaPublishCodeScanningCmd.Flags().StringArrayVar(&csSARIF, "sarif", nil, "SARIF file to upload (repeatable; default: every .vulnesis/*.sarif under --path)")
+	ghaPublishCodeScanningCmd.Flags().StringVar(&csOutDir, "out-dir", "", "Where to write the per-kind SARIF that is uploaded (default: <path>/.vulnesis/code-scanning)")
 	ghaPublishCodeScanningCmd.Flags().DurationVar(&csWait, "wait", 2*time.Minute, "How long to wait for GitHub to process each upload (0 to not wait)")
 	ghaPublishCodeScanningCmd.Flags().StringVar(&csCheckout, "checkout-uri", "", "URI of the checkout the SARIF paths are relative to, when not the repository root")
 	ghaPublishCodeScanningCmd.Flags().BoolVar(&csDryRun, "dry-run", false, "Write the per-kind SARIF and upload nothing")
@@ -333,7 +333,7 @@ func publishScanToGitHub(ctx context.Context, opts pipeline.Options, root string
 			}
 			logs = append(logs, l)
 		}
-		if l, err := sast.LoadExistingSARIF(filepath.Join(root, ".vulnetix", scopedArtifact("sca", opts.ScopeSlug, "sarif"))); err == nil && l != nil && hasKind(kinds, "sca") {
+		if l, err := sast.LoadExistingSARIF(filepath.Join(root, ".vulnesis", scopedArtifact("sca", opts.ScopeSlug, "sarif"))); err == nil && l != nil && hasKind(kinds, "sca") {
 			logs = append(logs, l)
 		}
 		ensure := kinds
@@ -350,7 +350,7 @@ func publishScanToGitHub(ctx context.Context, opts pipeline.Options, root string
 		}
 	}
 	if hasPublishTarget(opts.GitHubPublish, publishDependencyList) {
-		sbom := filepath.Join(root, ".vulnetix", "sbom.cdx.json")
+		sbom := filepath.Join(root, ".vulnesis", "sbom.cdx.json")
 		if opts.ScopeSlug != "" {
 			// A snapshot replaces the job's last one, and a leg sees only part of
 			// the dependencies; the whole-repository sbom job submits instead.
@@ -399,7 +399,7 @@ Needs permissions: contents: write.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		sbom := dgSBOM
 		if sbom == "" {
-			sbom = filepath.Join(dgPath, ".vulnetix", "sbom.cdx.json")
+			sbom = filepath.Join(dgPath, ".vulnesis", "sbom.cdx.json")
 		}
 		return runDependencyGraphPublish(cmd.Context(), dependencyGraphPublishOptions{
 			Root: dgPath, SBOM: sbom, Correlator: dgCorrelator, DryRun: dgDryRun,
@@ -482,7 +482,7 @@ func relOrSelf(root, p string) string {
 func init() {
 	dgTarget.register(ghaPublishDependencyGraphCmd)
 	ghaPublishDependencyGraphCmd.Flags().StringVar(&dgPath, "path", ".", "Repository root the manifest paths are relative to")
-	ghaPublishDependencyGraphCmd.Flags().StringVar(&dgSBOM, "sbom", "", "CycloneDX SBOM to submit (default: <path>/.vulnetix/sbom.cdx.json)")
+	ghaPublishDependencyGraphCmd.Flags().StringVar(&dgSBOM, "sbom", "", "CycloneDX SBOM to submit (default: <path>/.vulnesis/sbom.cdx.json)")
 	ghaPublishDependencyGraphCmd.Flags().StringVar(&dgCorrelator, "correlator", "", "Snapshot correlator (default: vulnetix/<workflow>/<job>)")
 	ghaPublishDependencyGraphCmd.Flags().BoolVar(&dgDryRun, "dry-run", false, "Print the snapshot as JSON and submit nothing")
 	ghaPublishCmd.AddCommand(ghaPublishDependencyGraphCmd)
@@ -511,7 +511,7 @@ nothing is published by accident. An asset that already exists is an error
 unless --clobber replaces it.
 
 Needs permissions: contents: write.`,
-	Example: `  vulnesis gha publish release-assets --tag v1.2.3 .vulnetix/sbom.cdx.json
+	Example: `  vulnesis gha publish release-assets --tag v1.2.3 .vulnesis/sbom.cdx.json
   vulnesis sca --artifact-manifest "$RUNNER_TEMP/vx.jsonl"
   vulnesis gha publish release-assets --tag "$GITHUB_REF_NAME" --manifest "$RUNNER_TEMP/vx.jsonl" --clobber`,
 	RunE: func(cmd *cobra.Command, args []string) error {

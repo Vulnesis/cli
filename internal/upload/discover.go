@@ -15,7 +15,7 @@ type DiscoveredFile struct {
 	Format string // "cyclonedx" | "spdx" | "sarif" | "openvex" | "csaf_vex"
 }
 
-// nonArtifactNames lists filenames that live in .vulnetix/ but are not uploadable artifacts.
+// nonArtifactNames lists filenames that live in .vulnesis/ but are not uploadable artifacts.
 var nonArtifactNames = map[string]bool{
 	"credentials.json": true,
 	"memory.yaml":      true,
@@ -80,12 +80,12 @@ func DiscoverVulnetixFiles(dir string) ([]DiscoveredFile, []string, error) {
 	return found, warnings, nil
 }
 
-// FindVulnetixDir returns the first .vulnetix/ directory found by looking
+// FindVulnetixDir returns the first .vulnesis/ directory found by looking
 // at the current working directory first, then the user home directory.
 // Returns ("", false) if neither exists.
 func FindVulnetixDir() (string, bool) {
 	// Project-relative
-	projectDir := filepath.Join(".", ".vulnetix")
+	projectDir := filepath.Join(".", ".vulnesis")
 	if info, err := os.Stat(projectDir); err == nil && info.IsDir() {
 		return projectDir, true
 	}
@@ -95,7 +95,7 @@ func FindVulnetixDir() (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	homeDir := filepath.Join(home, ".vulnetix")
+	homeDir := filepath.Join(home, ".vulnesis")
 	if info, err := os.Stat(homeDir); err == nil && info.IsDir() {
 		return homeDir, true
 	}

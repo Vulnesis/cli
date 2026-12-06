@@ -7,8 +7,8 @@
 2. **Authentication precedence** — Credentials resolve in strict order:
    1. `VULNETIX_API_KEY` + `VULNETIX_ORG_ID` env vars → Direct API Key
    2. `VVD_ORG` + `VVD_SECRET` env vars → SigV4
-   3. `.vulnetix/credentials.json` (project directory)
-   4. `~/.vulnetix/credentials.json` (home directory)
+   3. `.vulnesis/credentials.json` (project directory)
+   4. `~/.vulnesis/credentials.json` (home directory)
    5. Community fallback (built-in, automatic — `--no-community` to disable)
 
    First match wins. No merging across sources.
@@ -51,7 +51,7 @@
     - No version + `--vulns` → `GET /{name}/vulns`
     - No version (default) → `GET /product/{name}`
 
-12. **VDB memory management** — All VDB subcommands automatically record queries and environment context to `.vulnetix/memory.yaml` unless `--disable-memory` is set. Memory writes are non-fatal (warnings on stderr). The `vdb vuln` command additionally extracts severity, aliases, and safeHarbour from the API response and upserts a `FindingRecord`.
+12. **VDB memory management** — All VDB subcommands automatically record queries and environment context to `.vulnesis/memory.yaml` unless `--disable-memory` is set. Memory writes are non-fatal (warnings on stderr). The `vdb vuln` command additionally extracts severity, aliases, and safeHarbour from the API response and upserts a `FindingRecord`.
 
 13. **Environment context priority** — When gathering environment context for memory, values are merged in this order (last wins):
     1. Auto-gathered from git repo and env vars (unless `--ignore-env`)
@@ -105,7 +105,7 @@ vulnesis triage --provider github
 
 The command outputs an interactive TUI (unless `--format json` or `--format text`) that allows
 users to view alerts, apply resolutions (dismissals) to GitHub, and record VEX decisions to
-`.vulnetix/memory.yaml`.
+`.vulnesis/memory.yaml`.
 
 ### 2. Vulnesis VEX Generation
 
@@ -122,7 +122,7 @@ echo "CVE-2021-44228" | vulnesis triage --provider vulnetix
 - `--provider vulnetix` - Select the vulnetix provider (short: `-p vulnetix`)
 - `--vex-format` - Output format: `openvex` (default), `cdx` (CycloneDX 1.5), `json`
 - `--vex-output` - Write VEX to file (default: stdout)
-- `--memory-dir` - Path to `.vulnetix` directory (default `.vulnetix`)
+- `--memory-dir` - Path to `.vulnesis` directory (default `.vulnesis`)
 - `--disable-memory` - Disable memory updates (for read-only triage)
 - `--pkg`, `--version`, `--ecosystem` - Provide package context when not available in memory
 
@@ -131,7 +131,7 @@ echo "CVE-2021-44228" | vulnesis triage --provider vulnetix
 - If missing, the explicit flags provide fallback context.
 - Triages each CVE via the VDB (vuln, exploits, affected, remediation, scorecard).
 - Generates VEX statements reflecting the triage outcome (status, justification, action).
-- Updates `.vulnetix/memory.yaml` with findings, CWSS scores, threat models, and history.
+- Updates `.vulnesis/memory.yaml` with findings, CWSS scores, threat models, and history.
 - Writes a single consolidated VEX document to stdout or `--vex-output`.
 
 **VEX Status Mapping:**
@@ -162,7 +162,7 @@ vulnerability management systems.
 | `--severity` | — | Exit 1 if any finding meets or exceeds this level (`low`, `medium`, `high`, `critical`) |
 | `-o` / `--output` | pretty table | `json` (CycloneDX), `json-spdx` (SPDX 2.3) |
 | `--dry-run` | false | Detect files + parse packages; skip license evaluation |
-| `--from-memory` | false | Reconstruct prior results from `.vulnetix/memory.yaml` without re-scanning |
+| `--from-memory` | false | Reconstruct prior results from `.vulnesis/memory.yaml` without re-scanning |
 | `--results-only` | false | Suppress full package table; show summary and findings only |
 
 ### License Resolution Waterfall (8 tiers, in order)
@@ -190,7 +190,7 @@ Unresolved packages are marked `UNKNOWN`.
 
 ### Output
 
-Findings are appended to `.vulnetix/sbom.cdx.json` (CycloneDX format) alongside vulnerability findings from `scan`. Neither command overwrites the other's section of the SBOM.
+Findings are appended to `.vulnesis/sbom.cdx.json` (CycloneDX format) alongside vulnerability findings from `scan`. Neither command overwrites the other's section of the SBOM.
 
 ---
 
@@ -212,13 +212,13 @@ Findings are appended to `.vulnetix/sbom.cdx.json` (CycloneDX format) alongside 
 | `--upload` | Upload SBOM to Vulnesis SaaS after scan |
 | `--from-memory` | Reconstruct prior scan results without re-scanning |
 
-Results are saved to `.vulnetix/sbom.cdx.json`.
+Results are saved to `.vulnesis/sbom.cdx.json`.
 
 ### Memory reconciliation and auto-VEX
 
-Every scan-family subcommand (`scan`, `sca`, `sast`, `secrets`, `containers`, `iac`, `license`, `cbom`, `aibom`, `malscan`) reconciles what it just found against what `.vulnetix/memory.yaml` remembers, and attests anything that has since been remediated as a VEX statement. The user never has to tell Vulnesis a finding is fixed — disappearing from a clean scan is the signal.
+Every scan-family subcommand (`scan`, `sca`, `sast`, `secrets`, `containers`, `iac`, `license`, `cbom`, `aibom`, `malscan`) reconciles what it just found against what `.vulnesis/memory.yaml` remembers, and attests anything that has since been remediated as a VEX statement. The user never has to tell Vulnesis a finding is fixed — disappearing from a clean scan is the signal.
 
-**The memory file always lives under the scan root.** `.vulnetix/` is `filepath.Join(rootPath, ".vulnetix")` where `rootPath` is whatever the command resolved from `--path` (or its positional argument), never the process working directory. Helpers go through `vulnetixDirFor(rootPath)` in `cmd/reconcile.go` so there is exactly one place this join happens.
+**The memory file always lives under the scan root.** `.vulnesis/` is `filepath.Join(rootPath, ".vulnesis")` where `rootPath` is whatever the command resolved from `--path` (or its positional argument), never the process working directory. Helpers go through `vulnetixDirFor(rootPath)` in `cmd/reconcile.go` so there is exactly one place this join happens.
 
 #### The three inputs
 
@@ -244,7 +244,7 @@ Two further guards:
 
 ```mermaid
 flowchart TD
-  Start([Run scan subcommand]) --> Load["Load rootPath/.vulnetix/memory.yaml"]
+  Start([Run scan subcommand]) --> Load["Load rootPath/.vulnesis/memory.yaml"]
   Load --> Record[Record current findings under Tool tag]
   Record --> Loop[For each prior finding of this tool]
   Loop --> Scope{"ID in an enabled pass?<br/>(IDPrefixes)"}
@@ -278,15 +278,15 @@ Each scanner attests in the channel it owns. Mixing them produces an SBOM full o
 
 ```mermaid
 flowchart LR
-  SCA[sca / scan] --> CDX["`.vulnetix/sbom.cdx.json`<br/>CDX-VEX, source vulnetix-sca"]
-  LIC[license] --> CDXL["`.vulnetix/sbom.cdx.json`<br/>CDX-VEX, source vulnetix-license-analyzer"]
-  SAST[sast] --> OV["`.vulnetix/vex.openvex.json`"]
+  SCA[sca / scan] --> CDX["`.vulnesis/sbom.cdx.json`<br/>CDX-VEX, source vulnetix-sca"]
+  LIC[license] --> CDXL["`.vulnesis/sbom.cdx.json`<br/>CDX-VEX, source vulnetix-license-analyzer"]
+  SAST[sast] --> OV["`.vulnesis/vex.openvex.json`"]
   SEC[secrets] --> OV
   IAC[iac] --> OV
   CON[containers] --> OV
-  MAL[malscan] --> OVM["`.vulnetix/vex-malscan.openvex.json`"]
-  CBOM[cbom] --> OVC["`.vulnetix/vex-cbom.openvex.json`"]
-  AIBOM[aibom] --> OVA["`.vulnetix/vex-aibom.openvex.json`"]
+  MAL[malscan] --> OVM["`.vulnesis/vex-malscan.openvex.json`"]
+  CBOM[cbom] --> OVC["`.vulnesis/vex-cbom.openvex.json`"]
+  AIBOM[aibom] --> OVA["`.vulnesis/vex-aibom.openvex.json`"]
 ```
 
 The two vocabularies differ: CDX-VEX records a resolution as `analysis.state = resolved` with `response = ["update"]`; OpenVEX records it as `status = fixed`. Both mean the same thing.
@@ -327,18 +327,18 @@ Reads and writes are skipped entirely, and no VEX artefact is produced.
 
 ## CLI Persistence Pipeline
 
-Every authenticated `vulnesis <scan-kind>` command produces a **snapshot URL** that anchors the run in the SaaS database and S3. The pipeline is **non-fatal**: a failed POST leaves the local artefacts (`.vulnetix/*.{sarif,cdx.json}` + `memory.yaml`) on disk as the source of truth; only the persistent snapshot is skipped.
+Every authenticated `vulnesis <scan-kind>` command produces a **snapshot URL** that anchors the run in the SaaS database and S3. The pipeline is **non-fatal**: a failed POST leaves the local artefacts (`.vulnesis/*.{sarif,cdx.json}` + `memory.yaml`) on disk as the source of truth; only the persistent snapshot is skipped.
 
 ### One pipeline, two artefact shapes
 
 | Subcommand | Local artefact                | Endpoint                       | Server artefact in S3                                              |
 | ---------- | ----------------------------- | ------------------------------ | ------------------------------------------------------------------ |
-| `sca`      | `.vulnetix/sbom.cdx.json`     | `POST /v2/cli.sca` + `POST /v2/cli.sca-reachability` | CycloneDX SBOM + CDX-VEX                                          |
-| `sast`     | `.vulnetix/sast.sarif`        | `POST /v2/cli.sast`            | SARIF 2.1.0 + OpenVEX 0.2.0                                        |
-| `secrets`  | (in `.vulnetix/sast.sarif`)   | `POST /v2/cli.secrets`         | SARIF 2.1.0 + OpenVEX 0.2.0                                        |
-| `iac`      | (in `.vulnetix/sast.sarif`)   | `POST /v2/cli.iac`             | SARIF 2.1.0 + OpenVEX 0.2.0                                        |
-| `containers` | (in `.vulnetix/sast.sarif`) | `POST /v2/cli.containers`      | SARIF 2.1.0 + OpenVEX 0.2.0                                        |
-| `license`  | `.vulnetix/sbom.cdx.json`     | `POST /v2/cli.license`         | SARIF 2.1.0 (license-policy rules) + OpenVEX 0.2.0                 |
+| `sca`      | `.vulnesis/sbom.cdx.json`     | `POST /v2/cli.sca` + `POST /v2/cli.sca-reachability` | CycloneDX SBOM + CDX-VEX                                          |
+| `sast`     | `.vulnesis/sast.sarif`        | `POST /v2/cli.sast`            | SARIF 2.1.0 + OpenVEX 0.2.0                                        |
+| `secrets`  | (in `.vulnesis/sast.sarif`)   | `POST /v2/cli.secrets`         | SARIF 2.1.0 + OpenVEX 0.2.0                                        |
+| `iac`      | (in `.vulnesis/sast.sarif`)   | `POST /v2/cli.iac`             | SARIF 2.1.0 + OpenVEX 0.2.0                                        |
+| `containers` | (in `.vulnesis/sast.sarif`) | `POST /v2/cli.containers`      | SARIF 2.1.0 + OpenVEX 0.2.0                                        |
+| `license`  | `.vulnesis/sbom.cdx.json`     | `POST /v2/cli.license`         | SARIF 2.1.0 (license-policy rules) + OpenVEX 0.2.0                 |
 
 When `vulnesis scan` runs the consolidated multi-kind scanner, the CLI partitions the local SAST-engine output by `rule.Kind` (`sast` | `secrets` | `iac` | `oci`) and **submits one POST per non-empty kind**, each producing its own snapshot URL.
 
@@ -373,18 +373,18 @@ The SCA round-trip chunks PURLs (25/req). Raw manifest bodies ride only on the c
 
 ### Memory-yaml VEX is honoured
 
-`.vulnetix/memory.yaml` is the local triage source of truth. On every submission the CLI looks up each finding's status / justification / action-response in memory and forwards them as `memoryVexStatus` / `memoryVexJustification` / `memoryVexAction` payload fields. Server-side these win over the auto-computed reachability verdict (SCA) or default `in_triage` placeholder (SARIF), so the published `Triage` row + `OpenVexStatement` reflect the user's local decision.
+`.vulnesis/memory.yaml` is the local triage source of truth. On every submission the CLI looks up each finding's status / justification / action-response in memory and forwards them as `memoryVexStatus` / `memoryVexJustification` / `memoryVexAction` payload fields. Server-side these win over the auto-computed reachability verdict (SCA) or default `in_triage` placeholder (SARIF), so the published `Triage` row + `OpenVexStatement` reflect the user's local decision.
 
 ### Snapshot URL output
 
 On success the final stderr line is `{Kind} snapshot: https://www.vulnes.is/resolve/scanner-results/{uuid}`. The URL resolves to the IngestionSnapshot row and surfaces every artefact + finding + VEX statement attached to that run.
 
-### `.vulnetix/` directory layout
+### `.vulnesis/` directory layout
 
 Everything below is resolved relative to the scan root (`--path`), not the process working directory.
 
 ```
-.vulnetix/
+.vulnesis/
 ├── memory.yaml                 # local triage + VEX decisions (source of truth)
 ├── sbom.cdx.json               # SCA CycloneDX BOM + CDX-VEX (used by `sca` and `license`)
 ├── sast.sarif                  # SAST/secrets/iac/oci consolidated SARIF

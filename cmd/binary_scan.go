@@ -100,7 +100,7 @@ func runBinaryScan(cmd *cobra.Command) error {
 // coordinates — prints them, and merges them into the repository's CycloneDX file
 // so a container inventory includes dependencies no manifest declares.
 //
-// sbomRoot is the directory whose .vulnetix/sbom.cdx.json is updated; it is the
+// sbomRoot is the directory whose .vulnesis/sbom.cdx.json is updated; it is the
 // scanned project, not the container root filesystem being inspected.
 func reportBinaryPackages(cmd *cobra.Command, root, labelRoot, sourceLabel, sbomRoot string) {
 	owners := binpkg.OwnerIndex(nil)
@@ -150,11 +150,11 @@ func reportBinaryPackages(cmd *cobra.Command, root, labelRoot, sourceLabel, sbom
 }
 
 // mergeBinaryPackagesIntoBOM folds binary-discovered packages into
-// .vulnetix/sbom.cdx.json, leaving every existing component, vulnerability and
+// .vulnesis/sbom.cdx.json, leaving every existing component, vulnerability and
 // VEX statement in place. No file is created when there is nothing on disk yet:
 // `containers` is not the command that owns the SBOM.
 func mergeBinaryPackagesIntoBOM(tree binpkg.TreeResult, labelRoot, sourceLabel, sbomRoot string) error {
-	sbomPath := filepath.Join(sbomRoot, ".vulnetix", "sbom.cdx.json")
+	sbomPath := filepath.Join(sbomRoot, ".vulnesis", "sbom.cdx.json")
 	existing, err := parseCDXForScan(sbomPath)
 	if err != nil || existing == nil {
 		return nil

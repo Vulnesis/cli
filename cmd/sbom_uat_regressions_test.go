@@ -20,7 +20,7 @@ func resetCDXDepth(t *testing.T) {
 	})
 }
 
-// F5: a nonexistent path was created, with .vulnetix/sbom.cdx.json inside it,
+// F5: a nonexistent path was created, with .vulnesis/sbom.cdx.json inside it,
 // and reported as an empty project with exit 0.
 func TestCDXRefusesAPathThatDoesNotExist(t *testing.T) {
 	resetSBOMFlags(t)
@@ -150,13 +150,13 @@ func TestVEXLsRejectsAnUnknownStatus(t *testing.T) {
 // F19: report --explain for an unknown target printed nothing and exited 0.
 func TestReportExplainOfAnUnknownTargetFails(t *testing.T) {
 	root := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(root, ".vulnetix"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, ".vulnesis"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	sbom := `{"bomFormat":"CycloneDX","specVersion":"1.6","version":1,
 "components":[{"type":"library","bom-ref":"pkg:npm/lodash@4.17.20","name":"lodash","version":"4.17.20","purl":"pkg:npm/lodash@4.17.20"}],
 "vulnerabilities":[{"id":"CVE-2021-23337","affects":[{"ref":"pkg:npm/lodash@4.17.20"}],"ratings":[{"severity":"high"}]}]}`
-	if err := os.WriteFile(filepath.Join(root, ".vulnetix", "sbom.cdx.json"), []byte(sbom), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, ".vulnesis", "sbom.cdx.json"), []byte(sbom), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	saved := activeSurface

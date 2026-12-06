@@ -20,7 +20,7 @@ func statusEnv(t *testing.T) string {
 	t.Helper()
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv(auth.CredentialsDirEnv, filepath.Join(home, ".vulnetix"))
+	t.Setenv(auth.CredentialsDirEnv, filepath.Join(home, ".vulnesis"))
 	t.Setenv("SHELL", "/bin/bash")
 	t.Setenv("GOPROXY", "")
 	t.Setenv("NETRC", filepath.Join(home, ".netrc"))

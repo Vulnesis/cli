@@ -243,19 +243,19 @@ func runInfoTask(cmd *cobra.Command) error {
 	if creds, err := loadCredentialFile(auth.StoreProject); err == nil {
 		anyFound = true
 		if verr := verifyCredentials(creds); verr != nil {
-			formatSource(".vulnetix/credentials.json (project)", "······", fmt.Sprintf("(%s)", verr), false)
+			formatSource(".vulnesis/credentials.json (project)", "······", fmt.Sprintf("(%s)", verr), false)
 		} else {
-			formatSource(".vulnetix/credentials.json (project)", "······", display.Muted(t, fmt.Sprintf("%s, org: %s", creds.Method, creds.OrgID)), true)
+			formatSource(".vulnesis/credentials.json (project)", "······", display.Muted(t, fmt.Sprintf("%s, org: %s", creds.Method, creds.OrgID)), true)
 		}
 	} else {
-		formatNotFound(".vulnetix/credentials.json (project)", "······")
+		formatNotFound(".vulnesis/credentials.json (project)", "······")
 	}
 	progress.Update(3, "Checked project credential file")
 
 	// 4. Check home directory
 	progress.SetStage("Checking home credential file")
 	homeDir, _ := os.UserHomeDir()
-	homePath := filepath.Join(homeDir, ".vulnetix", "credentials.json")
+	homePath := filepath.Join(homeDir, ".vulnesis", "credentials.json")
 	homeLabel := homePath + " (home)"
 	if creds, err := loadCredentialFile(auth.StoreHome); err == nil {
 		anyFound = true
@@ -314,13 +314,13 @@ func loadCredentialFile(store auth.CredentialStore) (*auth.Credentials, error) {
 	var path string
 	switch store {
 	case auth.StoreProject:
-		path = filepath.Join(".vulnetix", "credentials.json")
+		path = filepath.Join(".vulnesis", "credentials.json")
 	case auth.StoreHome:
 		homeDir, err := os.UserHomeDir()
 		if err != nil {
 			return nil, err
 		}
-		path = filepath.Join(homeDir, ".vulnetix", "credentials.json")
+		path = filepath.Join(homeDir, ".vulnesis", "credentials.json")
 	default:
 		return nil, fmt.Errorf("unsupported store")
 	}
@@ -422,6 +422,7 @@ func Execute() error {
 		fmt.Fprintln(os.Stderr, "Error:", err)
 		return err
 	}
+	migrateStateDirs()
 	stopProfiles := startProfiles(os.Getenv("VULNETIX_PPROF_DIR"))
 	err := rootCmd.Execute()
 	stopProfiles()

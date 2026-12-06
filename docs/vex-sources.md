@@ -10,7 +10,7 @@ annotated, and in the total / suppressed / effective counts.
 |---|---|
 | `--vex-file <path>` | A file or a directory (one level of `.json` files). Repeatable. |
 | `--vex <path\|dir\|https URL>` | The same, and an `https://` URL is downloaded for the run (8 MiB cap, 30 s). Plain `http://` is refused. A `--vex` URL that cannot be fetched fails the scan: it was asked for, and a quiet gap would widen the gate. |
-| `VexSource` documents in `.vulnetix/config` | A `path` source is read from disk (relative to the repository root, then `.vulnetix/config`) and a `urls` source is fetched. A source that cannot be read is a warning. |
+| `VexSource` documents in `.vulnesis/config` | A `path` source is read from disk (relative to the repository root, then `.vulnesis/config`) and a `urls` source is fetched. A source that cannot be read is a warning. |
 | Vulnesis console | When the scan is authenticated, the statements the console holds for the repository as rules (see below). Community mode asks for nothing. |
 | `--no-vex` | Turns all of it off, the console's statements included. |
 
@@ -70,7 +70,7 @@ never sent back.
 
 A rule a `VexSource` made belongs to that source: its refresh writes and removes it. So
 `vulnesis ignore remove --uuid <rule>` refuses it and names the source, `ignore remove` by
-vulnerability id never reaches it, `ignore sync` leaves it out of `.vulnetix/memory.yaml`, and
+vulnerability id never reaches it, `ignore sync` leaves it out of `.vulnesis/memory.yaml`, and
 `ignore list` shows it as `VexSource/<name>` against its vulnerability and product. The server
 refuses a deactivation of such a rule as well (409). Change or remove the statement at the source,
 or the `VexSource`.

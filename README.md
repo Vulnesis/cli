@@ -68,8 +68,8 @@ NEEDS ACTION
   CRITICAL  requests 2.25.0 -> 2.33.0   CVE-2026-25645 +3   PoC-exploit   ./requirements.txt
 
 vulnesis scan: CLEAN  no sast findings
-  [OK] BOM:      ./.vulnetix/sbom.cdx.json
-  [OK] Memory:   ./.vulnetix/memory.yaml
+  [OK] BOM:      ./.vulnesis/sbom.cdx.json
+  [OK] Memory:   ./.vulnesis/memory.yaml
 ```
 
 Each row is one package: the version to move to clears every advisory on it. `vulnesis fix`
@@ -167,12 +167,15 @@ See the [Strix documentation](https://docs.vulnes.is/strix/) and the
 
 ## Configuration
 
+The CLI reads only `~/.vulnesis` and a project's `.vulnesis`. The `.vulnetix` directories from before the rename are moved on the first run, once per host and without overwriting anything newer, and are never read again ([docs/state-directories.md](./docs/state-directories.md)).
+
 | Where | What |
 |-------|------|
-| `~/.vulnetix/credentials.json` | Credentials from `vulnesis auth login` (the default `--store home`) |
-| `.vulnetix/credentials.json` | Project credentials, with `vulnesis auth login --store project` |
-| `.vulnetix/config/` | Platform IaC documents for `vulnesis config plan` and `apply`, VEX sources and licence exceptions ([docs/platform-iac.md](./docs/platform-iac.md)) |
-| `.vulnetix/memory.yaml`, `.vulnetix/sbom.cdx.json` | What the last scan found; `vulnesis report` reads them without rescanning |
+| `~/.vulnesis/credentials.json` | Credentials from `vulnesis auth login` (the default `--store home`) |
+| `.vulnesis/credentials.json` | Project credentials, with `vulnesis auth login --store project` |
+| `.vulnesis/config/` | Platform IaC documents for `vulnesis config plan` and `apply`, VEX sources and licence exceptions ([docs/platform-iac.md](./docs/platform-iac.md)) |
+| `.vulnesis/memory.yaml`, `.vulnesis/sbom.cdx.json` | What the last scan found; `vulnesis report` reads them without rescanning |
+| `~/.vulnesis/config.json` | Global config. `migrations` records the one-time move of `~/.vulnetix` and `.vulnetix` to their Vulnesis names ([docs/state-directories.md](./docs/state-directories.md)) |
 | `VULNETIX_ORG_ID`, `VULNETIX_API_KEY`, `VULNETIX_API_TOKEN` | Credentials from the environment, read before any file |
 | `VULNETIX_NO_ANALYTICS`, `DO_NOT_TRACK` | Turn off anonymous usage analytics |
 | `VULNETIX_BRAND` (alias `VULNESIS_BRAND`) | Which brand's hosts the CLI talks to and links: `vulnetix` (default) or `vulnesis`. See [Brand selection](#brand-selection) |

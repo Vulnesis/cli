@@ -11,7 +11,7 @@ is one `vulnesis config kinds` lists: a config-schemas kind, or a local kind (be
 
 | Case | Result |
 |---|---|
-| A file in `.vulnetix/config` with no `vulnetix.com/v1` content (SARIF, CycloneDX, OpenVEX, memory, credentials) | Skipped; a note is printed only with `-v` |
+| A file in `.vulnesis/config` with no `vulnetix.com/v1` content (SARIF, CycloneDX, OpenVEX, memory, credentials) | Skipped; a note is printed only with `-v` |
 | A `vulnetix.com/v1` document whose kind is unknown | Error |
 | A file that mixes documents with other content | Error |
 | A well-known file holding the wrong kind | Error |
@@ -22,10 +22,10 @@ is one `vulnesis config kinds` lists: a config-schemas kind, or a local kind (be
 
 | Path | Kind |
 |---|---|
-| `.vulnetix/config/**` (`.yaml`, `.yml`, `.json`) | any |
-| `.vulnetix/ai-firewall.yaml` | `AiFirewallPolicy` |
-| `.vulnetix/license-policy.yaml` | `LicensePolicy` |
-| `.vulnetix/license-exceptions.yaml` | `LicenseExceptions` |
+| `.vulnesis/config/**` (`.yaml`, `.yml`, `.json`) | any |
+| `.vulnesis/ai-firewall.yaml` | `AiFirewallPolicy` |
+| `.vulnesis/license-policy.yaml` | `LicensePolicy` |
+| `.vulnesis/license-exceptions.yaml` | `LicenseExceptions` |
 
 A well-known licence file written before documents carried `apiVersion` and `kind` is read as
 its file's kind, so an older repository keeps working.

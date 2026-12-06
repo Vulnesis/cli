@@ -226,7 +226,7 @@ func WriteSARIF(log *SARIFLog, path string) error {
 	if err != nil {
 		return fmt.Errorf("marshal sarif: %w", err)
 	}
-	// Ensure the parent (.vulnetix) exists — on a fresh --path target it may not
+	// Ensure the parent (.vulnesis) exists — on a fresh --path target it may not
 	// have been created yet when the SARIF is the first artefact written.
 	if dir := filepath.Dir(path); dir != "" && dir != "." {
 		if err := os.MkdirAll(dir, 0o755); err != nil {

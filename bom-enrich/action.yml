@@ -57,7 +57,7 @@ inputs:
   output-file:
     description: 'Where to write the enriched document'
     required: false
-    default: '.vulnetix/enriched.cdx.json'
+    default: '.vulnesis/enriched.cdx.json'
   no-licenses:
     description: 'Skip licence resolution: true or false'
     required: false

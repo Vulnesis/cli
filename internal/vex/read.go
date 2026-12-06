@@ -72,7 +72,7 @@ func LoadBytes(data []byte, path string) (*Document, error) {
 //
 // A path may be a file or a directory; directories are walked one level deep
 // for .json files. A file that is not VEX is skipped rather than fatal, because
-// the usual invocation is `--vex .vulnetix/` and that directory also holds
+// the usual invocation is `--vex .vulnesis/` and that directory also holds
 // SBOMs and SARIF — refusing to run because a sibling file is not VEX would be
 // obstructive. A file that IS VEX but fails to parse is an error, because the
 // user pointed at it deliberately.

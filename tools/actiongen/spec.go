@@ -53,7 +53,7 @@ type action struct {
 
 // vexInputs is the vex input of the scan actions: VEX documents, paths or https
 // URLs, one per line, each passed to the scan as --vex.
-var vexInputs = []input{{Name: "vex", Desc: "VEX documents to apply before the gates, one path, directory or https URL per line (passed as --vex). VexSource documents under .vulnetix/config apply too", Flag: "lines:--vex"}}
+var vexInputs = []input{{Name: "vex", Desc: "VEX documents to apply before the gates, one path, directory or https URL per line (passed as --vex). VexSource documents under .vulnesis/config apply too", Flag: "lines:--vex"}}
 
 // scanGatePlainInputs are the gate and path inputs of every scan command. They
 // are comma-separated or one per line, so a value with a space stays one value,
@@ -156,8 +156,8 @@ var actions = []action{
 	{Name: "github-publish", Title: "GitHub publish", Desc: "Publish existing results into GitHub: code scanning, the dependency graph, release assets and security campaigns (vulnesis gha publish).",
 		Script: "publish", CodeScanning: true, DependencyGraph: true,
 		Inputs: []input{
-			{Name: "sarif", Desc: "SARIF files to upload to code scanning, one per line (default: every .vulnetix/*.sarif under path)"},
-			{Name: "sbom", Desc: "CycloneDX SBOM to submit to the dependency graph (default: .vulnetix/sbom.cdx.json under path)"},
+			{Name: "sarif", Desc: "SARIF files to upload to code scanning, one per line (default: every .vulnesis/*.sarif under path)"},
+			{Name: "sbom", Desc: "CycloneDX SBOM to submit to the dependency graph (default: .vulnesis/sbom.cdx.json under path)"},
 			{Name: "campaigns", Desc: "Mirror Vulnetix remediation campaigns (Pro) as GitHub security campaigns (vulnesis gha publish campaigns). Run it as an organization-level scheduled job after code scanning has published: true or false", Default: "false"},
 			{Name: "campaigns-org", Desc: "GitHub organization that owns the campaigns; defaults to the repository owner"},
 			{Name: "campaigns-github-token", Desc: "GitHub token of an organization owner or security manager (a PAT or GitHub App token); the workflow token cannot manage campaigns. Defaults to github-token"},
@@ -168,7 +168,7 @@ var actions = []action{
 
 func configInputs(plan bool) []input {
 	in := []input{
-		{Name: "config-path", Desc: "Config documents, one file or directory per line (default: .vulnetix/config)"},
+		{Name: "config-path", Desc: "Config documents, one file or directory per line (default: .vulnesis/config)"},
 		{Name: "config-manager", Desc: "Manager the documents are declared by (default: gitops:<owner/repo> of this repository)"},
 		{Name: "config-prune", Desc: "Delete objects this manager owns that the documents no longer declare: true or false", Default: "false"},
 	}

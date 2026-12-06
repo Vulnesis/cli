@@ -31,7 +31,7 @@ var validSuppressionTypes = map[string]bool{
 }
 
 // suppressCmd — `vulnesis ignore` (alias `suppress`): manage "ignore" rules that
-// persist as Suppression records (backend + .vulnetix/memory.yaml) and filter
+// persist as Suppression records (backend + .vulnesis/memory.yaml) and filter
 // scanner findings before report output.
 var suppressCmd = &cobra.Command{
 	Use:     "ignore",
@@ -42,7 +42,7 @@ var suppressCmd = &cobra.Command{
 Rules are anchored by a rego rule id (the rego file id), a finding id
 (CVE/vuln id), an inventory component value (--value: an algorithm/SPDX id,
 certificate subject, model id or purl) or a file path — optionally narrowed to
-a line. They are persisted both locally in .vulnetix/memory.yaml and — when
+a line. They are persisted both locally in .vulnesis/memory.yaml and — when
 authenticated — in the Vulnetix backend so the whole organisation shares them.
 
 Beyond the scanner families, --category crypto and --category ai skip matching
@@ -74,7 +74,7 @@ var suppressRemoveCmd = &cobra.Command{
 
 var suppressSyncCmd = &cobra.Command{
 	Use:   "sync",
-	Short: "Pull remote suppression rules into .vulnetix/memory.yaml",
+	Short: "Pull remote suppression rules into .vulnesis/memory.yaml",
 	RunE:  runSuppressSync,
 }
 
@@ -86,7 +86,7 @@ func suppressResolveDir(cmd *cobra.Command) (rootPath, vulnetixDir string, git *
 	if abs, err := filepath.Abs(rootPath); err == nil {
 		rootPath = abs
 	}
-	vulnetixDir = filepath.Join(rootPath, ".vulnetix")
+	vulnetixDir = filepath.Join(rootPath, ".vulnesis")
 	git = gitctx.Collect(rootPath)
 	return rootPath, vulnetixDir, git
 }
@@ -168,7 +168,7 @@ func runSuppressAdd(cmd *cobra.Command, _ []string) error {
 
 	// Push to the backend first (best-effort) so we can persist the server uuid.
 	if isUnauthenticatedScan() {
-		fmt.Fprintln(os.Stderr, "note: not signed in; the rule is saved to .vulnetix/memory.yaml only. Run 'vulnesis auth login' to share rules with your organisation.")
+		fmt.Fprintln(os.Stderr, "note: not signed in; the rule is saved to .vulnesis/memory.yaml only. Run 'vulnesis auth login' to share rules with your organisation.")
 	}
 	if client := remoteSuppressionClient(); client != nil {
 		resp, err := client.CliSuppressionsSet(envForCliWithGit(git), toSetRequest(rec, expiresIn))

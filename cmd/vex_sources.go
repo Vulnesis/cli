@@ -19,7 +19,7 @@ import (
 // Where a scan's VEX comes from, beyond --vex-file:
 //
 //	--vex <path|dir|https URL>   repeatable; a URL is fetched for this run
-//	VexSource documents          declared in .vulnetix/config: a `path` source is
+//	VexSource documents          declared in .vulnesis/config: a `path` source is
 //	                             read from disk and a `urls` source is fetched, so
 //	                             a CI gate honours what the organization declared
 //	                             without a second flag

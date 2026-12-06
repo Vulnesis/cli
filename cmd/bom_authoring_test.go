@@ -230,7 +230,7 @@ func TestCDXRejectsASignedOverlayBeforeScanning(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "/signature") {
 		t.Fatalf("want an error naming /signature, got %v", err)
 	}
-	if _, statErr := os.Stat(filepath.Join(root, ".vulnetix", "sbom.cdx.json")); statErr == nil {
+	if _, statErr := os.Stat(filepath.Join(root, ".vulnesis", "sbom.cdx.json")); statErr == nil {
 		t.Error("a document was written despite the rejected overlay")
 	}
 }

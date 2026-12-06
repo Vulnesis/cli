@@ -63,7 +63,7 @@ inputs:
   output-file:
     description: 'Where to write the documents'
     required: false
-    default: '.vulnetix/config-export.yaml'
+    default: '.vulnesis/config-export.yaml'
 
 outputs:
   files:

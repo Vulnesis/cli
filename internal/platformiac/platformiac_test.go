@@ -38,37 +38,37 @@ func TestDiscoverRules(t *testing.T) {
 	}{
 		{name: "non-documents in the folder are skipped",
 			files: map[string]string{
-				".vulnetix/config/gate.yaml":     gate,
-				".vulnetix/config/scan.sarif":    sarifJSON,
-				".vulnetix/config/sbom.cdx.json": cdxJSON,
-				".vulnetix/config/memory.yaml":   "findings: {}\n",
-				".vulnetix/config/notes.txt":     "hello",
+				".vulnesis/config/gate.yaml":     gate,
+				".vulnesis/config/scan.sarif":    sarifJSON,
+				".vulnesis/config/sbom.cdx.json": cdxJSON,
+				".vulnesis/config/memory.yaml":   "findings: {}\n",
+				".vulnesis/config/notes.txt":     "hello",
 			},
 			want: []string{"QualityGate"}, note: "sbom.cdx.json"},
 		{name: "well-known files are read beside the folder",
 			files: map[string]string{
-				".vulnetix/config/gate.yaml": gate,
-				".vulnetix/ai-firewall.yaml": firewall,
+				".vulnesis/config/gate.yaml": gate,
+				".vulnesis/ai-firewall.yaml": firewall,
 			},
 			want: []string{"QualityGate", "AiFirewallPolicy"}},
 		{name: "an unknown kind is an error",
-			files:   map[string]string{".vulnetix/config/x.yaml": "apiVersion: vulnetix.com/v1\nkind: Nope\n"},
+			files:   map[string]string{".vulnesis/config/x.yaml": "apiVersion: vulnetix.com/v1\nkind: Nope\n"},
 			wantErr: `unknown kind "Nope"`},
 		{name: "mixing documents with other content is an error",
-			files:   map[string]string{".vulnetix/config/x.yaml": gate + "---\nfoo: bar\n"},
+			files:   map[string]string{".vulnesis/config/x.yaml": gate + "---\nfoo: bar\n"},
 			wantErr: "mixes"},
 		{name: "a well-known file holding the wrong kind is an error",
-			files:   map[string]string{".vulnetix/ai-firewall.yaml": gate},
+			files:   map[string]string{".vulnesis/ai-firewall.yaml": gate},
 			wantErr: "is for AiFirewallPolicy only"},
 		{name: "a named file that is not a document is an error",
 			files:   map[string]string{"scan.sarif.json": sarifJSON},
 			args:    []string{"scan.sarif.json"},
 			wantErr: "is not a Platform IaC document"},
 		{name: "a broken document is not skipped",
-			files:   map[string]string{".vulnetix/config/x.yaml": "apiVersion: vulnetix.com/v1\nkind: [\n"},
+			files:   map[string]string{".vulnesis/config/x.yaml": "apiVersion: vulnetix.com/v1\nkind: [\n"},
 			wantErr: "x.yaml"},
 		{name: "LicenseExceptions is a local kind",
-			files: map[string]string{".vulnetix/license-exceptions.yaml": "apiVersion: vulnetix.com/v1\nkind: LicenseExceptions\nblanket:\n  - license: MPL-2.0\n    reason: ok\n"},
+			files: map[string]string{".vulnesis/license-exceptions.yaml": "apiVersion: vulnetix.com/v1\nkind: LicenseExceptions\nblanket:\n  - license: MPL-2.0\n    reason: ok\n"},
 			want:  []string{"LicenseExceptions"}},
 	}
 	for _, tc := range cases {
@@ -134,16 +134,16 @@ func TestLoadSingleton(t *testing.T) {
 	if d, err := LoadSingleton(root, "AiFirewallPolicy"); err != nil || d != nil {
 		t.Fatalf("none: %v %v", d, err)
 	}
-	write(t, root, map[string]string{".vulnetix/ai-firewall.yaml": firewall})
+	write(t, root, map[string]string{".vulnesis/ai-firewall.yaml": firewall})
 	d, err := LoadSingleton(root, "AiFirewallPolicy")
 	if err != nil || d == nil || !d.WellKnown {
 		t.Fatalf("well-known: %+v %v", d, err)
 	}
-	write(t, root, map[string]string{".vulnetix/config/fw.yaml": firewall})
+	write(t, root, map[string]string{".vulnesis/config/fw.yaml": firewall})
 	if _, err := LoadSingleton(root, "AiFirewallPolicy"); err == nil || !strings.Contains(err.Error(), "defined more than once") {
 		t.Fatalf("both places must be an error, got %v", err)
 	}
-	if err := os.Remove(filepath.Join(root, ".vulnetix", "ai-firewall.yaml")); err != nil {
+	if err := os.Remove(filepath.Join(root, ".vulnesis", "ai-firewall.yaml")); err != nil {
 		t.Fatal(err)
 	}
 	if d, err := LoadSingleton(root, "AiFirewallPolicy"); err != nil || d == nil || d.WellKnown {

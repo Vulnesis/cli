@@ -14,7 +14,7 @@ import (
 func storedReportFixture(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(root, ".vulnetix"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, ".vulnesis"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	bom := `{
@@ -38,7 +38,7 @@ func storedReportFixture(t *testing.T) string {
 	     "properties":[{"name":"vulnetix:source-file","value":"package.json"}]}
 	  ]
 	}`
-	if err := os.WriteFile(filepath.Join(root, ".vulnetix", "sbom.cdx.json"), []byte(bom), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, ".vulnesis", "sbom.cdx.json"), []byte(bom), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	return root

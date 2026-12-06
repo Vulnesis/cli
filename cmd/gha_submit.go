@@ -404,7 +404,7 @@ func (s *ghaSubmitter) publishCycloneDX(res ghaFileResult, artifactName string, 
 	res.CategoryWhy = "format:cyclonedx"
 
 	// Same reasoning as the SARIF path: `vulnesis sca` already posted this
-	// inventory to /v2/cli.sca before writing .vulnetix/sbom.cdx.json.
+	// inventory to /v2/cli.sca before writing .vulnesis/sbom.cdx.json.
 	if isVulnetixOwnTool(meta.ToolName) {
 		res.Status = "skipped"
 		res.Reason = "produced by Vulnetix's own scanner; already published by the scan itself"
@@ -804,7 +804,7 @@ func firstErrorLine(report sarif.Report) string {
 // isVulnetixOwnTool reports whether a report was produced by Vulnetix's own
 // scanners rather than by a third-party tool.
 //
-// Those reports arrive here because vulnetix.yml uploads .vulnetix/*.sarif and
+// Those reports arrive here because vulnetix.yml uploads .vulnesis/*.sarif and
 // *.cdx.json as workflow artifacts, and this command collects every artifact in
 // the run. They must not be republished: each was already persisted by the
 // subcommand that produced it, and a second submission would mint a duplicate

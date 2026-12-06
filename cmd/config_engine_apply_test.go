@@ -69,13 +69,13 @@ func TestConfigPlanForbiddenNamesOwnerOnlyKinds(t *testing.T) {
 	}
 }
 
-// With no -f, plan reads .vulnetix/config and the well-known files.
+// With no -f, plan reads .vulnesis/config and the well-known files.
 func TestConfigPlanIncludesWellKnownFiles(t *testing.T) {
 	f := newFakeEngine(t)
 	dir := t.TempDir()
 	t.Chdir(dir)
-	writeConfigFile(t, filepath.Join(dir, ".vulnetix", "config"), "gate.yaml", validGate)
-	writeConfigFile(t, filepath.Join(dir, ".vulnetix"), "ai-firewall.yaml", "apiVersion: vulnetix.com/v1\nkind: AiFirewallPolicy\nspec: {}\n")
+	writeConfigFile(t, filepath.Join(dir, ".vulnesis", "config"), "gate.yaml", validGate)
+	writeConfigFile(t, filepath.Join(dir, ".vulnesis"), "ai-firewall.yaml", "apiVersion: vulnetix.com/v1\nkind: AiFirewallPolicy\nspec: {}\n")
 	lp, err := configschemas.Example("LicensePolicy", configschemas.Examples("LicensePolicy")[0])
 	if err != nil {
 		t.Fatal(err)
@@ -85,7 +85,7 @@ func TestConfigPlanIncludesWellKnownFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	lpYAML, _ := yaml.Marshal(lpDocs[0].Value)
-	writeConfigFile(t, filepath.Join(dir, ".vulnetix"), "license-policy.yaml", string(lpYAML))
+	writeConfigFile(t, filepath.Join(dir, ".vulnesis"), "license-policy.yaml", string(lpYAML))
 	_, errOut, err := runCmd(t, newConfigPlanCommand(), "", "--manager", "gitops:acme/platform")
 	if err != nil {
 		t.Fatalf("%v\n%s", err, errOut)

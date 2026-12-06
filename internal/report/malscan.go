@@ -412,7 +412,7 @@ func notCheckedRows(m MalscanReport, v malView, s *Style) string {
 func malNext(m MalscanReport, v malView, s *Style) []nextStep {
 	var steps []nextStep
 	if len(v.malicious)+len(v.suspicious) > 0 {
-		steps = append(steps, nextStep{"vulnesis malscan -o sarif", "every finding with its evidence (also in .vulnetix/malscan.sarif)"})
+		steps = append(steps, nextStep{"vulnesis malscan -o sarif", "every finding with its evidence (also in .vulnesis/malscan.sarif)"})
 		steps = append(steps, nextStep{"vulnesis sca --block-malware", "fail the build when a dependency is known malware"})
 	}
 	if m.FeedsEnabled && m.Indicators == 0 {

@@ -211,7 +211,7 @@ func attestVerifyOptionsFromFlags(cmd *cobra.Command) (AttestVerifyOptions, erro
 // attestProjectContext finds the repository the artefact belongs to.
 //
 // Two things come from it, both of which remove a flag the user would otherwise
-// have to know about: the project's own .vulnetix/trusted-root.pem, and the
+// have to know about: the project's own .vulnesis/trusted-root.pem, and the
 // "owner/repo" used to tell them whether the signer is their own CI or somebody
 // else's. Both degrade to empty outside a repository, which is a supported case
 // — verifying a downloaded artefact in /tmp is exactly when this matters most.

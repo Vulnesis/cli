@@ -86,7 +86,7 @@ func TestCodeScanningPublishUploadsOneCategoryPerKind(t *testing.T) {
 		t.Fatalf("categories %v, want %v", categories, want)
 	}
 	for _, k := range []string{"sast", "sca", "secrets"} {
-		if _, err := os.Stat(filepath.Join(root, ".vulnetix", "code-scanning", k+".sarif")); err != nil {
+		if _, err := os.Stat(filepath.Join(root, ".vulnesis", "code-scanning", k+".sarif")); err != nil {
 			t.Errorf("per-kind file %s: %v", k, err)
 		}
 	}
@@ -94,7 +94,7 @@ func TestCodeScanningPublishUploadsOneCategoryPerKind(t *testing.T) {
 
 func TestDependencyGraphPublish(t *testing.T) {
 	root := t.TempDir()
-	sbom := filepath.Join(root, ".vulnetix", "sbom.cdx.json")
+	sbom := filepath.Join(root, ".vulnesis", "sbom.cdx.json")
 	if err := os.MkdirAll(filepath.Dir(sbom), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +177,7 @@ func TestCodeScanningDryRunUploadsNothing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(root, ".vulnetix", "code-scanning", "sast.sarif")); err != nil {
+	if _, err := os.Stat(filepath.Join(root, ".vulnesis", "code-scanning", "sast.sarif")); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(out.String(), "nothing uploaded") {

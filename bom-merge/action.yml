@@ -57,7 +57,7 @@ inputs:
   output-file:
     description: 'Where to write the merged document'
     required: false
-    default: '.vulnetix/merged.cdx.json'
+    default: '.vulnesis/merged.cdx.json'
 
 outputs:
   files:

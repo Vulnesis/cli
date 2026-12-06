@@ -38,4 +38,4 @@ vulnetix-license:
   stage: security
   script:
     - vulnesis license
-    - cp .vulnetix/sbom.cdx.json dist/licenses.cdx.json
+    - cp .vulnesis/sbom.cdx.json dist/licenses.cdx.json

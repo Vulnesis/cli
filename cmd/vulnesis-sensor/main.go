@@ -48,6 +48,7 @@ import (
 	"time"
 
 	"github.com/vulnesis/cli/internal/binpkg"
+	"github.com/vulnesis/cli/internal/dirmigrate"
 	"github.com/vulnesis/cli/internal/sensor/agent"
 	"github.com/vulnesis/cli/internal/sensor/decide"
 	"github.com/vulnesis/cli/internal/sensor/dnsguard"
@@ -77,6 +78,16 @@ func main() {
 	// The re-executed half of `run`: installs the seccomp filter and becomes
 	// the workload. Does not return there.
 	execguard.MaybeChild()
+
+	// ~/.vulnetix moved to ~/.vulnesis (internal/dirmigrate); the sensor reads
+	// only the new name, so it migrates its own home first, once per host.
+	if notes, err := dirmigrate.Run(dirmigrate.Options{Version: version}); err != nil {
+		log.Printf("state directory migration incomplete, retrying next start: %v", err)
+	} else {
+		for _, n := range notes {
+			log.Print(n)
+		}
+	}
 
 	args := os.Args[1:]
 	run := run

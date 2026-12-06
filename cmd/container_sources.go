@@ -16,7 +16,7 @@ import (
 const maxContainerSourceFiles = 500
 
 // skippedSourceDirs are trees no image is built from.
-var skippedSourceDirs = map[string]bool{".git": true, "node_modules": true, "vendor": true, ".vulnetix": true, ".terraform": true}
+var skippedSourceDirs = map[string]bool{".git": true, "node_modules": true, "vendor": true, ".vulnesis": true, ".terraform": true}
 
 // isContainerfile reports whether a file name is a Dockerfile or Containerfile
 // by the names docker build and podman build look for, and the usual variants.

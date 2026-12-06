@@ -78,7 +78,7 @@ func WalkForScanFiles(opts WalkOptions) ([]DetectedFile, error) {
 			base := d.Name()
 			if base == "node_modules" || base == ".git" || base == ".hg" ||
 				base == "__pycache__" || base == ".tox" || base == ".venv" ||
-				base == "vendor" || base == ".cargo" || base == ".vulnetix" {
+				base == "vendor" || base == ".cargo" || base == ".vulnesis" {
 				return filepath.SkipDir
 			}
 

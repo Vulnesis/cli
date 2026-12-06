@@ -167,5 +167,5 @@ func graphCacheDir(off bool) string {
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(base, "vulnetix", "graph")
+	return filepath.Join(base, "vulnesis", "graph")
 }

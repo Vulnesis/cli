@@ -33,7 +33,7 @@ inputs:
     description: 'Vulnetix API token; the server resolves the organization. Passed to the CLI as VULNETIX_API_TOKEN, never on the command line'
     required: false
   vex:
-    description: 'VEX documents to apply before the gates (scan tasks: sca, sast, secrets, iac, containers), one path, directory or https URL per line, passed as --vex. VexSource documents under .vulnetix/config apply too'
+    description: 'VEX documents to apply before the gates (scan tasks: sca, sast, secrets, iac, containers), one path, directory or https URL per line, passed as --vex. VexSource documents under .vulnesis/config apply too'
     required: false
   upload-file:
     description: 'Path to artifact file to upload (used with task: upload)'
@@ -68,7 +68,7 @@ inputs:
     required: false
     default: 'false'
   config-path:
-    description: 'Config documents to plan or apply, one file or directory per line (default: .vulnetix/config)'
+    description: 'Config documents to plan or apply, one file or directory per line (default: .vulnesis/config)'
     required: false
   config-manager:
     description: 'Manager the documents are declared by (default: gitops:<owner/repo> of this repository)'
@@ -155,7 +155,7 @@ runs:
 
     # Credentials reach the CLI only as environment variables, which it reads
     # before any stored file (pkg/auth/credentials.go). Nothing is written to
-    # .vulnetix/credentials.json, so no credential can end up in an artifact a
+    # .vulnesis/credentials.json, so no credential can end up in an artifact a
     # later step uploads, and none appears on a command line.
     - name: Verify Vulnetix Authentication
       if: inputs.api-key != '' || inputs.api-token != ''

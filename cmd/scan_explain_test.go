@@ -48,10 +48,10 @@ func TestExplainPackagesNarrowsTheQuery(t *testing.T) {
 	sbom := `{"bomFormat":"CycloneDX","specVersion":"1.6","components":[
 	  {"type":"library","bom-ref":"u","name":"urllib3","version":"1.26.0"}],
 	  "vulnerabilities":[{"id":"CVE-2024-37891","references":[{"id":"GHSA-34jh-p97f-mpxf"}],"affects":[{"ref":"u"}]}]}`
-	if err := os.MkdirAll(filepath.Join(dir, ".vulnetix"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, ".vulnesis"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, ".vulnetix", "sbom.cdx.json"), []byte(sbom), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, ".vulnesis", "sbom.cdx.json"), []byte(sbom), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	for _, q := range []string{"CVE-2024-37891", "ghsa-34jh-p97f-mpxf"} {

@@ -168,8 +168,8 @@ func writeCrashBreadcrumb(r any) {
 	if err != nil {
 		return
 	}
-	path := dir + string(os.PathSeparator) + "vulnetix" + string(os.PathSeparator) + "lsp-crash.json"
-	_ = os.MkdirAll(dir+string(os.PathSeparator)+"vulnetix", 0o700)
+	path := dir + string(os.PathSeparator) + "vulnesis" + string(os.PathSeparator) + "lsp-crash.json"
+	_ = os.MkdirAll(dir+string(os.PathSeparator)+"vulnesis", 0o700)
 
 	payload, err := json.Marshal(map[string]any{
 		"ts":         time.Now().UTC().Format(time.RFC3339),

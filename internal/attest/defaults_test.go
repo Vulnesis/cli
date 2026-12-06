@@ -117,7 +117,7 @@ func TestProjectTrustRootIsDiscovered(t *testing.T) {
 	envelope := f.writeDSSE(t, "project.intoto.jsonl", []byte(`{}`))
 
 	projectRoot := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(projectRoot, ".vulnetix"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(projectRoot, ".vulnesis"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(

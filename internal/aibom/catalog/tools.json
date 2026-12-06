@@ -47,7 +47,7 @@
         ],
         "memory": [
           ".claude/**/memory/**",
-          ".vulnetix/memory.yaml"
+          ".vulnesis/memory.yaml"
         ],
         "ignore": [
           ".claudeignore"

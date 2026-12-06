@@ -40,7 +40,7 @@ var configSetCmd = &cobra.Command{
 	Short: "Set Vulnetix configuration",
 	Long: `Change one setting at a time from the command line.
 
-The declarative path is documents in .vulnetix/config/ with 'vulnesis config
+The declarative path is documents in .vulnesis/config/ with 'vulnesis config
 plan', 'config apply' and 'config export'. Of these commands, quality-gate,
 eol-policy and the policy form of package-firewall are aliases of 'config
 apply': they use the config engine and fall back to the legacy endpoint, with a
@@ -146,7 +146,7 @@ func runConfigSetPackageFirewall(cmd *cobra.Command, args []string) error {
 			}
 			return renderPackageFirewallAfterEngine(cmd, built.Config)
 		}
-		fmt.Fprintf(cmd.ErrOrStderr(), "Deprecated: the legacy package-firewall endpoint will be removed; declare a PackageFirewallPolicy document in .vulnetix/config/ and run 'vulnesis config apply'.\nUsing the legacy endpoint: %s.\n", reason)
+		fmt.Fprintf(cmd.ErrOrStderr(), "Deprecated: the legacy package-firewall endpoint will be removed; declare a PackageFirewallPolicy document in .vulnesis/config/ and run 'vulnesis config apply'.\nUsing the legacy endpoint: %s.\n", reason)
 	}
 
 	client, err := newPackageFirewallConfigClient(cmd)
@@ -348,7 +348,7 @@ Buckets are relative to standard calendar quarters (Q1 Jan–Mar … Q4 Oct–De
 A severity of "skip" disables findings for that bucket. Setting any policy
 opts the org in to synthetic EOL findings.
 
-Deprecated: declare a QualityGate document in .vulnetix/config/ and run
+Deprecated: declare a QualityGate document in .vulnesis/config/ and run
 'vulnesis config apply'. This command now sends the same document to the
 config engine, and uses the legacy endpoint when the engine refuses the
 credential or the change (unsetting with 'null').`,
@@ -423,7 +423,7 @@ for the org — members then fall back to their own scan flags / builtin default
 
   vulnesis config set quality-gate --severity null --cooldown null
 
-Deprecated: declare a QualityGate document in .vulnetix/config/ and run
+Deprecated: declare a QualityGate document in .vulnesis/config/ and run
 'vulnesis config apply'. This command now sends the same document to the
 config engine, and uses the legacy endpoint when the engine refuses the
 credential or the change (unsetting with 'null').`,

@@ -37,5 +37,5 @@ vulnetix-scan:
     when: always
     expire_in: 7 days
     paths:
-      - .vulnetix/sbom.cdx.json
-      - .vulnetix/sast.sarif
+      - .vulnesis/sbom.cdx.json
+      - .vulnesis/sast.sarif

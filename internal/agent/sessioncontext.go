@@ -95,7 +95,7 @@ func (r Runner) repoRiskSummary() string {
 		return ""
 	}
 
-	mem, err := memory.Load(filepath.Join(r.Root, ".vulnetix"))
+	mem, err := memory.Load(filepath.Join(r.Root, ".vulnesis"))
 	if err != nil || mem == nil || mem.LastScan == nil {
 		// No scan on record is worth one line: an agent that does not know a
 		// scan is available will not suggest one.
@@ -208,7 +208,7 @@ func (r Runner) answerAdvisoryIDs(ids []string) string {
 		return ""
 	}
 
-	mem, err := memory.Load(filepath.Join(r.Root, ".vulnetix"))
+	mem, err := memory.Load(filepath.Join(r.Root, ".vulnesis"))
 	if err != nil || mem == nil {
 		return ""
 	}

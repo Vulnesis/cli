@@ -136,11 +136,11 @@ func TestNothingCheckedIsNotPublishedToCodeScanning(t *testing.T) {
 func TestReplayOfAStoredScan(t *testing.T) {
 	write := func(t *testing.T, bom *cdx.BOM) string {
 		root := t.TempDir()
-		if err := os.MkdirAll(filepath.Join(root, ".vulnetix"), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Join(root, ".vulnesis"), 0o755); err != nil {
 			t.Fatal(err)
 		}
 		data, _ := json.Marshal(bom)
-		if err := os.WriteFile(filepath.Join(root, ".vulnetix", "sbom.cdx.json"), data, 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(root, ".vulnesis", "sbom.cdx.json"), data, 0o644); err != nil {
 			t.Fatal(err)
 		}
 		return root

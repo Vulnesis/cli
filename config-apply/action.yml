@@ -49,7 +49,7 @@ inputs:
     description: 'Attach every file the command wrote to the GitHub release with this tag (needs contents: write)'
     required: false
   config-path:
-    description: 'Config documents, one file or directory per line (default: .vulnetix/config)'
+    description: 'Config documents, one file or directory per line (default: .vulnesis/config)'
     required: false
   config-manager:
     description: 'Manager the documents are declared by (default: gitops:<owner/repo> of this repository)'

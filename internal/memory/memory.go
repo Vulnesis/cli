@@ -1,4 +1,4 @@
-// Package memory manages the .vulnetix/memory.yaml file that persists scan state
+// Package memory manages the .vulnesis/memory.yaml file that persists scan state
 // between runs — last scan summary, history, and cached findings.
 package memory
 
@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	// FileName is the basename of the memory file inside .vulnetix/.
+	// FileName is the basename of the memory file inside .vulnesis/.
 	FileName = "memory.yaml"
 	// maxHistory is the maximum number of historical scan records to retain.
 	maxHistory = 20
@@ -360,7 +360,7 @@ type SuppressionRecord struct {
 	Origin         string `yaml:"origin,omitempty"`
 }
 
-// Memory is the top-level .vulnetix/memory.yaml structure.
+// Memory is the top-level .vulnesis/memory.yaml structure.
 type Memory struct {
 	Version      string                       `yaml:"version"`
 	LastScan     *ScanRecord                  `yaml:"last_scan,omitempty"`
@@ -396,7 +396,7 @@ func (m *Memory) stampSeen(now string) (branch, ts string) {
 	return
 }
 
-// Load reads memory.yaml from the given .vulnetix directory.
+// Load reads memory.yaml from the given .vulnesis directory.
 // If the file does not exist, a fresh Memory is returned without error.
 // If the file is corrupt, a fresh Memory is returned (non-fatal).
 func Load(vulnetixDir string) (*Memory, error) {

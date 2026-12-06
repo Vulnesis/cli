@@ -82,7 +82,7 @@ func qualityGateSpecFromRequest(req vdb.CliQualityGateConfigRequest) (spec map[s
 // legacy endpoint when the engine cannot take the request.
 func setQualityGate(cmd *cobra.Command, command, title string, req vdb.CliQualityGateConfigRequest) error {
 	stderr := cmd.ErrOrStderr()
-	fmt.Fprintf(stderr, "Deprecated: 'vulnesis config set %s' will be removed; declare a QualityGate document in .vulnetix/config/ and run 'vulnesis config apply'.\n", command)
+	fmt.Fprintf(stderr, "Deprecated: 'vulnesis config set %s' will be removed; declare a QualityGate document in .vulnesis/config/ and run 'vulnesis config apply'.\n", command)
 
 	legacy := func(reason string) error {
 		fmt.Fprintf(stderr, "Using the legacy quality-gate endpoint: %s.\n", reason)

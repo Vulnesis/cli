@@ -13,7 +13,7 @@ import (
 // trees whose contents are already covered by manifest/installed-package
 // discovery, and the kernel pseudo-filesystems that appear when a caller points
 // this at a live root rather than an extracted image.
-var defaultSkipDirs = []string{".git", ".hg", ".svn", "node_modules", "proc", "sys", "dev", ".vulnetix"}
+var defaultSkipDirs = []string{".git", ".hg", ".svn", "node_modules", "proc", "sys", "dev", ".vulnesis"}
 
 // defaultMaxFileSize caps how large an artefact may be before it is skipped.
 // Package metadata lives in small sections; a multi-gigabyte blob is a model

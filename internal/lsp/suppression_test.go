@@ -167,9 +167,9 @@ func TestMissingMemoryFileIsNotAnError(t *testing.T) {
 // directory or the file inside it.
 func TestMemoryDirAcceptsEitherForm(t *testing.T) {
 	cases := map[string]string{
-		"":                       filepath.Join("/repo", ".vulnetix"),
-		".vulnetix":              filepath.Join("/repo", ".vulnetix"),
-		".vulnetix/memory.yaml":  filepath.Join("/repo", ".vulnetix"),
+		"":                       filepath.Join("/repo", ".vulnesis"),
+		".vulnesis":              filepath.Join("/repo", ".vulnesis"),
+		".vulnesis/memory.yaml":  filepath.Join("/repo", ".vulnesis"),
 		"config/vulnetix":        filepath.Join("/repo", "config", "vulnetix"),
 		"/abs/state":             "/abs/state",
 		"/abs/state/memory.yaml": "/abs/state",

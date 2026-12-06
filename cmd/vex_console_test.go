@@ -294,13 +294,13 @@ func TestIgnoreRemoveLeavesTheSourceRuleBehindALocalCopy(t *testing.T) {
 	asOrg(t)
 	cs := newConsoleServer(t, consoleRulesReply)
 	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, ".vulnetix"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, ".vulnesis"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	mem := "suppressions:\n" +
 		"  - uuid: vex-tea\n    finding_id: CVE-2020-8203\n    type: false_positive\n    is_active: true\n" +
 		"  - uuid: cli-1\n    finding_id: CVE-2020-8203\n    type: risk_accepted\n    is_active: true\n"
-	if err := os.WriteFile(filepath.Join(dir, ".vulnetix", "memory.yaml"), []byte(mem), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, ".vulnesis", "memory.yaml"), []byte(mem), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := runSuppressRemove(newRemoveCmd(t, dir, map[string]string{"finding": "CVE-2020-8203"}), nil); err != nil {
@@ -327,7 +327,7 @@ func TestIgnoreSyncLeavesVexSourceRulesWhereTheyAre(t *testing.T) {
 			t.Fatal(err)
 		}
 	})
-	data, err := os.ReadFile(filepath.Join(dir, ".vulnetix", "memory.yaml"))
+	data, err := os.ReadFile(filepath.Join(dir, ".vulnesis", "memory.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}

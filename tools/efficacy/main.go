@@ -696,11 +696,11 @@ func main() {
 			}
 		}
 		target := filepath.Join(dir, r.Path)
-		// A previous scan leaves .vulnetix/sbom.cdx.json behind, and a scan carries the
+		// A previous scan leaves .vulnesis/sbom.cdx.json behind, and a scan carries the
 		// components its findings reference over from it. Left in place, components from
 		// an earlier build of the tool (a Gemfile range read as a version) would be
 		// measured as if this build had produced them.
-		_ = os.RemoveAll(filepath.Join(target, ".vulnetix"))
+		_ = os.RemoveAll(filepath.Join(target, ".vulnesis"))
 		outFile := filepath.Join(*work, r.Name+".report.json")
 		_ = os.Remove(outFile)
 		depth := r.Depth
@@ -720,7 +720,7 @@ func main() {
 			results = append(results, repoResult{Name: r.Name, ScanErr: "bad report: " + err.Error()})
 			continue
 		}
-		res := compare(r.Name, &rep, bomPurls(filepath.Join(target, ".vulnetix", "sbom.cdx.json")), osv)
+		res := compare(r.Name, &rep, bomPurls(filepath.Join(target, ".vulnesis", "sbom.cdx.json")), osv)
 		results = append(results, res)
 		fmt.Fprintf(os.Stderr, "%-18s pkgs=%-4d counted=%-4d matched=%-4d FP=%-3d FN=%-3d ruledOutByUs=%-3d unverified=%d\n",
 			r.Name, res.Packages, res.Counted, res.Matched, res.FP, res.FN, res.OSVRulesOut, res.UnverifiedAdvisories)

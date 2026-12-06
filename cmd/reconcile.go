@@ -13,7 +13,7 @@ import (
 )
 
 // This file holds the machinery every scan-family subcommand shares to
-// reconcile the findings it produced against the ones `.vulnetix/memory.yaml`
+// reconcile the findings it produced against the ones `.vulnesis/memory.yaml`
 // remembers from prior runs, and to attest the resulting state changes as VEX.
 //
 // The contract, in one paragraph: a command records its current findings under
@@ -27,7 +27,7 @@ import (
 //
 // See `_system.md` → "Memory reconciliation and auto-VEX" for the decision tree.
 
-// vulnetixDirFor resolves the .vulnetix directory for a scan root. Every caller
+// vulnetixDirFor resolves the .vulnesis directory for a scan root. Every caller
 // must pass the same rootPath its scanner walked — the memory file belongs to
 // the scanned tree, not to the process working directory. An empty rootPath
 // means "the current directory", matching the --path flag default.
@@ -35,11 +35,11 @@ func vulnetixDirFor(rootPath string) string {
 	if rootPath == "" {
 		rootPath = "."
 	}
-	return filepath.Join(rootPath, ".vulnetix")
+	return filepath.Join(rootPath, ".vulnesis")
 }
 
 // toolVEXFile maps a tool tag to the OpenVEX artefact it writes inside
-// .vulnetix/. SCA and license are absent: they attest through the CycloneDX VEX
+// .vulnesis/. SCA and license are absent: they attest through the CycloneDX VEX
 // section of sbom.cdx.json instead (see cdxVEXForChanges).
 var toolVEXFile = map[string]string{
 	memory.ToolSAST:      "vex.openvex.json",
@@ -192,7 +192,7 @@ func cdxVEXForChanges(changes []memory.StateChange, sourceName string) []cdx.Vul
 }
 
 // writeToolOpenVEX writes an OpenVEX 0.2.0 document attesting the state changes
-// for a single tool, into that tool's artefact inside .vulnetix/. Returns "" and
+// for a single tool, into that tool's artefact inside .vulnesis/. Returns "" and
 // no error when there is nothing to attest, or when the tool attests through
 // CycloneDX rather than OpenVEX.
 func writeToolOpenVEX(rootPath, tool string, changes []memory.StateChange) (string, error) {

@@ -44,13 +44,13 @@ func cacheVersionDir(cliVersion string) string {
 	return "v" + v
 }
 
-// NewDiskCache creates a new disk cache rooted at ~/.vulnetix/cache/vdb/vX.Y.
+// NewDiskCache creates a new disk cache rooted at ~/.vulnesis/cache/vdb/vX.Y.
 func NewDiskCache(cliVersion string) (*DiskCache, error) {
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
 		return nil, fmt.Errorf("cache: user home dir: %w", err)
 	}
-	dir := filepath.Join(homeDir, ".vulnetix", "cache", "vdb", cacheVersionDir(cliVersion))
+	dir := filepath.Join(homeDir, ".vulnesis", "cache", "vdb", cacheVersionDir(cliVersion))
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return nil, fmt.Errorf("cache: mkdir %s: %w", dir, err)
 	}
@@ -65,13 +65,13 @@ func NewDiskCacheAt(dir string) (*DiskCache, error) {
 	return &DiskCache{dir: dir}, nil
 }
 
-// CacheBaseDir returns the parent directory of all versioned cache dirs (~/.vulnetix/cache/vdb).
+// CacheBaseDir returns the parent directory of all versioned cache dirs (~/.vulnesis/cache/vdb).
 func CacheBaseDir() (string, error) {
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
 		return "", fmt.Errorf("cache: user home dir: %w", err)
 	}
-	return filepath.Join(homeDir, ".vulnetix", "cache", "vdb"), nil
+	return filepath.Join(homeDir, ".vulnesis", "cache", "vdb"), nil
 }
 
 // CleanOldCaches removes cache directories for CLI versions other than cliVersion.

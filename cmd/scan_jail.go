@@ -69,7 +69,7 @@ func runJailPassForScan(ctx context.Context, rootPath string, knownSnapshots []s
 		KnownSnapshotUuids: knownSnapshots,
 		// Artefacts belong to the `jail` command. A scan that silently wrote
 		// jail.vex.json alongside its own SBOM would surprise anyone reading the
-		// .vulnetix directory, and the scan already emits VEX of its own.
+		// .vulnesis directory, and the scan already emits VEX of its own.
 		WriteVex:   false,
 		WriteSarif: false,
 	}

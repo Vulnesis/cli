@@ -52,7 +52,7 @@ func TestRemoveCredentials(t *testing.T) {
 	keyring.MockInit()
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv(CredentialsDirEnv, filepath.Join(home, ".vulnetix"))
+	t.Setenv(CredentialsDirEnv, filepath.Join(home, ".vulnesis"))
 	t.Chdir(t.TempDir())
 
 	if err := SaveCredentials(&Credentials{OrgID: "org", APIKey: "key", Method: DirectAPIKey}, StoreHome); err != nil {
@@ -61,7 +61,7 @@ func TestRemoveCredentials(t *testing.T) {
 	if err := RemoveCredentials(); err != nil {
 		t.Fatalf("remove: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(home, ".vulnetix", "credentials.json")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(home, ".vulnesis", "credentials.json")); !os.IsNotExist(err) {
 		t.Fatalf("credentials file still present after RemoveCredentials (stat err %v)", err)
 	}
 }
@@ -223,7 +223,7 @@ func TestKeyringRoundTripStripsAndHydratesSecrets(t *testing.T) {
 		t.Fatalf("SaveCredentials: %v", err)
 	}
 
-	path := filepath.Join(home, ".vulnetix", credentialsFile)
+	path := filepath.Join(home, ".vulnesis", credentialsFile)
 	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("read credentials: %v", err)
@@ -273,7 +273,7 @@ func TestAllSourceStatusDetailedMarksKeyringActive(t *testing.T) {
 
 func TestLoadFromFile_NoFile(t *testing.T) {
 	_, err := loadFromFile(StoreProject)
-	// Project-relative .vulnetix/credentials.json probably doesn't exist in test
+	// Project-relative .vulnesis/credentials.json probably doesn't exist in test
 	if err == nil {
 		t.Log("project credentials file found unexpectedly — ok if exists")
 	}

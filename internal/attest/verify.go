@@ -301,7 +301,7 @@ type Options struct {
 	// own root, then the embedded public-good one — see resolveAnchor.
 	TrustedRootPath string
 	// ProjectRoot is the repository the artefact belongs to. Used to discover
-	// .vulnetix/trusted-root.pem, and to notice when the signer is that
+	// .vulnesis/trusted-root.pem, and to notice when the signer is that
 	// repository's own CI.
 	ProjectRoot string
 	// RepoFullName is the "owner/repo" of ProjectRoot, when it is known.

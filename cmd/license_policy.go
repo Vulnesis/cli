@@ -25,8 +25,8 @@ import (
 
 // Default discovery paths, relative to the scanned root.
 const (
-	defaultPolicyPath     = ".vulnetix/license-policy.yaml"
-	defaultExceptionsPath = ".vulnetix/license-exceptions.yaml"
+	defaultPolicyPath     = ".vulnesis/license-policy.yaml"
+	defaultExceptionsPath = ".vulnesis/license-exceptions.yaml"
 )
 
 // addLicenseGovernanceFlags registers --policy-file and --exceptions-file.
@@ -39,9 +39,9 @@ func addLicenseGovernanceFlags(cmd *cobra.Command) {
 		return
 	}
 	cmd.Flags().String("policy-file", "",
-		"Licence policy document (default: <path>/.vulnetix/license-policy.yaml when present)")
+		"Licence policy document (default: <path>/.vulnesis/license-policy.yaml when present)")
 	cmd.Flags().String("exceptions-file", "",
-		"Approved licence exceptions (default: <path>/.vulnetix/license-exceptions.yaml when present)")
+		"Approved licence exceptions (default: <path>/.vulnesis/license-exceptions.yaml when present)")
 }
 
 // loadLicenseGovernance resolves the policy and exception set for a run.
@@ -99,7 +99,7 @@ func loadExceptionsFor(rootPath, explicit string) (*license.ExceptionSet, error)
 var licensePolicyCmd = &cobra.Command{
 	Use:   "policy",
 	Short: "Manage the declarative licence policy",
-	Long: `Manage .vulnetix/license-policy.yaml.
+	Long: `Manage .vulnesis/license-policy.yaml.
 
 A policy classifies licences by category — permissive, weak copyleft, strong
 copyleft, proprietary, unknown — and attaches a severity to each. That is how
@@ -120,7 +120,7 @@ Subcommands:
 var licensePolicyInitCmd = &cobra.Command{
 	Use:   "init",
 	Short: "Write a recommended starting policy",
-	Long: `Write a starting licence policy to .vulnetix/license-policy.yaml.
+	Long: `Write a starting licence policy to .vulnesis/license-policy.yaml.
 
 The written policy is deliberately stricter than the built-in default: it flags
 proprietary licences, treats AGPL and SSPL as strong copyleft (their obligation
@@ -297,7 +297,7 @@ func runLicensePolicyValidate(cmd *cobra.Command, args []string) error {
 var licenseExceptionsCmd = &cobra.Command{
 	Use:   "exceptions",
 	Short: "Manage approved licence exceptions",
-	Long: `Manage .vulnetix/license-exceptions.yaml.
+	Long: `Manage .vulnesis/license-exceptions.yaml.
 
 Every real policy has exceptions — a vendored MPL-2.0 utility counsel signed
 off, a GPL build tool that never ships. What matters is whether the exception is
@@ -319,7 +319,7 @@ Subcommands:
 var licenseExceptionsLsCmd = &cobra.Command{
 	Use:   "ls",
 	Short: "List approved licence exceptions",
-	Long: `List the exceptions in .vulnetix/license-exceptions.yaml.
+	Long: `List the exceptions in .vulnesis/license-exceptions.yaml.
 
 Shows what each exception covers, who approved it, and whether it is still
 valid. Expired exceptions are listed and marked, because an exception that has
@@ -506,7 +506,7 @@ func runLicenseExceptionsCheck(cmd *cobra.Command, args []string) error {
 var licenseExceptionsAddCmd = &cobra.Command{
 	Use:   "add",
 	Short: "Append a licence exception",
-	Long: `Append an exception to .vulnetix/license-exceptions.yaml.
+	Long: `Append an exception to .vulnesis/license-exceptions.yaml.
 
 Either --license (a blanket exception covering that licence wherever it appears)
 or one of --purl / --name (an exception covering one package). --reason is
@@ -750,8 +750,8 @@ func init() {
 
 // licenseSingleton finds the repository's one document of a licence kind
 // through internal/platformiac: the well-known file
-// (.vulnetix/license-policy.yaml, .vulnetix/license-exceptions.yaml) or a
-// document in .vulnetix/config, never both. It returns the document in the
+// (.vulnesis/license-policy.yaml, .vulnesis/license-exceptions.yaml) or a
+// document in .vulnesis/config, never both. It returns the document in the
 // repository form license.ParsePolicy and ParseExceptions read, or nil when
 // there is none.
 func licenseSingleton(rootPath, kind string) ([]byte, error) {

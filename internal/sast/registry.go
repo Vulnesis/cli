@@ -32,13 +32,13 @@ func ResolveURL(registry string, ref RuleRef) string {
 
 // CacheDir returns the OS-native cache directory for a rule repository.
 //
-//	Linux:   ~/.cache/vulnetix/rules/<org>/<repo>/
-//	macOS:   ~/Library/Caches/vulnetix/rules/<org>/<repo>/
+//	Linux:   ~/.cache/vulnesis/rules/<org>/<repo>/
+//	macOS:   ~/Library/Caches/vulnesis/rules/<org>/<repo>/
 //	Windows: %LOCALAPPDATA%\vulnetix\rules\<org>\<repo>\
 func CacheDir(ref RuleRef) (string, error) {
 	base, err := os.UserCacheDir()
 	if err != nil {
 		return "", fmt.Errorf("cache dir: %w", err)
 	}
-	return filepath.Join(base, "vulnetix", "rules", ref.Org, ref.Repo), nil
+	return filepath.Join(base, "vulnesis", "rules", ref.Org, ref.Repo), nil
 }

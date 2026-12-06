@@ -185,7 +185,7 @@ func isolateHome(t *testing.T) string {
 func TestCleanOldCachesRemovesOtherVersions(t *testing.T) {
 	home := isolateHome(t)
 
-	baseDir := filepath.Join(home, ".vulnetix", "cache", "vdb")
+	baseDir := filepath.Join(home, ".vulnesis", "cache", "vdb")
 	for _, name := range []string{"v1.7", "v1.8", "v1.9"} {
 		if err := os.MkdirAll(filepath.Join(baseDir, name), 0700); err != nil {
 			t.Fatal(err)
@@ -237,7 +237,7 @@ func TestNewDiskCacheDirLayout(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewDiskCache: %v", err)
 	}
-	want := filepath.Join(home, ".vulnetix", "cache", "vdb", "v1.8")
+	want := filepath.Join(home, ".vulnesis", "cache", "vdb", "v1.8")
 	if got := c.Dir(); got != want {
 		t.Fatalf("Dir() = %q, want %q", got, want)
 	}
@@ -253,7 +253,7 @@ func TestNewDiskCacheDirLayout(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CacheBaseDir: %v", err)
 	}
-	if want := filepath.Join(home, ".vulnetix", "cache", "vdb"); baseDir != want {
+	if want := filepath.Join(home, ".vulnesis", "cache", "vdb"); baseDir != want {
 		t.Fatalf("CacheBaseDir() = %q, want %q", baseDir, want)
 	}
 }

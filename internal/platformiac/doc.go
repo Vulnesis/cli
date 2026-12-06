@@ -3,7 +3,7 @@
 // The rule, in one place: a document is Platform IaC if and only if its
 // apiVersion is vulnetix.com/v1 and its kind is one config-schemas knows. A
 // kind whose schema carries x-vulnetix.validateOnly is validated here and never
-// sent to the config engine. Everything else under .vulnetix/ (SARIF,
+// sent to the config engine. Everything else under .vulnesis/ (SARIF,
 // CycloneDX, OpenVEX, memory, credentials) is not, and is skipped where it sits
 // in a folder.
 //

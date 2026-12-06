@@ -22,8 +22,8 @@ func TestConfigPlanSendsDetectionRuleFileAsBody(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir)
 	rule := "title: Brute force\nlogsource: {product: linux}\ndetection: {selection: {a: 1}, condition: selection}\n"
-	writeConfigFile(t, filepath.Join(dir, ".vulnetix", "config", "siem", "rules"), "brute-force.yml", rule)
-	writeConfigFile(t, filepath.Join(dir, ".vulnetix", "config"), "rule.yaml", detectionRuleDoc)
+	writeConfigFile(t, filepath.Join(dir, ".vulnesis", "config", "siem", "rules"), "brute-force.yml", rule)
+	writeConfigFile(t, filepath.Join(dir, ".vulnesis", "config"), "rule.yaml", detectionRuleDoc)
 	if _, _, err := runCmd(t, newConfigPlanCommand(), "", "--manager", "gitops:acme/platform"); err != nil {
 		t.Fatal(err)
 	}

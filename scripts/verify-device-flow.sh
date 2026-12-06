@@ -34,7 +34,7 @@ DEVICE_API="${WEB_URL}/api/site/v1/cli/device"
 SITE_API_PID=""
 WEBSITE_PID=""
 LOG_DIR="$(mktemp -d)"
-CREDS="${CLI_DIR}/.vulnetix/credentials.json"
+CREDS="${CLI_DIR}/.vulnesis/credentials.json"
 
 RED=$'\033[31m'; GREEN=$'\033[32m'; YELLOW=$'\033[33m'; BOLD=$'\033[1m'; OFF=$'\033[0m'
 

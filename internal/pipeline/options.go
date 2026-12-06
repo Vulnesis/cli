@@ -61,7 +61,7 @@ type Options struct {
 	// passed, so the engine has one thing to check rather than two.
 	VEXFiles []string
 
-	// VEXConfig reads the VexSource documents declared under .vulnetix/config
+	// VEXConfig reads the VexSource documents declared under .vulnesis/config
 	// (path and urls sources) as well. False when --no-vex was passed.
 	VEXConfig bool
 
@@ -131,7 +131,7 @@ type Options struct {
 	// RuleID restricts the run to a single VNX-NNNN rule.
 	RuleID string
 	// BeforeMemory, when set, runs once, immediately before the run first reads
-	// .vulnetix/memory.yaml. The scan command finishes the malscan pass there:
+	// .vulnesis/memory.yaml. The scan command finishes the malscan pass there:
 	// the engine runs alongside dependency parsing and the VDB lookup, and its
 	// memory reconcile, SARIF and upload still land before this run reads or
 	// writes memory, as they did when the pass ran first.

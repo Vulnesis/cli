@@ -25,7 +25,7 @@ import (
 // vex.go — owner file for the `vex` command family: the READ side of VEX.
 //
 // internal/triage writes VEX from this CLI's own triage decisions, and
-// cmd/reconcile.go emits five variants into .vulnetix/. None of that could read
+// cmd/reconcile.go emits five variants into .vulnesis/. None of that could read
 // a VEX document back in — so the case VEX actually exists for, an upstream
 // publishing "this CVE does not affect the configuration we ship", had no way
 // to reach a scan.

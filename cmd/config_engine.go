@@ -84,10 +84,10 @@ type configInput struct {
 // resolve reads the secrets their valueFrom references name.
 func loadConfigInput(cmd *cobra.Command, files []string, resolve bool) (*configInput, error) {
 	// With no -f the well-known files are part of the input, as they are for
-	// config validate: .vulnetix/ai-firewall.yaml (AiFirewallPolicy, sent) and
-	// .vulnetix/license-policy.yaml and license-exceptions.yaml (validated here
+	// config validate: .vulnesis/ai-firewall.yaml (AiFirewallPolicy, sent) and
+	// .vulnesis/license-policy.yaml and license-exceptions.yaml (validated here
 	// and not sent, since config-schemas marks them validateOnly). A kind
-	// defined both there and under .vulnetix/config is a duplicate and refused.
+	// defined both there and under .vulnesis/config is a duplicate and refused.
 	docs, _, err := discoverConfigDocuments(cmd, files, true)
 	if err != nil {
 		return nil, err
@@ -305,7 +305,7 @@ type configCommon struct {
 }
 
 func (c *configCommon) bind(cmd *cobra.Command) {
-	cmd.Flags().StringArrayVarP(&c.files, "file", "f", nil, "file or directory of documents (repeatable; - for stdin; default .vulnetix/config)")
+	cmd.Flags().StringArrayVarP(&c.files, "file", "f", nil, "file or directory of documents (repeatable; - for stdin; default .vulnesis/config)")
 	cmd.Flags().StringVar(&c.manager, "manager", "", "who declares these documents: terraform, console or gitops:<owner/repo> (default: gitops:<this GitHub repo>)")
 	cmd.Flags().BoolVar(&c.prune, "prune", false, "delete objects this manager owns that the documents no longer declare")
 }
@@ -380,7 +380,7 @@ func newConfigPlanCommand() *cobra.Command {
 		Short: "Show what applying config-as-code documents would change",
 		Long: `Plan vulnetix.com/v1 config documents against the organization's live state.
 
-Reads every .yaml, .yml and .json file under .vulnetix/config/ (recursively),
+Reads every .yaml, .yml and .json file under .vulnesis/config/ (recursively),
 or the files and directories given with -f, validates them offline, resolves
 valueFrom secrets on this machine, and asks the config engine what applying
 them would do: create, update, delete or no change per object, with a field
@@ -393,7 +393,7 @@ manager cannot be changed, and --prune only deletes objects this manager owns.
 Exit status: 0 when the plan can be applied, 3 when it has blocking
 conditions, 2 for a usage error, 1 for anything else.`,
 		Example: `  vulnesis config plan
-  vulnesis config plan -f .vulnetix/config/quality-gate.yaml -o json
+  vulnesis config plan -f .vulnesis/config/quality-gate.yaml -o json
   vulnesis config plan --manager gitops:acme/platform-config --prune`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -654,16 +654,16 @@ func newConfigExportCommand() *cobra.Command {
 		Short: "Write the organization's configuration as code",
 		Long: `Export the organization's live configuration from the config engine.
 
-  yaml  vulnetix.com/v1 documents for .vulnetix/config/
+  yaml  vulnetix.com/v1 documents for .vulnesis/config/
   hcl   Terraform resources with import blocks, so adopting shows no changes
   sh    a bash script that runs 'vulnesis config apply -f -' with the YAML inline
 
 Secrets are never exported; they come back as valueFrom.env placeholders.
 With -f the documents given are rendered instead of the live state (a draft),
 which converts YAML to HCL or a script without applying anything.`,
-		Example: `  vulnesis config export > .vulnetix/config/all.yaml
+		Example: `  vulnesis config export > .vulnesis/config/all.yaml
   vulnesis config export --kind QualityGate --format hcl -o quality-gate.tf
-  vulnesis config export -f .vulnetix/config --format sh`,
+  vulnesis config export -f .vulnesis/config --format sh`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			switch format {

@@ -113,7 +113,7 @@ func runUpload(cmd *cobra.Command, args []string) error {
 	} else {
 		found, ok := upload.FindVulnetixDir()
 		if !ok {
-			ctx.Logger.Result(display.WarningMark(t) + " No .vulnetix/ directory found.\n" +
+			ctx.Logger.Result(display.WarningMark(t) + " No .vulnesis/ directory found.\n" +
 				"Run 'vulnesis scan' to generate artifacts, then 'vulnesis upload'.\n" +
 				"Or use --file to specify a file directly.")
 			return nil
@@ -148,7 +148,7 @@ func runUpload(cmd *cobra.Command, args []string) error {
 		res, err := publishLocalFile(submitter, f.Path)
 		switch {
 		case err != nil && isAlreadyPublished(err):
-			// Discovery mode walks .vulnetix/, which is where Vulnetix's own
+			// Discovery mode walks .vulnesis/, which is where Vulnetix's own
 			// scanners write. Those were published when they ran, so this is
 			// the expected case, not a failure.
 			skipped++
@@ -236,7 +236,7 @@ func printPublishResult(t *display.Terminal, filePath string, res ghaFileResult,
 
 func init() {
 	uploadCmd.Flags().StringVar(&uploadFile, "file", "", "Path to a specific artifact file to upload")
-	uploadCmd.Flags().StringVar(&uploadDir, "dir", "", "Directory to scan for artifacts (overrides .vulnetix/ discovery)")
+	uploadCmd.Flags().StringVar(&uploadDir, "dir", "", "Directory to scan for artifacts (overrides .vulnesis/ discovery)")
 	uploadCmd.Flags().StringVar(&uploadOrgID, "org-id", "", "Organization ID (UUID, uses stored credentials if not set)")
 	// Kept for the scripts that pass it. It used to address the retired blob
 	// endpoint; it now overrides the API base the typed endpoints are called on,

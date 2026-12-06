@@ -60,7 +60,7 @@ inputs:
     description: 'Attach every file the command wrote to the GitHub release with this tag (needs contents: write)'
     required: false
   vex:
-    description: 'VEX documents to apply before the gates, one path, directory or https URL per line (passed as --vex). VexSource documents under .vulnetix/config apply too'
+    description: 'VEX documents to apply before the gates, one path, directory or https URL per line (passed as --vex). VexSource documents under .vulnesis/config apply too'
     required: false
   fail-on:
     description: 'Exit 1 when any of these hold, one per line or comma-separated: low, medium, high, critical, kev, malware, unpinned, exploit=poc and the rest of --fail-on'

@@ -32,7 +32,7 @@ func TestBuildVEXIngestRequests(t *testing.T) {
 		CurrentCommit: "abc123",
 	}
 	docs := []vexRawDocument{
-		{Path: filepath.Join(root, ".vulnetix", "x.openvex.json"), Data: []byte(testOpenVEX)},
+		{Path: filepath.Join(root, ".vulnesis", "x.openvex.json"), Data: []byte(testOpenVEX)},
 		{Path: filepath.Join(root, "dup.json"), Data: []byte(testOpenVEX)}, // same bytes: sent once
 		{Path: filepath.Join(root, "notes.json"), Data: []byte(`{"hello":"world"}`)},
 		{Path: "/elsewhere/vendor.cdx.json", Data: []byte(`{"bomFormat":"CycloneDX","specVersion":"1.6"}`)},
@@ -52,7 +52,7 @@ func TestBuildVEXIngestRequests(t *testing.T) {
 		t.Fatalf("documents = %+v, want the OpenVEX and the CycloneDX", r.Documents)
 	}
 	first := r.Documents[0]
-	if first.Path != ".vulnetix/x.openvex.json" || first.Format != "openvex" {
+	if first.Path != ".vulnesis/x.openvex.json" || first.Format != "openvex" {
 		t.Errorf("first doc = %+v", first)
 	}
 	sum := sha256.Sum256([]byte(testOpenVEX))

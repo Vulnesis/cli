@@ -37,7 +37,7 @@ var ghaInitCmd = &cobra.Command{
 	Use:   "init [path]",
 	Short: "Write this repository's managed Vulnetix workflow",
 	Long: `Write .github/workflows/vulnetix.yml from what the repository is made of and
-.vulnetix/workflow.yaml.
+.vulnesis/workflow.yaml.
 
 A language counts at 10 or more files and 2% of the source. One or two languages
 get a sast/<language> job each, and the largest job carries a rest step so the

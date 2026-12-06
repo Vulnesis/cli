@@ -44,7 +44,7 @@ func defaultTokenStoreDir() string {
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(home, ".vulnetix", "cache", "tokens")
+	return filepath.Join(home, ".vulnesis", "cache", "tokens")
 }
 
 // tokenKey identifies the credential + endpoint a token was issued for. The

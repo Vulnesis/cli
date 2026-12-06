@@ -11,7 +11,7 @@ import (
 const credentialsFile = "credentials.json"
 
 // CredentialsDirEnv overrides the default home credential directory
-// (~/.vulnetix). Project credentials are unaffected.
+// (~/.vulnesis). Project credentials are unaffected.
 const CredentialsDirEnv = "VULNETIX_CREDENTIALS_DIR"
 
 // SourceStatus describes one credential source for status output.
@@ -93,8 +93,8 @@ func SaveCredentialsInDir(creds *Credentials, store CredentialStore, baseDir str
 //  0. Authentik API token (VULNETIX_API_TOKEN env; org resolved server-side)
 //  1. Direct API Key env vars (VULNETIX_API_KEY + VULNETIX_ORG_ID)
 //  2. SigV4 env vars (VVD_ORG + VVD_SECRET)
-//  3. Project dotfile (.vulnetix/credentials.json)
-//  4. Home directory (~/.vulnetix/credentials.json)
+//  3. Project dotfile (.vulnesis/credentials.json)
+//  4. Home directory (~/.vulnesis/credentials.json)
 //  5. Package Firewall netrc entry (packages.vulnetix.com)
 func LoadCredentials() (*Credentials, error) {
 	// 0. Authentik API token (current credential; org resolved server-side).
@@ -190,15 +190,15 @@ func CredentialSource() string {
 	}
 	if _, err := loadFromFile(StoreProject); err == nil {
 		if creds, _ := loadFromFile(StoreProject); creds != nil && creds.usesKeyring() {
-			return "keyring (project .vulnetix/credentials.json)"
+			return "keyring (project .vulnesis/credentials.json)"
 		}
-		return "project (.vulnetix/credentials.json)"
+		return "project (.vulnesis/credentials.json)"
 	}
 	if _, err := loadFromFile(StoreHome); err == nil {
 		if creds, _ := loadFromFile(StoreHome); creds != nil && creds.usesKeyring() {
-			return "keyring (home ~/.vulnetix/credentials.json)"
+			return "keyring (home ~/.vulnesis/credentials.json)"
 		}
-		return "home (~/.vulnetix/credentials.json)"
+		return "home (~/.vulnesis/credentials.json)"
 	}
 	if _, err := LoadNetrcCredentials(); err == nil {
 		return "netrc (" + PackageFirewallMachine() + ")"
@@ -254,14 +254,14 @@ func AllSourceStatusDetailed() []SourceStatus {
 		},
 	}
 
-	project, projectErr := fileSourceStatus(StoreProject, "project .vulnetix/credentials.json", "project (.vulnetix/credentials.json)", active)
+	project, projectErr := fileSourceStatus(StoreProject, "project .vulnesis/credentials.json", "project (.vulnesis/credentials.json)", active)
 	statuses = append(statuses, project)
 
-	homeLabel := "home ~/.vulnetix/credentials.json"
+	homeLabel := "home ~/.vulnesis/credentials.json"
 	if dir := credentialsBaseDir(""); dir != "" {
 		homeLabel = "home " + filepath.Join(dir, credentialsFile)
 	}
-	home, homeErr := fileSourceStatus(StoreHome, homeLabel, "home (~/.vulnetix/credentials.json)", active)
+	home, homeErr := fileSourceStatus(StoreHome, homeLabel, "home (~/.vulnesis/credentials.json)", active)
 	statuses = append(statuses, home)
 
 	keyring := SourceStatus{Label: "keyring", State: "not set"}
@@ -381,7 +381,7 @@ func storePathInDir(store CredentialStore, baseDir string) (string, error) {
 	case StoreHome:
 		return filepath.Join(credentialsBaseDir(baseDir), credentialsFile), nil
 	case StoreProject:
-		return filepath.Join(".vulnetix", credentialsFile), nil
+		return filepath.Join(".vulnesis", credentialsFile), nil
 	case StoreKeyring:
 		// Keyring stores the secret in the OS keychain but keeps credential
 		// metadata (org, method, token) in the home-directory file.
@@ -400,9 +400,9 @@ func credentialsBaseDir(baseDir string) string {
 	}
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
-		return ".vulnetix"
+		return ".vulnesis"
 	}
-	return filepath.Join(homeDir, ".vulnetix")
+	return filepath.Join(homeDir, ".vulnesis")
 }
 
 func loadCredentialMetadata(store CredentialStore) (*Credentials, error) {
