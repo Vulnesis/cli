@@ -13,7 +13,8 @@
 // Each finished migration is recorded under a key in the global config file,
 // ~/.vulnesis/config.json, with the tool version and date, so it never runs
 // again on this host. belai keeps an identical package and records its runs in
-// its own settings file.
+// its own settings file as well as in ~/.vulnesis/config.json; a record in
+// either file means done, for both tools.
 package dirmigrate
 
 import (
@@ -27,6 +28,7 @@ import (
 	"sort"
 	"strings"
 	"syscall"
+	"testing"
 	"time"
 )
 
@@ -298,7 +300,7 @@ type Options struct {
 	Home     string    // home directory
 	CacheDir string    // os.UserCacheDir()
 	Projects []string  // project roots whose .vulnetix moves to .vulnesis
-	Store    Store     // where records are kept; default ~/.vulnesis/config.json
+	Store    Store     // the tool's own record; default the host file
 	Now      time.Time // default time.Now()
 }
 
@@ -306,6 +308,12 @@ type Options struct {
 // thing it moved, for the caller to show. A failed migration is not
 // recorded, so the next start tries again.
 func Run(o Options) ([]string, error) {
+	// A test binary never touches the real home: on 2026-12-06 tests that
+	// reached a start migrated a developer's ~/.vulnetix while the released
+	// tools still read it. Tests pass Home explicitly.
+	if o.Home == "" && testing.Testing() {
+		return nil, nil
+	}
 	if o.Home == "" {
 		h, err := os.UserHomeDir()
 		if err != nil {
@@ -316,9 +324,14 @@ func Run(o Options) ([]string, error) {
 	if o.CacheDir == "" {
 		o.CacheDir, _ = os.UserCacheDir()
 	}
+	// The host file is shared by the CLI and belai. A migration recorded there
+	// by either tool is done for both, so a .vulnetix that a still-running
+	// older tool recreates is never merged over the moved data.
+	host := Store{Path: filepath.Join(o.Home, DirName, "config.json")}
 	if o.Store.Path == "" {
-		o.Store.Path = filepath.Join(o.Home, DirName, "config.json")
+		o.Store = host
 	}
+	done := func(key string) bool { return o.Store.Done(key) || host.Done(key) }
 	if o.Now.IsZero() {
 		o.Now = time.Now()
 	}
@@ -330,7 +343,7 @@ func Run(o Options) ([]string, error) {
 		key, from, to string
 	}
 	var jobs []job
-	if !o.Store.Done(HomeKey) {
+	if !done(HomeKey) {
 		jobs = append(jobs, job{HomeKey, filepath.Join(o.Home, OldDirName), filepath.Join(o.Home, DirName)})
 	}
 	seen := map[string]bool{filepath.Clean(o.Home): true}
@@ -344,7 +357,7 @@ func Run(o Options) ([]string, error) {
 		}
 		seen[abs] = true
 		key := ProjectKey(abs)
-		if o.Store.Done(key) {
+		if done(key) {
 			continue
 		}
 		if _, err := os.Lstat(filepath.Join(abs, OldDirName)); err != nil {
@@ -390,6 +403,11 @@ func Run(o Options) ([]string, error) {
 		rec := Record{Version: o.Version, Date: o.Now.UTC().Format(time.RFC3339), From: j.from, To: j.to, Conflicts: res.Kept}
 		if err := o.Store.Record(j.key, rec); err != nil {
 			errs = append(errs, fmt.Errorf("record migration %s: %w", j.key, err))
+		}
+		if host.Path != o.Store.Path {
+			if err := host.Record(j.key, rec); err != nil {
+				errs = append(errs, fmt.Errorf("record migration %s: %w", j.key, err))
+			}
 		}
 	}
 	sort.Strings(notes)
