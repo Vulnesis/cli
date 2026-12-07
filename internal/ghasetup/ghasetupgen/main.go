@@ -133,7 +133,7 @@ func render(c *ghasetup.Catalog) string {
 		if t.Note != "" {
 			fmt.Fprintf(&b, "{{< callout type=\"warning\" >}}\n%s\n{{< /callout >}}\n\n", t.Note)
 		}
-		fmt.Fprintf(&b, "```sh\nvulnetix gha setup %s\n```\n\n", t.ID)
+		fmt.Fprintf(&b, "```sh\nvulnesis gha setup %s\n```\n\n", t.ID)
 
 		job, err := renderSingleJob(c, t.ID)
 		if err != nil {
@@ -152,7 +152,7 @@ func render(c *ghasetup.Catalog) string {
 	fmt.Fprintf(&b, "```yaml\n%s```\n\n", full)
 
 	b.WriteString("## Self-hosted runners\n\n")
-	b.WriteString("```sh\nvulnetix gha setup gosec --runs-on self-hosted,Linux,X64\n```\n\n")
+	b.WriteString("```sh\nvulnesis gha setup gosec --runs-on self-hosted,Linux,X64\n```\n\n")
 
 	b.WriteString("## Checking what landed\n\n")
 	b.WriteString("A green check is not proof that anything was published. `gha upload` exits\n")
