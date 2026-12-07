@@ -37,16 +37,16 @@ var ghaSetupCmd = &cobra.Command{
 	Use:   "setup [tool...]",
 	Short: "Add a third-party scanner to this repository's workflows",
 	Long: `Add or update the GitHub Actions workflow that publishes a third-party
-scanner's reports to Vulnetix.
+scanner's reports to Vulnesis.
 
-The workflow is written to .github/workflows/vulnetix-scanners.yml. Running this
+The workflow is written to .github/workflows/vulnesis-scanners.yml. Running this
 again for another tool adds that tool alongside the ones already there rather
 than replacing them.
 
 Each scanner runs as its own job and uploads its report as a workflow artifact.
-One publish job then hands every artifact to Vulnetix in a single call,
+One publish job then hands every artifact to Vulnesis in a single call,
 attributed to the tool that produced it, so a gosec report is recorded as
-gosec, not as Vulnetix.
+gosec, not as Vulnesis.
 
 The Vulnesis CLI is installed unpinned: install.sh resolves the latest release,
 so the workflow keeps working without anyone returning to bump a version. The
@@ -152,6 +152,19 @@ func runGHASetup(cmd *cobra.Command, args []string) error {
 	// not silently drop the first.
 	selected := append([]string{}, args...)
 	existing, err := os.ReadFile(path)
+	// Before the rename the file was vulnetix-scanners.yml. Carry its scanners
+	// over and drop it once the new file is written, or both would run.
+	legacyPath := filepath.Join(root, ghasetup.LegacyWorkflowPath)
+	legacy, legacyErr := os.ReadFile(legacyPath)
+	if legacyErr != nil && !os.IsNotExist(legacyErr) {
+		return fmt.Errorf("read %s: %w", ghasetup.LegacyWorkflowPath, legacyErr)
+	}
+	hasLegacy := legacyErr == nil && ghasetup.IsManaged(string(legacy))
+	if hasLegacy {
+		selected = append(selected, ghasetup.ToolsInWorkflow(catalog, string(legacy))...)
+	} else {
+		legacy = nil
+	}
 	switch {
 	case err == nil:
 		if !ghasetup.IsManaged(string(existing)) && !ghaSetupForce {
@@ -178,7 +191,7 @@ func runGHASetup(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	added, kept := splitAddedKept(catalog, args, existing)
+	added, kept := splitAddedKept(catalog, args, append(existing, legacy...))
 
 	if ghaSetupDryRun {
 		dctx.Logger.Info(display.Bold(t, ghasetup.WorkflowPath+" (dry run, nothing written)"))
@@ -194,7 +207,16 @@ func runGHASetup(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("write %s: %w", ghasetup.WorkflowPath, err)
 	}
 
+	if hasLegacy {
+		if err := os.Remove(legacyPath); err != nil {
+			return fmt.Errorf("remove %s: %w", ghasetup.LegacyWorkflowPath, err)
+		}
+	}
+
 	dctx.Logger.Info(display.Bold(t, "Wrote "+ghasetup.WorkflowPath))
+	if hasLegacy {
+		dctx.Logger.Infof("  removed %s (renamed)", ghasetup.LegacyWorkflowPath)
+	}
 	if len(added) > 0 {
 		dctx.Logger.Infof("  added: %s", strings.Join(added, ", "))
 	}

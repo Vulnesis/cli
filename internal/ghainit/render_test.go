@@ -286,7 +286,7 @@ func TestPolicyValidation(t *testing.T) {
 			t.Errorf("policy %d should be refused", i)
 		}
 	}
-	if err := (&Policy{Triggers: TriggerPR, Runner: "vulnetix-local", SAST: Selection{Names: []string{"typescript"}}, Extras: []Extra{{Action: "sast/go"}, {Action: "."}}}).Validate(); err != nil {
+	if err := (&Policy{Triggers: TriggerPR, Runner: "vulnesis-cf", SAST: Selection{Names: []string{"typescript"}}, Extras: []Extra{{Action: "sast/go"}, {Action: "."}}}).Validate(); err != nil {
 		t.Errorf("a good policy was refused: %v", err)
 	}
 }

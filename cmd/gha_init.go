@@ -35,8 +35,8 @@ updates:
 
 var ghaInitCmd = &cobra.Command{
 	Use:   "init [path]",
-	Short: "Write this repository's managed Vulnetix workflow",
-	Long: `Write .github/workflows/vulnetix.yml from what the repository is made of and
+	Short: "Write this repository's managed Vulnesis workflow",
+	Long: `Write .github/workflows/vulnesis.yml from what the repository is made of and
 .vulnesis/workflow.yaml.
 
 A language counts at 10 or more files and 2% of the source. One or two languages
@@ -53,9 +53,12 @@ Refs are written as @v0. Run gh actions-lock afterwards to narrow them to exact
 tags and lock them; --check ignores refs, so a locked workflow stays current.
 
 --check writes nothing and exits 1 when the file on disk differs from what the
-policy renders, which is the drift check for a workflow.`,
+policy renders, which is the drift check for a workflow.
+
+A managed .github/workflows/vulnetix.yml, the name before the rename, is replaced:
+init removes it, and --check reports it.`,
 	Example: `  vulnesis gha init
-  vulnesis gha init --triggers pr --runner vulnetix-local
+  vulnesis gha init --triggers pr --runner vulnesis-cf
   vulnesis gha init --check`,
 	Args:          cobra.MaximumNArgs(1),
 	SilenceUsage:  true,
@@ -89,8 +92,15 @@ policy renders, which is the drift check for a workflow.`,
 		rendered := ghainit.Render(policy, sig, ghainit.Options{Ref: ghaInitRef})
 		path := filepath.Join(root, ghainit.WorkflowPath)
 		existing, readErr := os.ReadFile(path)
+		legacy, err := ghainit.HasLegacy(root)
+		if err != nil {
+			return err
+		}
 
 		if ghaInitCheck {
+			if legacy {
+				return fmt.Errorf("%s was renamed to %s: run vulnesis gha init", ghainit.LegacyWorkflowPath, ghainit.WorkflowPath)
+			}
 			if readErr != nil {
 				return fmt.Errorf("%s: %w", ghainit.WorkflowPath, readErr)
 			}
@@ -111,6 +121,11 @@ policy renders, which is the drift check for a workflow.`,
 			return err
 		}
 		fmt.Fprintf(cmd.OutOrStdout(), "wrote %s (languages %v, package managers %v)\n", ghainit.WorkflowPath, sig.Languages, sig.Managers)
+		if removed, err := ghainit.RemoveLegacy(root); err != nil {
+			return err
+		} else if removed {
+			fmt.Fprintf(cmd.OutOrStdout(), "removed %s (renamed to %s)\n", ghainit.LegacyWorkflowPath, ghainit.WorkflowPath)
+		}
 		if newPolicy {
 			raw, err := yaml.Marshal(policy)
 			if err != nil {
@@ -143,9 +158,9 @@ func writeRepoFile(root, rel string, data []byte) error {
 func init() {
 	ghaInitCmd.Flags().BoolVar(&ghaInitCheck, "check", false, "Exit 1 when the workflow on disk differs from what the policy renders; write nothing")
 	ghaInitCmd.Flags().BoolVar(&ghaInitDryRun, "dry-run", false, "Print the workflow and write nothing")
-	ghaInitCmd.Flags().BoolVar(&ghaInitForce, "force", false, "Replace a vulnetix.yml this command did not write")
+	ghaInitCmd.Flags().BoolVar(&ghaInitForce, "force", false, "Replace a vulnesis.yml this command did not write")
 	ghaInitCmd.Flags().StringVar(&ghaInitRef, "ref", "v0", "Ref the workflow's Vulnesis actions use")
 	ghaInitCmd.Flags().StringVar(&ghaInitTriggers, "triggers", "", "With no policy file: pr, push or belai")
-	ghaInitCmd.Flags().StringVar(&ghaInitRunner, "runner", "vulnetix-local", "With no policy file: self-hosted runner label; empty uses ubuntu-latest")
+	ghaInitCmd.Flags().StringVar(&ghaInitRunner, "runner", "vulnesis-cf", "With no policy file: self-hosted runner label; empty uses ubuntu-latest")
 	ghaCmd.AddCommand(ghaInitCmd)
 }

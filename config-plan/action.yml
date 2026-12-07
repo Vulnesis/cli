@@ -91,7 +91,7 @@ runs:
   steps:
     - name: Install cosign
       if: inputs.verify-provenance == 'true' && inputs.binary-path == ''
-      uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      uses: sigstore/cosign-installer@v4.1.3
 
     - name: Install the Vulnesis CLI
       id: install
@@ -121,7 +121,7 @@ runs:
 
     - name: Upload the written files as an artifact
       if: ${{ !cancelled() && inputs.artifact-name != '' && steps.run.outputs.files != '' }}
-      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      uses: actions/upload-artifact@v7.0.2
       with:
         name: ${{ inputs.artifact-name }}
         path: ${{ steps.run.outputs.files }}
@@ -130,7 +130,7 @@ runs:
 
     - name: Attest the written files
       if: ${{ !cancelled() && inputs.attest == 'true' && steps.run.outputs.files != '' }}
-      uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      uses: actions/attest-build-provenance@v4.2.2
       with:
         subject-path: ${{ steps.run.outputs.files }}
 

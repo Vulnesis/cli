@@ -400,7 +400,7 @@ jobs:
   # a vulnerable package.json, a SAST pattern, a fake secret and a .vulnesis
   # folder that mixes config documents with SARIF and CycloneDX files.
   # Nothing is published: GitHub publishing is checked with --dry-run, and
-  # real uploads happen only on main through vulnetix.yml.
+  # real uploads happen only on main through vulnesis.yml.
   actions-e2e:
     name: Actions end to end
     runs-on: [self-hosted, Linux, X64, vulnesis-cf]

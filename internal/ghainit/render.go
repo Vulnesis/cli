@@ -10,8 +10,12 @@ import (
 
 const managedHeader = "# Managed by `vulnesis gha init`. Edit .vulnesis/workflow.yaml and re-run it.\n"
 
+// managedPrefix matches the header of every release, including those that named
+// the old binary (vulnetix) or the old policy path (.vulnetix/workflow.yaml).
+var managedPrefix = regexp.MustCompile("^# Managed by `vulne(?:sis|tix) gha init`\\.")
+
 // IsManaged reports whether a workflow is this command's.
-func IsManaged(content string) bool { return strings.HasPrefix(content, managedHeader) }
+func IsManaged(content string) bool { return managedPrefix.MatchString(content) }
 
 var usesRef = regexp.MustCompile(`(?m)^(\s*(?:- )?uses: [^@\s]+)@\S+.*$`)
 
@@ -249,7 +253,7 @@ func (r *renderer) sbomJob() job {
 	return j
 }
 
-// publishJob hands this run's reports to Vulnetix. It runs whatever the legs
+// publishJob hands this run's reports to Vulnesis. It runs whatever the legs
 // did: a partial scan still publishes.
 func (r *renderer) publishJob(legs []job) job {
 	needs := make([]string, 0, len(legs))
@@ -362,7 +366,7 @@ func (r *renderer) extraJob(e Extra) job {
 func (r *renderer) write(jobs []job) string {
 	var b strings.Builder
 	b.WriteString(managedHeader)
-	b.WriteString("name: Vulnetix Security\n\non:\n  push:\n    branches: [main]\n")
+	b.WriteString("name: Vulnesis Security\n\non:\n  push:\n    branches: [main]\n")
 	if r.p.Triggers != TriggerPush {
 		b.WriteString("  pull_request:\n    branches: [main]\n")
 	}
