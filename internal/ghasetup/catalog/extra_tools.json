@@ -330,7 +330,7 @@
       "name": "npm audit",
       "jobName": "npm audit (Node SCA)",
       "category": "SCA",
-      "description": "npm dependency audit converted to SARIF for Vulnetix ingestion.",
+      "description": "npm dependency audit converted to SARIF for Vulnesis ingestion.",
       "artifact": "npm-audit",
       "paths": [
         "npm-audit.sarif"
@@ -531,7 +531,7 @@
         },
         {
           "name": "Run Dockle",
-          "run": "if [ -n \"${GO_MODULE_TOKEN:-}\" ]; then\n  go env -w GOPRIVATE=\"${GO_MODULE_PATTERN:-github.com/$(echo \"${GITHUB_REPOSITORY:-}\" | cut -d/ -f1)/*}\"\n  git config --global url.\"https://x-access-token:${GO_MODULE_TOKEN}@github.com/\".insteadOf \"https://github.com/\"\nfi\nif [ ! -f Dockerfile ] && [ ! -f Containerfile ]; then\n  echo '::notice::no Dockerfile or Containerfile found; skipping Dockle'\n  exit 0\nfi\ndockerfile=Dockerfile\nif [ -f Containerfile ]; then\n  dockerfile=Containerfile\nfi\nimage=\"vulnetix-dockle:${GITHUB_SHA:-local}\"\ndocker build -f \"$dockerfile\" -t \"$image\" .\ngo install github.com/goodwithtech/dockle/cmd/dockle@latest\ndockle --format sarif --output dockle.sarif \"$image\" || true\nif ! jq -e '.version and (.runs | type == \"array\")' dockle.sarif >/dev/null 2>&1; then\n  echo '::warning::dockle produced no valid SARIF; dropping the artifact'\n  rm -f dockle.sarif\nfi",
+          "run": "if [ -n \"${GO_MODULE_TOKEN:-}\" ]; then\n  go env -w GOPRIVATE=\"${GO_MODULE_PATTERN:-github.com/$(echo \"${GITHUB_REPOSITORY:-}\" | cut -d/ -f1)/*}\"\n  git config --global url.\"https://x-access-token:${GO_MODULE_TOKEN}@github.com/\".insteadOf \"https://github.com/\"\nfi\nif [ ! -f Dockerfile ] && [ ! -f Containerfile ]; then\n  echo '::notice::no Dockerfile or Containerfile found; skipping Dockle'\n  exit 0\nfi\ndockerfile=Dockerfile\nif [ -f Containerfile ]; then\n  dockerfile=Containerfile\nfi\nimage=\"vulnesis-dockle:${GITHUB_SHA:-local}\"\ndocker build -f \"$dockerfile\" -t \"$image\" .\ngo install github.com/goodwithtech/dockle/cmd/dockle@latest\ndockle --format sarif --output dockle.sarif \"$image\" || true\nif ! jq -e '.version and (.runs | type == \"array\")' dockle.sarif >/dev/null 2>&1; then\n  echo '::warning::dockle produced no valid SARIF; dropping the artifact'\n  rm -f dockle.sarif\nfi",
           "env": {
             "GO_MODULE_TOKEN": "${{ secrets.PACKAGES_TOKEN }}",
             "GO_MODULE_PATTERN": "${{ vars.GO_MODULE_PATTERN }}"
@@ -1199,7 +1199,7 @@
         {
           "name": "Build the image",
           "id": "build",
-          "run": "if [ ! -f Dockerfile ] && [ ! -f Containerfile ]; then\n  echo '::notice::no Dockerfile or Containerfile found; skipping'\n  exit 0\nfi\ndockerfile=Dockerfile\nif [ -f Containerfile ]; then\n  dockerfile=Containerfile\nfi\nimage=\"vulnetix-scan:${GITHUB_SHA:-local}\"\nif ! docker build -f \"$dockerfile\" -t \"$image\" . ; then\n  echo '::warning::image build failed; nothing to scan'\n  exit 0\nfi\necho \"image=$image\" >> \"$GITHUB_OUTPUT\"\n"
+          "run": "if [ ! -f Dockerfile ] && [ ! -f Containerfile ]; then\n  echo '::notice::no Dockerfile or Containerfile found; skipping'\n  exit 0\nfi\ndockerfile=Dockerfile\nif [ -f Containerfile ]; then\n  dockerfile=Containerfile\nfi\nimage=\"vulnesis-scan:${GITHUB_SHA:-local}\"\nif ! docker build -f \"$dockerfile\" -t \"$image\" . ; then\n  echo '::warning::image build failed; nothing to scan'\n  exit 0\nfi\necho \"image=$image\" >> \"$GITHUB_OUTPUT\"\n"
         },
         {
           "name": "Trivy image",
@@ -1228,7 +1228,7 @@
         {
           "name": "Build the image",
           "id": "build",
-          "run": "if [ ! -f Dockerfile ] && [ ! -f Containerfile ]; then\n  echo '::notice::no Dockerfile or Containerfile found; skipping'\n  exit 0\nfi\ndockerfile=Dockerfile\nif [ -f Containerfile ]; then\n  dockerfile=Containerfile\nfi\nimage=\"vulnetix-scan:${GITHUB_SHA:-local}\"\nif ! docker build -f \"$dockerfile\" -t \"$image\" . ; then\n  echo '::warning::image build failed; nothing to scan'\n  exit 0\nfi\necho \"image=$image\" >> \"$GITHUB_OUTPUT\"\n"
+          "run": "if [ ! -f Dockerfile ] && [ ! -f Containerfile ]; then\n  echo '::notice::no Dockerfile or Containerfile found; skipping'\n  exit 0\nfi\ndockerfile=Dockerfile\nif [ -f Containerfile ]; then\n  dockerfile=Containerfile\nfi\nimage=\"vulnesis-scan:${GITHUB_SHA:-local}\"\nif ! docker build -f \"$dockerfile\" -t \"$image\" . ; then\n  echo '::warning::image build failed; nothing to scan'\n  exit 0\nfi\necho \"image=$image\" >> \"$GITHUB_OUTPUT\"\n"
         },
         {
           "name": "Run Grype",
@@ -1266,7 +1266,7 @@
         {
           "name": "Build the image",
           "id": "build",
-          "run": "if [ ! -f Dockerfile ] && [ ! -f Containerfile ]; then\n  echo '::notice::no Dockerfile or Containerfile found; skipping'\n  exit 0\nfi\ndockerfile=Dockerfile\nif [ -f Containerfile ]; then\n  dockerfile=Containerfile\nfi\nimage=\"vulnetix-scan:${GITHUB_SHA:-local}\"\nif ! docker build -f \"$dockerfile\" -t \"$image\" . ; then\n  echo '::warning::image build failed; nothing to scan'\n  exit 0\nfi\necho \"image=$image\" >> \"$GITHUB_OUTPUT\"\n"
+          "run": "if [ ! -f Dockerfile ] && [ ! -f Containerfile ]; then\n  echo '::notice::no Dockerfile or Containerfile found; skipping'\n  exit 0\nfi\ndockerfile=Dockerfile\nif [ -f Containerfile ]; then\n  dockerfile=Containerfile\nfi\nimage=\"vulnesis-scan:${GITHUB_SHA:-local}\"\nif ! docker build -f \"$dockerfile\" -t \"$image\" . ; then\n  echo '::warning::image build failed; nothing to scan'\n  exit 0\nfi\necho \"image=$image\" >> \"$GITHUB_OUTPUT\"\n"
         },
         {
           "name": "Generate image SBOM",
@@ -1481,7 +1481,7 @@
         {
           "name": "Build the image",
           "id": "build",
-          "run": "if [ ! -f Dockerfile ] && [ ! -f Containerfile ]; then\n  echo '::notice::no Dockerfile or Containerfile found; skipping'\n  exit 0\nfi\ndockerfile=Dockerfile\nif [ -f Containerfile ]; then\n  dockerfile=Containerfile\nfi\nimage=\"vulnetix-scan:${GITHUB_SHA:-local}\"\nif ! docker build -f \"$dockerfile\" -t \"$image\" . ; then\n  echo '::warning::image build failed; nothing to scan'\n  exit 0\nfi\necho \"image=$image\" >> \"$GITHUB_OUTPUT\"\n"
+          "run": "if [ ! -f Dockerfile ] && [ ! -f Containerfile ]; then\n  echo '::notice::no Dockerfile or Containerfile found; skipping'\n  exit 0\nfi\ndockerfile=Dockerfile\nif [ -f Containerfile ]; then\n  dockerfile=Containerfile\nfi\nimage=\"vulnesis-scan:${GITHUB_SHA:-local}\"\nif ! docker build -f \"$dockerfile\" -t \"$image\" . ; then\n  echo '::warning::image build failed; nothing to scan'\n  exit 0\nfi\necho \"image=$image\" >> \"$GITHUB_OUTPUT\"\n"
         },
         {
           "name": "Run Snyk Container",

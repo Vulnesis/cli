@@ -2,7 +2,7 @@
 # Re-run `vulnesis gha setup <tool>` to add a scanner; edits here are overwritten.
 #
 # Each scanner runs independently and uploads its report as a workflow
-# artifact. The publish job then hands every artifact to Vulnetix in one go,
+# artifact. The publish job then hands every artifact to Vulnesis in one go,
 # attributed to the tool that produced it.
 
 name: Third-Party Scanners
@@ -383,7 +383,7 @@ jobs:
           if [ -f Containerfile ]; then
             dockerfile=Containerfile
           fi
-          image="vulnetix-dockle:${GITHUB_SHA:-local}"
+          image="vulnesis-dockle:${GITHUB_SHA:-local}"
           docker build -f "$dockerfile" -t "$image" .
           go install github.com/goodwithtech/dockle/cmd/dockle@latest
           dockle --format sarif --output dockle.sarif "$image" || true
@@ -671,7 +671,7 @@ jobs:
           if [ -f Containerfile ]; then
             dockerfile=Containerfile
           fi
-          image="vulnetix-scan:${GITHUB_SHA:-local}"
+          image="vulnesis-scan:${GITHUB_SHA:-local}"
           if ! docker build -f "$dockerfile" -t "$image" . ; then
             echo '::warning::image build failed; nothing to scan'
             exit 0
@@ -1197,7 +1197,7 @@ jobs:
           if [ -f Containerfile ]; then
             dockerfile=Containerfile
           fi
-          image="vulnetix-scan:${GITHUB_SHA:-local}"
+          image="vulnesis-scan:${GITHUB_SHA:-local}"
           if ! docker build -f "$dockerfile" -t "$image" . ; then
             echo '::warning::image build failed; nothing to scan'
             exit 0
@@ -1391,7 +1391,7 @@ jobs:
           if [ -f Containerfile ]; then
             dockerfile=Containerfile
           fi
-          image="vulnetix-scan:${GITHUB_SHA:-local}"
+          image="vulnesis-scan:${GITHUB_SHA:-local}"
           if ! docker build -f "$dockerfile" -t "$image" . ; then
             echo '::warning::image build failed; nothing to scan'
             exit 0
@@ -1594,7 +1594,7 @@ jobs:
           retention-days: 1
 
   publish:
-    name: Publish to Vulnetix
+    name: Publish to Vulnesis
     runs-on: [self-hosted, Linux, X64, vulnesis-cf]
     needs: [bearer, cdxgen, checkov, conftest, cppcheck, cyclonedx-go, detect-secrets, dockle, flawfinder, github-sbom, gitleaks, golangci-lint, gosec, govulncheck, grype, grype-image, hadolint, kics, njsscan, noseyparker, opengrep, osv-scanner, regula, scancode, semgrep, shellcheck, stylelint, syft, syft-image, terrascan, tflint, tfsec, trivy-config, trivy-fs, trivy-image, trufflehog, zizmor]
     if: always()
@@ -1611,8 +1611,8 @@ jobs:
           # Download to a file, never `curl | sh`: a failed download would
           # otherwise run an empty script and pass the step.
           curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 \
-            -o "$RUNNER_TEMP/vulnetix-install.sh" https://cli.vulnes.is/install.sh
-          sh "$RUNNER_TEMP/vulnetix-install.sh" --install-dir "$HOME/.local/bin"
+            -o "$RUNNER_TEMP/vulnesis-install.sh" https://cli.vulnes.is/install.sh
+          sh "$RUNNER_TEMP/vulnesis-install.sh" --install-dir "$HOME/.local/bin"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Publish scanner reports
         env:

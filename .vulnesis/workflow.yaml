@@ -1,39 +1,39 @@
 version: 1
-runner: vulnetix-local
+runner: vulnesis-cf
 rules:
   secrets:
-    - Vulnetix/community-rules
-    - Vulnetix/opa-fugue-regula
-    - Vulnetix/opa-checkmarx-kics
-    - Vulnetix/opa-cds-aws-tf
-    - Vulnetix/opa-cigna-tf
-    - Vulnetix/opa-aquasecurity-trivy
+    - Vulnesis/community-rules
+    - Vulnesis/opa-fugue-regula
+    - Vulnesis/opa-checkmarx-kics
+    - Vulnesis/opa-cds-aws-tf
+    - Vulnesis/opa-cigna-tf
+    - Vulnesis/opa-aquasecurity-trivy
   sast:
-    - Vulnetix/community-rules
-    - Vulnetix/opa-fugue-regula
-    - Vulnetix/opa-checkmarx-kics
-    - Vulnetix/opa-cds-aws-tf
-    - Vulnetix/opa-cigna-tf
-    - Vulnetix/opa-aquasecurity-trivy
+    - Vulnesis/community-rules
+    - Vulnesis/opa-fugue-regula
+    - Vulnesis/opa-checkmarx-kics
+    - Vulnesis/opa-cds-aws-tf
+    - Vulnesis/opa-cigna-tf
+    - Vulnesis/opa-aquasecurity-trivy
   iac:
-    - Vulnetix/community-rules
-    - Vulnetix/opa-fugue-regula
-    - Vulnetix/opa-checkmarx-kics
-    - Vulnetix/opa-cds-aws-tf
-    - Vulnetix/opa-cigna-tf
-    - Vulnetix/opa-aquasecurity-trivy
-    - Vulnetix/opa-snyk-labs-iac
+    - Vulnesis/community-rules
+    - Vulnesis/opa-fugue-regula
+    - Vulnesis/opa-checkmarx-kics
+    - Vulnesis/opa-cds-aws-tf
+    - Vulnesis/opa-cigna-tf
+    - Vulnesis/opa-aquasecurity-trivy
+    - Vulnesis/opa-snyk-labs-iac
   containers:
-    - Vulnetix/community-rules
-    - Vulnetix/opa-fugue-regula
-    - Vulnetix/opa-checkmarx-kics
-    - Vulnetix/opa-cds-aws-tf
-    - Vulnetix/opa-cigna-tf
-    - Vulnetix/opa-aquasecurity-trivy
+    - Vulnesis/community-rules
+    - Vulnesis/opa-fugue-regula
+    - Vulnesis/opa-checkmarx-kics
+    - Vulnesis/opa-cds-aws-tf
+    - Vulnesis/opa-cigna-tf
+    - Vulnesis/opa-aquasecurity-trivy
   "sast/go":
-    - Vulnetix/opa-gosec
+    - Vulnesis/opa-gosec
   "sast/python":
-    - Vulnetix/opa-py-ruff
+    - Vulnesis/opa-py-ruff
 license: true
 cbom: true
 aibom: true
@@ -61,12 +61,12 @@ extras:
     prior:
       - setup
     run:
-      - "vulnetix license policy init --no-banner"
+      - "vulnesis license policy init --no-banner"
   - action: license-exceptions-check
     prior:
       - setup
     run:
-      - "vulnetix license exceptions add --no-banner --license MPL-2.0 --reason dogfood --approver security@vulnetix.com --expires 2030-01-01"
+      - "vulnesis license exceptions add --no-banner --license MPL-2.0 --reason dogfood --approver security@vulnetix.com --expires 2030-01-01"
   - action: ai-firewall-apply
     with:
       file: testdata/action-fixture/vulnetix-config/ai-firewall.yaml
@@ -85,8 +85,8 @@ extras:
   - action: setup
     id: setup
     then:
-      - "vulnetix version --no-banner"
-      - "vulnetix auth verify --no-banner || true"
+      - "vulnesis version --no-banner"
+      - "vulnesis auth verify --no-banner || true"
   - action: upload
     prior:
       - sbom

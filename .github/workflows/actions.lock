@@ -48,7 +48,7 @@ workflows:
         - 'sigstore/cosign-installer@v3'
     '.github/workflows/verify-lockfile.yml':
         - 'actions/checkout@v7'
-    '.github/workflows/vulnetix-scanners.yml':
+    '.github/workflows/vulnesis-scanners.yml':
         - 'actions/checkout@v7'
         - 'actions/setup-go@v7'
         - 'actions/setup-node@v7'
@@ -60,9 +60,9 @@ workflows:
         - 'astral-sh/setup-uv@v7'
         - 'google/osv-scanner-action@v2.7.1'
         - 'hadolint/hadolint-action@v3.5.0'
-    '.github/workflows/vulnetix.yml':
+    '.github/workflows/vulnesis.yml':
         - 'actions/checkout@v7'
-        - 'vulnesis/cli@v0.0.1'
+        - 'vulnesis/cli@v0.1.0'
 dependencies:
     'actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8':
         ref: 'v4.2.2'
@@ -197,9 +197,9 @@ dependencies:
         commit: 'sha1-6f9f17788090df1f26f669e9d70d6ae9567deba6'
         owner_id: 71096353
         repo_id: 351211695
-    'vulnesis/cli@v0.0.1':
-        ref: 'v0.0.1'
-        commit: 'sha1-a4b190489ba04523ff24f20078b116dcb6c5445c'
+    'vulnesis/cli@v0.1.0':
+        ref: 'v0.1.0'
+        commit: 'sha1-fae5fe17bab6ee0eb611214c17038437d7eea88a'
         owner_id: 358230047
         repo_id: 809336204
         uses:

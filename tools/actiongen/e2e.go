@@ -24,7 +24,7 @@ const fx = "${{ steps.fixture.outputs.dir }}"
 var probes = map[string]probe{
 	"setup":                    {Skip: "every other step installs through it"},
 	"upload":                   {Skip: "publishes to Vulnetix; the release workflow uses it for real"},
-	"gha-upload":               {Skip: "reads this run's artifacts and publishes them; vulnetix.yml uses it for real"},
+	"gha-upload":               {Skip: "reads this run's artifacts and publishes them; vulnesis.yml uses it for real"},
 	"tea-release":              {With: map[string]string{"tea-files": fx + "/.vulnesis/sast.sarif", "tea-dry-run": "true"}, AnyExit: true},
 	"config-plan":              {With: map[string]string{"validate-only": "true"}},
 	"config-apply":             {Skip: "changes live organisation configuration; config-plan validates the same documents"},

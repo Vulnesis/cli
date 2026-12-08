@@ -162,7 +162,7 @@ func (s *ghaSubmitter) publishSARIF(res ghaFileResult, artifactName string, data
 
 	// A report this CLI produced was already persisted by the scan that produced
 	// it — `vulnesis sast` posts to /v2/cli.sast before its SARIF is ever
-	// uploaded as an artifact. vulnetix.yml's publish job collects those same
+	// uploaded as an artifact. vulnesis.yml's publish job collects those same
 	// artifacts, so republishing here would create a second ScannerRun for every
 	// first-party scan and double every finding count.
 	if isVulnetixOwnTool(sum.Tool.Name) {
@@ -804,7 +804,7 @@ func firstErrorLine(report sarif.Report) string {
 // isVulnetixOwnTool reports whether a report was produced by Vulnetix's own
 // scanners rather than by a third-party tool.
 //
-// Those reports arrive here because vulnetix.yml uploads .vulnesis/*.sarif and
+// Those reports arrive here because vulnesis.yml uploads .vulnesis/*.sarif and
 // *.cdx.json as workflow artifacts, and this command collects every artifact in
 // the run. They must not be republished: each was already persisted by the
 // subcommand that produced it, and a second submission would mint a duplicate

@@ -23,7 +23,7 @@ vulnesis gha setup gosec         # write the workflow
 vulnesis gha setup trivy-fs      # add another; the first is kept
 ```
 
-That writes `.github/workflows/vulnetix-scanners.yml`. Set two repository
+That writes `.github/workflows/vulnesis-scanners.yml`. Set two repository
 secrets and push:
 
 | Secret | Value |
@@ -1576,7 +1576,7 @@ The job it adds:
           if [ -f Containerfile ]; then
             dockerfile=Containerfile
           fi
-          image="vulnetix-dockle:${GITHUB_SHA:-local}"
+          image="vulnesis-dockle:${GITHUB_SHA:-local}"
           docker build -f "$dockerfile" -t "$image" .
           go install github.com/goodwithtech/dockle/cmd/dockle@latest
           dockle --format sarif --output dockle.sarif "$image" || true
@@ -1629,7 +1629,7 @@ The job it adds:
           if [ -f Containerfile ]; then
             dockerfile=Containerfile
           fi
-          image="vulnetix-scan:${GITHUB_SHA:-local}"
+          image="vulnesis-scan:${GITHUB_SHA:-local}"
           if ! docker build -f "$dockerfile" -t "$image" . ; then
             echo '::warning::image build failed; nothing to scan'
             exit 0
@@ -1757,7 +1757,7 @@ The job it adds:
           if [ -f Containerfile ]; then
             dockerfile=Containerfile
           fi
-          image="vulnetix-scan:${GITHUB_SHA:-local}"
+          image="vulnesis-scan:${GITHUB_SHA:-local}"
           if ! docker build -f "$dockerfile" -t "$image" . ; then
             echo '::warning::image build failed; nothing to scan'
             exit 0
@@ -1826,7 +1826,7 @@ The job it adds:
           if [ -f Containerfile ]; then
             dockerfile=Containerfile
           fi
-          image="vulnetix-scan:${GITHUB_SHA:-local}"
+          image="vulnesis-scan:${GITHUB_SHA:-local}"
           if ! docker build -f "$dockerfile" -t "$image" . ; then
             echo '::warning::image build failed; nothing to scan'
             exit 0
@@ -1893,7 +1893,7 @@ The job it adds:
           if [ -f Containerfile ]; then
             dockerfile=Containerfile
           fi
-          image="vulnetix-scan:${GITHUB_SHA:-local}"
+          image="vulnesis-scan:${GITHUB_SHA:-local}"
           if ! docker build -f "$dockerfile" -t "$image" . ; then
             echo '::warning::image build failed; nothing to scan'
             exit 0
@@ -3345,7 +3345,7 @@ The job it adds:
 
 ### npm audit {#npm-audit}
 
-npm dependency audit converted to SARIF for Vulnetix ingestion.
+npm dependency audit converted to SARIF for Vulnesis ingestion.
 
 ```sh
 vulnesis gha setup npm-audit
@@ -4099,7 +4099,7 @@ Setting up several tools produces one file. This is `gosec`, `semgrep` and
 # Re-run `vulnesis gha setup <tool>` to add a scanner; edits here are overwritten.
 #
 # Each scanner runs independently and uploads its report as a workflow
-# artifact. The publish job then hands every artifact to Vulnetix in one go,
+# artifact. The publish job then hands every artifact to Vulnesis in one go,
 # attributed to the tool that produced it.
 
 name: Third-Party Scanners
@@ -4218,7 +4218,7 @@ jobs:
           retention-days: 1
 
   publish:
-    name: Publish to Vulnetix
+    name: Publish to Vulnesis
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: [gosec, semgrep, trivy-fs]
@@ -4234,8 +4234,8 @@ jobs:
       - name: Install Vulnesis CLI
         run: |
           curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 \
-            -o "$RUNNER_TEMP/vulnetix-install.sh" https://cli.vulnes.is/install.sh
-          sh "$RUNNER_TEMP/vulnetix-install.sh" --install-dir "$HOME/.local/bin"
+            -o "$RUNNER_TEMP/vulnesis-install.sh" https://cli.vulnes.is/install.sh
+          sh "$RUNNER_TEMP/vulnesis-install.sh" --install-dir "$HOME/.local/bin"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Publish scanner reports
         env:

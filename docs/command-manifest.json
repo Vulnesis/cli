@@ -1804,7 +1804,7 @@
       ]
     },
     "gha init": {
-      "short": "Write this repository's managed Vulnetix workflow",
+      "short": "Write this repository's managed Vulnesis workflow",
       "flags": [
         "artifact-manifest",
         "check",

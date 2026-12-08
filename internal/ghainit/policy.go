@@ -1,4 +1,4 @@
-// Package ghainit writes a repository's managed Vulnetix workflow from what the
+// Package ghainit writes a repository's managed Vulnesis workflow from what the
 // repository is made of and a small policy file. The workflow uses the granular
 // actions: one or two languages or package managers get parallel jobs plus a
 // rest step, three or more get the high-level scanner.
@@ -23,7 +23,11 @@ import (
 const PolicyPath = ".vulnesis/workflow.yaml"
 
 // WorkflowPath is the file `gha init` manages.
-const WorkflowPath = ".github/workflows/vulnetix.yml"
+const WorkflowPath = ".github/workflows/vulnesis.yml"
+
+// LegacyWorkflowPath is where the workflow lived before the Vulnesis rename.
+// `gha init` removes a managed file there, so a repository never runs both.
+const LegacyWorkflowPath = ".github/workflows/vulnetix.yml"
 
 // Trigger models. Each maps to the `on:` and job conditions of one kind of repo.
 const (
@@ -127,7 +131,7 @@ type TEA struct {
 
 // DefaultPolicy is a policy with nothing decided.
 func DefaultPolicy() *Policy {
-	return &Policy{Version: 1, Triggers: TriggerPush, Runner: "vulnetix-local",
+	return &Policy{Version: 1, Triggers: TriggerPush, Runner: "vulnesis-cf",
 		SAST: Selection{Mode: "auto"}, SCA: Selection{Mode: "auto"}, IaC: "auto", Containers: "auto"}
 }
 

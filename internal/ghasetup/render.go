@@ -12,12 +12,19 @@ import (
 // It is deliberately separate from any hand-written workflow: the file is
 // regenerated in full on every `gha setup`, so it must not be somewhere a user
 // keeps their own jobs.
-const WorkflowPath = ".github/workflows/vulnetix-scanners.yml"
+const WorkflowPath = ".github/workflows/vulnesis-scanners.yml"
+
+// LegacyWorkflowPath is where the workflow lived before the Vulnesis rename.
+// `gha setup` carries its scanners over and removes it.
+const LegacyWorkflowPath = ".github/workflows/vulnetix-scanners.yml"
 
 // managedHeader marks the file as generated. `gha setup` refuses to overwrite a
 // file that does not carry it, so a hand-written workflow that happens to sit at
 // WorkflowPath is never silently destroyed.
 const managedHeader = "# Managed by `vulnesis gha setup`."
+
+// legacyManagedHeader is the header written before the binary was renamed.
+const legacyManagedHeader = "# Managed by `vulnetix gha setup`."
 
 // Options controls how the workflow is rendered.
 type Options struct {
@@ -181,7 +188,7 @@ func Render(c *Catalog, ids []string, opt Options) (string, error) {
 	b.WriteString("# Re-run `vulnesis gha setup <tool>` to add a scanner; edits here are overwritten.\n")
 	b.WriteString("#\n")
 	b.WriteString("# Each scanner runs independently and uploads its report as a workflow\n")
-	b.WriteString("# artifact. The publish job then hands every artifact to Vulnetix in one go,\n")
+	b.WriteString("# artifact. The publish job then hands every artifact to Vulnesis in one go,\n")
 	b.WriteString("# attributed to the tool that produced it.\n")
 	b.WriteString("\nname: Third-Party Scanners\n\n")
 	b.WriteString(renderTriggers(opt))
@@ -344,7 +351,7 @@ func renderPublish(tools []*Tool, runsOn string, opt Options) string {
 
 	var b strings.Builder
 	b.WriteString("  publish:\n")
-	b.WriteString("    name: Publish to Vulnetix\n")
+	b.WriteString("    name: Publish to Vulnesis\n")
 	fmt.Fprintf(&b, "    runs-on: %s\n", runsOn)
 	fmt.Fprintf(&b, "    timeout-minutes: %d\n", publishTimeoutMinutes)
 	fmt.Fprintf(&b, "    needs: [%s]\n", strings.Join(needs, ", "))
@@ -365,12 +372,12 @@ func renderPublish(tools []*Tool, runsOn string, opt Options) string {
 	//
 	// Downloaded to a file, never piped: a run step without `shell:` is
 	// `bash -e` with no pipefail, so `curl | sh` on a 5xx ran an empty script,
-	// the step passed, and the next one failed with "vulnetix: command not
+	// the step passed, and the next one failed with "vulnesis: command not
 	// found". --retry-all-errors retries the 5xx.
 	b.WriteString("        run: |\n")
 	b.WriteString("          curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 \\\n")
-	b.WriteString("            -o \"$RUNNER_TEMP/vulnetix-install.sh\" " + brand.URL("https://cli.vulnetix.com/install.sh") + "\n")
-	b.WriteString("          sh \"$RUNNER_TEMP/vulnetix-install.sh\" --install-dir \"$HOME/.local/bin\"\n")
+	b.WriteString("            -o \"$RUNNER_TEMP/vulnesis-install.sh\" " + brand.URL("https://cli.vulnetix.com/install.sh") + "\n")
+	b.WriteString("          sh \"$RUNNER_TEMP/vulnesis-install.sh\" --install-dir \"$HOME/.local/bin\"\n")
 	b.WriteString("          echo \"$HOME/.local/bin\" >> \"$GITHUB_PATH\"\n")
 	b.WriteString("      - name: Publish scanner reports\n")
 	b.WriteString("        env:\n")
@@ -440,5 +447,5 @@ func ToolsInWorkflow(c *Catalog, content string) []string {
 
 // IsManaged reports whether this file was written by `gha setup`.
 func IsManaged(content string) bool {
-	return strings.Contains(content, managedHeader)
+	return strings.Contains(content, managedHeader) || strings.Contains(content, legacyManagedHeader)
 }
