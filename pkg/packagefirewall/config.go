@@ -198,12 +198,12 @@ func cargoConfig(eco Ecosystem, opts ConfigOptions) string {
 	proxy := "sparse+" + ProxyURLWithSlash(opts.ProxyURL, eco)
 	return strings.Join([]string{
 		"[source.crates-io]",
-		`replace-with = "vulnetix"`,
+		`replace-with = "vulnesis"`,
 		"",
-		"[source.vulnetix]",
+		"[source.vulnesis]",
 		`registry = "` + proxy + `"`,
 		"",
-		"[registries.vulnetix]",
+		"[registries.vulnesis]",
 		`index = "` + proxy + `"`,
 		`credential-provider = ["cargo:token"]`,
 		"",
@@ -215,7 +215,7 @@ func cargoConfig(eco Ecosystem, opts ConfigOptions) string {
 func cargoCredentials(_ Ecosystem, opts ConfigOptions) string {
 	token := "Basic " + base64.StdEncoding.EncodeToString([]byte(opts.OrgID+":"+opts.APIKey))
 	return strings.Join([]string{
-		"[registries.vulnetix]",
+		"[registries.vulnesis]",
 		`token = "` + token + `"`,
 		"",
 	}, "\n")

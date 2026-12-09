@@ -30,7 +30,7 @@ func TestBatchedEvaluationParity(t *testing.T) {
 		oldB, oldBytes := perFileBatching, batchBytes
 		perFileBatching, batchBytes = batching, bytes
 		t.Cleanup(func() { perFileBatching, batchBytes = oldB, oldBytes })
-		t.Setenv("VULNETIX_SAST_WORKERS", itoa(workers))
+		t.Setenv("VULNESIS_SAST_WORKERS", itoa(workers))
 		rep, err := NewEngine(modules, root).Evaluate(EvalOptions{MaxDepth: 8})
 		require.NoError(t, err)
 		return rep

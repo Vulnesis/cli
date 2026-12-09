@@ -8,12 +8,12 @@ import (
 
 // sastCacheDir is where the SAST result cache lives (internal/sast
 // result_cache.go), or "" when it is off: --no-cache, or no user cache
-// directory. VULNETIX_SAST_CACHE_DIR moves it, for a CI cache step.
+// directory. VULNESIS_SAST_CACHE_DIR moves it, for a CI cache step.
 func sastCacheDir(off bool) string {
 	if off {
 		return ""
 	}
-	if d := os.Getenv("VULNETIX_SAST_CACHE_DIR"); d != "" {
+	if d := os.Getenv("VULNESIS_SAST_CACHE_DIR"); d != "" {
 		return d
 	}
 	base, err := os.UserCacheDir()

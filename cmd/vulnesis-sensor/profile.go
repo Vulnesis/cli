@@ -91,8 +91,8 @@ func applySnapshot(fs *flag.FlagSet, explicit map[string]bool, cfg provision.Con
 // explicitCredentialEnv is whether the environment names credentials, which
 // win over an enrolled device's.
 func explicitCredentialEnv() bool {
-	return os.Getenv("VULNETIX_API_TOKEN") != "" ||
-		(os.Getenv("VULNETIX_API_KEY") != "" && os.Getenv("VULNETIX_ORG_ID") != "") ||
+	return os.Getenv("VULNESIS_API_TOKEN") != "" ||
+		(os.Getenv("VULNESIS_API_KEY") != "" && os.Getenv("VULNESIS_ORG_ID") != "") ||
 		(os.Getenv("VVD_ORG") != "" && os.Getenv("VVD_SECRET") != "")
 }
 

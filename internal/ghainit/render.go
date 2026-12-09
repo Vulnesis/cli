@@ -180,7 +180,7 @@ func (r *renderer) scoped(kind, title string, sel Selection, found []string, onl
 
 func (r *renderer) scanStep(action, gate string, with [][2]string, artifact string) step {
 	s := step{uses: "Vulnesis/cli/" + action + "@" + r.ref}
-	s.with = append(s.with, [2]string{"org-id", "${{ secrets.VULNETIX_ORG_ID }}"}, [2]string{"api-key", "${{ secrets.VULNETIX_API_KEY }}"})
+	s.with = append(s.with, [2]string{"org-id", "${{ secrets.VULNESIS_ORG_ID }}"}, [2]string{"api-key", "${{ secrets.VULNESIS_API_KEY }}"})
 	s.with = append(s.with, with...)
 	if artifact != "" {
 		s.with = append(s.with, [2]string{"artifact-name", artifact})
@@ -236,7 +236,7 @@ func (r *renderer) scanJob(id, name, action, gate string, with [][2]string, _ st
 
 func (r *renderer) plainJob(id, name, action string) job {
 	return job{id: id, name: name, steps: []step{{uses: "Vulnesis/cli/" + action + "@" + r.ref, with: [][2]string{
-		{"org-id", "${{ secrets.VULNETIX_ORG_ID }}"}, {"api-key", "${{ secrets.VULNETIX_API_KEY }}"},
+		{"org-id", "${{ secrets.VULNESIS_ORG_ID }}"}, {"api-key", "${{ secrets.VULNESIS_API_KEY }}"},
 		{"artifact-name", id}, {"fail-on-findings", "false"}, {"github-token", scanToken}}}}}
 }
 
@@ -263,7 +263,7 @@ func (r *renderer) publishJob(legs []job) job {
 	return job{id: "publish", name: "Publish", needs: "[" + strings.Join(needs, ", ") + "]", when: "${{ !cancelled() }}",
 		perms: map[string]string{"actions": "read"},
 		steps: []step{{uses: "Vulnesis/cli/gha-upload@" + r.ref, with: [][2]string{
-			{"org-id", "${{ secrets.VULNETIX_ORG_ID }}"}, {"api-key", "${{ secrets.VULNETIX_API_KEY }}"},
+			{"org-id", "${{ secrets.VULNESIS_ORG_ID }}"}, {"api-key", "${{ secrets.VULNESIS_API_KEY }}"},
 			{"fail-on-findings", "false"}}}}}
 }
 
@@ -284,7 +284,7 @@ func (r *renderer) teaJob(jobs []job, sig *Signals) *job {
 		return nil
 	}
 	with := [][2]string{
-		{"org-id", "${{ secrets.VULNETIX_ORG_ID }}"}, {"api-key", "${{ secrets.VULNETIX_API_KEY }}"},
+		{"org-id", "${{ secrets.VULNESIS_ORG_ID }}"}, {"api-key", "${{ secrets.VULNESIS_API_KEY }}"},
 		{"tea-files", "boms/*.cdx.json"}, {"tea-auto-version", "true"}, {"tea-checksums-from-release", "true"},
 		{"fail-on-findings", "false"}}
 	if t != nil && t.Visibility != "" {
@@ -328,7 +328,7 @@ func (r *renderer) extraJob(e Extra) job {
 	for _, a := range e.Prior {
 		p := step{uses: actionRef(a, r.ref)}
 		if a != "setup" { // setup takes none of these
-			p.with = [][2]string{{"org-id", "${{ secrets.VULNETIX_ORG_ID }}"}, {"api-key", "${{ secrets.VULNETIX_API_KEY }}"},
+			p.with = [][2]string{{"org-id", "${{ secrets.VULNESIS_ORG_ID }}"}, {"api-key", "${{ secrets.VULNESIS_API_KEY }}"},
 				{"fail-on-findings", "false"}}
 			if priorScanners[strings.SplitN(a, "/", 2)[0]] {
 				p.with = append(p.with, [2]string{"github-token", ""})
@@ -340,7 +340,7 @@ func (r *renderer) extraJob(e Extra) job {
 		j.steps = append(j.steps, step{run: c})
 	}
 	s := step{uses: actionRef(e.Action, r.ref), with: [][2]string{
-		{"org-id", "${{ secrets.VULNETIX_ORG_ID }}"}, {"api-key", "${{ secrets.VULNETIX_API_KEY }}"}}}
+		{"org-id", "${{ secrets.VULNESIS_ORG_ID }}"}, {"api-key", "${{ secrets.VULNESIS_API_KEY }}"}}}
 	if e.Action == "setup" { // it takes neither credential
 		s.with = nil
 	}

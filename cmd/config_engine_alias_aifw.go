@@ -29,7 +29,7 @@ const aiFirewallManager = "console"
 
 // aiFirewallDeprecation is printed when the legacy endpoints are used.
 func aiFirewallLegacy(cmd *cobra.Command, command, reason string) {
-	fmt.Fprintf(cmd.ErrOrStderr(), "Deprecated: the legacy AI Firewall endpoints behind 'vulnesis ai-firewall %s' will be removed; sign in as an owner or admin, or set VULNETIX_API_KEY and VULNETIX_ORG_ID for an admin service account, so it runs through the config engine.\nUsing the legacy endpoints: %s.\n", command, reason)
+	fmt.Fprintf(cmd.ErrOrStderr(), "Deprecated: the legacy AI Firewall endpoints behind 'vulnesis ai-firewall %s' will be removed; sign in as an owner or admin, or set VULNESIS_API_KEY and VULNESIS_ORG_ID for an admin service account, so it runs through the config engine.\nUsing the legacy endpoints: %s.\n", command, reason)
 }
 
 // aiFirewallDocument loads the policy document the alias sends: the file named

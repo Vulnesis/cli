@@ -53,15 +53,15 @@ func newFakeEngine(t *testing.T) *fakeEngine {
 	f.exportOK = "apiVersion: vulnetix.com/v1\nkind: QualityGate\n"
 	f.srv = httptest.NewServer(http.HandlerFunc(f.serve))
 	t.Cleanup(f.srv.Close)
-	t.Setenv("VULNETIX_WEB_URL", f.srv.URL)
+	t.Setenv("VULNESIS_WEB_URL", f.srv.URL)
 	// The config engine takes the CLI's usual credentials. Default to an admin
 	// service account's ApiKey and keep stored credentials out of the test.
 	t.Setenv("HOME", t.TempDir())
-	t.Setenv("VULNETIX_API_TOKEN", "")
+	t.Setenv("VULNESIS_API_TOKEN", "")
 	t.Setenv("VVD_ORG", "")
 	t.Setenv("VVD_SECRET", "")
-	t.Setenv("VULNETIX_API_KEY", "svc-key")
-	t.Setenv("VULNETIX_ORG_ID", "org-1")
+	t.Setenv("VULNESIS_API_KEY", "svc-key")
+	t.Setenv("VULNESIS_ORG_ID", "org-1")
 	t.Setenv("GITHUB_REPOSITORY", "")
 	t.Setenv("GITHUB_SHA", "abc123")
 	return f
@@ -174,11 +174,11 @@ func TestConfigPlanRendersTheEnginePlan(t *testing.T) {
 	}
 }
 
-// VULNETIX_API_TOKEN (an Authentik access token or a session JWT) is sent as a
+// VULNESIS_API_TOKEN (an Authentik access token or a session JWT) is sent as a
 // Bearer and wins over the ApiKey pair.
 func TestConfigPlanBearerFromAPIToken(t *testing.T) {
 	f := newFakeEngine(t)
-	t.Setenv("VULNETIX_API_TOKEN", "authentik-jwt")
+	t.Setenv("VULNESIS_API_TOKEN", "authentik-jwt")
 	if _, _, err := runCmd(t, newConfigPlanCommand(), "", "-f", gateFile(t, ""), "--manager", "terraform"); err != nil {
 		t.Fatal(err)
 	}
@@ -190,7 +190,7 @@ func TestConfigPlanBearerFromAPIToken(t *testing.T) {
 // A pasted "<org>:<key>" ApiKey is normalised, as for every other command.
 func TestConfigPlanApiKeyPastedWithOrgPrefix(t *testing.T) {
 	f := newFakeEngine(t)
-	t.Setenv("VULNETIX_API_KEY", "org-1:svc-key")
+	t.Setenv("VULNESIS_API_KEY", "org-1:svc-key")
 	if _, _, err := runCmd(t, newConfigPlanCommand(), "", "-f", gateFile(t, ""), "--manager", "terraform"); err != nil {
 		t.Fatal(err)
 	}
@@ -203,8 +203,8 @@ func TestConfigPlanApiKeyPastedWithOrgPrefix(t *testing.T) {
 // set.
 func TestConfigPlanStoredCredentials(t *testing.T) {
 	f := newFakeEngine(t)
-	t.Setenv("VULNETIX_API_KEY", "")
-	t.Setenv("VULNETIX_ORG_ID", "")
+	t.Setenv("VULNESIS_API_KEY", "")
+	t.Setenv("VULNESIS_ORG_ID", "")
 	if err := auth.SaveCredentials(&auth.Credentials{OrgID: "org-stored", APIKey: "stored-key", Method: auth.DirectAPIKey}, auth.StoreHome); err != nil {
 		t.Fatal(err)
 	}
@@ -218,11 +218,11 @@ func TestConfigPlanStoredCredentials(t *testing.T) {
 
 func TestConfigPlanWithoutACredential(t *testing.T) {
 	f := newFakeEngine(t)
-	t.Setenv("VULNETIX_API_KEY", "")
-	t.Setenv("VULNETIX_ORG_ID", "")
+	t.Setenv("VULNESIS_API_KEY", "")
+	t.Setenv("VULNESIS_ORG_ID", "")
 	t.Chdir(t.TempDir())
 	_, _, err := runCmd(t, newConfigPlanCommand(), "", "-f", gateFile(t, ""), "--manager", "terraform")
-	if err == nil || !strings.Contains(err.Error(), "vulnesis auth login") || !strings.Contains(err.Error(), "VULNETIX_API_KEY and VULNETIX_ORG_ID") {
+	if err == nil || !strings.Contains(err.Error(), "vulnesis auth login") || !strings.Contains(err.Error(), "VULNESIS_API_KEY and VULNESIS_ORG_ID") {
 		t.Fatalf("err %v", err)
 	}
 	if f.called("POST /config/plan") != 0 {
@@ -234,7 +234,7 @@ func TestConfigPlanWithoutACredential(t *testing.T) {
 // is not a flag.
 func TestConfigTokenIsNoLongerRead(t *testing.T) {
 	f := newFakeEngine(t)
-	t.Setenv("VULNETIX_CONFIG"+"_TOKEN", "legacy-management-credential")
+	t.Setenv("VULNESIS_CONFIG"+"_TOKEN", "legacy-management-credential")
 	if _, _, err := runCmd(t, newConfigPlanCommand(), "", "-f", gateFile(t, ""), "--manager", "terraform"); err != nil {
 		t.Fatal(err)
 	}
@@ -460,11 +460,18 @@ func TestResolveValueFrom(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "spec.k: valueFrom.env: VX_TEST_UNSET_SECRET is not set") {
 		t.Fatalf("err %v", err)
 	}
+
+	// A variable under the retired prefix counts as not set.
+	t.Setenv(retiredEnvPrefix+"TEST_SECRET", "s3cret")
+	_, _, err = resolveValueFrom(map[string]any{"k": map[string]any{"valueFrom": map[string]any{"env": retiredEnvPrefix + "TEST_SECRET"}}}, "")
+	if err == nil || !strings.Contains(err.Error(), "TEST_SECRET is not set") {
+		t.Fatalf("retired prefix was read: %v", err)
+	}
 }
 
 func TestQualityGateAliasUsesTheEngine(t *testing.T) {
 	f := newFakeEngine(t)
-	t.Setenv("VULNETIX_API_TOKEN", "legacy")
+	t.Setenv("VULNESIS_API_TOKEN", "legacy")
 	f.plan["manager"] = "console"
 	_, stderr, err := runCmd(t, newConfigSetQualityGateCommand(), "", "--severity", "high", "--cooldown", "3", "--base-url", f.srv.URL, "-o", "json")
 	if err != nil {
@@ -486,7 +493,7 @@ func TestQualityGateAliasUsesTheEngine(t *testing.T) {
 
 func TestQualityGateAliasFallsBackWhenTheEngineRefuses(t *testing.T) {
 	f := newFakeEngine(t)
-	t.Setenv("VULNETIX_API_TOKEN", "legacy")
+	t.Setenv("VULNESIS_API_TOKEN", "legacy")
 	f.status["/config/plan"] = http.StatusForbidden
 	f.errBody = map[string]any{"error": "only an owner or admin can plan, apply or export configuration"}
 	_, stderr, err := runCmd(t, newConfigSetEolPolicyCommand(), "", "--retired-severity", "critical", "--base-url", f.srv.URL, "-o", "json")
@@ -503,7 +510,7 @@ func TestQualityGateAliasFallsBackWhenTheEngineRefuses(t *testing.T) {
 
 func TestQualityGateAliasUnsetGoesStraightToLegacy(t *testing.T) {
 	f := newFakeEngine(t)
-	t.Setenv("VULNETIX_API_TOKEN", "legacy")
+	t.Setenv("VULNESIS_API_TOKEN", "legacy")
 	_, stderr, err := runCmd(t, newConfigSetQualityGateCommand(), "", "--severity", "null", "--base-url", f.srv.URL, "-o", "json")
 	if err != nil {
 		t.Fatal(err)

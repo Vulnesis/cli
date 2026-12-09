@@ -87,7 +87,7 @@ attaches them to a GitLab Release as asset links.
 
 **An input is interpolated as a whole value.** `$[[ inputs.foo ]]` cannot be spliced into a longer string, and an
 array input cannot be interpolated into a string at all. That is why `bom.yml` assigns each input to a variable and
-writes `rules: - if: $VULNETIX_CBOM_ENABLED == "true"` rather than testing the input directly.
+writes `rules: - if: $VULNESIS_CBOM_ENABLED == "true"` rather than testing the input directly.
 
 **`release:assets:links` takes a URL, not a path.** There is no GitLab equivalent of `gh release upload <file>`.
 Artifacts must be published somewhere addressable first; `release.yml` uses the generic package registry with
@@ -95,5 +95,5 @@ Artifacts must be published somewhere addressable first; `release.yml` uses the 
 
 ## Credentials
 
-The component reads `VULNETIX_ORG_ID` and `VULNETIX_API_KEY` from the consuming project's CI/CD variables. It never
+The component reads `VULNESIS_ORG_ID` and `VULNESIS_API_KEY` from the consuming project's CI/CD variables. It never
 runs `vulnesis auth login`. See [Authentication in CI/CD](https://docs.vulnetix.com/cli/authentication/ci-cd/).

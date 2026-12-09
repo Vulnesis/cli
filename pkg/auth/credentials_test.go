@@ -67,8 +67,8 @@ func TestRemoveCredentials(t *testing.T) {
 }
 
 func TestLoadCredentials_FromEnv(t *testing.T) {
-	t.Setenv("VULNETIX_API_KEY", "env-key")
-	t.Setenv("VULNETIX_ORG_ID", "env-org")
+	t.Setenv("VULNESIS_API_KEY", "env-key")
+	t.Setenv("VULNESIS_ORG_ID", "env-org")
 
 	creds, err := LoadCredentials()
 	if err != nil {
@@ -85,9 +85,26 @@ func TestLoadCredentials_FromEnv(t *testing.T) {
 	}
 }
 
+// The names from before the rename to Vulnesis are ignored, not read as a
+// fallback.
+func TestLoadCredentials_IgnoresRetiredEnv(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Chdir(t.TempDir())
+	for _, k := range []string{"VULNESIS_API_TOKEN", "VULNESIS_API_KEY", "VULNESIS_ORG_ID", "VVD_ORG", "VVD_SECRET", "NETRC"} {
+		t.Setenv(k, "")
+	}
+	t.Setenv("VULNETIX_API_TOKEN", "old-token")
+	t.Setenv("VULNETIX_API_KEY", "old-key")
+	t.Setenv("VULNETIX_ORG_ID", "old-org")
+
+	if creds, err := LoadCredentials(); err == nil {
+		t.Fatalf("signed in from retired names: org %q, method %q", creds.OrgID, creds.Method)
+	}
+}
+
 func TestLoadCredentials_FromSigV4Env(t *testing.T) {
-	t.Setenv("VULNETIX_API_KEY", "")
-	t.Setenv("VULNETIX_ORG_ID", "")
+	t.Setenv("VULNESIS_API_KEY", "")
+	t.Setenv("VULNESIS_ORG_ID", "")
 	t.Setenv("VVD_ORG", "sigv4-org")
 	t.Setenv("VVD_SECRET", "sigv4-secret")
 
@@ -107,17 +124,17 @@ func TestLoadCredentials_FromSigV4Env(t *testing.T) {
 }
 
 func TestCredentialSource(t *testing.T) {
-	t.Setenv("VULNETIX_API_KEY", "k")
-	t.Setenv("VULNETIX_ORG_ID", "o")
+	t.Setenv("VULNESIS_API_KEY", "k")
+	t.Setenv("VULNESIS_ORG_ID", "o")
 	source := CredentialSource()
-	if source != "environment (VULNETIX_API_KEY + VULNETIX_ORG_ID)" {
+	if source != "environment (VULNESIS_API_KEY + VULNESIS_ORG_ID)" {
 		t.Errorf("unexpected source: %q", source)
 	}
 }
 
 func TestCredentialSource_SigV4(t *testing.T) {
-	t.Setenv("VULNETIX_API_KEY", "")
-	t.Setenv("VULNETIX_ORG_ID", "")
+	t.Setenv("VULNESIS_API_KEY", "")
+	t.Setenv("VULNESIS_ORG_ID", "")
 	t.Setenv("VVD_ORG", "o")
 	t.Setenv("VVD_SECRET", "s")
 	source := CredentialSource()
@@ -127,8 +144,8 @@ func TestCredentialSource_SigV4(t *testing.T) {
 }
 
 func TestCredentialSource_None(t *testing.T) {
-	t.Setenv("VULNETIX_API_KEY", "")
-	t.Setenv("VULNETIX_ORG_ID", "")
+	t.Setenv("VULNESIS_API_KEY", "")
+	t.Setenv("VULNESIS_ORG_ID", "")
 	t.Setenv("VVD_ORG", "")
 	t.Setenv("VVD_SECRET", "")
 	t.Setenv("HOME", t.TempDir())
@@ -139,8 +156,8 @@ func TestCredentialSource_None(t *testing.T) {
 }
 
 func TestAllSourceStatus(t *testing.T) {
-	t.Setenv("VULNETIX_API_KEY", "k")
-	t.Setenv("VULNETIX_ORG_ID", "o")
+	t.Setenv("VULNESIS_API_KEY", "k")
+	t.Setenv("VULNESIS_ORG_ID", "o")
 	lines := AllSourceStatus()
 	if len(lines) != 8 {
 		t.Errorf("expected 8 lines, got %d", len(lines))
@@ -247,9 +264,9 @@ func TestAllSourceStatusDetailedMarksKeyringActive(t *testing.T) {
 	keyring.MockInit()
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("VULNETIX_API_TOKEN", "")
-	t.Setenv("VULNETIX_API_KEY", "")
-	t.Setenv("VULNETIX_ORG_ID", "")
+	t.Setenv("VULNESIS_API_TOKEN", "")
+	t.Setenv("VULNESIS_API_KEY", "")
+	t.Setenv("VULNESIS_ORG_ID", "")
 	t.Setenv("VVD_ORG", "")
 	t.Setenv("VVD_SECRET", "")
 
@@ -281,8 +298,8 @@ func TestLoadFromFile_NoFile(t *testing.T) {
 
 func TestCredentialStatus(t *testing.T) {
 	// Without creds set, should return community status
-	t.Setenv("VULNETIX_API_KEY", "")
-	t.Setenv("VULNETIX_ORG_ID", "")
+	t.Setenv("VULNESIS_API_KEY", "")
+	t.Setenv("VULNESIS_ORG_ID", "")
 	t.Setenv("VVD_ORG", "")
 	t.Setenv("VVD_SECRET", "")
 	t.Setenv("HOME", t.TempDir())

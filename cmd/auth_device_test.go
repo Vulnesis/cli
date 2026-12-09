@@ -99,7 +99,7 @@ func (s *deviceServer) start(t *testing.T) *httptest.Server {
 
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
-	t.Setenv("VULNETIX_WEB_URL", srv.URL)
+	t.Setenv("VULNESIS_WEB_URL", srv.URL)
 
 	return srv
 }
@@ -123,7 +123,7 @@ func errReply(code string) tokenReply {
 }
 
 func TestDeviceFlowWebBaseURL(t *testing.T) {
-	t.Setenv("VULNETIX_WEB_URL", "")
+	t.Setenv("VULNESIS_WEB_URL", "")
 	if got := webBaseURL(); got != defaultWebURL {
 		t.Errorf("webBaseURL() = %q, want %q", got, defaultWebURL)
 	}
@@ -132,7 +132,7 @@ func TestDeviceFlowWebBaseURL(t *testing.T) {
 	}
 
 	// The override wins, and a trailing slash is trimmed so paths do not double up.
-	t.Setenv("VULNETIX_WEB_URL", "http://localhost:5173/")
+	t.Setenv("VULNESIS_WEB_URL", "http://localhost:5173/")
 	if got := webBaseURL(); got != "http://localhost:5173" {
 		t.Errorf("webBaseURL() = %q, want the trimmed override", got)
 	}
@@ -404,7 +404,7 @@ func TestDeviceFlowPollKeepsTryingThroughTransportErrors(t *testing.T) {
 
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
-	t.Setenv("VULNETIX_WEB_URL", srv.URL)
+	t.Setenv("VULNESIS_WEB_URL", srv.URL)
 
 	da := &deviceAuth{DeviceCode: "secret-device-code", ExpiresIn: 4, Interval: 1}
 

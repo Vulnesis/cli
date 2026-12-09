@@ -2,7 +2,7 @@
 # Runs one Vulnesis CLI command for a composite action.
 #
 # Every input arrives as an environment variable (VX_*, VX_IN_*, and the
-# VULNETIX_* credentials, which the CLI reads itself). The command is built as
+# VULNESIS_* credentials, which the CLI reads itself). The command is built as
 # an argv array and run directly: nothing is passed through eval, and no
 # ${{ }} expression is interpolated into this script.
 #
@@ -27,12 +27,12 @@ if [ "$action" = "gha" ]; then action=gha-upload; fi
 out="${GITHUB_OUTPUT:-/dev/null}"
 
 # One manifest per step, so the outputs list only what this step wrote.
-if [ -z "${VULNETIX_ARTIFACT_MANIFEST:-}" ]; then
-  VULNETIX_ARTIFACT_MANIFEST="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/vulnetix-${action}-${GITHUB_ACTION:-$$}.jsonl"
+if [ -z "${VULNESIS_ARTIFACT_MANIFEST:-}" ]; then
+  VULNESIS_ARTIFACT_MANIFEST="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/vulnetix-${action}-${GITHUB_ACTION:-$$}.jsonl"
 fi
-export VULNETIX_ARTIFACT_MANIFEST
-: >"$VULNETIX_ARTIFACT_MANIFEST"
-VX_RESULT_FILE="${VULNETIX_ARTIFACT_MANIFEST%.jsonl}.result"
+export VULNESIS_ARTIFACT_MANIFEST
+: >"$VULNESIS_ARTIFACT_MANIFEST"
+VX_RESULT_FILE="${VULNESIS_ARTIFACT_MANIFEST%.jsonl}.result"
 export VX_RESULT_FILE
 : >"$VX_RESULT_FILE"
 
@@ -94,7 +94,7 @@ info | "")
     patch="${VX_IN_PATCH_FILE:-.vulnetix/fix.patch}"
     mkdir -p "$(dirname "$patch")"
     git -C "${VX_PATH:-.}" diff >"$patch" 2>/dev/null || true
-    jq -cn --arg p "$(cd "$(dirname "$patch")" && pwd)/$(basename "$patch")" '{path: $p, kind: "report"}' >>"$VULNETIX_ARTIFACT_MANIFEST"
+    jq -cn --arg p "$(cd "$(dirname "$patch")" && pwd)/$(basename "$patch")" '{path: $p, kind: "report"}' >>"$VULNESIS_ARTIFACT_MANIFEST"
   fi
   ;;
 esac
@@ -104,8 +104,8 @@ esac
 files=""
 sarif=""
 sbom=""
-if [ -s "$VULNETIX_ARTIFACT_MANIFEST" ] && command -v jq >/dev/null 2>&1; then
-  entries="$(jq -rs 'group_by(.path) | map(last) | .[] | [.kind, .path] | @tsv' "$VULNETIX_ARTIFACT_MANIFEST" 2>/dev/null || true)"
+if [ -s "$VULNESIS_ARTIFACT_MANIFEST" ] && command -v jq >/dev/null 2>&1; then
+  entries="$(jq -rs 'group_by(.path) | map(last) | .[] | [.kind, .path] | @tsv' "$VULNESIS_ARTIFACT_MANIFEST" 2>/dev/null || true)"
   while IFS=$'\t' read -r kind path; do
     if [ -z "$path" ] || [ ! -f "$path" ]; then continue; fi
     files+="$path"$'\n'
@@ -131,7 +131,7 @@ delim="vx_$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
   printf '%s' "$sarif"
   echo "$delim"
   echo "sbom=$sbom"
-  echo "manifest=$VULNETIX_ARTIFACT_MANIFEST"
+  echo "manifest=$VULNESIS_ARTIFACT_MANIFEST"
   echo "exit-code=$code"
   # A script that knows better (config.sh: blocked, the plan's counts) leaves
   # its result and summary in VX_RESULT_FILE.

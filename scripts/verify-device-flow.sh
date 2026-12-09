@@ -190,7 +190,7 @@ read -rp "  Press Enter to launch the CLI..." _
 
 (
     cd "${CLI_DIR}"
-    VULNETIX_WEB_URL="${WEB_URL}" go run . auth login --verbose --store project
+    VULNESIS_WEB_URL="${WEB_URL}" go run . auth login --verbose --store project
 ) || fail "vulnesis auth login failed"
 pass "CLI login completed"
 
@@ -242,7 +242,7 @@ step "12. Assert the credential actually authenticates"
 
 (
     cd "${CLI_DIR}"
-    VULNETIX_WEB_URL="${WEB_URL}" go run . auth verify
+    VULNESIS_WEB_URL="${WEB_URL}" go run . auth verify
 ) || fail "auth verify rejected the freshly minted credential"
 pass "auth verify accepts the credential"
 

@@ -13,7 +13,7 @@
 # The binary is a release download, not a build from source: building needs
 # private Go modules, which a runner in another repository cannot read.
 # A second Vulnesis action in the same job finds the first one's install
-# (VULNETIX_CLI_INSTALLED) and skips the download.
+# (VULNESIS_CLI_INSTALLED) and skips the download.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -25,7 +25,7 @@ if [ -z "${VX_VERSION:-}" ]; then
 fi
 want="${VX_BINARY_PATH:-$VX_VERSION}"
 
-if [ "${VULNETIX_CLI_INSTALLED:-}" = "$want" ] && [ -x "$bindir/vulnesis" ]; then
+if [ "${VULNESIS_CLI_INSTALLED:-}" = "$want" ] && [ -x "$bindir/vulnesis" ]; then
   echo "Vulnesis CLI already installed in this job ($want)"
   "$bindir/vulnesis" version
   exit 0
@@ -63,6 +63,6 @@ if [ -n "${GITHUB_PATH:-}" ]; then
   echo "$bindir" >>"$GITHUB_PATH"
 fi
 if [ -n "${GITHUB_ENV:-}" ]; then
-  echo "VULNETIX_CLI_INSTALLED=$want" >>"$GITHUB_ENV"
+  echo "VULNESIS_CLI_INSTALLED=$want" >>"$GITHUB_ENV"
 fi
 "$bindir/vulnesis" version

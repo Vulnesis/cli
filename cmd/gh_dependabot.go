@@ -698,7 +698,7 @@ func findingsToEnrichedAlerts(findings []*triage.TriageFinding) []triage.Enriche
 func getOrCreateVDBClient() *vdb.Client {
 	// Try org-id flag first, then direct API key, then community fallback
 	if orgID != "" {
-		directKey := os.Getenv("VULNETIX_API_KEY")
+		directKey := os.Getenv("VULNESIS_API_KEY")
 		if directKey != "" {
 			return vdb.NewClientFromCredentials(&auth.Credentials{
 				OrgID:  orgID,

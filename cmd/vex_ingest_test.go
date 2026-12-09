@@ -89,7 +89,7 @@ func TestIngestVEXOfflineSendsNothing(t *testing.T) {
 	hit := false
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { hit = true }))
 	defer srv.Close()
-	t.Setenv("VULNETIX_API_URL", srv.URL)
+	t.Setenv("VULNESIS_API_URL", srv.URL)
 
 	if got := ingestVEX(context.Background(), vexIngestInput{
 		Origin: vdb.VexOriginScanVexFile, Docs: []vexRawDocument{{Path: "a.json", Data: []byte(testOpenVEX)}}, Warn: io.Discard,
@@ -126,7 +126,7 @@ func TestIngestVEXPostsAndNeverFails(t *testing.T) {
 		_, _ = w.Write([]byte(`{"meta":{},"data":{"documents":[{"path":"a.json","statements":1,"created":["u1"],"applied":1}]}}`))
 	}))
 	defer srv.Close()
-	t.Setenv("VULNETIX_API_URL", srv.URL)
+	t.Setenv("VULNESIS_API_URL", srv.URL)
 
 	var warn bytes.Buffer
 	res := ingestVEX(context.Background(), vexIngestInput{

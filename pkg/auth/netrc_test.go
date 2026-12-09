@@ -30,8 +30,8 @@ machine packages.vulnetix.com
 }
 
 func TestLoadCredentials_FromNetrc(t *testing.T) {
-	t.Setenv("VULNETIX_API_KEY", "")
-	t.Setenv("VULNETIX_ORG_ID", "")
+	t.Setenv("VULNESIS_API_KEY", "")
+	t.Setenv("VULNESIS_ORG_ID", "")
 	t.Setenv("VVD_ORG", "")
 	t.Setenv("VVD_SECRET", "")
 	home := t.TempDir()

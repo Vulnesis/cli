@@ -13,16 +13,16 @@
 #         - /vulnetix/scan.yml
 
 variables:
-  VULNETIX_VERSION: v3.59.4
-  VULNETIX_IMAGE: alpine:3.20
+  VULNESIS_VERSION: v3.59.4
+  VULNESIS_IMAGE: alpine:3.20
 
 .vulnetix-install:
   - apk add --no-cache bash ca-certificates curl tar
-  - curl -fsSL https://cli.vulnetix.com/install.sh | sh -s -- --install-dir /usr/local/bin --version "$VULNETIX_VERSION"
+  - curl -fsSL https://cli.vulnetix.com/install.sh | sh -s -- --install-dir /usr/local/bin --version "$VULNESIS_VERSION"
   - vulnesis auth verify
 
 .vulnetix-base:
-  image: $VULNETIX_IMAGE
+  image: $VULNESIS_IMAGE
   before_script:
     # !reference splices the list above in, so the install steps live in
     # exactly one place even when a job overrides before_script.

@@ -9,7 +9,7 @@ The `vulnesis gha` subcommand provides seamless integration with GitHub Actions 
 ### Upload all workflow artifacts
 
 ```bash
-vulnesis gha upload --org-id "$VULNETIX_ORG_ID" --json
+vulnesis gha upload --org-id "$VULNESIS_ORG_ID" --json
 ```
 
 ### Check upload status
@@ -34,8 +34,8 @@ jobs:
         uses: Vulnesis/cli@v0.0.1
         with:
           task: gha
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
 ```

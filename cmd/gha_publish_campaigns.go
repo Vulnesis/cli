@@ -67,8 +67,8 @@ a new one when the Vulnetix cohort has changed.
 Two credentials are needed:
 
   Vulnetix  the same credentials as the other commands: 'vulnesis auth login',
-            or VULNETIX_API_KEY and VULNETIX_ORG_ID (an owner or admin, or an
-            admin service account), or VULNETIX_API_TOKEN (an Authentik access
+            or VULNESIS_API_KEY and VULNESIS_ORG_ID (an owner or admin, or an
+            admin service account), or VULNESIS_API_TOKEN (an Authentik access
             token). Only reads happen here.
   GitHub    GITHUB_TOKEN, GH_TOKEN or 'gh auth token': an organization owner or
             security manager, as a PAT or GitHub App, on an organization with
@@ -76,7 +76,7 @@ Two credentials are needed:
             campaigns.
 
 Run it as an organization-level scheduled job, not on every push.`,
-	Example: `  VULNETIX_API_KEY=... VULNETIX_ORG_ID=... GH_TOKEN=$ORG_PAT vulnesis gha publish campaigns --org acme
+	Example: `  VULNESIS_API_KEY=... VULNESIS_ORG_ID=... GH_TOKEN=$ORG_PAT vulnesis gha publish campaigns --org acme
   vulnesis gha publish campaigns --org acme --dry-run
   vulnesis gha publish campaigns --org acme --recreate-on-scope-change`,
 	Args: cobra.NoArgs,

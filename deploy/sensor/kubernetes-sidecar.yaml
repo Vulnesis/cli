@@ -3,7 +3,7 @@
 # the app on localhost and is the app's egress proxy.
 #
 #   kubectl create secret generic vulnesis-sensor \
-#     --from-literal=VULNETIX_ORG_ID=<org> --from-literal=VULNETIX_API_KEY=<hmac>
+#     --from-literal=VULNESIS_ORG_ID=<org> --from-literal=VULNESIS_API_KEY=<hmac>
 #
 # Build the sensor image from deploy/sensor/Dockerfile and push it to your
 # registry, then replace the image, feed URL and key, and the app container.

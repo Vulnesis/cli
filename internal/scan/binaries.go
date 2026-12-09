@@ -183,7 +183,7 @@ func runBinaryVersion(bin string, args []string) string {
 // is the resolved executable's path, size and modification time plus the
 // arguments, so the same file always reports the version it reported before,
 // and an upgrade (a new file, or a new Cellar path) is asked again. Only a
-// version found is stored. VULNETIX_NO_BINARY_CACHE disables the store.
+// version found is stored. VULNESIS_NO_BINARY_CACHE disables the store.
 func binaryVersion(bin, path string, args []string) string {
 	key := binaryVersionKey(path, args)
 	if key != "" {
@@ -209,7 +209,7 @@ func binaryVersion(bin, path string, args []string) string {
 var binaryVersionDir = defaultBinaryVersionDir()
 
 func defaultBinaryVersionDir() string {
-	if os.Getenv("VULNETIX_NO_BINARY_CACHE") != "" {
+	if os.Getenv("VULNESIS_NO_BINARY_CACHE") != "" {
 		return ""
 	}
 	home, err := os.UserHomeDir()

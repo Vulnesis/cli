@@ -22,10 +22,10 @@ import (
 
 // configAuthHelp says which credentials the config engine takes. It ends the
 // "no credential" and "not accepted" messages.
-const configAuthHelp = "run 'vulnesis auth login' or set VULNETIX_API_KEY and VULNETIX_ORG_ID (an owner or admin, or an admin service account)"
+const configAuthHelp = "run 'vulnesis auth login' or set VULNESIS_API_KEY and VULNESIS_ORG_ID (an owner or admin, or an admin service account)"
 
 // siteBase is the site API base URL. It follows the console base, so
-// VULNETIX_WEB_URL points both device login and the engine at a local stack.
+// VULNESIS_WEB_URL points both device login and the engine at a local stack.
 func siteBase() string { return webBaseURL() + "/api/site/v1" }
 
 // configAuth is a resolved Authorization header and where it came from.
@@ -35,8 +35,8 @@ type configAuth struct {
 }
 
 // resolveConfigAuth uses the same credentials as every other command, through
-// auth.LoadCredentials: VULNETIX_API_TOKEN (sent as Bearer: an Authentik access
-// token or a session JWT), then VULNETIX_API_KEY with VULNETIX_ORG_ID (sent as
+// auth.LoadCredentials: VULNESIS_API_TOKEN (sent as Bearer: an Authentik access
+// token or a session JWT), then VULNESIS_API_KEY with VULNESIS_ORG_ID (sent as
 // "ApiKey org:key"), then whatever 'vulnesis auth login' stored. The engine
 // accepts the credential when its role is owner or admin; a member service
 // account gets 403.

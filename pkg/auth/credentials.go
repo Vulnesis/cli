@@ -12,7 +12,7 @@ const credentialsFile = "credentials.json"
 
 // CredentialsDirEnv overrides the default home credential directory
 // (~/.vulnesis). Project credentials are unaffected.
-const CredentialsDirEnv = "VULNETIX_CREDENTIALS_DIR"
+const CredentialsDirEnv = "VULNESIS_CREDENTIALS_DIR"
 
 // SourceStatus describes one credential source for status output.
 type SourceStatus struct {
@@ -90,25 +90,25 @@ func SaveCredentialsInDir(creds *Credentials, store CredentialStore, baseDir str
 }
 
 // LoadCredentials loads credentials using the following precedence:
-//  0. Authentik API token (VULNETIX_API_TOKEN env; org resolved server-side)
-//  1. Direct API Key env vars (VULNETIX_API_KEY + VULNETIX_ORG_ID)
+//  0. Authentik API token (VULNESIS_API_TOKEN env; org resolved server-side)
+//  1. Direct API Key env vars (VULNESIS_API_KEY + VULNESIS_ORG_ID)
 //  2. SigV4 env vars (VVD_ORG + VVD_SECRET)
 //  3. Project dotfile (.vulnesis/credentials.json)
 //  4. Home directory (~/.vulnesis/credentials.json)
 //  5. Package Firewall netrc entry (packages.vulnetix.com)
 func LoadCredentials() (*Credentials, error) {
 	// 0. Authentik API token (current credential; org resolved server-side).
-	if tok := os.Getenv("VULNETIX_API_TOKEN"); tok != "" {
+	if tok := os.Getenv("VULNESIS_API_TOKEN"); tok != "" {
 		return &Credentials{
-			OrgID:  os.Getenv("VULNETIX_ORG_ID"), // optional
+			OrgID:  os.Getenv("VULNESIS_ORG_ID"), // optional
 			Token:  tok,
 			Method: Token,
 		}, nil
 	}
 
 	// 1. Try Direct API Key env vars
-	apiKey := os.Getenv("VULNETIX_API_KEY")
-	orgID := os.Getenv("VULNETIX_ORG_ID")
+	apiKey := os.Getenv("VULNESIS_API_KEY")
+	orgID := os.Getenv("VULNESIS_ORG_ID")
 	if apiKey != "" && orgID != "" {
 		return &Credentials{
 			OrgID:  orgID,
@@ -145,7 +145,7 @@ func LoadCredentials() (*Credentials, error) {
 		return nil, fmt.Errorf("netrc credentials are not usable: %w", status.Err)
 	}
 
-	return nil, fmt.Errorf("no credentials found. Run 'vulnesis auth login' or set VULNETIX_API_KEY + VULNETIX_ORG_ID environment variables")
+	return nil, fmt.Errorf("no credentials found. Run 'vulnesis auth login' or set VULNESIS_API_KEY + VULNESIS_ORG_ID environment variables")
 }
 
 // RemoveCredentials removes stored credentials from all file-based stores and
@@ -179,11 +179,11 @@ func RemoveCredentials() error {
 // CredentialSource returns the name of the credential source that would win
 // in the LoadCredentials precedence chain, or "none" if nothing is configured.
 func CredentialSource() string {
-	if os.Getenv("VULNETIX_API_TOKEN") != "" {
-		return "environment (VULNETIX_API_TOKEN)"
+	if os.Getenv("VULNESIS_API_TOKEN") != "" {
+		return "environment (VULNESIS_API_TOKEN)"
 	}
-	if os.Getenv("VULNETIX_API_KEY") != "" && os.Getenv("VULNETIX_ORG_ID") != "" {
-		return "environment (VULNETIX_API_KEY + VULNETIX_ORG_ID)"
+	if os.Getenv("VULNESIS_API_KEY") != "" && os.Getenv("VULNESIS_ORG_ID") != "" {
+		return "environment (VULNESIS_API_KEY + VULNESIS_ORG_ID)"
 	}
 	if os.Getenv("VVD_ORG") != "" && os.Getenv("VVD_SECRET") != "" {
 		return "environment (VVD_ORG + VVD_SECRET)"
@@ -238,14 +238,14 @@ func AllSourceStatusDetailed() []SourceStatus {
 	active := CredentialSource()
 	statuses := []SourceStatus{
 		{
-			Label:  "env VULNETIX_API_TOKEN",
-			State:  stateFromBool(os.Getenv("VULNETIX_API_TOKEN") != ""),
-			Active: active == "environment (VULNETIX_API_TOKEN)",
+			Label:  "env VULNESIS_API_TOKEN",
+			State:  stateFromBool(os.Getenv("VULNESIS_API_TOKEN") != ""),
+			Active: active == "environment (VULNESIS_API_TOKEN)",
 		},
 		{
-			Label:  "env VULNETIX_API_KEY + VULNETIX_ORG_ID",
-			State:  stateFromBool(os.Getenv("VULNETIX_API_KEY") != "" && os.Getenv("VULNETIX_ORG_ID") != ""),
-			Active: active == "environment (VULNETIX_API_KEY + VULNETIX_ORG_ID)",
+			Label:  "env VULNESIS_API_KEY + VULNESIS_ORG_ID",
+			State:  stateFromBool(os.Getenv("VULNESIS_API_KEY") != "" && os.Getenv("VULNESIS_ORG_ID") != ""),
+			Active: active == "environment (VULNESIS_API_KEY + VULNESIS_ORG_ID)",
 		},
 		{
 			Label:  "env VVD_ORG + VVD_SECRET",

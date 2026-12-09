@@ -87,19 +87,19 @@ func TestTwoMarkerSetsCoexist(t *testing.T) {
 func TestEnvBlockDialects(t *testing.T) {
 	vars := []KV{
 		{Key: "OPENAI_BASE_URL", Value: "https://guardrails.vulnetix.com/openai/ORG/v1"},
-		{Key: "OPENAI_API_KEY", Value: "$VULNETIX_API_KEY"},
+		{Key: "OPENAI_API_KEY", Value: "$VULNESIS_API_KEY"},
 	}
 	for kind, want := range map[string]string{
-		"fish": "set -gx OPENAI_API_KEY $VULNETIX_API_KEY",
-		"csh":  "setenv OPENAI_API_KEY $VULNETIX_API_KEY",
-		"sh":   "export OPENAI_API_KEY=\"$VULNETIX_API_KEY\"",
+		"fish": "set -gx OPENAI_API_KEY $VULNESIS_API_KEY",
+		"csh":  "setenv OPENAI_API_KEY $VULNESIS_API_KEY",
+		"sh":   "export OPENAI_API_KEY=\"$VULNESIS_API_KEY\"",
 	} {
 		got := EnvBlock(kind, aiMarkers, vars)
 		if !strings.Contains(got, want) {
 			t.Errorf("%s block missing %q:\n%s", kind, want, got)
 		}
 		// The key is referenced, never expanded: no literal secret in an rc file.
-		if !strings.Contains(got, "$VULNETIX_API_KEY") {
+		if !strings.Contains(got, "$VULNESIS_API_KEY") {
 			t.Errorf("%s block should reference the key variable, not inline it:\n%s", kind, got)
 		}
 	}
@@ -324,7 +324,7 @@ func TestMergeBacksUpAndStripsWhenNoBackup(t *testing.T) {
 func TestEnvValuesUpsertAndRemove(t *testing.T) {
 	keys := []string{"OPENAI_BASE_URL", "OPENAI_API_KEY"}
 	existing := "DATABASE_URL=postgres://localhost\nOPENAI_BASE_URL=https://api.openai.com/v1\n"
-	body := "OPENAI_BASE_URL=https://guardrails.vulnetix.com/openai/ORG/v1\nOPENAI_API_KEY=${VULNETIX_API_KEY}\n"
+	body := "OPENAI_BASE_URL=https://guardrails.vulnetix.com/openai/ORG/v1\nOPENAI_API_KEY=${VULNESIS_API_KEY}\n"
 
 	got := UpsertEnvValues(existing, body, keys)
 	if strings.Contains(got, "api.openai.com") {

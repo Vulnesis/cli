@@ -19,7 +19,7 @@ func useSite(t *testing.T, h http.HandlerFunc) {
 	t.Helper()
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
-	t.Setenv("VULNETIX_WEB_URL", srv.URL)
+	t.Setenv("VULNESIS_WEB_URL", srv.URL)
 }
 
 func withCreds(t *testing.T, c *auth.Credentials, community bool) {
@@ -128,7 +128,7 @@ func TestSiteOCITokensMapsTheAnswers(t *testing.T) {
 func TestSiteOCITokensWhenTheSiteIsDown(t *testing.T) {
 	withCreds(t, apiKeyCreds(), false)
 	srv := httptest.NewServer(http.NotFoundHandler())
-	t.Setenv("VULNETIX_WEB_URL", srv.URL)
+	t.Setenv("VULNESIS_WEB_URL", srv.URL)
 	srv.Close()
 	if _, err := imageTenantTokens(false).OCIToken(context.Background(), "r.example", "a/b"); err == nil {
 		t.Fatal("expected an error")

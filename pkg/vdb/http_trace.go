@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-// VULNETIX_HTTP_TRACE=1 prints one stderr line per HTTP request the process
+// VULNESIS_HTTP_TRACE=1 prints one stderr line per HTTP request the process
 // makes: its sequence number, start offset from process start, duration,
 // status, method, host and path. Never headers, query strings or bodies, so a
 // trace can be shared without leaking credentials. A scan is mostly round
@@ -30,7 +30,7 @@ var (
 	traceOut   io.Writer = os.Stderr
 )
 
-func httpTraceEnabled() bool { return os.Getenv("VULNETIX_HTTP_TRACE") != "" }
+func httpTraceEnabled() bool { return os.Getenv("VULNESIS_HTTP_TRACE") != "" }
 
 type tracingRT struct{ next http.RoundTripper }
 

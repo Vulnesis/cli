@@ -52,7 +52,7 @@ func TestEnvKeys(t *testing.T) {
 func TestShellBlock(t *testing.T) {
 	o := testOptions(t, "mistral")
 	block := ShellBlock(o, "sh")
-	if !strings.Contains(block, "VULNETIX_AIFW_MISTRAL_BASE_URL") {
+	if !strings.Contains(block, "VULNESIS_AIFW_MISTRAL_BASE_URL") {
 		t.Errorf("snippet-only provider should produce info var:\n%s", block)
 	}
 }

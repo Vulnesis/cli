@@ -9,7 +9,7 @@ import (
 )
 
 // startProfiles writes a CPU profile and, when the command returns, a heap
-// profile into dir (VULNETIX_PPROF_DIR), for measuring a scan without a
+// profile into dir (VULNESIS_PPROF_DIR), for measuring a scan without a
 // special build: `go tool pprof dir/cpu.pprof`. An empty dir does nothing. A
 // profile that cannot be written is reported and the command runs anyway.
 func startProfiles(dir string) (stop func()) {

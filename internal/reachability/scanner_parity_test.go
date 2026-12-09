@@ -12,7 +12,7 @@ import (
 
 // TestScanRoot_ConcurrencyParity proves the parallel file scan produces the
 // byte-identical Transitive match slice (same order) and Executed set as the
-// legacy serial walk — VULNETIX_REACHABILITY_CONCURRENCY changes only how many
+// legacy serial walk — VULNESIS_REACHABILITY_CONCURRENCY changes only how many
 // files are analysed at once, never the result. Run with -race to catch any
 // unsynchronised shared state.
 func TestScanRoot_ConcurrencyParity(t *testing.T) {
@@ -39,7 +39,7 @@ func TestScanRoot_ConcurrencyParity(t *testing.T) {
 	}
 
 	run := func(conc string) *Result {
-		t.Setenv("VULNETIX_REACHABILITY_CONCURRENCY", conc)
+		t.Setenv("VULNESIS_REACHABILITY_CONCURRENCY", conc)
 		res, err := Scan(context.Background(), NewEngine(), ScanRequest{
 			ProjectRoot: root,
 			Queries:     []vdb.TreeSitterQuery{q},

@@ -25,7 +25,7 @@ import (
 // three expressions this package uses. Anything else, a non-default GitHub
 // host, or a path that would need escaping, still goes through gh.
 // TestGHAPIDirectMatchesGH compares the two against the live API when
-// VULNETIX_GH_PARITY is set.
+// VULNESIS_GH_PARITY is set.
 
 var (
 	ghTokenOnce sync.Once

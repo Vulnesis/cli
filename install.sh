@@ -8,8 +8,8 @@ BINARY_NAME="vulnesis"
 GITHUB_REPO="Vulnesis/cli"
 GITHUB_BASE="https://github.com/${GITHUB_REPO}/releases"
 DOCS_URL="https://docs.vulnes.is/cli/"
-INSECURE_SKIP_VERIFY="${VULNETIX_INSECURE_SKIP_VERIFY:-0}"
-REQUIRE_PROVENANCE="${VULNETIX_REQUIRE_PROVENANCE:-0}"
+INSECURE_SKIP_VERIFY="${VULNESIS_INSECURE_SKIP_VERIFY:-0}"
+REQUIRE_PROVENANCE="${VULNESIS_REQUIRE_PROVENANCE:-0}"
 
 # The provenance bundle and the identity that signs it, exactly as
 # .github/workflows/slsa-provenance.yml produces them: one Sigstore bundle per
@@ -28,7 +28,7 @@ PROVENANCE_REPOSITORIES="Vulnesis/cli"
 # nine minutes so far), so a release resolved from latest
 # or a channel in that window has no bundle yet. With provenance required, the
 # installer waits up to ten minutes for it.
-PROVENANCE_WAIT_TRIES="${VULNETIX_PROVENANCE_WAIT_TRIES:-20}"
+PROVENANCE_WAIT_TRIES="${VULNESIS_PROVENANCE_WAIT_TRIES:-20}"
 PROVENANCE_WAIT_SECONDS=30
 FLOATING_VERSION=0
 
@@ -78,15 +78,15 @@ Verification:
 Environment variables:
   INSTALL_DIR                      Overrides --install-dir
   VERSION                          Overrides --version
-  VULNETIX_REQUIRE_PROVENANCE=1    Same as --require-provenance
-  VULNETIX_INSECURE_SKIP_VERIFY=1  Same as --insecure-skip-verify
+  VULNESIS_REQUIRE_PROVENANCE=1    Same as --require-provenance
+  VULNESIS_INSECURE_SKIP_VERIFY=1  Same as --insecure-skip-verify
 
 Analytics:
   After a successful install the script sends one anonymous event to Google
   Analytics (GA4) with the OS, architecture, CLI version and a random id
   made for this install. It carries no account, user or machine id. To opt
   out, set either variable:
-  VULNETIX_NO_ANALYTICS=1
+  VULNESIS_NO_ANALYTICS=1
   DO_NOT_TRACK=1
   The installed CLI honours the same variables and --no-analytics.
 
@@ -347,7 +347,7 @@ verify_size() {
 refuse_unverified() {
   echo "error: $1, refusing to install" >&2
   echo "error: to install without verification (not recommended), re-run with" >&2
-  echo "error:   --insecure-skip-verify, or set VULNETIX_INSECURE_SKIP_VERIFY=1" >&2
+  echo "error:   --insecure-skip-verify, or set VULNESIS_INSECURE_SKIP_VERIFY=1" >&2
   exit 1
 }
 
@@ -649,8 +649,8 @@ main() {
 
   # Fire-and-forget install beacon (respects opt-out; never blocks or fails install).
   # The client id is random per install, so GA4 counts installs, not platforms.
-  if [ "${VULNETIX_NO_ANALYTICS:-0}" != "1" ] && [ "${DO_NOT_TRACK:-0}" != "1" ]; then
-    echo "info: sending one anonymous install event (set VULNETIX_NO_ANALYTICS=1 or DO_NOT_TRACK=1 to opt out)"
+  if [ "${VULNESIS_NO_ANALYTICS:-0}" != "1" ] && [ "${DO_NOT_TRACK:-0}" != "1" ]; then
+    echo "info: sending one anonymous install event (set VULNESIS_NO_ANALYTICS=1 or DO_NOT_TRACK=1 to opt out)"
     _GA4_CLIENT_ID=$(install_client_id)
     _GA4_PAYLOAD="{\"client_id\":\"${_GA4_CLIENT_ID}\",\"events\":[{\"name\":\"cli_install\",\"params\":{\"os\":\"${OS}\",\"arch\":\"${ARCH}\",\"version\":\"${VERSION}\"}}]}"
     _GA4_URL="https://www.google-analytics.com/mp/collect?measurement_id=G-NWBJE5RS0Q&api_secret=_XzmAjQNQwmsRiTG1oojbA"

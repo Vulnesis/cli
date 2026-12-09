@@ -29,7 +29,7 @@ func TestLookupStoredLicensesUsesPersistenceKeys(t *testing.T) {
 		_, _ = w.Write([]byte(`{"meta":{},"data":{"licenses":{"pkg:npm/left-pad@1.3.0":"WTFPL"}}}`))
 	}))
 	defer srv.Close()
-	t.Setenv("VULNETIX_API_URL", srv.URL)
+	t.Setenv("VULNESIS_API_URL", srv.URL)
 	// The client caches responses under HOME, and earlier tests leave
 	// credentials behind: either one keeps this request off the test server.
 	t.Setenv("HOME", t.TempDir())

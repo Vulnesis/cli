@@ -24,7 +24,7 @@ func statusEnv(t *testing.T) string {
 	t.Setenv("SHELL", "/bin/bash")
 	t.Setenv("GOPROXY", "")
 	t.Setenv("NETRC", filepath.Join(home, ".netrc"))
-	for _, k := range []string{"VULNETIX_API_TOKEN", "VULNETIX_API_KEY", "VULNETIX_ORG_ID", "VVD_ORG", "VVD_SECRET"} {
+	for _, k := range []string{"VULNESIS_API_TOKEN", "VULNESIS_API_KEY", "VULNESIS_ORG_ID", "VVD_ORG", "VVD_SECRET"} {
 		t.Setenv(k, "")
 	}
 	t.Chdir(t.TempDir())
@@ -73,8 +73,8 @@ func TestPackageFirewallStatusJSON(t *testing.T) {
 				writeStatusFile(t, filepath.Join(home, ".npmrc"), "registry=https://"+host+"/npm/\n//"+host+"/:_auth="+statusCanary+"\n")
 				writeStatusFile(t, filepath.Join(home, ".config", "pip", "pip.conf"), "[global]\nindex-url = https://org:"+statusCanary+"@"+host+"/pypi/simple\n")
 				writeStatusFile(t, filepath.Join(home, ".bashrc"), "# Vulnetix Package Firewall\nexport GOPROXY=\"https://"+host+"|https://proxy.golang.org|direct\"\n")
-				t.Setenv("VULNETIX_API_KEY", statusCanary)
-				t.Setenv("VULNETIX_ORG_ID", "org-1")
+				t.Setenv("VULNESIS_API_KEY", statusCanary)
+				t.Setenv("VULNESIS_ORG_ID", "org-1")
 			},
 			addon:       addonStatus{Known: true, Enforced: true, Entitled: true},
 			wantConf:    map[string]string{"npm": "~/.npmrc", "pypi": "~/.config/pip/pip.conf", "go": "~/.bashrc"},
@@ -83,8 +83,8 @@ func TestPackageFirewallStatusJSON(t *testing.T) {
 		{
 			name: "credential, not entitled",
 			setup: func(t *testing.T, home string) {
-				t.Setenv("VULNETIX_API_KEY", statusCanary)
-				t.Setenv("VULNETIX_ORG_ID", "org-1")
+				t.Setenv("VULNESIS_API_KEY", statusCanary)
+				t.Setenv("VULNESIS_ORG_ID", "org-1")
 			},
 			addon:       addonStatus{Known: true, Enforced: true},
 			wantConf:    map[string]string{},
@@ -93,8 +93,8 @@ func TestPackageFirewallStatusJSON(t *testing.T) {
 		{
 			name: "credential, lookup failed",
 			setup: func(t *testing.T, home string) {
-				t.Setenv("VULNETIX_API_KEY", statusCanary)
-				t.Setenv("VULNETIX_ORG_ID", "org-1")
+				t.Setenv("VULNESIS_API_KEY", statusCanary)
+				t.Setenv("VULNESIS_ORG_ID", "org-1")
 			},
 			wantConf:    map[string]string{},
 			wantEntitle: pfwUnknown,
@@ -102,8 +102,8 @@ func TestPackageFirewallStatusJSON(t *testing.T) {
 		{
 			name: "offline skips the lookup",
 			setup: func(t *testing.T, home string) {
-				t.Setenv("VULNETIX_API_KEY", statusCanary)
-				t.Setenv("VULNETIX_ORG_ID", "org-1")
+				t.Setenv("VULNESIS_API_KEY", statusCanary)
+				t.Setenv("VULNESIS_ORG_ID", "org-1")
 				t.Setenv("GOPROXY", "https://"+host+"|direct")
 			},
 			offline:     true,
@@ -204,17 +204,17 @@ func TestAuthStatusJSONNeverIncludesTheSecret(t *testing.T) {
 		{
 			name: "env api key",
 			setup: func(t *testing.T, home string) {
-				t.Setenv("VULNETIX_API_KEY", statusCanary)
-				t.Setenv("VULNETIX_ORG_ID", "org-1")
+				t.Setenv("VULNESIS_API_KEY", statusCanary)
+				t.Setenv("VULNESIS_ORG_ID", "org-1")
 				host := auth.PackageFirewallMachine()
-				writeStatusFile(t, filepath.Join(home, ".cargo", "config.toml"), "[registries.vulnetix]\nindex = \"sparse+https://"+host+"/cargo/\"\ntoken = \""+statusCanary+"\"\n")
+				writeStatusFile(t, filepath.Join(home, ".cargo", "config.toml"), "[registries.vulnesis]\nindex = \"sparse+https://"+host+"/cargo/\"\ntoken = \""+statusCanary+"\"\n")
 			},
 			want: authStatusDoc{Authenticated: true, OrgID: "org-1", Source: "env", Method: "apikey", PackageFirewall: authStatusPFWPart{Ecosystems: []string{"cargo"}}},
 		},
 		{
 			name: "env bearer token",
 			setup: func(t *testing.T, home string) {
-				t.Setenv("VULNETIX_API_TOKEN", statusCanary)
+				t.Setenv("VULNESIS_API_TOKEN", statusCanary)
 			},
 			want: authStatusDoc{Authenticated: true, Source: "env", Method: "token", PackageFirewall: authStatusPFWPart{Ecosystems: []string{}}},
 		},

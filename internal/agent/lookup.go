@@ -320,7 +320,7 @@ func (l *VDBLookup) ensureClient() (*vdb.Client, error) {
 
 	client := vdb.NewClientFromCredentials(creds)
 	client.APIVersion = "/v2"
-	if u := strings.TrimSpace(os.Getenv("VULNETIX_API_URL")); u != "" {
+	if u := strings.TrimSpace(os.Getenv("VULNESIS_API_URL")); u != "" {
 		client.BaseURL = strings.TrimRight(u, "/")
 	}
 	if client.HTTPClient != nil {

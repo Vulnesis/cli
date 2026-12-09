@@ -83,8 +83,8 @@ var commonInputs = []common{
 	{input{Name: "binary-path", Desc: "Path to an already-built vulnesis binary to use instead of downloading a release"}, always},
 	{input{Name: "verify-provenance", Desc: "Verify the downloaded CLI against the signed SLSA provenance of its release with cosign, which this action installs: true or false. Every release is signed; set false to skip the provenance check. The SHA-256 checksum is checked either way", Default: "true"}, always},
 	{input{Name: "org-id", Desc: "Vulnetix organization ID (UUID), used with api-key. Optional: without credentials the CLI runs in community mode"}, notSetup},
-	{input{Name: "api-key", Desc: "Vulnetix API key. Passed to the CLI as VULNETIX_API_KEY, never on the command line"}, notSetup},
-	{input{Name: "api-token", Desc: "Vulnetix API token; the server resolves the organization. Passed as VULNETIX_API_TOKEN"}, notSetup},
+	{input{Name: "api-key", Desc: "Vulnetix API key. Passed to the CLI as VULNESIS_API_KEY, never on the command line"}, notSetup},
+	{input{Name: "api-token", Desc: "Vulnetix API token; the server resolves the organization. Passed as VULNESIS_API_TOKEN"}, notSetup},
 	{input{Name: "path", Desc: "Directory to scan", Default: "."}, func(a action) bool { return a.Path || a.Script == "publish" }},
 	{input{Name: "args", Desc: "Extra arguments for the command, separated by spaces or newlines (no shell quoting is applied)"}, generic},
 	{input{Name: "extra-args", Desc: "Extra arguments, one per line, so a value may contain spaces"}, passesArgs},
@@ -194,9 +194,9 @@ func actionYAML(a action) string {
       shell: bash
       env:
         VX_ACTION: %s
-        VULNETIX_ORG_ID: ${{ inputs.org-id }}
-        VULNETIX_API_KEY: ${{ inputs.api-key }}
-        VULNETIX_API_TOKEN: ${{ inputs.api-token }}
+        VULNESIS_ORG_ID: ${{ inputs.org-id }}
+        VULNESIS_API_KEY: ${{ inputs.api-key }}
+        VULNESIS_API_TOKEN: ${{ inputs.api-token }}
         GITHUB_TOKEN: ${{ inputs.github-token }}
 `, strings.Join(displayCommand(a), " "), a.Name)
 	if a.Path || a.Script == "publish" {

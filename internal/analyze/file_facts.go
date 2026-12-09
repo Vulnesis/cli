@@ -127,12 +127,12 @@ func computeFileFacts(ctx context.Context, engine *reachability.Engine, lang tre
 }
 
 // graphWorkers is how many files are read and parsed at once: Options.Workers when set, else
-// VULNETIX_GRAPH_WORKERS, else the cores.
+// VULNESIS_GRAPH_WORKERS, else the cores.
 func graphWorkers(opts Options) int {
 	if opts.Workers > 0 {
 		return opts.Workers
 	}
-	if v := strings.TrimSpace(os.Getenv("VULNETIX_GRAPH_WORKERS")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("VULNESIS_GRAPH_WORKERS")); v != "" {
 		if n, err := strconv.Atoi(v); err == nil && n >= 1 {
 			return n
 		}

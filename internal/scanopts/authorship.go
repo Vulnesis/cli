@@ -32,38 +32,38 @@ const (
 	// ManufacturerFlag names the organization that created the BOM.
 	ManufacturerFlag = "bom-manufacturer"
 	// ManufacturerEnv is the environment equivalent.
-	ManufacturerEnv = "VULNETIX_BOM_MANUFACTURER"
+	ManufacturerEnv = "VULNESIS_BOM_MANUFACTURER"
 	// LifecycleFlag overrides the capture stages the engine would derive.
 	LifecycleFlag = "lifecycle"
 
 	ManufacturerURLFlag  = "bom-manufacturer-url"
-	ManufacturerURLEnv   = "VULNETIX_BOM_MANUFACTURER_URL"
+	ManufacturerURLEnv   = "VULNESIS_BOM_MANUFACTURER_URL"
 	AuthorFlag           = "bom-author"
-	AuthorsEnv           = "VULNETIX_BOM_AUTHORS"
+	AuthorsEnv           = "VULNESIS_BOM_AUTHORS"
 	SupplierFlag         = "bom-supplier"
-	SupplierEnv          = "VULNETIX_BOM_SUPPLIER"
+	SupplierEnv          = "VULNESIS_BOM_SUPPLIER"
 	SupplierURLFlag      = "bom-supplier-url"
-	SupplierURLEnv       = "VULNETIX_BOM_SUPPLIER_URL"
+	SupplierURLEnv       = "VULNESIS_BOM_SUPPLIER_URL"
 	SerialFlag           = "bom-serial"
-	SerialEnv            = "VULNETIX_BOM_SERIAL"
+	SerialEnv            = "VULNESIS_BOM_SERIAL"
 	BOMVersionFlag       = "bom-version"
-	BOMVersionEnv        = "VULNETIX_BOM_VERSION"
+	BOMVersionEnv        = "VULNESIS_BOM_VERSION"
 	LicenseFlag          = "bom-license"
-	LicensesEnv          = "VULNETIX_BOM_LICENSES"
+	LicensesEnv          = "VULNESIS_BOM_LICENSES"
 	PropertyFlag         = "bom-property"
-	PropertiesEnv        = "VULNETIX_BOM_PROPERTIES"
+	PropertiesEnv        = "VULNESIS_BOM_PROPERTIES"
 	OverlayFlag          = "bom-overlay"
-	OverlayEnv           = "VULNETIX_BOM_OVERLAY"
+	OverlayEnv           = "VULNESIS_BOM_OVERLAY"
 	ComponentNameFlag    = "component-name"
-	ComponentNameEnv     = "VULNETIX_COMPONENT_NAME"
+	ComponentNameEnv     = "VULNESIS_COMPONENT_NAME"
 	ComponentVersionFlag = "component-version"
-	ComponentVersionEnv  = "VULNETIX_COMPONENT_VERSION"
+	ComponentVersionEnv  = "VULNESIS_COMPONENT_VERSION"
 	ComponentTypeFlag    = "component-type"
-	ComponentTypeEnv     = "VULNETIX_COMPONENT_TYPE"
+	ComponentTypeEnv     = "VULNESIS_COMPONENT_TYPE"
 	ComponentGroupFlag   = "component-group"
-	ComponentGroupEnv    = "VULNETIX_COMPONENT_GROUP"
+	ComponentGroupEnv    = "VULNESIS_COMPONENT_GROUP"
 	ComponentPurlFlag    = "component-purl"
-	ComponentPurlEnv     = "VULNETIX_COMPONENT_PURL"
+	ComponentPurlEnv     = "VULNESIS_COMPONENT_PURL"
 )
 
 // AuthorshipFlags lists every flag AddAuthorshipFlags registers, for the tests
@@ -119,7 +119,7 @@ func AddAuthorshipFlags(flags *pflag.FlagSet) {
 func ManufacturerSourcesFromCommand(cmd *cobra.Command) cdx.ManufacturerSources {
 	src := cdx.ManufacturerSources{
 		Env:   os.Getenv(ManufacturerEnv),
-		OrgID: os.Getenv("VULNETIX_ORG_ID"),
+		OrgID: os.Getenv("VULNESIS_ORG_ID"),
 	}
 	if cmd == nil {
 		return src

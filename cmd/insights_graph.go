@@ -155,12 +155,12 @@ func graphWorkersBesideSAST() int {
 }
 
 // graphCacheDir is where the per-file graph cache lives (internal/analyze graph_cache.go), or
-// "" when it is off. VULNETIX_GRAPH_CACHE_DIR moves it, for a CI cache step.
+// "" when it is off. VULNESIS_GRAPH_CACHE_DIR moves it, for a CI cache step.
 func graphCacheDir(off bool) string {
 	if off {
 		return ""
 	}
-	if d := os.Getenv("VULNETIX_GRAPH_CACHE_DIR"); d != "" {
+	if d := os.Getenv("VULNESIS_GRAPH_CACHE_DIR"); d != "" {
 		return d
 	}
 	base, err := os.UserCacheDir()

@@ -74,7 +74,7 @@ var ruleScanInputs = append(append([]input{}, vexInputs...), scanGateInputs...)
 // generators. They exist as inputs rather than `args` because an author is
 // written as `Name <email>` and a licence as an expression, both with spaces,
 // and `args` is split on whitespace. Everything else (--bom-serial,
-// --component-*) goes through `args` or the VULNETIX_BOM_* environment.
+// --component-*) goes through `args` or the VULNESIS_BOM_* environment.
 var bomAuthoringInputs = []input{
 	{Name: "bom-manufacturer", Desc: "Organisation that created the BOM (metadata.manufacturer); defaults to the repository owner", Flag: "--bom-manufacturer"},
 	{Name: "bom-author", Desc: "Author of the document as Name <email>, one per line (metadata.authors; passed as --bom-author)", Flag: "lines:--bom-author"},

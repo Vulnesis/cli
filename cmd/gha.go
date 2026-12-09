@@ -22,7 +22,7 @@ var (
 	// GHA command flags.
 	//
 	// There is no --base-url here: both subcommands go through the shared
-	// /v2/cli.* client, whose endpoint is set by VULNETIX_API_URL. A flag that
+	// /v2/cli.* client, whose endpoint is set by VULNESIS_API_URL. A flag that
 	// silently changed nothing was worse than no flag.
 	ghaRunID         string
 	ghaStatusAttempt int

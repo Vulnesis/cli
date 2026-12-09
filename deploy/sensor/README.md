@@ -125,7 +125,7 @@ matches; Guardian gets the whole stream, so a detection can look at the clean
 traffic around a hit.
 
 ```sh
-VULNETIX_SIEM_TOKEN=gdn_... vulnesis-sensor --mode guard --feed <url> \
+VULNESIS_SIEM_TOKEN=gdn_... vulnesis-sensor --mode guard --feed <url> \
   --dns-listen 127.0.0.1:53 --egress-listen 127.0.0.1:3128 --forward siem
 ```
 
@@ -136,8 +136,8 @@ token, or with neither `--dns-listen` nor `--egress-listen`.
 
 | Setting | Flag | Environment | Default |
 |---|---|---|---|
-| Ingest token | `--siem-token` | `VULNETIX_SIEM_TOKEN` | none; required |
-| Events route | `--siem-url` | `VULNETIX_SIEM_URL` | `https://ingest.vulnetix.com/v1/ingest/events` |
+| Ingest token | `--siem-token` | `VULNESIS_SIEM_TOKEN` | none; required |
+| Events route | `--siem-url` | `VULNESIS_SIEM_URL` | `https://ingest.vulnetix.com/v1/ingest/events` |
 
 Prefer the environment variable for the token: a flag shows in `ps`.
 
@@ -198,25 +198,25 @@ drops another's rules. Anything else in the list is logged and skipped.
 ## The feed signing key
 
 Release builds pin the feed signing public key from the repository variable
-`VULNETIX_FEED_PUBLIC_KEY`, so `--feed-key` is only needed to override it
-(`VULNETIX_FEED_KEY` does the same, for a rotation). Generate the pair once with
+`VULNESIS_FEED_PUBLIC_KEY`, so `--feed-key` is only needed to override it
+(`VULNESIS_FEED_KEY` does the same, for a rotation). Generate the pair once with
 OpenSSL, on a trusted machine:
 
 ```sh
 umask 077
 openssl genpkey -algorithm ed25519 -out feed-signing-key.pem
-# vdb-site secret VULNETIX_FEED_SIGNING_KEY: the 32-byte seed, base64
+# vdb-site secret VULNESIS_FEED_SIGNING_KEY: the 32-byte seed, base64
 openssl pkey -in feed-signing-key.pem -outform DER | tail -c 32 | base64 -w0
-# cli repository variable VULNETIX_FEED_PUBLIC_KEY: the 32-byte public key, base64
+# cli repository variable VULNESIS_FEED_PUBLIC_KEY: the 32-byte public key, base64
 openssl pkey -in feed-signing-key.pem -pubout -outform DER | tail -c 32 | base64 -w0
 ```
 
 Keep the PEM file offline or in your secrets manager, not in a repository.
 Republish each feed after the secret is set, so its manifest is signed.
 
-The current key's PEM is in Bitwarden (`signing/VULNETIX_FEED_SIGNING_KEY_PEM`, with the
-public key in `signing/VULNETIX_FEED_PUBLIC_KEY_TXT`); its seed is in AWS Secrets Manager
-`prod/vdb-site-api/secrets:VULNETIX_FEED_SIGNING_KEY`, which vdb-site reads. No machine keeps
+The current key's PEM is in Bitwarden (`signing/VULNESIS_FEED_SIGNING_KEY_PEM`, with the
+public key in `signing/VULNESIS_FEED_PUBLIC_KEY_TXT`); its seed is in AWS Secrets Manager
+`prod/vdb-site-api/secrets:VULNESIS_FEED_SIGNING_KEY`, which vdb-site reads. No machine keeps
 a copy. To rotate it, follow BREAK-GLASS 6.1 in the private Vulnetix/ops repository.
 
 ## Enroll with a provisioning profile
@@ -242,7 +242,7 @@ curl -fsSL https://raw.githubusercontent.com/Vulnesis/cli/main/deploy/sensor/ins
 `--from-cli-login` reads `~/.vulnesis/credentials.json` of the user who ran
 `sudo`, not root's. The OS keyring is not reachable under `sudo`, so sign in
 with `--store home` first. `--api-key` with `--org-id` (or
-`VULNETIX_API_KEY` and `VULNETIX_ORG_ID`) enrolls with a personal key instead.
+`VULNESIS_API_KEY` and `VULNESIS_ORG_ID`) enrolls with a personal key instead.
 A tenant org key is refused: enrolling names a person.
 
 Enroll writes:
@@ -296,7 +296,7 @@ same device.
 
 ## Install
 
-The sensor takes the CLI's credentials: `VULNETIX_ORG_ID` and `VULNETIX_API_KEY`
+The sensor takes the CLI's credentials: `VULNESIS_ORG_ID` and `VULNESIS_API_KEY`
 (the HMAC of the org id keyed by the org secret), or the file `vulnesis auth
 login` writes. Every release attaches `vulnesis-sensor-linux-amd64` and
 `vulnesis-sensor-linux-arm64`, listed in `checksums.txt`.
@@ -327,11 +327,11 @@ Add the layer, then set on the function:
 | Variable | Value |
 |---|---|
 | `AWS_LAMBDA_EXEC_WRAPPER` | `/opt/vulnesis/wrapper` |
-| `VULNETIX_SENSOR_FEEDS` | comma-separated feed URLs |
-| `VULNETIX_FEED_KEY` | the feeds' public key |
-| `VULNETIX_SENSOR_MODE` | `monitor`, `guard` or `enforce` |
-| `VULNETIX_SENSOR_EGRESS` | optional port, e.g. `9010`, to route SDK calls through the egress proxy |
-| `VULNETIX_ORG_ID`, `VULNETIX_API_KEY` | credentials, from Secrets Manager through your deployment tool |
+| `VULNESIS_SENSOR_FEEDS` | comma-separated feed URLs |
+| `VULNESIS_FEED_KEY` | the feeds' public key |
+| `VULNESIS_SENSOR_MODE` | `monitor`, `guard` or `enforce` |
+| `VULNESIS_SENSOR_EGRESS` | optional port, e.g. `9010`, to route SDK calls through the egress proxy |
+| `VULNESIS_ORG_ID`, `VULNESIS_API_KEY` | credentials, from Secrets Manager through your deployment tool |
 
 In Lambda, guard holds the one invocation (it cannot wait for a person) and
 the event still lands in the hold queue for your decision on later ones.
@@ -356,8 +356,8 @@ the event still lands in the hold queue for your decision on later ones.
 --endpoint https://www.vulnetix.com/api/site
 --offline                      load rules, report nothing
 --forward siem                 copy every DNS and egress decision to Guardian
---siem-token gdn_...           Guardian ingest token (default: VULNETIX_SIEM_TOKEN)
---siem-url <url>               Guardian events route (default: VULNETIX_SIEM_URL, else ingest.vulnetix.com)
+--siem-token gdn_...           Guardian ingest token (default: VULNESIS_SIEM_TOKEN)
+--siem-url <url>               Guardian events route (default: VULNESIS_SIEM_URL, else ingest.vulnetix.com)
 --config-dir /etc/vulnesis-sensor   an enrolled sensor's credential and profile config
 ```
 

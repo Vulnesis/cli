@@ -41,7 +41,7 @@ const (
 type ManufacturerSources struct {
 	// Override is an explicit --bom-manufacturer value.
 	Override string
-	// Env is VULNETIX_BOM_MANUFACTURER.
+	// Env is VULNESIS_BOM_MANUFACTURER.
 	Env string
 	// CIOwner is the repository owner the CI provider states. Populated for
 	// GitHub, GitLab, Azure DevOps, Bitbucket and Jenkins by internal/config.

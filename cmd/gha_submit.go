@@ -61,7 +61,7 @@ type ghaFileResult struct {
 	// The two are indistinguishable from the HTTP status: both are 200. The
 	// server declines to persist under the shared community credential, which
 	// the CLI falls back to whenever a real credential cannot be read — an
-	// unset VULNETIX_API_KEY, or a keyring it cannot unlock in a headless
+	// unset VULNESIS_API_KEY, or a keyring it cannot unlock in a headless
 	// session. The result was a run that printed "published", listed a category
 	// and a finding count, and left no ScannerRun anywhere: the same
 	// green-job-no-data failure this whole path exists to remove.
@@ -223,7 +223,7 @@ func (s *ghaSubmitter) publishSARIF(res ghaFileResult, artifactName string, data
 // credentials get enrichment without persistence by design, and the CLI falls
 // back to the shared community credential whenever a real one cannot be read.
 const notPersistedReason = "accepted but not recorded: the request authenticated as the shared community credential, " +
-	"so no scan was stored. Set VULNETIX_ORG_ID and VULNETIX_API_KEY, or run 'vulnesis auth login'."
+	"so no scan was stored. Set VULNESIS_ORG_ID and VULNESIS_API_KEY, or run 'vulnesis auth login'."
 
 // postSARIFChunks sends the document, splitting large ones so no single request
 // exceeds the server's body limit. Chunk 0 creates the run and snapshot; the

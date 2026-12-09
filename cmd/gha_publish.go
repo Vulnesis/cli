@@ -502,7 +502,7 @@ var ghaPublishReleaseAssetsCmd = &cobra.Command{
 	Long: `Attach files to the GitHub release for --tag.
 
 With no files named, every file in the artifact manifest is attached
-(--manifest, default --artifact-manifest or VULNETIX_ARTIFACT_MANIFEST), which
+(--manifest, default --artifact-manifest or VULNESIS_ARTIFACT_MANIFEST), which
 is how the GitHub Actions attach exactly what the scan wrote, including the
 .sig, .pem and .intoto.jsonl files of a signed SBOM.
 

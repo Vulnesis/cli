@@ -19,9 +19,9 @@ output_dir := "bin"
 binary := "vulnesis"
 ldflags := "-s -w -X github.com/vulnesis/cli/cmd.version=" + version + " -X github.com/vulnesis/cli/cmd.commit=" + commit + " -X github.com/vulnesis/cli/cmd.buildDate=" + build_date
 # Sibling of the Vulnetix workspace: ~/GitHub/Vulnesis/cli -> ~/GitHub/Vulnetix-extra
-extra_root := env("VULNETIX_EXTRA_ROOT", parent_directory(parent_directory(justfile_directory())) / "Vulnetix-extra")
-sast_fixtures := env("VULNETIX_SAST_FIXTURES", extra_root + "/sast-rule-evals")
-sca_fixtures := env("VULNETIX_SCA_FIXTURES", extra_root + "/sca-manifest-fixtures")
+extra_root := env("VULNESIS_EXTRA_ROOT", parent_directory(parent_directory(justfile_directory())) / "Vulnetix-extra")
+sast_fixtures := env("VULNESIS_SAST_FIXTURES", extra_root + "/sast-rule-evals")
+sca_fixtures := env("VULNESIS_SCA_FIXTURES", extra_root + "/sca-manifest-fixtures")
 fixture_rule_flags := "--rule Vulnetix/community-rules --rule Vulnetix/opa-fugue-regula --rule Vulnetix/opa-checkmarx-kics --rule Vulnetix/opa-cds-aws-tf --rule Vulnetix/opa-cigna-tf --rule Vulnetix/opa-aquasecurity-trivy"
 
 # --- Build tasks ---
@@ -207,7 +207,7 @@ test-worktree:
 # report under benchmark/results/. Defaults to `vulnesis` on PATH (brew install);
 # override with env vars, e.g.:
 #   RUNS=5 just benchmark
-#   VULNETIX_BIN=./bin/vulnesis just benchmark         # benchmark a local build
+#   VULNESIS_BIN=./bin/vulnesis just benchmark         # benchmark a local build
 #   GOPROXY=https://proxy.golang.org,direct just benchmark
 # See benchmark/README.md for the full scenario list and env knobs.
 benchmark:

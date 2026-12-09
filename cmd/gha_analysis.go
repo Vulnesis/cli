@@ -421,7 +421,7 @@ func countAtLeast(rep *ghaudit.Report, sev ghaudit.Severity) int {
 func ghaTaskUpload(ctx context.Context, stderr io.Writer, log *sarif.Log, root string) error {
 	client := newCliClient()
 	if client == nil {
-		return fmt.Errorf("no Vulnetix client: run 'vulnesis auth login' or set VULNETIX_ORG_ID and VULNETIX_API_KEY")
+		return fmt.Errorf("no Vulnetix client: run 'vulnesis auth login' or set VULNESIS_ORG_ID and VULNESIS_API_KEY")
 	}
 	var git *gitctx.GitContext
 	if root != "" {

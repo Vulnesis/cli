@@ -95,8 +95,8 @@ func defineEnrollFlags(fs *flag.FlagSet) *enrollOptions {
 	return &enrollOptions{
 		commonFlags:  defineCommon(fs),
 		fromCLILogin: fs.Bool("from-cli-login", false, "enroll as the person signed in with `vulnesis auth login` (under sudo, the invoking user's ~/.vulnesis/credentials.json; the keyring is not reachable from sudo, so log in with --store home); the default when no other credential is given"),
-		apiKey:       fs.String("api-key", "", "enroll with this personal ApiKey instead (default: VULNETIX_API_KEY); prefer the environment, a flag shows in ps"),
-		orgID:        fs.String("org-id", "", "the ApiKey's organisation (default: VULNETIX_ORG_ID)"),
+		apiKey:       fs.String("api-key", "", "enroll with this personal ApiKey instead (default: VULNESIS_API_KEY); prefer the environment, a flag shows in ps"),
+		orgID:        fs.String("org-id", "", "the ApiKey's organisation (default: VULNESIS_ORG_ID)"),
 		mdmKey:       fs.String("mdm-key", "", "file holding the MDM integration's base64 Ed25519 private key (32-byte seed); enrolls with no person"),
 		integration:  fs.String("integration", "", "MDM integration uuid, with --mdm-key"),
 		kid:          fs.String("kid", "", "MDM key id, with --mdm-key"),
@@ -262,14 +262,14 @@ func enrollCmd(args []string) error {
 // user's, not root's.
 func personCredentials(apiKey, orgID string) (*auth.Credentials, error) {
 	if apiKey == "" {
-		apiKey = os.Getenv("VULNETIX_API_KEY")
+		apiKey = os.Getenv("VULNESIS_API_KEY")
 	}
 	if orgID == "" {
-		orgID = os.Getenv("VULNETIX_ORG_ID")
+		orgID = os.Getenv("VULNESIS_ORG_ID")
 	}
 	if apiKey != "" {
 		if orgID == "" {
-			return nil, errors.New("--api-key needs --org-id (or VULNETIX_ORG_ID)")
+			return nil, errors.New("--api-key needs --org-id (or VULNESIS_ORG_ID)")
 		}
 
 		return &auth.Credentials{OrgID: orgID, APIKey: apiKey, Method: auth.DirectAPIKey}, nil
@@ -366,7 +366,7 @@ func legacyEnvHasCredentials() bool {
 	}
 	for _, line := range strings.Split(string(b), "\n") {
 		line = strings.TrimSpace(line)
-		for _, k := range []string{"VULNETIX_API_KEY=", "VULNETIX_API_TOKEN=", "VVD_SECRET="} {
+		for _, k := range []string{"VULNESIS_API_KEY=", "VULNESIS_API_TOKEN=", "VVD_SECRET="} {
 			if strings.HasPrefix(line, k) && len(line) > len(k) {
 				return true
 			}

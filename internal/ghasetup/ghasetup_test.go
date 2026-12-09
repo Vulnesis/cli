@@ -345,10 +345,10 @@ func TestPublishSkipsWithoutCredentials(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !strings.Contains(out, `if [ -z "${VULNETIX_ORG_ID:-}" ] || [ -z "${VULNETIX_API_KEY:-}" ]; then`) {
+	if !strings.Contains(out, `if [ -z "${VULNESIS_ORG_ID:-}" ] || [ -z "${VULNESIS_API_KEY:-}" ]; then`) {
 		t.Error("publish job does not guard on the credentials being present")
 	}
-	if !strings.Contains(out, "::warning::VULNETIX_ORG_ID and VULNETIX_API_KEY are not set") {
+	if !strings.Contains(out, "::warning::VULNESIS_ORG_ID and VULNESIS_API_KEY are not set") {
 		t.Error("the skip does not name the secrets that need setting")
 	}
 	// exit 0, not exit 1: a missing optional credential is not a build failure.

@@ -290,11 +290,11 @@ func runFileQueries(ctx context.Context, engine *Engine, path string, lang trees
 }
 
 // reachabilityConcurrency is how many source files the tree-sitter scan analyses
-// in parallel. Defaults to GOMAXPROCS; VULNETIX_REACHABILITY_CONCURRENCY
+// in parallel. Defaults to GOMAXPROCS; VULNESIS_REACHABILITY_CONCURRENCY
 // overrides it (clamped 1–32; 1 = the legacy strictly-serial walk).
 func reachabilityConcurrency() int {
 	n := runtime.GOMAXPROCS(0)
-	if v := strings.TrimSpace(os.Getenv("VULNETIX_REACHABILITY_CONCURRENCY")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("VULNESIS_REACHABILITY_CONCURRENCY")); v != "" {
 		if parsed, err := strconv.Atoi(v); err == nil && parsed > 0 {
 			n = parsed
 		}

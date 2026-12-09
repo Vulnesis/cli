@@ -17,7 +17,7 @@
 //
 //	vulnesis-sensor run --mode guard --feed <url> -- /app/server
 //
-// Credentials are the CLI's: VULNETIX_ORG_ID with VULNETIX_API_KEY, or the
+// Credentials are the CLI's: VULNESIS_ORG_ID with VULNESIS_API_KEY, or the
 // credentials file `vulnesis auth login` writes. Or the host is enrolled with
 // a provisioning profile, which gives it its own credential and its config:
 //
@@ -183,7 +183,7 @@ func defineFlags(fs *flag.FlagSet) *options {
 		listen:       fs.String("listen", "", "address the inbound proxy listens on, e.g. :8080"),
 		upstream:     fs.String("upstream", "", "the workload the inbound proxy forwards to, e.g. http://127.0.0.1:8081"),
 		egressListen: fs.String("egress-listen", "", "address the outbound proxy listens on, e.g. 127.0.0.1:3128 (set HTTPS_PROXY to it)"),
-		feedKey:      fs.String("feed-key", defaultFeedKey(), "base64 Ed25519 public key feeds are signed with (default: VULNETIX_FEED_KEY, else the key pinned at build); without one every rule reports and never blocks"),
+		feedKey:      fs.String("feed-key", defaultFeedKey(), "base64 Ed25519 public key feeds are signed with (default: VULNESIS_FEED_KEY, else the key pinned at build); without one every rule reports and never blocks"),
 		stateDir:     fs.String("state-dir", "/var/lib/vulnesis-sensor", "where the sensor keeps its key"),
 		endpoint:     fs.String("endpoint", brand.URL(uplink.DefaultEndpoint), "Vulnetix site API"),
 		offline:      fs.Bool("offline", false, "run without reporting to Vulnetix (rules still load from the feeds)"),
@@ -199,8 +199,8 @@ func defineFlags(fs *flag.FlagSet) *options {
 		dnsListen:   fs.String("dns-listen", "", "UDP address the DNS guard answers on, e.g. 127.0.0.1:53; point the workload's resolver at it"),
 		dnsUpstream: fs.String("dns-upstream", "", "resolver the DNS guard forwards to (default: the first nameserver in /etc/resolv.conf)"),
 		// The token's default is read after parsing, so -h never prints it.
-		siemToken: fs.String("siem-token", "", "Guardian ingest token (gdn_...) from the console Sources page, for --forward siem (default: VULNETIX_SIEM_TOKEN)"),
-		siemURL:   fs.String("siem-url", "", "Guardian events route for --forward siem (default: VULNETIX_SIEM_URL, else "+brand.URL(siem.DefaultURL)+")"),
+		siemToken: fs.String("siem-token", "", "Guardian ingest token (gdn_...) from the console Sources page, for --forward siem (default: VULNESIS_SIEM_TOKEN)"),
+		siemURL:   fs.String("siem-url", "", "Guardian events route for --forward siem (default: VULNESIS_SIEM_URL, else "+brand.URL(siem.DefaultURL)+")"),
 	}
 	fs.Var(&o.feeds, "feed", "published detection rule feed URL (repeatable)")
 	fs.Var(&o.healthPaths, "health-path", "path a load balancer probes; never held (repeatable)")
@@ -401,7 +401,7 @@ func runSensor(args []string, guard bool) error {
 		} else {
 			creds, err := auth.LoadCredentials()
 			if err != nil || creds == nil {
-				return fmt.Errorf("no Vulnetix credentials: run vulnesis-sensor enroll, set VULNETIX_ORG_ID and VULNETIX_API_KEY, or run with --offline")
+				return fmt.Errorf("no Vulnetix credentials: run vulnesis-sensor enroll, set VULNESIS_ORG_ID and VULNESIS_API_KEY, or run with --offline")
 			}
 			cfg.Uplink = &uplink.Client{Endpoint: *endpoint, Creds: creds, Version: version}
 		}
@@ -557,14 +557,14 @@ func siemForwarder(o *options) (*siem.Forwarder, error) {
 	}
 	token := strings.TrimSpace(*o.siemToken)
 	if token == "" {
-		token = strings.TrimSpace(os.Getenv("VULNETIX_SIEM_TOKEN"))
+		token = strings.TrimSpace(os.Getenv("VULNESIS_SIEM_TOKEN"))
 	}
 	if token == "" {
-		return nil, errors.New("--forward siem needs a Guardian ingest token: create an Events API token on the console Sources page and pass it with --siem-token or VULNETIX_SIEM_TOKEN")
+		return nil, errors.New("--forward siem needs a Guardian ingest token: create an Events API token on the console Sources page and pass it with --siem-token or VULNESIS_SIEM_TOKEN")
 	}
 	endpoint := strings.TrimSpace(*o.siemURL)
 	if endpoint == "" {
-		endpoint = strings.TrimSpace(os.Getenv("VULNETIX_SIEM_URL"))
+		endpoint = strings.TrimSpace(os.Getenv("VULNESIS_SIEM_URL"))
 	}
 	if endpoint == "" {
 		endpoint = brand.URL(siem.DefaultURL)
@@ -590,14 +590,14 @@ func isLoopback(host string) bool {
 
 // pinnedFeedKey is the Vulnetix feed signing public key, set at release build
 // with -ldflags "-X main.pinnedFeedKey=<base64>" from the repository variable
-// VULNETIX_FEED_PUBLIC_KEY. Empty in a build without it, where a key must be
+// VULNESIS_FEED_PUBLIC_KEY. Empty in a build without it, where a key must be
 // given explicitly.
 var pinnedFeedKey = ""
 
-// defaultFeedKey is VULNETIX_FEED_KEY when set (a self-hosted feed signer, or
+// defaultFeedKey is VULNESIS_FEED_KEY when set (a self-hosted feed signer, or
 // a rotation in progress), else the key pinned at build.
 func defaultFeedKey() string {
-	if k := strings.TrimSpace(os.Getenv("VULNETIX_FEED_KEY")); k != "" {
+	if k := strings.TrimSpace(os.Getenv("VULNESIS_FEED_KEY")); k != "" {
 		return k
 	}
 

@@ -12,10 +12,10 @@ import (
 // `gh api ... --jq` does: the same bytes on success, an error where gh fails,
 // and "HTTP 404" in the error exactly where gh's says so (that decides whether
 // a miss is stored). It talks to the live API, so it runs only when
-// VULNETIX_GH_PARITY is set and gh is signed in.
+// VULNESIS_GH_PARITY is set and gh is signed in.
 func TestGHAPIDirectMatchesGH(t *testing.T) {
-	if os.Getenv("VULNETIX_GH_PARITY") == "" {
-		t.Skip("set VULNETIX_GH_PARITY=1 to compare against the live GitHub API")
+	if os.Getenv("VULNESIS_GH_PARITY") == "" {
+		t.Skip("set VULNESIS_GH_PARITY=1 to compare against the live GitHub API")
 	}
 	if ghAuthToken() == "" {
 		t.Skip("gh is not signed in")

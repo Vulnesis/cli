@@ -84,7 +84,7 @@ Components without a purl cannot be named to the dependency graph and are skippe
 
 ## The artifact manifest (`internal/artifacts`)
 
-`--artifact-manifest <file>` (a root flag) or `VULNETIX_ARTIFACT_MANIFEST` names a JSON Lines
+`--artifact-manifest <file>` (a root flag) or `VULNESIS_ARTIFACT_MANIFEST` names a JSON Lines
 file to which every file the CLI writes is appended: path, kind (`sarif`, `cyclonedx`, `vex`,
 `signature`, `certificate`, `attestation`, `report`), SHA-256, size and command. Writers go
 through `artifacts.WriteFile` or record after writing: `sast.WriteSARIF` (every SARIF, including
@@ -129,7 +129,7 @@ organization-level scheduled job, after code scanning has published the alerts i
 
 | Rule | Detail |
 |---|---|
-| Source | `GET /api/site/v1/campaigns` and `.../{id}/items` through the shared `siteClient` (`cmd/site_client.go`, the same client and credential the config engine uses). It uses the same credentials as every other command (`vulnesis auth login`, `VULNETIX_API_KEY` with `VULNETIX_ORG_ID`, or `VULNETIX_API_TOKEN`); an owner, an admin or an admin service account. It only ever reads there |
+| Source | `GET /api/site/v1/campaigns` and `.../{id}/items` through the shared `siteClient` (`cmd/site_client.go`, the same client and credential the config engine uses). It uses the same credentials as every other command (`vulnesis auth login`, `VULNESIS_API_KEY` with `VULNESIS_ORG_ID`, or `VULNESIS_API_TOKEN`); an owner, an admin or an admin service account. It only ever reads there |
 | Entitlement | A non-Pro organization gets HTTP 200 with a `planLocked` marker body, not an error. It is reported as a note and the command exits 0 |
 | Mapping | An open item maps to an open code scanning alert of this CLI (category `vulnetix/...`) in the item's repository where `rule.id == findingId`; when the item names a package, the alert message must name it too. A dependency item maps to a `vulnetix/sca/` alert naming the package. Items in repositories outside `--org`, items whose alerts cannot be read, and done items are not mapped. Nothing matching means no campaign is created |
 | Name and fields | `[Vulnesis] <name>` (at most 50 characters); `ends_at` from `deadlineAt`, else `--default-days` (90) after creation; `contact_link` is the campaign in the Vulnesis console |

@@ -78,7 +78,7 @@ func runUpload(cmd *cobra.Command, args []string) error {
 	}
 
 	if uploadBaseURL != "" {
-		if err := os.Setenv("VULNETIX_API_URL", uploadBaseURL); err != nil {
+		if err := os.Setenv("VULNESIS_API_URL", uploadBaseURL); err != nil {
 			return fmt.Errorf("apply --base-url: %w", err)
 		}
 	}
@@ -240,7 +240,7 @@ func init() {
 	uploadCmd.Flags().StringVar(&uploadOrgID, "org-id", "", "Organization ID (UUID, uses stored credentials if not set)")
 	// Kept for the scripts that pass it. It used to address the retired blob
 	// endpoint; it now overrides the API base the typed endpoints are called on,
-	// which is the same thing VULNETIX_API_URL does.
+	// which is the same thing VULNESIS_API_URL does.
 	uploadCmd.Flags().StringVar(&uploadBaseURL, "base-url", "", "Override the Vulnetix API base URL")
 	uploadCmd.Flags().StringVar(&uploadFormat, "format", "", "Override auto-detected format (cyclonedx, spdx, sarif, openvex, csaf_vex)")
 	uploadCmd.Flags().BoolVar(&uploadOutputJSON, "json", false, "Output result as JSON")

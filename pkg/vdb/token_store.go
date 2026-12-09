@@ -37,7 +37,7 @@ var (
 )
 
 func defaultTokenStoreDir() string {
-	if os.Getenv("VULNETIX_NO_TOKEN_CACHE") != "" {
+	if os.Getenv("VULNESIS_NO_TOKEN_CACHE") != "" {
 		return ""
 	}
 	home, err := os.UserHomeDir()

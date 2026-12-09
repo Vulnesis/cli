@@ -28,8 +28,8 @@ secrets and push:
 
 | Secret | Value |
 |---|---|
-| `VULNETIX_ORG_ID` | your organisation uuid |
-| `VULNETIX_API_KEY` | an API key for that organisation |
+| `VULNESIS_ORG_ID` | your organisation uuid |
+| `VULNESIS_API_KEY` | an API key for that organisation |
 
 After the run, `vulnesis gha status` reports what landed.
 
@@ -4227,8 +4227,8 @@ jobs:
       contents: read
       actions: read
     env:
-      VULNETIX_ORG_ID: ${{ secrets.VULNETIX_ORG_ID }}
-      VULNETIX_API_KEY: ${{ secrets.VULNETIX_API_KEY }}
+      VULNESIS_ORG_ID: ${{ secrets.VULNESIS_ORG_ID }}
+      VULNESIS_API_KEY: ${{ secrets.VULNESIS_API_KEY }}
     steps:
       - uses: actions/checkout@v7
       - name: Install Vulnesis CLI
@@ -4241,11 +4241,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          if [ -z "${VULNETIX_ORG_ID:-}" ] || [ -z "${VULNETIX_API_KEY:-}" ]; then
-            echo "::warning::VULNETIX_ORG_ID and VULNETIX_API_KEY are not set for this repository, so the scanners ran but nothing was published. Add both as repository secrets."
+          if [ -z "${VULNESIS_ORG_ID:-}" ] || [ -z "${VULNESIS_API_KEY:-}" ]; then
+            echo "::warning::VULNESIS_ORG_ID and VULNESIS_API_KEY are not set for this repository, so the scanners ran but nothing was published. Add both as repository secrets."
             exit 0
           fi
-          vulnesis gha upload --org-id "$VULNETIX_ORG_ID" --json --no-banner --no-progress
+          vulnesis gha upload --org-id "$VULNESIS_ORG_ID" --json --no-banner --no-progress
 ```
 
 ## Self-hosted runners

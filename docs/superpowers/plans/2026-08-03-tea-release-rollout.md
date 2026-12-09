@@ -980,8 +980,8 @@ jobs:
       contents: read   # checkout, and reading the GitHub release on a tag run
       actions: read    # download the calling run's artifacts
     env:
-      VULNETIX_ORG_ID: ${{ secrets.VULNETIX_ORG_ID }}
-      VULNETIX_API_KEY: ${{ secrets.VULNETIX_API_KEY }}
+      VULNESIS_ORG_ID: ${{ secrets.VULNESIS_ORG_ID }}
+      VULNESIS_API_KEY: ${{ secrets.VULNESIS_API_KEY }}
       GITHUB_TOKEN: ${{ github.token }}
     steps:
       # fetch-depth 0 because --auto-version runs `git describe`, and a shallow

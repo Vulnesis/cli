@@ -131,7 +131,7 @@ func main(){}
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module x\ngo 1.25\n"), 0o644))
 
 	run := func(noFilter string) *SASTReport {
-		t.Setenv("VULNETIX_SAST_NO_LANG_FILTER", noFilter)
+		t.Setenv("VULNESIS_SAST_NO_LANG_FILTER", noFilter)
 		rep, err := NewEngine(all, dir).Evaluate(EvalOptions{MaxDepth: 5})
 		require.NoError(t, err)
 		return rep

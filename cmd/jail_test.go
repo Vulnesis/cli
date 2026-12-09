@@ -74,7 +74,7 @@ func newJailMockServer(t *testing.T, respond func(*testing.T) any) *jailMockServ
 // directory, so a test never writes an artefact into the repository it runs in.
 func withJailMock(t *testing.T, m *jailMockServer) string {
 	t.Helper()
-	t.Setenv("VULNETIX_API_URL", m.URL)
+	t.Setenv("VULNESIS_API_URL", m.URL)
 
 	dir := t.TempDir()
 	prev, err := os.Getwd()

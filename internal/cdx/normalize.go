@@ -109,7 +109,7 @@ func MarshalValidated(doc *BOM) ([]byte, error) {
 // violationHint names the input most likely to have put a value at path.
 func violationHint(path string) string {
 	hints := []struct{ prefix, hint string }{
-		{"/metadata/authors", "set by --bom-author, VULNETIX_BOM_AUTHORS or an overlay"},
+		{"/metadata/authors", "set by --bom-author, VULNESIS_BOM_AUTHORS or an overlay"},
 		{"/metadata/supplier", "set by --bom-supplier or an overlay"},
 		{"/metadata/manufacturer", "set by --bom-manufacturer or an overlay"},
 		{"/metadata/licenses", "set by --bom-license or an overlay"},

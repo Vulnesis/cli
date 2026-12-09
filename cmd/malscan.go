@@ -381,9 +381,9 @@ func runMalscanCmd(cmd *cobra.Command, args []string) error {
 
 // malscanDefinitionsDir is the per-user, persistent directory holding the
 // runtime-refreshed badnet threat-intel definitions (bad-*.txt). It overrides via
-// VULNETIX_MALSCAN_DEFS_DIR, else lives under the OS user-cache dir.
+// VULNESIS_MALSCAN_DEFS_DIR, else lives under the OS user-cache dir.
 func malscanDefinitionsDir() string {
-	if d := strings.TrimSpace(os.Getenv("VULNETIX_MALSCAN_DEFS_DIR")); d != "" {
+	if d := strings.TrimSpace(os.Getenv("VULNESIS_MALSCAN_DEFS_DIR")); d != "" {
 		return d
 	}
 	base, err := os.UserCacheDir()

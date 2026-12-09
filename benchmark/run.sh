@@ -16,12 +16,12 @@
 # Usage:
 #   ./benchmark/run.sh                         # `vulnesis` from PATH (brew install)
 #   RUNS=5 ./benchmark/run.sh                  # more iterations
-#   VULNETIX_BIN=./bin/vulnesis ./benchmark/run.sh   # benchmark a local build
+#   VULNESIS_BIN=./bin/vulnesis ./benchmark/run.sh   # benchmark a local build
 #   BENCH_TIMEOUT=600 ./benchmark/run.sh       # per-run timeout (seconds)
 #   GOPROXY=https://proxy.golang.org,direct ./benchmark/run.sh   # isolate CLI from a slow proxy
 #
 # Env:
-#   VULNETIX_BIN   binary to benchmark              (default: vulnetix on PATH)
+#   VULNESIS_BIN   binary to benchmark              (default: vulnetix on PATH)
 #   RUNS           timed iterations per scenario    (default: 3; run 1 is "cold")
 #   BENCH_TIMEOUT  per-run timeout, seconds         (default: 900)
 #   GOPROXY        inherited as-is — autofix install time depends on it
@@ -30,7 +30,7 @@ set -uo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO_ROOT=$(cd "$SCRIPT_DIR/.." && pwd)
-VULNETIX_BIN=${VULNETIX_BIN:-vulnetix}
+VULNESIS_BIN=${VULNESIS_BIN:-vulnetix}
 RUNS=${RUNS:-3}
 BENCH_TIMEOUT=${BENCH_TIMEOUT:-900}
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
@@ -41,13 +41,13 @@ WORK=$(mktemp -d "${TMPDIR:-/tmp}/vulnetix-bench.XXXXXX")
 mkdir -p "$LOGDIR"
 trap 'rm -rf "$WORK"' EXIT
 
-if ! command -v "$VULNETIX_BIN" >/dev/null 2>&1 && [ ! -x "$VULNETIX_BIN" ]; then
-  echo "error: vulnesis binary not found: $VULNETIX_BIN" >&2; exit 1
+if ! command -v "$VULNESIS_BIN" >/dev/null 2>&1 && [ ! -x "$VULNESIS_BIN" ]; then
+  echo "error: vulnesis binary not found: $VULNESIS_BIN" >&2; exit 1
 fi
-VER=$("$VULNETIX_BIN" version 2>/dev/null | grep -oiE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+VER=$("$VULNESIS_BIN" version 2>/dev/null | grep -oiE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1)
 HEAD=$(git -C "$REPO_ROOT" rev-parse --short HEAD 2>/dev/null || echo '?')
 
-echo "vulnetix: $VULNETIX_BIN (${VER:-?}) | runs=$RUNS | timeout=${BENCH_TIMEOUT}s | GOPROXY=${GOPROXY:-<default>}"
+echo "vulnetix: $VULNESIS_BIN (${VER:-?}) | runs=$RUNS | timeout=${BENCH_TIMEOUT}s | GOPROXY=${GOPROXY:-<default>}"
 
 # Fresh copy of the repo, excluding heavy/dirty dirs.
 prepare_copy() {
@@ -69,7 +69,7 @@ fmt_s()  { awk -v ms="$1" 'BEGIN{printf "%.1fs", ms/1000}'; }
 {
   echo "# vulnesis CLI benchmark"
   echo
-  echo "- **Binary:** \`$VULNETIX_BIN\` (${VER:-?})"
+  echo "- **Binary:** \`$VULNESIS_BIN\` (${VER:-?})"
   echo "- **Target repo:** $(basename "$REPO_ROOT") @ \`$HEAD\`"
   echo "- **Host:** $(uname -sm), $(nproc 2>/dev/null || echo '?') cores"
   echo "- **Runs per scenario:** $RUNS (run 1 = cold) · **Timeout:** ${BENCH_TIMEOUT}s/run"
@@ -112,7 +112,7 @@ bench() {
     "$idx" "$name" "$cmd" "$RUNS" "$(fmt_s "$mn")" "$(fmt_s "$md")" "$(fmt_s "$mx")" "$metric" "$rc" "$note" >> "$REPORT"
 }
 
-V="$VULNETIX_BIN"
+V="$VULNESIS_BIN"
 bench "sca"                  "$V sca --no-banner"
 bench "sast"                 "$V sast --no-banner"
 bench "sca + autofix:safest" "$V sca --sca-autofix --sca-autofix-strategy safest --yes --no-banner"

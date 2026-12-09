@@ -95,7 +95,7 @@ var flagToOption = map[string]string{
 // notAnalysisInput are scan-family flags that legitimately never reach Options,
 // each with the reason it does not.
 var notAnalysisInput = map[string]string{
-	"concurrency":                "retired: deprecated no-op, superseded by VULNETIX_SCA_CONCURRENCY",
+	"concurrency":                "retired: deprecated no-op, superseded by VULNESIS_SCA_CONCURRENCY",
 	"output":                     "output routing is presentation; it stays in outputConfig",
 	"format":                     "deprecated alias for --output",
 	"paths":                      "deprecated alias for --show-introduced-paths",
@@ -288,7 +288,7 @@ func TestOptionsFieldsAreReachable(t *testing.T) {
 // TestConcurrencyIsRetiredNotRemoved pins how --concurrency was retired.
 //
 // It was advertised as "Max concurrent VDB queries" but nothing ever read it;
-// SCA fan-out is governed by VULNETIX_SCA_CONCURRENCY (cmd/cli_sca.go). It
+// SCA fan-out is governed by VULNESIS_SCA_CONCURRENCY (cmd/cli_sca.go). It
 // survived because it was one of runLocalScan's 40 positional parameters, and
 // Go does not report unused parameters.
 //
@@ -309,7 +309,7 @@ func TestConcurrencyIsRetiredNotRemoved(t *testing.T) {
 		}
 		if f.Deprecated == "" {
 			t.Errorf("%s: --concurrency must carry a deprecation message pointing at "+
-				"VULNETIX_SCA_CONCURRENCY", name)
+				"VULNESIS_SCA_CONCURRENCY", name)
 		}
 		if !f.Hidden {
 			t.Errorf("%s: a deprecated flag must not appear in help output", name)
@@ -323,6 +323,6 @@ func TestConcurrencyIsRetiredNotRemoved(t *testing.T) {
 func TestConcurrencyIsNotAnOptionsField(t *testing.T) {
 	if optionsFieldNames(t)["Concurrency"] {
 		t.Error("pipeline.Options.Concurrency is back. Nothing reads it; " +
-			"VULNETIX_SCA_CONCURRENCY governs SCA fan-out.")
+			"VULNESIS_SCA_CONCURRENCY governs SCA fan-out.")
 	}
 }
