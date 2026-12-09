@@ -141,8 +141,8 @@ func TestCachedEvaluationParity(t *testing.T) {
 
 	// Shards and workers decide how the work is split, not what is cached.
 	t.Run("resharded", func(t *testing.T) {
-		t.Setenv("VULNETIX_SAST_SHARDS", "1")
-		t.Setenv("VULNETIX_SAST_WORKERS", "1")
+		t.Setenv("VULNESIS_SAST_SHARDS", "1")
+		t.Setenv("VULNESIS_SAST_WORKERS", "1")
 		resharded := run(true)
 		same(base, resharded)
 		require.Zero(t, resharded.EvaluatedGroups)

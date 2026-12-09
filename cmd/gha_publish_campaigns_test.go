@@ -320,7 +320,7 @@ func TestCampaignsMissingScopeNamesTheToken(t *testing.T) {
 	f := newCampaignsFixture(t)
 	f.siteCode = http.StatusForbidden
 	err := runCampaignsPublish(context.Background(), f.options(false, false), io.Discard)
-	if err == nil || !strings.Contains(err.Error(), "VULNETIX_API_KEY and VULNETIX_ORG_ID") || !strings.Contains(err.Error(), "HTTP 403") {
+	if err == nil || !strings.Contains(err.Error(), "VULNESIS_API_KEY and VULNESIS_ORG_ID") || !strings.Contains(err.Error(), "HTTP 403") {
 		t.Fatalf("err %v", err)
 	}
 }

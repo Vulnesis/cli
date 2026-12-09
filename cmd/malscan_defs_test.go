@@ -7,12 +7,12 @@ import (
 )
 
 func TestMalscanDefinitionsDir(t *testing.T) {
-	t.Setenv("VULNETIX_MALSCAN_DEFS_DIR", "/custom/defs")
+	t.Setenv("VULNESIS_MALSCAN_DEFS_DIR", "/custom/defs")
 	if got := malscanDefinitionsDir(); got != "/custom/defs" {
 		t.Errorf("env override: got %q, want /custom/defs", got)
 	}
 
-	t.Setenv("VULNETIX_MALSCAN_DEFS_DIR", "")
+	t.Setenv("VULNESIS_MALSCAN_DEFS_DIR", "")
 	got := malscanDefinitionsDir()
 	if got == "" {
 		t.Fatal("default dir must not be empty")

@@ -64,7 +64,7 @@ func newConsoleServer(t *testing.T, reply string) *consoleServer {
 		}
 	}))
 	t.Cleanup(cs.Close)
-	t.Setenv("VULNETIX_API_URL", cs.URL)
+	t.Setenv("VULNESIS_API_URL", cs.URL)
 	return cs
 }
 

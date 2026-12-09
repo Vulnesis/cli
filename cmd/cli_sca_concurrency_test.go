@@ -28,9 +28,9 @@ func TestScaBatchTimeout(t *testing.T) {
 		{"abc", cliSCABatchTimeoutDefault},
 	}
 	for _, c := range cases {
-		t.Setenv("VULNETIX_SCA_TIMEOUT", c.env)
+		t.Setenv("VULNESIS_SCA_TIMEOUT", c.env)
 		if got := scaBatchTimeout(); got != c.want {
-			t.Errorf("VULNETIX_SCA_TIMEOUT=%q: got %v, want %v", c.env, got, c.want)
+			t.Errorf("VULNESIS_SCA_TIMEOUT=%q: got %v, want %v", c.env, got, c.want)
 		}
 	}
 	if cliSCABatchTimeoutDefault <= 60*time.Second {
@@ -40,11 +40,11 @@ func TestScaBatchTimeout(t *testing.T) {
 
 // TestRunSCAJobs_ConcurrencyParity proves the parallel fan-out (Phase B) sends
 // the identical set of batches and merges the identical findings as the legacy
-// strictly-serial path — i.e. VULNETIX_SCA_CONCURRENCY changes only scheduling,
+// strictly-serial path — i.e. VULNESIS_SCA_CONCURRENCY changes only scheduling,
 // not results. Run with -race to catch unsynchronised merge state.
 func TestRunSCAJobs_ConcurrencyParity(t *testing.T) {
 	run := func(conc string) (received []string, mergedFindings int) {
-		t.Setenv("VULNETIX_SCA_CONCURRENCY", conc)
+		t.Setenv("VULNESIS_SCA_CONCURRENCY", conc)
 		var smu sync.Mutex
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			purls := reqPurls(r)

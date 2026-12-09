@@ -15,8 +15,8 @@ binary. When `cosign` is on `PATH` it also verifies the release's signed SLSA pr
 
 | Flag | Environment variable | Effect |
 |---|---|---|
-| `--require-provenance` | `VULNETIX_REQUIRE_PROVENANCE=1` | Fail unless `cosign` is on `PATH` and the provenance verifies |
-| `--insecure-skip-verify` | `VULNETIX_INSECURE_SKIP_VERIFY=1` | Install without checking the checksum or the provenance, with a warning. Not recommended |
+| `--require-provenance` | `VULNESIS_REQUIRE_PROVENANCE=1` | Fail unless `cosign` is on `PATH` and the provenance verifies |
+| `--insecure-skip-verify` | `VULNESIS_INSECURE_SKIP_VERIFY=1` | Install without checking the checksum or the provenance, with a warning. Not recommended |
 
 ```bash
 curl -fsSL https://cli.vulnes.is/install.sh | sh -s -- --require-provenance
@@ -24,7 +24,7 @@ curl -fsSL https://cli.vulnes.is/install.sh | sh -s -- --require-provenance
 
 `sh install.sh --help` lists every option. After a successful install the script sends one
 anonymous GA4 event (OS, architecture, CLI version and a random id made for that install); set
-`VULNETIX_NO_ANALYTICS=1` or `DO_NOT_TRACK=1` to opt out.
+`VULNESIS_NO_ANALYTICS=1` or `DO_NOT_TRACK=1` to opt out.
 
 ## Manual download
 

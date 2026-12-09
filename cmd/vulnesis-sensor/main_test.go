@@ -104,21 +104,21 @@ func TestVersion(t *testing.T) {
 func TestDefaultFeedKeyPrefersTheEnvironment(t *testing.T) {
 	pinnedFeedKey = "pinned"
 	defer func() { pinnedFeedKey = "" }()
-	t.Setenv("VULNETIX_FEED_KEY", "")
+	t.Setenv("VULNESIS_FEED_KEY", "")
 	if defaultFeedKey() != "pinned" {
 		t.Fatal("with no environment key, the build's pinned key is used")
 	}
-	t.Setenv("VULNETIX_FEED_KEY", " rotated ")
+	t.Setenv("VULNESIS_FEED_KEY", " rotated ")
 	if defaultFeedKey() != "rotated" {
 		t.Fatal("an environment key overrides the pinned one, for rotation")
 	}
 }
 
 func TestForwardSIEMNeedsAToken(t *testing.T) {
-	t.Setenv("VULNETIX_SIEM_TOKEN", "")
+	t.Setenv("VULNESIS_SIEM_TOKEN", "")
 	err := run([]string{"--feed", "https://x/f", "--dns-listen", "127.0.0.1:0", "--offline", "--state-dir", t.TempDir(), "--forward", "siem"})
-	if err == nil || !strings.Contains(err.Error(), "--siem-token") || !strings.Contains(err.Error(), "VULNETIX_SIEM_TOKEN") {
-		t.Fatalf("err = %v, want it to name --siem-token and VULNETIX_SIEM_TOKEN", err)
+	if err == nil || !strings.Contains(err.Error(), "--siem-token") || !strings.Contains(err.Error(), "VULNESIS_SIEM_TOKEN") {
+		t.Fatalf("err = %v, want it to name --siem-token and VULNESIS_SIEM_TOKEN", err)
 	}
 }
 
@@ -133,8 +133,8 @@ func TestSIEMForwarderFlags(t *testing.T) {
 
 		return o
 	}
-	t.Setenv("VULNETIX_SIEM_TOKEN", "")
-	t.Setenv("VULNETIX_SIEM_URL", "")
+	t.Setenv("VULNESIS_SIEM_TOKEN", "")
+	t.Setenv("VULNESIS_SIEM_URL", "")
 
 	if f, err := siemForwarder(parse("--egress-listen", ":3128")); f != nil || err != nil {
 		t.Fatalf("no --forward forwards nothing: %v %v", f, err)
@@ -154,8 +154,8 @@ func TestSIEMForwarderFlags(t *testing.T) {
 		t.Fatalf("flag token = %+v %v", f, err)
 	}
 
-	t.Setenv("VULNETIX_SIEM_TOKEN", "gdn_env")
-	t.Setenv("VULNETIX_SIEM_URL", "http://127.0.0.1:8787/v1/ingest/events")
+	t.Setenv("VULNESIS_SIEM_TOKEN", "gdn_env")
+	t.Setenv("VULNESIS_SIEM_URL", "http://127.0.0.1:8787/v1/ingest/events")
 	f, err = siemForwarder(parse("--forward", "siem", "--egress-listen", ":3128"))
 	if err != nil || f.Token != "gdn_env" || f.URL != "http://127.0.0.1:8787/v1/ingest/events" {
 		t.Fatalf("environment = %+v %v", f, err)

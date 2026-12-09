@@ -18,10 +18,10 @@ func newDeploymentTestCmd() *cobra.Command {
 func TestDeploymentFromFlags(t *testing.T) {
 	// Clear the inferred sources so the test observes flags alone.
 	for _, k := range []string{
-		"VULNETIX_ENVIRONMENT", "CI_ENVIRONMENT_NAME", "ENVIRONMENT_NAME",
-		"VULNETIX_CLUSTER", "CLUSTER_NAME", "KUBERNETES_CLUSTER_NAME",
-		"VULNETIX_NAMESPACE", "POD_NAMESPACE", "KUBERNETES_NAMESPACE",
-		"VULNETIX_PROJECT", "CI_PROJECT_NAME",
+		"VULNESIS_ENVIRONMENT", "CI_ENVIRONMENT_NAME", "ENVIRONMENT_NAME",
+		"VULNESIS_CLUSTER", "CLUSTER_NAME", "KUBERNETES_CLUSTER_NAME",
+		"VULNESIS_NAMESPACE", "POD_NAMESPACE", "KUBERNETES_NAMESPACE",
+		"VULNESIS_PROJECT", "CI_PROJECT_NAME",
 	} {
 		t.Setenv(k, "")
 	}
@@ -51,7 +51,7 @@ func TestDeploymentFromFlags(t *testing.T) {
 // TestDeploymentInfersFromEnvironment covers the pipeline that exports the
 // labels once for a whole job rather than passing flags to each command.
 func TestDeploymentInfersFromEnvironment(t *testing.T) {
-	t.Setenv("VULNETIX_CLUSTER", "staging-us")
+	t.Setenv("VULNESIS_CLUSTER", "staging-us")
 	t.Setenv("POD_NAMESPACE", "checkout")
 
 	c := newDeploymentTestCmd()
@@ -70,7 +70,7 @@ func TestDeploymentInfersFromEnvironment(t *testing.T) {
 // TestDeploymentFlagBeatsEnvironment pins precedence: an explicit flag is a
 // deliberate statement about this run and must win over ambient environment.
 func TestDeploymentFlagBeatsEnvironment(t *testing.T) {
-	t.Setenv("VULNETIX_CLUSTER", "staging-us")
+	t.Setenv("VULNESIS_CLUSTER", "staging-us")
 
 	c := newDeploymentTestCmd()
 	if err := c.ParseFlags([]string{"--cluster", "prod-eu"}); err != nil {
@@ -85,10 +85,10 @@ func TestDeploymentFlagBeatsEnvironment(t *testing.T) {
 // does not know its cluster must not claim one.
 func TestDeploymentUnsetStaysEmpty(t *testing.T) {
 	for _, k := range []string{
-		"VULNETIX_ENVIRONMENT", "CI_ENVIRONMENT_NAME", "ENVIRONMENT_NAME",
-		"VULNETIX_CLUSTER", "CLUSTER_NAME", "KUBERNETES_CLUSTER_NAME",
-		"VULNETIX_NAMESPACE", "POD_NAMESPACE", "KUBERNETES_NAMESPACE",
-		"VULNETIX_PROJECT", "CI_PROJECT_NAME",
+		"VULNESIS_ENVIRONMENT", "CI_ENVIRONMENT_NAME", "ENVIRONMENT_NAME",
+		"VULNESIS_CLUSTER", "CLUSTER_NAME", "KUBERNETES_CLUSTER_NAME",
+		"VULNESIS_NAMESPACE", "POD_NAMESPACE", "KUBERNETES_NAMESPACE",
+		"VULNESIS_PROJECT", "CI_PROJECT_NAME",
 	} {
 		t.Setenv(k, "")
 	}

@@ -5,7 +5,7 @@
 1. **Remediation over discovery** — The CLI prioritizes resolving vulnerabilities, not just finding them. Upload artifacts, query the VDB for fix data, and track pipeline status.
 
 2. **Authentication precedence** — Credentials resolve in strict order:
-   1. `VULNETIX_API_KEY` + `VULNETIX_ORG_ID` env vars → Direct API Key
+   1. `VULNESIS_API_KEY` + `VULNESIS_ORG_ID` env vars → Direct API Key
    2. `VVD_ORG` + `VVD_SECRET` env vars → SigV4
    3. `.vulnesis/credentials.json` (project directory)
    4. `~/.vulnesis/credentials.json` (home directory)

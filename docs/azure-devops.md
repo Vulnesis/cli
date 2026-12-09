@@ -17,11 +17,11 @@ steps:
       version: '1.25'
   - script: |
       go install github.com/vulnesis/cli@latest
-      vulnesis auth login --api-key "$(VULNETIX_API_KEY)" --org-id "$(VULNETIX_ORG_ID)" --store project
+      vulnesis auth login --api-key "$(VULNESIS_API_KEY)" --org-id "$(VULNESIS_ORG_ID)" --store project
       vulnesis
     env:
-      VULNETIX_ORG_ID: $(VULNETIX_ORG_ID)
-      VULNETIX_API_KEY: $(VULNETIX_API_KEY)
+      VULNESIS_ORG_ID: $(VULNESIS_ORG_ID)
+      VULNESIS_API_KEY: $(VULNESIS_API_KEY)
 ```
 
 See the [full documentation](https://docs.vulnes.is/cli/ci-cd/azure-devops/) for pipeline templates and advanced configuration.

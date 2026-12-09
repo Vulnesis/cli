@@ -25,7 +25,7 @@ const DefaultGatewayURL = "https://guardrails.vulnetix.com"
 // VulnetixKeyEnv is the environment variable every wired client reads its
 // Vulnetix API key from. Its value is referenced by config we write, never
 // inlined, so a rc file or a committed settings.json never holds the secret.
-const VulnetixKeyEnv = "VULNETIX_API_KEY"
+const VulnetixKeyEnv = "VULNESIS_API_KEY"
 
 // Wire is a request format the gateway may or may not proxy for a provider.
 const (
@@ -133,7 +133,7 @@ func ProviderBySlug(slug string) (Provider, bool) {
 // through the gateway" from "this org has never heard of Mistral", and so the
 // value is to hand when you write the base_url into code.
 func InfoBaseURLEnv(slug string) string {
-	return "VULNETIX_AIFW_" + strings.ToUpper(strings.ReplaceAll(slug, "-", "_")) + "_BASE_URL"
+	return "VULNESIS_AIFW_" + strings.ToUpper(strings.ReplaceAll(slug, "-", "_")) + "_BASE_URL"
 }
 
 // GatewayURL builds the base URL a client points at: the gateway, the provider

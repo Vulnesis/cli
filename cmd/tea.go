@@ -226,7 +226,7 @@ func teaFail(err error) error {
 	}
 	if apiErr.Status == http.StatusUnauthorized {
 		return fmt.Errorf("%w\n\nThe server requires valid credentials. "+
-			"Run `vulnesis auth login`, or set VULNETIX_API_KEY and VULNETIX_ORG_ID", err)
+			"Run `vulnesis auth login`, or set VULNESIS_API_KEY and VULNESIS_ORG_ID", err)
 	}
 	switch apiErr.Code {
 	case "ACCESS_WIDENS_PARENT":
@@ -265,7 +265,7 @@ func teaFailFor(cmd *cobra.Command, err error) error {
 			"Run `vulnesis auth login` to sign in again", err, sel.Server)
 	default:
 		return fmt.Errorf("%w\n\n%s requires credentials and none were found. "+
-			"Run `vulnesis auth login`, or set VULNETIX_API_KEY and VULNETIX_ORG_ID", err, sel.Server)
+			"Run `vulnesis auth login`, or set VULNESIS_API_KEY and VULNESIS_ORG_ID", err, sel.Server)
 	}
 }
 

@@ -20,7 +20,7 @@ release). Override with environment variables:
 
 | Var | Default | Purpose |
 |-----|---------|---------|
-| `VULNETIX_BIN` | `vulnetix` (PATH) | Benchmark a different binary, e.g. `VULNETIX_BIN=./bin/vulnesis just benchmark` |
+| `VULNESIS_BIN` | `vulnetix` (PATH) | Benchmark a different binary, e.g. `VULNESIS_BIN=./bin/vulnesis just benchmark` |
 | `RUNS` | `3` | Timed iterations per scenario (run 1 is the cold run) |
 | `BENCH_TIMEOUT` | `900` | Per-run timeout in seconds |
 | `GOPROXY` | inherited | Autofix runs the package manager (`go mod tidy`); set `GOPROXY=https://proxy.golang.org,direct` to isolate CLI time from a slow/cooldown-prone proxy |
@@ -29,7 +29,7 @@ Examples:
 
 ```bash
 RUNS=5 just benchmark
-VULNETIX_BIN=./bin/vulnesis RUNS=3 just benchmark
+VULNESIS_BIN=./bin/vulnesis RUNS=3 just benchmark
 GOPROXY=https://proxy.golang.org,direct just benchmark
 ```
 
@@ -63,7 +63,7 @@ scenario is cold (uncached); subsequent runs are warm.
 `benchmark/sca-fixtures.sh` times `vulnesis sca` across every project in the
 [SCA manifest fixtures](https://github.com/Vulnetix/sca-manifest-fixtures)
 (checked out at `../Vulnetix-extra/sca-manifest-fixtures`, or set
-`VULNETIX_SCA_FIXTURES`). Use it to check that a faster build still finds the
+`VULNESIS_SCA_FIXTURES`). Use it to check that a faster build still finds the
 same things:
 
 ```bash
@@ -75,7 +75,7 @@ same things:
 Each fixture is scanned from a fresh copy with no `.vulnesis` directory. For each
 run, `benchmark/results/sca/<label>/` gets `timings.tsv` (wall ms, exit code,
 component and vulnerability counts, HTTP request count), each fixture's
-CycloneDX output, its stderr with the `VULNETIX_HTTP_TRACE=1` request timeline,
+CycloneDX output, its stderr with the `VULNESIS_HTTP_TRACE=1` request timeline,
 and a `.fp` fingerprint. The fingerprint is the sorted list of component purls,
 plus each vulnerability with its affected refs, ratings and `vulnetix:*`
 properties. `--compare` diffs the fingerprints and prints per-fixture and total

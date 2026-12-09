@@ -25,8 +25,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: Vulnesis/cli/secrets@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           extra-args: |
             --ignore-binaries
             --ignore-git
@@ -53,8 +53,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: Vulnesis/cli/sast@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           artifact-name: sast
           fail-on-findings: false
           rules: |
@@ -78,8 +78,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: Vulnesis/cli/sca/go@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           artifact-name: sca-go
           fail-on-findings: false
           github-code-scanning: ${{ github.event_name == 'push' }}
@@ -87,8 +87,8 @@ jobs:
       - uses: Vulnesis/cli/sca@v0.1.0
         if: ${{ !cancelled() }}
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           not-package-manager: go
           artifact-name: sca-go-rest
           fail-on-findings: false
@@ -106,8 +106,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: Vulnesis/cli/iac@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           artifact-name: iac
           fail-on-findings: false
           rules: |
@@ -132,8 +132,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: Vulnesis/cli/containers@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           artifact-name: containers
           fail-on-findings: false
           rules: |
@@ -157,8 +157,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: Vulnesis/cli/license@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           artifact-name: license
           fail-on-findings: false
           github-code-scanning: ${{ github.event_name == 'push' }}
@@ -172,8 +172,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: Vulnesis/cli/cbom@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           artifact-name: cbom
           fail-on-findings: false
           github-token: ${{ github.event_name != 'pull_request' && github.token || '' }}
@@ -186,8 +186,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: Vulnesis/cli/aibom@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           artifact-name: aibom
           fail-on-findings: false
           github-token: ${{ github.event_name != 'pull_request' && github.token || '' }}
@@ -209,8 +209,8 @@ jobs:
           fetch-depth: 0
       - uses: Vulnesis/cli/analyze@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           artifact-name: analyze
           fail-on-findings: false
           github-token: ${{ github.event_name != 'pull_request' && github.token || '' }}
@@ -228,8 +228,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: Vulnesis/cli/sbom@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           artifact-name: sca
           fail-on-findings: false
           github-token: ${{ github.event_name != 'pull_request' && github.token || '' }}
@@ -244,8 +244,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: Vulnesis/cli/gha-status@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           fail-on-findings: false
 
   github-advisories:
@@ -256,14 +256,14 @@ jobs:
       - uses: actions/checkout@v7
       - uses: Vulnesis/cli/sast@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           fail-on-findings: false
           github-token: ""
       - uses: Vulnesis/cli/github-advisories@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           dry-run: true
           fail-on-findings: false
 
@@ -275,14 +275,14 @@ jobs:
       - uses: actions/checkout@v7
       - uses: Vulnesis/cli/sbom@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           fail-on-findings: false
           github-token: ""
       - uses: Vulnesis/cli/bom-validate@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           file: .vulnesis/sbom.cdx.json
           fail-on-findings: false
 
@@ -296,8 +296,8 @@ jobs:
       - run: vulnesis license policy init --no-banner
       - uses: Vulnesis/cli/license-policy-validate@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           fail-on-findings: false
 
   license-exceptions-check:
@@ -310,8 +310,8 @@ jobs:
       - run: vulnesis license exceptions add --no-banner --license MPL-2.0 --reason dogfood --approver security@vulnetix.com --expires 2030-01-01
       - uses: Vulnesis/cli/license-exceptions-check@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           fail-on-findings: false
 
   ai-firewall-apply:
@@ -322,8 +322,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: Vulnesis/cli/ai-firewall-apply@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           baseline-required: false
           dry-run: true
           file: testdata/action-fixture/vulnetix-config/ai-firewall.yaml
@@ -337,8 +337,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: Vulnesis/cli/image@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           artifact-name: alpine-sbom
           no-upload: true
           reference: alpine:3.20
@@ -352,8 +352,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: Vulnesis/cli/vex@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           extra-args: |
             --vex
             testdata/action-fixture/fixture.openvex.json
@@ -368,8 +368,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: Vulnesis/cli/jail@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           fail-on-findings: false
 
   setup:
@@ -390,14 +390,14 @@ jobs:
       - uses: actions/checkout@v7
       - uses: Vulnesis/cli/sbom@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           fail-on-findings: false
           github-token: ""
       - uses: Vulnesis/cli/upload@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           upload-file: .vulnesis/sbom.cdx.json
           fail-on-findings: false
 
@@ -412,8 +412,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: Vulnesis/cli/config-plan@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           config-path: testdata/action-fixture/vulnetix-config/config
           fail-on-findings: false
 
@@ -430,6 +430,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: Vulnesis/cli/gha-upload@v0.1.0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
           fail-on-findings: false

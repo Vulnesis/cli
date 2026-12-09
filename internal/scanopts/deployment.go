@@ -130,7 +130,7 @@ func parseDeploymentTags(raw []string) map[string]string {
 //
 // Only labels the platform states outright are taken: GitLab exposes a
 // first-class deployment environment, Kubernetes projects its namespace through
-// the downward API when a workload asks for it, and the VULNETIX_* forms exist
+// the downward API when a workload asks for it, and the VULNESIS_* forms exist
 // so a pipeline can set them once for every command in a job.
 //
 // Nothing is guessed from a branch name. "main means production" is a
@@ -139,10 +139,10 @@ func parseDeploymentTags(raw []string) map[string]string {
 // to a cluster that never ran the code.
 func inferDeploymentContext() DeploymentContext {
 	return DeploymentContext{
-		Environment: firstEnv("VULNETIX_ENVIRONMENT", "CI_ENVIRONMENT_NAME", "ENVIRONMENT_NAME"),
-		Cluster:     firstEnv("VULNETIX_CLUSTER", "CLUSTER_NAME", "KUBERNETES_CLUSTER_NAME"),
-		Namespace:   firstEnv("VULNETIX_NAMESPACE", "POD_NAMESPACE", "KUBERNETES_NAMESPACE"),
-		Project:     firstEnv("VULNETIX_PROJECT", "CI_PROJECT_NAME"),
+		Environment: firstEnv("VULNESIS_ENVIRONMENT", "CI_ENVIRONMENT_NAME", "ENVIRONMENT_NAME"),
+		Cluster:     firstEnv("VULNESIS_CLUSTER", "CLUSTER_NAME", "KUBERNETES_CLUSTER_NAME"),
+		Namespace:   firstEnv("VULNESIS_NAMESPACE", "POD_NAMESPACE", "KUBERNETES_NAMESPACE"),
+		Project:     firstEnv("VULNESIS_PROJECT", "CI_PROJECT_NAME"),
 	}
 }
 

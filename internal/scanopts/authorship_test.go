@@ -142,7 +142,7 @@ func TestAuthoringInputsRejectBadValues(t *testing.T) {
 	// --bom-version 0 from the environment means unset, not invalid.
 	t.Setenv(BOMVersionEnv, "0")
 	if _, err := AuthoringInputsFromCommand(authoringCmd(t)); err != nil {
-		t.Errorf("VULNETIX_BOM_VERSION=0: %v", err)
+		t.Errorf("VULNESIS_BOM_VERSION=0: %v", err)
 	}
 }
 

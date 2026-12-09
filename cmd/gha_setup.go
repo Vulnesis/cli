@@ -225,8 +225,8 @@ func runGHASetup(cmd *cobra.Command, args []string) error {
 	}
 	dctx.Logger.Info("")
 	dctx.Logger.Info("Set these repository secrets so the publish job can authenticate:")
-	dctx.Logger.Info("  VULNETIX_ORG_ID    your organisation uuid")
-	dctx.Logger.Info("  VULNETIX_API_KEY   an API key for that organisation")
+	dctx.Logger.Info("  VULNESIS_ORG_ID    your organisation uuid")
+	dctx.Logger.Info("  VULNESIS_API_KEY   an API key for that organisation")
 	dctx.Logger.Info("")
 	dctx.Logger.Info("Then commit the workflow and push. After the run, `vulnesis gha status` reports what landed.")
 	return nil

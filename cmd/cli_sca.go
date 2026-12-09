@@ -44,10 +44,10 @@ import (
 // under this ceiling, so it never slows the common case.
 const cliSCABatchTimeoutDefault = 75 * time.Second
 
-// scaBatchTimeout is the per-request cli.sca deadline. VULNETIX_SCA_TIMEOUT (in
+// scaBatchTimeout is the per-request cli.sca deadline. VULNESIS_SCA_TIMEOUT (in
 // seconds) overrides it, clamped to 10s–300s.
 func scaBatchTimeout() time.Duration {
-	if v := strings.TrimSpace(os.Getenv("VULNETIX_SCA_TIMEOUT")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("VULNESIS_SCA_TIMEOUT")); v != "" {
 		if n, err := strconv.Atoi(v); err == nil && n > 0 {
 			d := time.Duration(n) * time.Second
 			return min(max(d, 10*time.Second), 300*time.Second)
@@ -1328,11 +1328,11 @@ func runSCAJobs(
 }
 
 // scaConcurrency is how many cli.sca discovery batches the CLI sends in parallel
-// after the primary snapshot is created. Default 6; VULNETIX_SCA_CONCURRENCY
+// after the primary snapshot is created. Default 6; VULNESIS_SCA_CONCURRENCY
 // overrides (clamped 1–16; 1 = the legacy strictly-serial path).
 func scaConcurrency() int {
 	n := 6
-	if v := strings.TrimSpace(os.Getenv("VULNETIX_SCA_CONCURRENCY")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("VULNESIS_SCA_CONCURRENCY")); v != "" {
 		if parsed, err := strconv.Atoi(v); err == nil && parsed > 0 {
 			n = parsed
 		}

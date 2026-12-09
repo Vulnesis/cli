@@ -396,7 +396,7 @@ func TestWorkspacePrefersCIOverGit(t *testing.T) {
 
 // A 200 that stored nothing is not a publish. The server returns exactly that
 // under the shared community credential, which the CLI falls back to whenever a
-// real one cannot be read — an unset VULNETIX_API_KEY, or a keyring it cannot
+// real one cannot be read — an unset VULNESIS_API_KEY, or a keyring it cannot
 // unlock in a headless session. Before this, such a run printed "published",
 // a category and a finding count, and left no ScannerRun anywhere.
 func TestNotRecordedIsCountedSeparatelyFromSuccess(t *testing.T) {

@@ -39,7 +39,7 @@ type Options struct {
 	Model string
 
 	// EmbedKey writes the literal API key instead of a reference to
-	// $VULNETIX_API_KEY. Opt-in, because it puts a credential in a file.
+	// $VULNESIS_API_KEY. Opt-in, because it puts a credential in a file.
 	EmbedKey bool
 
 	Home  string
@@ -73,7 +73,7 @@ func shellConfigPath() (path, kind string, err error) {
 // EnvVars renders the environment variables that wire the targeted providers.
 //
 // A provider with no base-URL variable that any SDK reads still gets an
-// informational VULNETIX_AIFW_<P>_BASE_URL: nothing consumes it, but it records
+// informational VULNESIS_AIFW_<P>_BASE_URL: nothing consumes it, but it records
 // the gateway URL for that provider so `status` can see the intent and so the
 // value is to hand when writing base_url into code. It is deliberately NOT
 // named MISTRAL_BASE_URL or similar — a variable that looks like an SDK setting

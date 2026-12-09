@@ -26,13 +26,13 @@ Set both under **Settings → CI/CD → Variables**, Masked and Protected.
 
 | Variable | Value |
 |----------|-------|
-| `VULNETIX_ORG_ID` | Organization UUID |
-| `VULNETIX_API_KEY` | ApiKey hex digest |
+| `VULNESIS_ORG_ID` | Organization UUID |
+| `VULNESIS_API_KEY` | ApiKey hex digest |
 
 Both are maskable: a value need only be a single line, contain no spaces, and be at least 8 characters. A UUID
 qualifies.
 
-Do **not** name the ApiKey `VULNETIX_API_TOKEN`. That variable holds a *Bearer token* and sits at the top of the
+Do **not** name the ApiKey `VULNESIS_API_TOKEN`. That variable holds a *Bearer token* and sits at the top of the
 credential precedence chain, so an ApiKey stored under that name is sent as a bearer credential and rejected.
 
 None of these examples run `vulnesis auth login`. Environment variables authenticate on their own and persist

@@ -34,8 +34,8 @@ var activeDeployment scanopts.DeploymentContext
 //
 // Called from the root PersistentPreRun so it applies to every command, not
 // only the scan family. Commands that do not register the flags still pick up
-// the VULNETIX_* / CI environment forms, which is correct: a pipeline that
-// exports VULNETIX_CLUSTER once should have every command in the job labelled.
+// the VULNESIS_* / CI environment forms, which is correct: a pipeline that
+// exports VULNESIS_CLUSTER once should have every command in the job labelled.
 func captureDeploymentContext(cmd *cobra.Command) {
 	activeDeployment = scanopts.DeploymentFromCommand(cmd)
 }

@@ -11,15 +11,15 @@
 # Each fixture runs on a fresh copy without a previous scan's .vulnesis.
 # Output lands in benchmark/results/sca/<label>/: timings.tsv (wall ms, exit
 # code, component/vulnerability counts, HTTP request count), the CycloneDX
-# document, stderr (with the VULNETIX_HTTP_TRACE request timeline) and a
+# document, stderr (with the VULNESIS_HTTP_TRACE request timeline) and a
 # sorted fingerprint (.fp) of components and vulnerabilities.
 #
 # Env:
-#   VULNETIX_SCA_FIXTURES  fixture root (default ../Vulnetix-extra/sca-manifest-fixtures)
+#   VULNESIS_SCA_FIXTURES  fixture root (default ../Vulnetix-extra/sca-manifest-fixtures)
 #   SCA_ARGS               extra arguments for `vulnesis sca`
 set -u
 ROOT=$(cd "$(dirname "$0")" && pwd)/results/sca
-FIX=${VULNETIX_SCA_FIXTURES:-$(cd "$(dirname "$0")/../.." && pwd)/../Vulnetix-extra/sca-manifest-fixtures}
+FIX=${VULNESIS_SCA_FIXTURES:-$(cd "$(dirname "$0")/../.." && pwd)/../Vulnetix-extra/sca-manifest-fixtures}
 
 if [ "${1:-}" = "--compare" ]; then
   A=$ROOT/$2; B=$ROOT/$3; same=0; diff=0
@@ -63,7 +63,7 @@ for f in "$@"; do
   cp -r "$FIX/$f" "$WORK/$f"; rm -rf "$WORK/$f/.vulnesis"
   s=$(date +%s%N)
   # shellcheck disable=SC2086
-  VULNETIX_HTTP_TRACE=1 "$BIN" sca --path "$WORK/$f" --no-progress -o json-cyclonedx ${SCA_ARGS:-} >"$OUT/$f.cdx.json" 2>"$OUT/$f.err"
+  VULNESIS_HTTP_TRACE=1 "$BIN" sca --path "$WORK/$f" --no-progress -o json-cyclonedx ${SCA_ARGS:-} >"$OUT/$f.cdx.json" 2>"$OUT/$f.err"
   rc=$?
   e=$(date +%s%N)
   ms=$(( (e - s) / 1000000 ))

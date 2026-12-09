@@ -24,7 +24,7 @@ func TestCheckEcosystemAcceptsCommonSpellings(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 	t.Setenv("HOME", t.TempDir())
-	t.Setenv("VULNETIX_API_KEY", "")
+	t.Setenv("VULNESIS_API_KEY", "")
 	oldURL, oldOrg, oldKey, oldCache, oldComm, oldCreds := vdbBaseURL, vdbOrgID, vdbSecretKey, vdbNoCache, vdbNoCommunity, vdbCreds
 	t.Cleanup(func() {
 		vdbBaseURL, vdbOrgID, vdbSecretKey, vdbNoCache, vdbNoCommunity, vdbCreds = oldURL, oldOrg, oldKey, oldCache, oldComm, oldCreds

@@ -72,8 +72,8 @@ Credential flags (org-scoped methods require --org-id):
   --api-key KEY        ApiKey credential from your VDB account (requires --org-id)
   --secret KEY         SigV4 secret from your VDB account (requires --org-id)
   --token KEY          Bearer token (org resolved server-side; no --org-id)
-  --noninteractive     No browser or prompt: ApiKey (--api-key or VULNETIX_API_KEY,
-                       with --org-id or VULNETIX_ORG_ID), or SigV4 from VVD_ORG and VVD_SECRET
+  --noninteractive     No browser or prompt: ApiKey (--api-key or VULNESIS_API_KEY,
+                       with --org-id or VULNESIS_ORG_ID), or SigV4 from VVD_ORG and VVD_SECRET
   --store home|project|keyring
   --store-dir DIR      Override the default home credential directory`,
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -248,7 +248,7 @@ func runAuthLogin(cmd *cobra.Command) error {
 	case authNoninteractive:
 		// Never browser, never prompt. A secret never comes from argv here.
 		if authSecret != "" || authToken != "" {
-			return fmt.Errorf("--noninteractive takes an ApiKey (--api-key or VULNETIX_API_KEY) or a SigV4 secret from VVD_ORG and VVD_SECRET; --secret and --token are not accepted")
+			return fmt.Errorf("--noninteractive takes an ApiKey (--api-key or VULNESIS_API_KEY) or a SigV4 secret from VVD_ORG and VVD_SECRET; --secret and --token are not accepted")
 		}
 		c, err := noninteractiveCredentials(authAPIKey, authOrgID, os.Getenv)
 		if err != nil {
@@ -417,10 +417,10 @@ const (
 // can shrink it.
 var deviceSlowDownBump = 5 * time.Second
 
-// webBaseURL returns the Vulnetix console base. VULNETIX_WEB_URL overrides it
-// for local verification, mirroring VULNETIX_API_URL for the VDB client.
+// webBaseURL returns the Vulnetix console base. VULNESIS_WEB_URL overrides it
+// for local verification, mirroring VULNESIS_API_URL for the VDB client.
 func webBaseURL() string {
-	if u := strings.TrimSpace(os.Getenv("VULNETIX_WEB_URL")); u != "" {
+	if u := strings.TrimSpace(os.Getenv("VULNESIS_WEB_URL")); u != "" {
 		return strings.TrimRight(u, "/")
 	}
 	return brand.URL(defaultWebURL)
@@ -784,7 +784,7 @@ func init() {
 	authLoginCmd.Flags().StringVar(&authSecret, "secret", "", "SigV4 secret from your VDB account (requires --org-id)")
 	authLoginCmd.Flags().StringVar(&authStore, "store", "home", "Credential storage: home, project, keyring")
 	authLoginCmd.Flags().StringVar(&authStoreDir, "store-dir", "", "Directory for home/keyring credential metadata instead of $HOME/.vulnesis")
-	authLoginCmd.Flags().BoolVar(&authNoninteractive, "noninteractive", false, "Sign in without a browser or prompt: ApiKey from --api-key or VULNETIX_API_KEY, or SigV4 from VVD_ORG and VVD_SECRET")
+	authLoginCmd.Flags().BoolVar(&authNoninteractive, "noninteractive", false, "Sign in without a browser or prompt: ApiKey from --api-key or VULNESIS_API_KEY, or SigV4 from VVD_ORG and VVD_SECRET")
 	_ = authLoginCmd.Flags().MarkHidden("token")
 	_ = authLoginCmd.RegisterFlagCompletionFunc("method", cobra.FixedCompletions([]string{"apikey", "sigv4"}, cobra.ShellCompDirectiveNoFileComp))
 	_ = authLoginCmd.RegisterFlagCompletionFunc("store", cobra.FixedCompletions([]string{"home", "project", "keyring"}, cobra.ShellCompDirectiveNoFileComp))
@@ -797,7 +797,7 @@ func init() {
 	authCmd.Flags().StringVar(&authSecret, "secret", "", "SigV4 secret from your VDB account (requires --org-id)")
 	authCmd.Flags().StringVar(&authStore, "store", "home", "Credential storage: home, project, keyring")
 	authCmd.Flags().StringVar(&authStoreDir, "store-dir", "", "Directory for home/keyring credential metadata instead of $HOME/.vulnesis")
-	authCmd.Flags().BoolVar(&authNoninteractive, "noninteractive", false, "Sign in without a browser or prompt: ApiKey from --api-key or VULNETIX_API_KEY, or SigV4 from VVD_ORG and VVD_SECRET")
+	authCmd.Flags().BoolVar(&authNoninteractive, "noninteractive", false, "Sign in without a browser or prompt: ApiKey from --api-key or VULNESIS_API_KEY, or SigV4 from VVD_ORG and VVD_SECRET")
 	_ = authCmd.Flags().MarkHidden("token")
 	_ = authCmd.RegisterFlagCompletionFunc("method", cobra.FixedCompletions([]string{"apikey", "sigv4"}, cobra.ShellCompDirectiveNoFileComp))
 	_ = authCmd.RegisterFlagCompletionFunc("store", cobra.FixedCompletions([]string{"home", "project", "keyring"}, cobra.ShellCompDirectiveNoFileComp))

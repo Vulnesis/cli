@@ -3969,7 +3969,7 @@ func newEnrichmentClient() *vdb.Client {
 	// Allow pointing the CLI at an alternate VDB API (a local mock for
 	// performance/parity testing, or a self-hosted deployment) without
 	// recompiling. Empty/unset keeps the production default.
-	if u := strings.TrimSpace(os.Getenv("VULNETIX_API_URL")); u != "" {
+	if u := strings.TrimSpace(os.Getenv("VULNESIS_API_URL")); u != "" {
 		client.BaseURL = strings.TrimRight(u, "/")
 	}
 
@@ -4311,13 +4311,13 @@ func addScanFlags(cmd *cobra.Command) {
 		"Output target (repeatable): json-cyclonedx or json-sarif for stdout; file path (.cdx.json, .sarif, .report.json) to write to file")
 	cmd.Flags().StringP("format", "f", "", "Deprecated: use --output instead")
 	// Retired. It was parsed and threaded through the whole scan engine without
-	// ever being read; SCA fan-out is governed by VULNETIX_SCA_CONCURRENCY
+	// ever being read; SCA fan-out is governed by VULNESIS_SCA_CONCURRENCY
 	// (default 6, see cmd/cli_sca.go). Deprecated rather than deleted so a CI
 	// pipeline that passes it keeps working with a warning instead of failing
 	// on "unknown flag". Delete in v4.
 	cmd.Flags().Int("concurrency", 5, "Max concurrent VDB queries")
 	_ = cmd.Flags().MarkDeprecated("concurrency",
-		"it has never had any effect; set VULNETIX_SCA_CONCURRENCY instead")
+		"it has never had any effect; set VULNESIS_SCA_CONCURRENCY instead")
 	cmd.Flags().Bool("show-introduced-paths", false, "Show the full chain from manifest to the affected transitive package (npm, Python, Rust, Ruby, PHP, Go). Direct deps are introduced by the manifest itself and omitted.")
 	// Deprecated alias retained for backward compatibility — the documented
 	// name is --show-introduced-paths.

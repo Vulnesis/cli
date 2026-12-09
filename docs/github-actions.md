@@ -16,8 +16,8 @@ jobs:
       - uses: actions/checkout@v5
       - uses: Vulnesis/cli@v0
         with:
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
 ```
 
 Without `org-id` and a credential the CLI runs in community mode.
@@ -25,7 +25,7 @@ Without `org-id` and a credential the CLI runs in community mode.
 ## Credentials
 
 Credentials are passed to the CLI only as step environment variables
-(`VULNETIX_ORG_ID`, `VULNETIX_API_KEY`, `VULNETIX_API_TOKEN`),
+(`VULNESIS_ORG_ID`, `VULNESIS_API_KEY`, `VULNESIS_API_TOKEN`),
 which `pkg/auth/credentials.go` reads before any stored file. The action never runs
 `auth login`, so no `.vulnesis/credentials.json` is written into the workspace, and no
 credential appears on a command line or in an uploaded artifact.

@@ -203,8 +203,8 @@ func runInfoTask(cmd *cobra.Command) error {
 
 	// 1. Check Direct API Key env vars
 	progress.SetStage("Checking Direct API Key environment credentials")
-	apiKey := os.Getenv("VULNETIX_API_KEY")
-	envOrgID := os.Getenv("VULNETIX_ORG_ID")
+	apiKey := os.Getenv("VULNESIS_API_KEY")
+	envOrgID := os.Getenv("VULNESIS_ORG_ID")
 	if apiKey != "" && envOrgID != "" {
 		anyFound = true
 		creds := &auth.Credentials{
@@ -213,12 +213,12 @@ func runInfoTask(cmd *cobra.Command) error {
 			Method: auth.DirectAPIKey,
 		}
 		if err := verifyDirectAPIKey(creds); err != nil {
-			formatSource("VULNETIX_API_KEY + VULNETIX_ORG_ID (env)", "···", fmt.Sprintf("(%s)", err), false)
+			formatSource("VULNESIS_API_KEY + VULNESIS_ORG_ID (env)", "···", fmt.Sprintf("(%s)", err), false)
 		} else {
-			formatSource("VULNETIX_API_KEY + VULNETIX_ORG_ID (env)", "···", display.Muted(t, fmt.Sprintf("org: %s", envOrgID)), true)
+			formatSource("VULNESIS_API_KEY + VULNESIS_ORG_ID (env)", "···", display.Muted(t, fmt.Sprintf("org: %s", envOrgID)), true)
 		}
 	} else {
-		formatNotSet("VULNETIX_API_KEY + VULNETIX_ORG_ID (env)", "···")
+		formatNotSet("VULNESIS_API_KEY + VULNESIS_ORG_ID (env)", "···")
 	}
 	progress.Update(1, "Checked Direct API Key environment credentials")
 
@@ -423,7 +423,7 @@ func Execute() error {
 		return err
 	}
 	migrateStateDirs()
-	stopProfiles := startProfiles(os.Getenv("VULNETIX_PPROF_DIR"))
+	stopProfiles := startProfiles(os.Getenv("VULNESIS_PPROF_DIR"))
 	err := rootCmd.Execute()
 	stopProfiles()
 	// No command may exit with background requests in flight.
@@ -461,9 +461,9 @@ func startupHooks() {
 	// Propagate verbose flag into vdb client (gates retry/backoff stderr chatter).
 	vdb.Verbose = verbose
 
-	// Initialize GA4 analytics (respects VULNETIX_NO_ANALYTICS / DO_NOT_TRACK / --no-analytics)
+	// Initialize GA4 analytics (respects VULNESIS_NO_ANALYTICS / DO_NOT_TRACK / --no-analytics)
 	if noAnalytics {
-		os.Setenv("VULNETIX_NO_ANALYTICS", "1")
+		os.Setenv("VULNESIS_NO_ANALYTICS", "1")
 	}
 	analytics.Init(version, string(config.DetectPlatform()))
 
@@ -504,7 +504,7 @@ func startupHooks() {
 
 func init() {
 	rootCmd.PersistentFlags().StringVar(&orgID, "org-id", "", "Organization ID (UUID) for Vulnetix operations")
-	rootCmd.PersistentFlags().StringVar(&artifacts.FlagPath, "artifact-manifest", "", "Record every file this command writes in this JSON Lines manifest (also VULNETIX_ARTIFACT_MANIFEST)")
+	rootCmd.PersistentFlags().StringVar(&artifacts.FlagPath, "artifact-manifest", "", "Record every file this command writes in this JSON Lines manifest (also VULNESIS_ARTIFACT_MANIFEST)")
 	rootCmd.PersistentFlags().BoolVar(&silent, "silent", false, "Suppress all log output, only print final result")
 	rootCmd.PersistentFlags().CountVarP(&verboseLevel, "verbose", "v", "Show more detail: -v adds diagnostics (rate limits, cache status, auth notes) and per-advisory version checks; -vv adds the raw evidence")
 	rootCmd.PersistentFlags().BoolVar(&noProgress, "no-progress", false, "Suppress progress indicators")

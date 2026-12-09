@@ -184,10 +184,14 @@ func resolveValueFrom(v any, path string) (any, []string, error) {
 	}
 }
 
+// retiredEnvPrefix is the variable prefix from before the rename to Vulnesis.
+const retiredEnvPrefix = "VULNETIX_"
+
 func readValueFrom(ref map[string]any) (string, error) {
 	if name, ok := ref["env"].(string); ok {
-		val, set := os.LookupEnv(name)
-		if !set || val == "" {
+		val := os.Getenv(name)
+		// The retired prefix is never read, even when the variable is set.
+		if val == "" || strings.HasPrefix(name, retiredEnvPrefix) {
 			return "", fmt.Errorf("valueFrom.env: %s is not set", name)
 		}
 		return val, nil
@@ -359,7 +363,7 @@ func explainConfigAuth(err error, a configAuth, hints ...string) error {
 	case 401:
 		return fmt.Errorf("%w (credential from %s was not accepted; %s)", err, a.Source, configAuthHelp)
 	case 403:
-		msg := fmt.Errorf("%w (credential from %s is not an owner or admin; use an owner or admin, or an admin service account's VULNETIX_API_KEY and VULNETIX_ORG_ID)", err, a.Source)
+		msg := fmt.Errorf("%w (credential from %s is not an owner or admin; use an owner or admin, or an admin service account's VULNESIS_API_KEY and VULNESIS_ORG_ID)", err, a.Source)
 		for _, h := range hints {
 			if h != "" {
 				msg = fmt.Errorf("%w; %s", msg, h)

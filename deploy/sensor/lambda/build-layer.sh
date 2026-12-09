@@ -18,7 +18,7 @@ trap 'rm -rf "$STAGE"' EXIT
 
 mkdir -p "$STAGE/extensions" "$STAGE/vulnesis" "$OUT"
 CGO_ENABLED=0 GOOS=linux GOARCH="$ARCH" go build -trimpath \
-  -ldflags "-s -w -X main.version=${VERSION} -X main.pinnedFeedKey=${VULNETIX_FEED_PUBLIC_KEY:-}" -o "$STAGE/vulnesis/vulnesis-sensor" ./cmd/vulnesis-sensor
+  -ldflags "-s -w -X main.version=${VERSION} -X main.pinnedFeedKey=${VULNESIS_FEED_PUBLIC_KEY:-}" -o "$STAGE/vulnesis/vulnesis-sensor" ./cmd/vulnesis-sensor
 cp "$HERE/extensions/vulnesis-sensor" "$STAGE/extensions/vulnesis-sensor"
 cp "$HERE/wrapper" "$STAGE/vulnesis/wrapper"
 chmod 0755 "$STAGE/extensions/vulnesis-sensor" "$STAGE/vulnesis/wrapper" "$STAGE/vulnesis/vulnesis-sensor"

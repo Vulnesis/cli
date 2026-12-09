@@ -7,7 +7,7 @@ branding:
 
 inputs:
   org-id:
-    description: 'Organization ID (UUID) for Vulnetix operations. Optional: without credentials the CLI runs in community mode. Passed to the CLI as VULNETIX_ORG_ID'
+    description: 'Organization ID (UUID) for Vulnetix operations. Optional: without credentials the CLI runs in community mode. Passed to the CLI as VULNESIS_ORG_ID'
     required: false
     default: ''
   version:
@@ -27,10 +27,10 @@ inputs:
     required: false
     default: 'info'
   api-key:
-    description: 'Direct API Key for Vulnetix authentication (hex digest), used with org-id. Passed to the CLI as VULNETIX_API_KEY, never on the command line'
+    description: 'Direct API Key for Vulnetix authentication (hex digest), used with org-id. Passed to the CLI as VULNESIS_API_KEY, never on the command line'
     required: false
   api-token:
-    description: 'Vulnetix API token; the server resolves the organization. Passed to the CLI as VULNETIX_API_TOKEN, never on the command line'
+    description: 'Vulnetix API token; the server resolves the organization. Passed to the CLI as VULNESIS_API_TOKEN, never on the command line'
     required: false
   vex:
     description: 'VEX documents to apply before the gates (scan tasks: sca, sast, secrets, iac, containers), one path, directory or https URL per line, passed as --vex. VexSource documents under .vulnesis/config apply too'
@@ -161,9 +161,9 @@ runs:
       if: inputs.api-key != '' || inputs.api-token != ''
       shell: bash
       env:
-        VULNETIX_ORG_ID: ${{ inputs.org-id }}
-        VULNETIX_API_KEY: ${{ inputs.api-key }}
-        VULNETIX_API_TOKEN: ${{ inputs.api-token }}
+        VULNESIS_ORG_ID: ${{ inputs.org-id }}
+        VULNESIS_API_KEY: ${{ inputs.api-key }}
+        VULNESIS_API_TOKEN: ${{ inputs.api-token }}
       run: vulnesis auth verify
 
     # The same runner the subdirectory actions use (action-lib/run.sh). Every
@@ -174,9 +174,9 @@ runs:
       shell: bash
       env:
         VX_ACTION: ${{ inputs.task }}
-        VULNETIX_ORG_ID: ${{ inputs.org-id }}
-        VULNETIX_API_KEY: ${{ inputs.api-key }}
-        VULNETIX_API_TOKEN: ${{ inputs.api-token }}
+        VULNESIS_ORG_ID: ${{ inputs.org-id }}
+        VULNESIS_API_KEY: ${{ inputs.api-key }}
+        VULNESIS_API_TOKEN: ${{ inputs.api-token }}
         GITHUB_TOKEN: ${{ inputs.github-token }}
         VX_EVENT_NAME: ${{ github.event_name }}
         VX_PATH: ${{ inputs.path }}

@@ -2,7 +2,7 @@
 // manifest, so a CI step can upload, attest or attach exactly those files
 // without guessing at paths.
 //
-// The manifest is named by --artifact-manifest or VULNETIX_ARTIFACT_MANIFEST;
+// The manifest is named by --artifact-manifest or VULNESIS_ARTIFACT_MANIFEST;
 // with neither, Record does nothing. It is JSON Lines, one entry per write,
 // appended with O_APPEND so several CLI processes in one job (sca, then sast,
 // then sbom) add to the same file without coordinating. A file written twice
@@ -24,7 +24,7 @@ import (
 )
 
 // EnvVar names the manifest when the flag is not given.
-const EnvVar = "VULNETIX_ARTIFACT_MANIFEST"
+const EnvVar = "VULNESIS_ARTIFACT_MANIFEST"
 
 // FlagPath is set by the root --artifact-manifest flag.
 var FlagPath string

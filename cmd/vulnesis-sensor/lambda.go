@@ -26,29 +26,29 @@ import (
 // configured by environment variables on the function, because Lambda starts
 // an extension with no arguments:
 //
-//	VULNETIX_SENSOR_FEEDS   comma-separated published feed URLs (required)
-//	VULNETIX_FEED_KEY       base64 Ed25519 key the feeds are signed with
-//	VULNETIX_SENSOR_MODE    monitor (default), guard or enforce
-//	VULNETIX_SENSOR_PORT    Runtime API proxy port, default 9009
-//	VULNETIX_SENSOR_EGRESS  egress proxy port when set (the wrapper exports HTTPS_PROXY)
-//	VULNETIX_ORG_ID, VULNETIX_API_KEY  credentials, as for the CLI
+//	VULNESIS_SENSOR_FEEDS   comma-separated published feed URLs (required)
+//	VULNESIS_FEED_KEY       base64 Ed25519 key the feeds are signed with
+//	VULNESIS_SENSOR_MODE    monitor (default), guard or enforce
+//	VULNESIS_SENSOR_PORT    Runtime API proxy port, default 9009
+//	VULNESIS_SENSOR_EGRESS  egress proxy port when set (the wrapper exports HTTPS_PROXY)
+//	VULNESIS_ORG_ID, VULNESIS_API_KEY  credentials, as for the CLI
 func lambdaExtensionCmd(_ []string) error {
 	realAPI := os.Getenv("AWS_LAMBDA_RUNTIME_API")
 	if realAPI == "" {
 		return errors.New("AWS_LAMBDA_RUNTIME_API is not set: this runs inside Lambda only")
 	}
-	mode := decide.Mode(envOr("VULNETIX_SENSOR_MODE", "monitor"))
+	mode := decide.Mode(envOr("VULNESIS_SENSOR_MODE", "monitor"))
 	if !decide.ValidMode(string(mode)) {
-		return fmt.Errorf("VULNETIX_SENSOR_MODE must be monitor, guard or enforce")
+		return fmt.Errorf("VULNESIS_SENSOR_MODE must be monitor, guard or enforce")
 	}
 	var feeds []string
-	for _, f := range strings.Split(os.Getenv("VULNETIX_SENSOR_FEEDS"), ",") {
+	for _, f := range strings.Split(os.Getenv("VULNESIS_SENSOR_FEEDS"), ",") {
 		if f = strings.TrimSpace(f); f != "" {
 			feeds = append(feeds, f)
 		}
 	}
 	if len(feeds) == 0 {
-		return errors.New("VULNETIX_SENSOR_FEEDS is required")
+		return errors.New("VULNESIS_SENSOR_FEEDS is required")
 	}
 	var key []byte
 	if k := defaultFeedKey(); k != "" {
@@ -75,12 +75,12 @@ func lambdaExtensionCmd(_ []string) error {
 		FlushEvery: time.Second,
 	}
 	if creds, err := auth.LoadCredentials(); err == nil && creds != nil {
-		cfg.Uplink = &uplink.Client{Endpoint: envOr("VULNETIX_ENDPOINT", brand.URL(uplink.DefaultEndpoint)), Creds: creds, Version: version}
+		cfg.Uplink = &uplink.Client{Endpoint: envOr("VULNESIS_ENDPOINT", brand.URL(uplink.DefaultEndpoint)), Creds: creds, Version: version}
 	} else {
 		log.Printf("vulnesis-sensor: no credentials; rules load and nothing is reported")
 	}
 	cfg.Feeds = feedSources(feeds, key, cfg.Uplink)
-	if port := os.Getenv("VULNETIX_SENSOR_EGRESS"); port != "" {
+	if port := os.Getenv("VULNESIS_SENSOR_EGRESS"); port != "" {
 		cfg.Egress = &proxy.Egress{}
 		cfg.EgressListen = "127.0.0.1:" + port
 	}
@@ -88,7 +88,7 @@ func lambdaExtensionCmd(_ []string) error {
 
 	// Listen before registering: Lambda starts the runtime once every
 	// extension has registered, and the runtime's first call comes here.
-	ln, err := net.Listen("tcp", "127.0.0.1:"+envOr("VULNETIX_SENSOR_PORT", "9009"))
+	ln, err := net.Listen("tcp", "127.0.0.1:"+envOr("VULNESIS_SENSOR_PORT", "9009"))
 	if err != nil {
 		return err
 	}

@@ -61,9 +61,9 @@ func TestShardCount(t *testing.T) {
 	require.GreaterOrEqual(t, shardCount(10000), 1)
 
 	// Env override wins (1 forces the single-compile parity baseline).
-	t.Setenv("VULNETIX_SAST_SHARDS", "1")
+	t.Setenv("VULNESIS_SAST_SHARDS", "1")
 	require.Equal(t, 1, shardCount(10000))
-	t.Setenv("VULNETIX_SAST_SHARDS", "5")
+	t.Setenv("VULNESIS_SAST_SHARDS", "5")
 	require.Equal(t, 5, shardCount(10000))
 	// Override is clamped to the rule count.
 	require.Equal(t, 3, shardCount(3))
@@ -109,7 +109,7 @@ findings contains f if {
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "code.txt"), []byte(body.String()), 0o644))
 
 	run := func(shards string) *SASTReport {
-		t.Setenv("VULNETIX_SAST_SHARDS", shards)
+		t.Setenv("VULNESIS_SAST_SHARDS", shards)
 		rep, err := NewEngine(modules, dir).Evaluate(EvalOptions{MaxDepth: 5})
 		require.NoError(t, err)
 		return rep

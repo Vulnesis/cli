@@ -18,7 +18,7 @@ import (
 // only GitHub, whose gh calls distinguish a 404 from a timeout) and is reused
 // for a day; elsewhere the fetchers return "" for a timeout as well as for a
 // release with no licence, and remembering a timeout would hide the licence.
-// VULNETIX_NO_LICENSE_CACHE disables the store.
+// VULNESIS_NO_LICENSE_CACHE disables the store.
 
 const (
 	licenseTTL     = 7 * 24 * time.Hour
@@ -30,7 +30,7 @@ const (
 var licenseStoreDir = defaultLicenseStoreDir()
 
 func defaultLicenseStoreDir() string {
-	if os.Getenv("VULNETIX_NO_LICENSE_CACHE") != "" {
+	if os.Getenv("VULNESIS_NO_LICENSE_CACHE") != "" {
 		return ""
 	}
 	home, err := os.UserHomeDir()

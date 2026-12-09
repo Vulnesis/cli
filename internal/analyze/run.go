@@ -61,7 +61,7 @@ type Options struct {
 	Progress Reporter
 
 	// Workers is how many files the file, symbol and egress passes read and parse at once.
-	// Zero is VULNETIX_GRAPH_WORKERS, or the number of cores.
+	// Zero is VULNESIS_GRAPH_WORKERS, or the number of cores.
 	Workers int
 
 	// CacheDir, when set, keeps each file's graph facts between runs (graph_cache.go), so an

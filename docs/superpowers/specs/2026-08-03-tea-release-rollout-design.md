@@ -175,8 +175,8 @@ caller's context. A reusable workflow runs inside the calling repository's run,
 so `GITHUB_REPOSITORY` names the calling repository and not `cli`. Product
 identity therefore needs no input.
 
-Authentication is environment-only. `VULNETIX_API_KEY` together with
-`VULNETIX_ORG_ID` selects `DirectAPIKey` in `pkg/auth/credentials.go:112`, which
+Authentication is environment-only. `VULNESIS_API_KEY` together with
+`VULNESIS_ORG_ID` selects `DirectAPIKey` in `pkg/auth/credentials.go:112`, which
 is what `teaClient` loads. There is no `auth login` step and therefore no
 exposure to the `<org>:` API-key prefix that only `auth login` strips. Callers
 pass `secrets: inherit`; every repository already defines both secrets for its

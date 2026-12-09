@@ -21,7 +21,7 @@ import (
 func TestMain(m *testing.M) {
 	// These tests assert Vulnetix URLs. Vulnesis is the default brand (pkg/brand
 	// covers it); pin Vulnetix before anything reads the brand.
-	os.Setenv("VULNETIX_BRAND", "vulnetix")
+	os.Setenv("VULNESIS_BRAND", "vulnetix")
 	brand.Set(brand.Vulnetix)
 	// Never let a test write tokens into the developer's real ~/.vulnesis.
 	dir, err := os.MkdirTemp("", "vdb-tokens-")

@@ -177,8 +177,8 @@ func TestEnrollThenUninstall(t *testing.T) {
 			srv := httptest.NewServer(s)
 			defer srv.Close()
 			configDir, stateDir := filepath.Join(root, "etc"), filepath.Join(root, "state")
-			t.Setenv("VULNETIX_API_KEY", "")
-			t.Setenv("VULNETIX_ORG_ID", "")
+			t.Setenv("VULNESIS_API_KEY", "")
+			t.Setenv("VULNESIS_ORG_ID", "")
 
 			err := enrollCmd([]string{"--config-dir", configDir, "--state-dir", stateDir, "--endpoint", srv.URL,
 				"--api-key", "hmac", "--org-id", "alice"})

@@ -156,9 +156,9 @@ func (e *Engine) Evaluate(opts EvalOptions) (*SASTReport, error) {
 	// Drop rules whose declared languages are entirely absent from the repo: they
 	// can never fire, so skipping them avoids their (dominant) compile cost and
 	// their eval cost. Universal/unknown rules are kept. Opt out with
-	// VULNETIX_SAST_NO_LANG_FILTER for debugging or exhaustive runs.
+	// VULNESIS_SAST_NO_LANG_FILTER for debugging or exhaustive runs.
 	modules := e.modules
-	if os.Getenv("VULNETIX_SAST_NO_LANG_FILTER") == "" {
+	if os.Getenv("VULNESIS_SAST_NO_LANG_FILTER") == "" {
 		modules = filterModulesByLanguage(e.modules, opts.Scope.files(scanInput.FileSet))
 	}
 
@@ -412,10 +412,10 @@ func shardModules(rules map[string]string, n int) []map[string]string {
 
 // shardCount picks the number of concurrent compile+eval shards: bounded by
 // cores, the shard ceiling, and a minimum rules-per-shard so tiny rule sets
-// (e.g. a single --rule) keep the cheaper single-compile path. VULNETIX_SAST_SHARDS
+// (e.g. a single --rule) keep the cheaper single-compile path. VULNESIS_SAST_SHARDS
 // overrides it (1 forces the single-compile parity baseline).
 func shardCount(nRules int) int {
-	if v := strings.TrimSpace(os.Getenv("VULNETIX_SAST_SHARDS")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("VULNESIS_SAST_SHARDS")); v != "" {
 		if n, err := strconv.Atoi(v); err == nil && n >= 1 {
 			if n > nRules {
 				n = nRules

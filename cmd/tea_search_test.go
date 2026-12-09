@@ -25,7 +25,7 @@ import (
 func teaIsolate(t *testing.T) {
 	t.Helper()
 	for _, k := range []string{
-		"VULNETIX_API_TOKEN", "VULNETIX_API_KEY", "VULNETIX_ORG_ID",
+		"VULNESIS_API_TOKEN", "VULNESIS_API_KEY", "VULNESIS_ORG_ID",
 		"VVD_ORG", "VVD_SECRET",
 	} {
 		t.Setenv(k, "")
@@ -214,8 +214,8 @@ func TestTeaCatalogue_PublicUsesPublicRootAndCommunityCredential(t *testing.T) {
 
 func TestTeaCatalogue_StoredCredentialsBeatTheFallback(t *testing.T) {
 	teaIsolate(t)
-	t.Setenv("VULNETIX_ORG_ID", "org-mine")
-	t.Setenv("VULNETIX_API_KEY", "key-mine")
+	t.Setenv("VULNESIS_ORG_ID", "org-mine")
+	t.Setenv("VULNESIS_API_KEY", "key-mine")
 	f := newTeaFake(t, teaNumbered(1, plainNames))
 	teaRedirect(t, f)
 
@@ -360,8 +360,8 @@ func TestTeaCatalogue_VerboseNamesTheCommunityCredentialOnStderrOnly(t *testing.
 func TestTea401Messages(t *testing.T) {
 	t.Run("public root, stored key rejected", func(t *testing.T) {
 		teaIsolate(t)
-		t.Setenv("VULNETIX_ORG_ID", "org-mine")
-		t.Setenv("VULNETIX_API_KEY", "stale")
+		t.Setenv("VULNESIS_ORG_ID", "org-mine")
+		t.Setenv("VULNESIS_API_KEY", "stale")
 		f := newTeaFake(t, nil)
 		f.status = http.StatusUnauthorized
 		teaRedirect(t, f)
@@ -396,8 +396,8 @@ func TestTea401Messages(t *testing.T) {
 	})
 	t.Run("first party with a stale key", func(t *testing.T) {
 		teaIsolate(t)
-		t.Setenv("VULNETIX_ORG_ID", "org-mine")
-		t.Setenv("VULNETIX_API_KEY", "stale")
+		t.Setenv("VULNESIS_ORG_ID", "org-mine")
+		t.Setenv("VULNESIS_API_KEY", "stale")
 		f := newTeaFake(t, nil)
 		f.status = http.StatusUnauthorized
 		teaRedirect(t, f)

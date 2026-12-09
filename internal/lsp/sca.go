@@ -48,7 +48,7 @@ const scaRequestTimeoutDefault = 75 * time.Second
 // override the scan command accepts so a slow or self-hosted deployment is
 // configured in one place.
 func scaRequestTimeout() time.Duration {
-	if v := strings.TrimSpace(os.Getenv("VULNETIX_SCA_TIMEOUT")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("VULNESIS_SCA_TIMEOUT")); v != "" {
 		if n, err := strconv.Atoi(v); err == nil && n > 0 {
 			return min(max(time.Duration(n)*time.Second, 10*time.Second), 300*time.Second)
 		}
@@ -501,7 +501,7 @@ func (e *scaEngine) ensureClient() (*vdb.Client, error) {
 
 	client := vdb.NewClientFromCredentials(creds)
 	client.APIVersion = "/v2"
-	if u := strings.TrimSpace(os.Getenv("VULNETIX_API_URL")); u != "" {
+	if u := strings.TrimSpace(os.Getenv("VULNESIS_API_URL")); u != "" {
 		client.BaseURL = strings.TrimRight(u, "/")
 	}
 	if client.HTTPClient != nil {

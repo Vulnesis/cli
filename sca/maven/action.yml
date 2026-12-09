@@ -22,10 +22,10 @@ inputs:
     description: 'Vulnetix organization ID (UUID), used with api-key. Optional: without credentials the CLI runs in community mode'
     required: false
   api-key:
-    description: 'Vulnetix API key. Passed to the CLI as VULNETIX_API_KEY, never on the command line'
+    description: 'Vulnetix API key. Passed to the CLI as VULNESIS_API_KEY, never on the command line'
     required: false
   api-token:
-    description: 'Vulnetix API token; the server resolves the organization. Passed as VULNETIX_API_TOKEN'
+    description: 'Vulnetix API token; the server resolves the organization. Passed as VULNESIS_API_TOKEN'
     required: false
   path:
     description: 'Directory to scan'
@@ -113,9 +113,9 @@ runs:
       shell: bash
       env:
         VX_ACTION: sca-maven
-        VULNETIX_ORG_ID: ${{ inputs.org-id }}
-        VULNETIX_API_KEY: ${{ inputs.api-key }}
-        VULNETIX_API_TOKEN: ${{ inputs.api-token }}
+        VULNESIS_ORG_ID: ${{ inputs.org-id }}
+        VULNESIS_API_KEY: ${{ inputs.api-key }}
+        VULNESIS_API_TOKEN: ${{ inputs.api-token }}
         GITHUB_TOKEN: ${{ inputs.github-token }}
         VX_PATH: ${{ inputs.path }}
         VX_ARGS: ${{ inputs.args }}

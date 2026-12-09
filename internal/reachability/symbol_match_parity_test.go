@@ -10,7 +10,7 @@ import (
 
 // TestMatchAffectedSymbols_ConcurrencyParity proves the parallel symbol-fallback
 // scan finds the identical set of hits per CVE as the serial walk —
-// VULNETIX_REACHABILITY_CONCURRENCY changes only scheduling. Hits are compared
+// VULNESIS_REACHABILITY_CONCURRENCY changes only scheduling. Hits are compared
 // as sorted sets (the per-file file-name-hit order is already map-random in both
 // paths; file-walk order is preserved by construction). Run with -race.
 func TestMatchAffectedSymbols_ConcurrencyParity(t *testing.T) {
@@ -29,7 +29,7 @@ func TestMatchAffectedSymbols_ConcurrencyParity(t *testing.T) {
 	}
 
 	run := func(conc string) map[string][]SymbolMatch {
-		t.Setenv("VULNETIX_REACHABILITY_CONCURRENCY", conc)
+		t.Setenv("VULNESIS_REACHABILITY_CONCURRENCY", conc)
 		res, err := MatchAffectedSymbols(context.Background(), SymbolMatchRequest{ProjectRoot: root, Inputs: inputs})
 		if err != nil {
 			t.Fatalf("conc=%s: MatchAffectedSymbols: %v", conc, err)

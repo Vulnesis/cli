@@ -9,14 +9,14 @@
 # `vulnesis-sensor enroll` takes over with the remaining arguments: the host
 # gets its credential and config from a provisioning profile, and enroll
 # writes the units for the profile's protection level. The version is
-# VULNETIX_SENSOR_VERSION, else the latest release. For example, from an MDM:
+# VULNESIS_SENSOR_VERSION, else the latest release. For example, from an MDM:
 #
 #   install.sh --enroll --mdm-key /etc/vulnesis/mdm.key --integration <uuid> --kid k1
 #
 # The binary is checked against the release's checksums.txt before it is
 # installed; a mismatch stops the install. Credentials are not taken as
 # arguments (they would land in the process list and the SSM history): put
-# VULNETIX_ORG_ID and VULNETIX_API_KEY in /etc/vulnesis-sensor.env first, for
+# VULNESIS_ORG_ID and VULNESIS_API_KEY in /etc/vulnesis-sensor.env first, for
 # example from Secrets Manager in the same SSM run.
 set -eu
 
@@ -24,7 +24,7 @@ ENROLL=""
 if [ "${1:-}" = "--enroll" ]; then
   ENROLL=1
   shift
-  VERSION="${VULNETIX_SENSOR_VERSION:-latest}"
+  VERSION="${VULNESIS_SENSOR_VERSION:-latest}"
 else
   VERSION="${1:?version, e.g. v3.130.0}"
   FEED="${2:?published feed URL}"
@@ -68,8 +68,8 @@ fi
 if [ ! -f /etc/vulnesis-sensor.env ]; then
   umask 077
   cat > /etc/vulnesis-sensor.env <<'EOF'
-# VULNETIX_ORG_ID=
-# VULNETIX_API_KEY=
+# VULNESIS_ORG_ID=
+# VULNESIS_API_KEY=
 EOF
   echo "wrote /etc/vulnesis-sensor.env; set the credentials before the sensor can report" >&2
 fi

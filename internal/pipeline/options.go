@@ -218,7 +218,7 @@ type Options struct {
 
 	// There is deliberately no Concurrency field. --concurrency was carried
 	// through the whole engine without being read; SCA fan-out is governed by
-	// VULNETIX_SCA_CONCURRENCY. Adding a field here for a value nothing
+	// VULNESIS_SCA_CONCURRENCY. Adding a field here for a value nothing
 	// consumes is how that gap survived for as long as it did.
 
 	// ShowPaths includes the dependency chain that introduced each package.

@@ -43,7 +43,7 @@ import (
 
 // ChildEnv marks the re-executed sensor that installs the filter and then
 // becomes the workload.
-const ChildEnv = "__VULNETIX_EXECGUARD_CHILD"
+const ChildEnv = "__VULNESIS_EXECGUARD_CHILD"
 
 // Exec is one program start the workload asked for.
 type Exec struct {

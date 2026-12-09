@@ -88,7 +88,7 @@ Authentication (recommended):
 
 Credential sources (checked in order):
   1. Command-line flags (--org-id + --api-key or --secret)
-  2. Environment variables: VULNETIX_API_KEY + VULNETIX_ORG_ID (Direct API Key)
+  2. Environment variables: VULNESIS_API_KEY + VULNESIS_ORG_ID (Direct API Key)
   3. Environment variables: VVD_ORG + VVD_SECRET (SigV4)
   4. Project file: .vulnesis/credentials.json
   5. Home file: ~/.vulnesis/credentials.json
@@ -2068,7 +2068,7 @@ func init() {
 	// Global flags
 	vdbCmd.PersistentFlags().StringVar(&vdbOrgID, "org-id", "", "Organization UUID (overrides VVD_ORG env var)")
 	vdbCmd.PersistentFlags().StringVar(&vdbSecretKey, "secret", "", "SigV4 secret key (overrides VVD_SECRET env var)")
-	vdbCmd.PersistentFlags().StringVar(&vdbAPIKey, "api-key", "", "Direct API key (overrides VULNETIX_API_KEY env var)")
+	vdbCmd.PersistentFlags().StringVar(&vdbAPIKey, "api-key", "", "Direct API key (overrides VULNESIS_API_KEY env var)")
 	vdbCmd.PersistentFlags().StringVar(&vdbMethod, "method", "", "Auth method: apikey or sigv4 (auto-detected from flags if omitted)")
 	vdbCmd.PersistentFlags().StringVar(&vdbBaseURL, "base-url", brand.URL(vdb.DefaultBaseURL), "VDB API base URL")
 	vdbCmd.PersistentFlags().StringVarP(&vdbAPIVersion, "api-version", "V", "v2", `VDB API version. v2 is the current API and the default, so there is nothing to pass. "v1" is the legacy API: deprecated, kept for backwards compatibility, and it will be removed. Commands that exist only on v2 (timeline, affected, kev, advisories, workarounds, cwe, remediation, cloud-locators, scorecard, reachability) refuse -V v1.`)

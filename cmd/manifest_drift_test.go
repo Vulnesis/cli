@@ -18,7 +18,7 @@ var manifestBeforeTests []byte
 func TestMain(m *testing.M) {
 	// These tests assert Vulnetix URLs and copy. Vulnesis is the default brand
 	// (pkg/brand covers it); pin Vulnetix before anything reads the brand.
-	os.Setenv("VULNETIX_BRAND", "vulnetix")
+	os.Setenv("VULNESIS_BRAND", "vulnetix")
 	brand.Set(brand.Vulnetix)
 	b, err := json.Marshal(BuildCommandManifest())
 	if err != nil {

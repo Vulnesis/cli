@@ -74,8 +74,8 @@ func render(c *ghasetup.Catalog) string {
 	b.WriteString("That writes `.github/workflows/vulnesis-scanners.yml`. Set two repository\n")
 	b.WriteString("secrets and push:\n\n")
 	b.WriteString("| Secret | Value |\n|---|---|\n")
-	b.WriteString("| `VULNETIX_ORG_ID` | your organisation uuid |\n")
-	b.WriteString("| `VULNETIX_API_KEY` | an API key for that organisation |\n\n")
+	b.WriteString("| `VULNESIS_ORG_ID` | your organisation uuid |\n")
+	b.WriteString("| `VULNESIS_API_KEY` | an API key for that organisation |\n\n")
 	b.WriteString("After the run, `vulnesis gha status` reports what landed.\n\n")
 
 	b.WriteString("## How it fits together\n\n")

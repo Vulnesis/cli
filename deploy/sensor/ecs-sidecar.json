@@ -17,8 +17,8 @@
         "--state-dir", "/tmp/vulnesis-sensor"
       ],
       "secrets": [
-        { "name": "VULNETIX_ORG_ID", "valueFrom": "arn:aws:secretsmanager:<region>:<account>:secret:vulnetix/sensor:orgId::" },
-        { "name": "VULNETIX_API_KEY", "valueFrom": "arn:aws:secretsmanager:<region>:<account>:secret:vulnetix/sensor:apiKey::" }
+        { "name": "VULNESIS_ORG_ID", "valueFrom": "arn:aws:secretsmanager:<region>:<account>:secret:vulnetix/sensor:orgId::" },
+        { "name": "VULNESIS_API_KEY", "valueFrom": "arn:aws:secretsmanager:<region>:<account>:secret:vulnetix/sensor:apiKey::" }
       ],
       "readonlyRootFilesystem": true,
       "user": "65532",

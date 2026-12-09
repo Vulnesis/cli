@@ -48,7 +48,7 @@ func storedReportFixture(t *testing.T) string {
 // test instead of passing quietly.
 func noAPICalls(t *testing.T) {
 	t.Helper()
-	t.Setenv("VULNETIX_API_URL", "http://127.0.0.1:1")
+	t.Setenv("VULNESIS_API_URL", "http://127.0.0.1:1")
 }
 
 // resetFlagSet restores the given command's mutable flags to their defaults.

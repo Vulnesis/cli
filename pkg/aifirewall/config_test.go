@@ -154,7 +154,7 @@ func TestSnippetOnlyProviderGetsInfoVarOnly(t *testing.T) {
 	if len(vars) != 1 {
 		t.Fatalf("expected exactly one informational var, got %v", vars)
 	}
-	if vars[0].Key != "VULNETIX_AIFW_MISTRAL_BASE_URL" {
+	if vars[0].Key != "VULNESIS_AIFW_MISTRAL_BASE_URL" {
 		t.Errorf("got %q; MISTRAL_BASE_URL is not read by any SDK and must not be written", vars[0].Key)
 	}
 	if !strings.Contains(vars[0].Value, "/mistral/") {

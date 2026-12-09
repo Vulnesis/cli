@@ -164,9 +164,9 @@ func batchPaths(paths []string, text map[string]string, max int) [][]string {
 }
 
 // evalWorkers is how many evaluations run at once: the cores, up to the shard
-// ceiling. VULNETIX_SAST_WORKERS overrides it.
+// ceiling. VULNESIS_SAST_WORKERS overrides it.
 func evalWorkers() int {
-	if v := strings.TrimSpace(os.Getenv("VULNETIX_SAST_WORKERS")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("VULNESIS_SAST_WORKERS")); v != "" {
 		if n, err := strconv.Atoi(v); err == nil && n >= 1 {
 			return n
 		}

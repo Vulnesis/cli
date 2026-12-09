@@ -5,7 +5,7 @@
 // enabling unified analytics across the web app and CLI.
 //
 // Privacy: All tracking is anonymous. No PII is collected. Users can opt out
-// by setting VULNETIX_NO_ANALYTICS=1 or DO_NOT_TRACK=1.
+// by setting VULNESIS_NO_ANALYTICS=1 or DO_NOT_TRACK=1.
 package analytics
 
 import (
@@ -96,7 +96,7 @@ func NewClient(version, platform string) *Client {
 
 // isOptedOut checks if the user has opted out of analytics.
 func isOptedOut() bool {
-	if os.Getenv("VULNETIX_NO_ANALYTICS") != "" {
+	if os.Getenv("VULNESIS_NO_ANALYTICS") != "" {
 		return true
 	}
 	if os.Getenv("DO_NOT_TRACK") == "1" {

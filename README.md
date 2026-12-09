@@ -46,7 +46,7 @@ release's signed SLSA provenance; `--require-provenance` makes that mandatory. S
 
 **Analytics.** After a successful install, the install script sends one anonymous event to
 Google Analytics with the OS, architecture, CLI version and a random id made for that install.
-The CLI sends anonymous usage events too. Set `VULNETIX_NO_ANALYTICS=1` or `DO_NOT_TRACK=1` to
+The CLI sends anonymous usage events too. Set `VULNESIS_NO_ANALYTICS=1` or `DO_NOT_TRACK=1` to
 turn both off, or pass `--no-analytics` to a single command.
 
 ## First scan
@@ -91,8 +91,8 @@ jobs:
       - uses: Vulnesis/cli@v0.0.1
         with:
           task: sca
-          org-id: ${{ secrets.VULNETIX_ORG_ID }}
-          api-key: ${{ secrets.VULNETIX_API_KEY }}
+          org-id: ${{ secrets.VULNESIS_ORG_ID }}
+          api-key: ${{ secrets.VULNESIS_API_KEY }}
 ```
 
 `@v0.0.1` installs that release; `@v0` follows the newest v0 release. The action checks the binary's SHA-256 and, by default,
@@ -103,8 +103,8 @@ To upload a report you already have:
 ```yaml
 - uses: Vulnesis/cli@v0.0.1
   with:
-    org-id: ${{ secrets.VULNETIX_ORG_ID }}
-    api-key: ${{ secrets.VULNETIX_API_KEY }}
+    org-id: ${{ secrets.VULNESIS_ORG_ID }}
+    api-key: ${{ secrets.VULNESIS_API_KEY }}
     task: upload
     upload-file: ./reports/results.sarif
 ```
@@ -176,28 +176,23 @@ The CLI reads only `~/.vulnesis` and a project's `.vulnesis`. The `.vulnetix` di
 | `.vulnesis/config/` | Platform IaC documents for `vulnesis config plan` and `apply`, VEX sources and licence exceptions ([docs/platform-iac.md](./docs/platform-iac.md)) |
 | `.vulnesis/memory.yaml`, `.vulnesis/sbom.cdx.json` | What the last scan found; `vulnesis report` reads them without rescanning |
 | `~/.vulnesis/config.json` | Global config. `migrations` records the one-time move of `~/.vulnetix` and `.vulnetix` to their Vulnesis names ([docs/state-directories.md](./docs/state-directories.md)) |
-| `VULNETIX_ORG_ID`, `VULNETIX_API_KEY`, `VULNETIX_API_TOKEN` | Credentials from the environment, read before any file |
-| `VULNETIX_NO_ANALYTICS`, `DO_NOT_TRACK` | Turn off anonymous usage analytics |
-| `VULNETIX_BRAND` (alias `VULNESIS_BRAND`) | Which brand's hosts the CLI talks to and links: `vulnetix` (default) or `vulnesis`. See [Brand selection](#brand-selection) |
+| `VULNESIS_ORG_ID`, `VULNESIS_API_KEY`, `VULNESIS_API_TOKEN` | Credentials from the environment, read before any file |
+| `VULNESIS_NO_ANALYTICS`, `DO_NOT_TRACK` | Turn off anonymous usage analytics |
+| `VULNESIS_BRAND` | Which hosts the CLI talks to and links: `vulnesis` (default) or the retired `vulnetix`. See [Brand selection](#brand-selection) |
+
+The CLI reads only `VULNESIS_*` variables. The `VULNETIX_*` names from before v0.2.0 are ignored
+without a message: a job that still sets them runs in community mode and saves nothing. Run
+`vulnesis auth verify` to check that the new names work.
 
 ### Brand selection
 
-The CLI serves two brands: Vulnesis (`vulnes.is`, the default) and Vulnesis (`vulnes.is`).
-Set `VULNETIX_BRAND=vulnesis` (or `VULNESIS_BRAND=vulnesis`; the value is case-insensitive) to
-point every default endpoint and printed link at `vulnes.is`. Unset, empty or any other value
-keeps Vulnesis, so nothing changes unless you opt in. `VULNETIX_BRAND` wins when both are set.
-
-Under Vulnesis only `vulnes.is` hosts change, and only the host:
-
-| Vulnesis | Vulnesis |
-|----------|----------|
-| `vulnes.is` | `vulnes.is` |
-| `www.vulnes.is`, `packages.vulnes.is`, `docs.vulnes.is` | `www.vulnes.is`, `packages.vulnes.is`, `docs.vulnes.is` |
-| `api-vdb.vulnes.is` | `api-vdb.vulnes.is` |
+The CLI talks to Vulnesis (`vulnes.is`). `VULNESIS_BRAND=vulnetix` (case-insensitive) points every
+default endpoint and printed link at the retired `vulnetix.com` hosts, which only redirect. Unset,
+empty or any other value is Vulnesis.
 
 The Package Firewall netrc machine follows the brand (`packages.vulnes.is`). Explicit overrides
-(`--base-url`, `--proxy-url`, `--gateway-url`, `--server`, `VULNETIX_API_URL`, `VULNETIX_WEB_URL`,
-`VULNETIX_SIEM_URL`, `VULNETIX_ENDPOINT`) still win over the brand's default. Identifiers are not
+(`--base-url`, `--proxy-url`, `--gateway-url`, `--server`, `VULNESIS_API_URL`, `VULNESIS_WEB_URL`,
+`VULNESIS_SIEM_URL`, `VULNESIS_ENDPOINT`) still win over the brand's default. Identifiers are not
 rebranded: config `apiVersion: vulnetix.com/v1`, TEI identifiers, schema `$id`s, SPDX namespaces,
 SARIF tool names stay as they are. The command is `vulnesis`.
 
