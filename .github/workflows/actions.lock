@@ -62,9 +62,16 @@ workflows:
         - 'hadolint/hadolint-action@v3.5.0'
     '.github/workflows/vulnesis.yml':
         - 'actions/checkout@v7'
-        - 'vulnesis/cli@v0.1.0'
+        - 'vulnesis/cli@v0.2.5'
 dependencies:
     'actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8':
+        ref: 'v4.2.2'
+        commit: 'sha1-4d101475d8b20a2381f78447822ac1eab6504dd8'
+        owner_id: 44036562
+        repo_id: 760702757
+        uses:
+            - 'actions/attest@508db95dd578ae2727ebd6217d5ba78e4fbda05d'
+    'actions/attest-build-provenance@v4.2.2':
         ref: 'v4.2.2'
         commit: 'sha1-4d101475d8b20a2381f78447822ac1eab6504dd8'
         owner_id: 44036562
@@ -79,6 +86,11 @@ dependencies:
     'actions/attest@508db95dd578ae2727ebd6217d5ba78e4fbda05d':
         ref: 'v4.2.1'
         commit: 'sha1-508db95dd578ae2727ebd6217d5ba78e4fbda05d'
+        owner_id: 44036562
+        repo_id: 760701061
+    'actions/attest@v4.2.2':
+        ref: 'v4.2.2'
+        commit: 'sha1-1e69f48acb82d1966a394da916b4c1698aa569d6'
         owner_id: 44036562
         repo_id: 760701061
     'actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae':
@@ -123,6 +135,11 @@ dependencies:
         repo_id: 192625955
     'actions/upload-artifact@v7':
         ref: 'v7'
+        commit: 'sha1-cf430e030ddbb5b0abf93d22962f4752f3646cd9'
+        owner_id: 44036562
+        repo_id: 192625955
+    'actions/upload-artifact@v7.0.2':
+        ref: 'v7.0.2'
         commit: 'sha1-cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         owner_id: 44036562
         repo_id: 192625955
@@ -207,3 +224,13 @@ dependencies:
             - 'actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6'
             - 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
             - 'sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532'
+    'vulnesis/cli@v0.2.5':
+        ref: 'v0.2.5'
+        commit: 'sha1-fdac5423998be9d4d2f9499a9f94f13c0c9c6983'
+        owner_id: 358230047
+        repo_id: 809336204
+        uses:
+            - 'actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8'
+            - 'actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6'
+            - 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
+            - 'sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab'
