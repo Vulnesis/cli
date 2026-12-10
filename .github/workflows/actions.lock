@@ -9,7 +9,7 @@ workflows:
         - 'actions/checkout@v7'
         - 'actions/setup-go@v7'
         - 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
-        - 'sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532'
+        - 'sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab'
     '.github/workflows/actions-pins.yml':
         - 'actions/checkout@v7'
         - 'actions/setup-go@v7'
@@ -30,7 +30,7 @@ workflows:
         - 'sigstore/cosign-installer@v4.1.4'
     '.github/workflows/scope-union.yml':
         - 'actions/checkout@v7'
-        - 'sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532'
+        - 'sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab'
     '.github/workflows/slsa-provenance.yml':
         - 'actions/checkout@v7'
         - 'actions/download-artifact@v8'
@@ -44,7 +44,7 @@ workflows:
         - 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         - 'golangci/golangci-lint-action@v9'
         - 'sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab'
-        - 'sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532'
+        - 'sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab'
         - 'sigstore/cosign-installer@v3'
     '.github/workflows/verify-lockfile.yml':
         - 'actions/checkout@v7'
@@ -177,14 +177,14 @@ dependencies:
         commit: 'sha1-06be81baf89a55ffd0e24b8f04a4185738dd3387'
         owner_id: 34047791
         repo_id: 212438777
-    'sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab':
-        ref: 'v4.1.4'
-        commit: 'sha1-881c63bd87e38389154debd8331404ce7ca8a3ab'
-        owner_id: 71096353
-        repo_id: 351211695
     'sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532':
         ref: 'v4.1.3'
         commit: 'sha1-756fe2d284c7292c4e9b62c8a28f1e5629c59532'
+        owner_id: 71096353
+        repo_id: 351211695
+    'sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab':
+        ref: 'v4.1.4'
+        commit: 'sha1-881c63bd87e38389154debd8331404ce7ca8a3ab'
         owner_id: 71096353
         repo_id: 351211695
     'sigstore/cosign-installer@v3':
