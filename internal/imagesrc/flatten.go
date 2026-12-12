@@ -70,8 +70,15 @@ func Flatten(img v1.Image, dir string, opts FlattenOptions) error {
 }
 
 // applyLayer extracts one layer tar into dir and returns whether it wrote a
-// package database and how many bytes it wrote.
+// package database and how many bytes it wrote. Every filesystem call goes
+// through an os.Root on dir, so neither a ".." entry nor a symlink a lower
+// layer planted can make a write, link or whiteout delete land outside dir.
 func applyLayer(r io.Reader, dir string, budget int64) (bool, int64, error) {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return false, 0, err
+	}
+	defer root.Close()
 	tr := tar.NewReader(r)
 	touched := false
 	var written int64
@@ -98,35 +105,37 @@ func applyLayer(r io.Reader, dir string, budget int64) (bool, int64, error) {
 		}
 		base := path.Base(rel)
 		parent := path.Dir(rel)
-		target := filepath.Join(dir, filepath.FromSlash(rel))
+		target := filepath.FromSlash(rel)
 
 		if base == ".wh..wh..opq" {
-			if err := emptyDir(filepath.Join(dir, filepath.FromSlash(parent))); err != nil {
+			if err := emptyDir(root, filepath.FromSlash(parent)); err != nil {
 				return touched, written, err
 			}
 			continue
 		}
 		if strings.HasPrefix(base, ".wh.") {
-			victim := filepath.Join(dir, filepath.FromSlash(path.Join(parent, strings.TrimPrefix(base, ".wh."))))
-			if err := os.RemoveAll(victim); err != nil {
+			victim := filepath.FromSlash(path.Join(parent, strings.TrimPrefix(base, ".wh.")))
+			if err := root.RemoveAll(victim); err != nil {
 				return touched, written, err
 			}
 			continue
 		}
-		if err := ensureParent(dir, target); err != nil {
-			return touched, written, err
+		if parent != "." {
+			if err := root.MkdirAll(filepath.FromSlash(parent), 0o755); err != nil {
+				return touched, written, fmt.Errorf("%s: %w", hdr.Name, err)
+			}
 		}
 		switch hdr.Typeflag {
 		case tar.TypeDir:
-			if err := os.MkdirAll(target, 0o755); err != nil {
+			if err := root.MkdirAll(target, 0o755); err != nil {
 				return touched, written, err
 			}
 		case tar.TypeReg:
 			if written+hdr.Size > budget {
 				return touched, written, ErrTooLarge
 			}
-			_ = os.RemoveAll(target)
-			f, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
+			_ = root.RemoveAll(target)
+			f, err := root.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
 			if err != nil {
 				return touched, written, err
 			}
@@ -139,8 +148,8 @@ func applyLayer(r io.Reader, dir string, budget int64) (bool, int64, error) {
 		case tar.TypeSymlink:
 			// Kept as written, absolute or not: readers join every path under
 			// the root and never resolve a link out of it.
-			_ = os.RemoveAll(target)
-			if err := os.Symlink(hdr.Linkname, target); err != nil {
+			_ = root.RemoveAll(target)
+			if err := root.Symlink(hdr.Linkname, target); err != nil {
 				return touched, written, err
 			}
 		case tar.TypeLink:
@@ -148,8 +157,8 @@ func applyLayer(r io.Reader, dir string, budget int64) (bool, int64, error) {
 			if src == ".." || strings.HasPrefix(src, "../") {
 				return touched, written, fmt.Errorf("hard link %q points out of the image root", hdr.Linkname)
 			}
-			_ = os.RemoveAll(target)
-			if err := os.Link(filepath.Join(dir, filepath.FromSlash(src)), target); err != nil {
+			_ = root.RemoveAll(target)
+			if err := root.Link(filepath.FromSlash(src), target); err != nil {
 				// A link to a file a whiteout removed: nothing to point at.
 				continue
 			}
@@ -159,38 +168,22 @@ func applyLayer(r io.Reader, dir string, budget int64) (bool, int64, error) {
 	}
 }
 
-// ensureParent creates target's directory, refusing a path that resolves out
-// of dir through a symlinked component.
-func ensureParent(dir, target string) error {
-	parent := filepath.Dir(target)
-	if err := os.MkdirAll(parent, 0o755); err != nil {
-		// A symlinked component makes MkdirAll fail or escape; replace it.
-		return err
-	}
-	real, err := filepath.EvalSymlinks(parent)
-	if err != nil {
-		return err
-	}
-	root, err := filepath.EvalSymlinks(dir)
-	if err != nil {
-		return err
-	}
-	if real != root && !strings.HasPrefix(real, root+string(os.PathSeparator)) {
-		return fmt.Errorf("%s resolves outside the image root", target)
-	}
-	return nil
-}
-
-func emptyDir(d string) error {
-	entries, err := os.ReadDir(d)
+// emptyDir removes everything inside d (relative to root), keeping d itself.
+func emptyDir(root *os.Root, d string) error {
+	f, err := root.Open(d)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
 	if err != nil {
 		return err
 	}
+	entries, err := f.ReadDir(-1)
+	f.Close()
+	if err != nil {
+		return err
+	}
 	for _, e := range entries {
-		if err := os.RemoveAll(filepath.Join(d, e.Name())); err != nil {
+		if err := root.RemoveAll(filepath.Join(d, e.Name())); err != nil {
 			return err
 		}
 	}

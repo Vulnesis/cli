@@ -101,6 +101,12 @@ func Evaluate(packages []PackageLicense, cfg EvalConfig) *AnalysisResult {
 			continue
 		}
 
+		// The project's own code and template placeholders are not
+		// dependencies, so they carry no licence obligation to report.
+		if !IsThirdParty(*pkg, cfg.SelfRepo) {
+			continue
+		}
+
 		// Rule: unknown-license
 		if pkg.LicenseSpdxID == "UNKNOWN" {
 			// The severity depends on the policy's stance: an unresolved licence

@@ -10,4 +10,4 @@ spec:
     path: .vulnesis/vex
   scope:
     repos:
-      - Vulnetix/cli
+      - Vulnesis/cli

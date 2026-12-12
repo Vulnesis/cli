@@ -86,13 +86,92 @@ func goModCachePath() string {
 // ClassifyLicenseText identifies a license SPDX ID from the full text content.
 // Uses keyword matching — not a full license parser, but handles the vast majority
 // of standard open-source licenses.
+//
+// An SPDX-License-Identifier line is the author's own statement and wins. After
+// that the text's heading decides, and only then the body: the MPL-2.0 text
+// names the GNU GPL, LGPL and AGPL in its "Secondary License" definition, so a
+// body-wide search read every MPL-2.0 module (hashicorp/golang-lru, for one) as
+// GPL-3.0-only, a strong-copyleft finding for a weak-copyleft dependency.
 func ClassifyLicenseText(text string) string {
 	if len(text) == 0 {
 		return ""
 	}
+	if id := spdxIdentifierLine(text); id != "" {
+		return id
+	}
 
-	// Normalise for matching.
-	upper := strings.ToUpper(text)
+	// Normalise for matching: upper case, whitespace runs collapsed, so a title
+	// broken across lines still matches.
+	upper := strings.Join(strings.Fields(strings.ToUpper(text)), " ")
+	head := upper
+	if len(head) > licenseHeadLen {
+		head = head[:licenseHeadLen]
+	}
+	if lic := classifyUpperText(head); titledLicense(lic) {
+		return lic
+	}
+	return classifyUpperText(upper)
+}
+
+// licenseHeadLen is how much of a licence file counts as its heading: enough
+// for a copyright block and the licence's title, short of the body where
+// licences start naming other licences.
+const licenseHeadLen = 600
+
+// titledLicense reports whether lic is one the heading alone identifies, by
+// its title. BSD and MIT are told apart by clauses further down, so a heading
+// match on those is not trusted.
+func titledLicense(lic string) bool {
+	for _, p := range []string{"MPL-", "AGPL-", "LGPL-", "GPL-", "Apache-", "EPL-"} {
+		if strings.HasPrefix(lic, p) {
+			return true
+		}
+	}
+	return false
+}
+
+// spdxIdentifierLine returns the expression on an "SPDX-License-Identifier:"
+// line, or "" when there is none.
+func spdxIdentifierLine(text string) string {
+	const tag = "SPDX-LICENSE-IDENTIFIER:"
+	for _, line := range strings.Split(text, "\n") {
+		i := strings.Index(strings.ToUpper(line), tag)
+		if i < 0 {
+			continue
+		}
+		expr := strings.Trim(strings.TrimSpace(line[i+len(tag):]), "`*")
+		expr = strings.TrimSpace(strings.TrimSuffix(expr, "-->"))
+		if expr == "" {
+			continue
+		}
+		parts := strings.Fields(expr)
+		for j, p := range parts {
+			switch strings.ToUpper(p) {
+			case "AND", "OR", "WITH":
+				parts[j] = strings.ToUpper(p)
+			default:
+				parts[j] = NormalizeSPDX(p)
+			}
+		}
+		return strings.Join(parts, " ")
+	}
+	return ""
+}
+
+// classifyUpperText is the keyword match over normalised (upper-cased,
+// whitespace-collapsed) text.
+func classifyUpperText(upper string) string {
+	// MPL first: its text names the GNU licences (see ClassifyLicenseText), and
+	// no GNU licence text names the MPL.
+	if strings.Contains(upper, "MOZILLA PUBLIC LICENSE") {
+		if strings.Contains(upper, "VERSION 2.0") || strings.Contains(upper, "VERSION 2") {
+			return "MPL-2.0"
+		}
+		if strings.Contains(upper, "VERSION 1.1") {
+			return "MPL-1.1"
+		}
+		return "MPL-2.0"
+	}
 
 	// Check in specificity order (more specific first to avoid false positives).
 
@@ -138,17 +217,6 @@ func ClassifyLicenseText(text string) string {
 			return "Apache-1.1"
 		}
 		return "Apache-2.0"
-	}
-
-	// MPL
-	if strings.Contains(upper, "MOZILLA PUBLIC LICENSE") {
-		if strings.Contains(upper, "VERSION 2.0") || strings.Contains(upper, "VERSION 2") {
-			return "MPL-2.0"
-		}
-		if strings.Contains(upper, "VERSION 1.1") {
-			return "MPL-1.1"
-		}
-		return "MPL-2.0"
 	}
 
 	// EPL
