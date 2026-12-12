@@ -141,4 +141,7 @@ type EvalConfig struct {
 	Project string
 	// Now is the clock used for exception expiry. Zero means time.Now().
 	Now time.Time
+	// SelfRepo is the scanned repository as owner/name, "" when unknown. A
+	// GitHub Actions reference to it is the project itself, not a dependency.
+	SelfRepo string
 }

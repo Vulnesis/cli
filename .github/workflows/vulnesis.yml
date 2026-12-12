@@ -155,6 +155,13 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+      # The licence scan reads each Go module's LICENSE from the module cache;
+      # without the modules on disk ~30 of them were reported as unknown.
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go mod download
       - uses: Vulnesis/cli/license@v0.2.5
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}

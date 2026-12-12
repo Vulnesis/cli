@@ -130,6 +130,30 @@ func TestFlattenRefusesEscapes(t *testing.T) {
 	}
 }
 
+// Whiteouts and nested directories are resolved inside the root too: a
+// symlink out of it cannot be used to delete or create anything outside.
+func TestFlattenWhiteoutsStayInsideRoot(t *testing.T) {
+	outside := t.TempDir()
+	keep := filepath.Join(outside, "keep")
+	if err := os.WriteFile(keep, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for name, l := range map[string]v1.Layer{
+		"opaque":   layer(t, entry{name: "evil/.wh..wh..opq"}),
+		"whiteout": layer(t, entry{name: "evil/.wh.keep"}),
+		"mkdir":    layer(t, entry{name: "evil/sub/file", body: "x"}),
+	} {
+		img := image(t, layer(t, entry{name: "evil", typ: tar.TypeSymlink, link: outside}), l)
+		_ = Flatten(img, t.TempDir(), FlattenOptions{})
+		if _, err := os.Stat(keep); err != nil {
+			t.Fatalf("%s: a file outside the root was removed", name)
+		}
+		if _, err := os.Stat(filepath.Join(outside, "sub")); err == nil {
+			t.Fatalf("%s: a directory was created outside the root", name)
+		}
+	}
+}
+
 func TestFlattenSizeCap(t *testing.T) {
 	img := image(t, layer(t, entry{name: "big", body: string(make([]byte, 1024))}))
 	if err := Flatten(img, t.TempDir(), FlattenOptions{MaxBytes: 100}); !errors.Is(err, ErrTooLarge) {

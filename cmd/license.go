@@ -20,6 +20,7 @@ import (
 	"github.com/vulnesis/cli/internal/sast"
 	"github.com/vulnesis/cli/internal/scan"
 	"github.com/vulnesis/cli/internal/scanopts"
+	"github.com/vulnesis/cli/internal/suppress"
 )
 
 // ---------------------------------------------------------------------------
@@ -157,6 +158,17 @@ func runLicensePipeline(opts LicenseRunOptions) (*LicenseRunResult, error) {
 		return nil, err
 	}
 
+	gitCtx := opts.GitCtx
+	if gitCtx == nil {
+		gitCtx = gitctx.Collect(opts.RootPath)
+	}
+	selfRepo := os.Getenv("GITHUB_REPOSITORY")
+	if gitCtx != nil {
+		if r := suppress.RepoFullName(gitCtx.RemoteURLs); r != "" {
+			selfRepo = r
+		}
+	}
+
 	result := license.Evaluate(licensed, license.EvalConfig{
 		Mode:              mode,
 		AllowedLicenses:   allowed,
@@ -164,14 +176,11 @@ func runLicensePipeline(opts LicenseRunOptions) (*LicenseRunResult, error) {
 		Policy:            policy,
 		Exceptions:        exceptions,
 		Project:           opts.Project,
+		SelfRepo:          selfRepo,
 	})
 
 	// Drop findings covered by an active suppression ("ignore") rule before
 	// memory reconcile, BOM merge and output.
-	gitCtx := opts.GitCtx
-	if gitCtx == nil {
-		gitCtx = gitctx.Collect(opts.RootPath)
-	}
 	if set := scanSuppressionSetLoad(opts.RootPath, gitCtx); set != nil && !set.Empty() {
 		if kept, n := filterSuppressedLicenseFindings(result.Findings, set); n > 0 {
 			result.Findings = kept
