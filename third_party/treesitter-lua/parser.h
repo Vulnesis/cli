@@ -1,3 +1,4 @@
+// nosec VNX-1075 -- vendored tree-sitter runtime header, kept byte-identical to upstream apart from this line
 #ifndef TREE_SITTER_PARSER_H_
 #define TREE_SITTER_PARSER_H_
 
