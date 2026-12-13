@@ -7,7 +7,7 @@ import (
 
 func TestModuleVersionFromDeps(t *testing.T) {
 	deps := []*debug.Module{
-		{Path: "github.com/vulnetix/malscan-engine", Version: "v0.5.3"},
+		{Path: "github.com/vulnesis/malscan-engine", Version: "v0.5.3"},
 		{Path: "github.com/Vulnetix/vdb-cyclonedx", Version: "v0.2.0"},
 		{Path: "github.com/open-policy-agent/opa", Version: "v1.17.0"},
 	}
@@ -16,7 +16,7 @@ func TestModuleVersionFromDeps(t *testing.T) {
 		path string
 		want string
 	}{
-		{path: "github.com/vulnetix/malscan-engine", want: "v0.5.3"},
+		{path: "github.com/vulnesis/malscan-engine", want: "v0.5.3"},
 		{path: "github.com/Vulnetix/vdb-cyclonedx", want: "v0.2.0"},
 		{path: "github.com/open-policy-agent/opa", want: "v1.17.0"},
 		{path: "example.com/not-a-real-dependency", want: "unknown"},

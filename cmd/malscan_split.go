@@ -9,8 +9,8 @@ import (
 	"sync"
 
 	"github.com/vulnesis/cli/internal/ecosystems"
-	"github.com/vulnetix/malscan-engine/badnet"
-	"github.com/vulnetix/malscan-engine/iocscan"
+	"github.com/vulnesis/malscan-engine/badnet"
+	"github.com/vulnesis/malscan-engine/iocscan"
 )
 
 // One install target (a project's node_modules) is one engine walk, and the

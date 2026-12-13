@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 
 	"github.com/vulnesis/cli/internal/gitctx"
-	"github.com/vulnetix/malscan-engine/curation"
+	"github.com/vulnesis/malscan-engine/curation"
 )
 
 // fetchMalwareCuration pulls the global malware-curation consensus from the

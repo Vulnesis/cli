@@ -33,7 +33,7 @@ var versionCmd = &cobra.Command{
 			{Key: "Go version", Value: runtime.Version()},
 			{Key: "OS/Arch", Value: fmt.Sprintf("%s/%s", runtime.GOOS, runtime.GOARCH)},
 			{Key: "", Value: ""},
-			{Key: "github.com/vulnetix/malscan-engine", Value: moduleVersion("github.com/vulnetix/malscan-engine")},
+			{Key: "github.com/vulnesis/malscan-engine", Value: moduleVersion("github.com/vulnesis/malscan-engine")},
 			{Key: "github.com/Vulnetix/vdb-cyclonedx", Value: moduleVersion("github.com/Vulnetix/vdb-cyclonedx")},
 			{Key: "github.com/open-policy-agent/opa", Value: moduleVersion("github.com/open-policy-agent/opa")},
 		}))
