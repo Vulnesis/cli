@@ -41,6 +41,9 @@ type Entry struct {
 	Message     string   `json:"message"`
 	ExampleTok  string   `json:"example_token"`
 	Deprecated  bool     `json:"deprecated"`
+	// ExcludeIdentifiers drops a token that reads as a PascalCase code identifier
+	// (APIRegionOrDefault), for patterns whose prefix is also a common word.
+	ExcludeIdentifiers bool `json:"exclude_identifiers"`
 }
 
 // category display metadata, ordered by weight. Here the map only validates a
@@ -169,7 +172,8 @@ findings contains finding if {
 	count(m) > 0
 	token := m[0][1]
 	not secrets.is_example_token(token)
-{{if .HasEntropy}}	secrets.high_entropy(token, {{.EntropyMin}})
+{{if .ExcludeIdentifiers}}	not secrets.is_code_identifier(token)
+{{end}}{{if .HasEntropy}}	secrets.high_entropy(token, {{.EntropyMin}})
 {{end}}	finding := {
 		"rule_id": metadata.id,
 		"message": {{.MessageJSON}},
@@ -189,6 +193,7 @@ type regoData struct {
 	Pattern, KeywordList                        string
 	EntropyMin                                  string
 	HasKeywords, HasEntropy                     bool
+	ExcludeIdentifiers                          bool
 }
 
 func main() {
@@ -284,24 +289,25 @@ func main() {
 		}
 
 		d := regoData{
-			Pkg:         pkgName(e.ID),
-			RuleID:      ruleID(e.ID),
-			HelpURI:     fmt.Sprintf("https://docs.vulnetix.com/sast/rules/secrets/%s/#%s", e.Category, docAnchor(e.ID)),
-			Severity:    e.Severity,
-			Level:       severityLevel(e.Severity),
-			CWSS:        cwssFor(e.Severity),
-			NameJSON:    jsonStr(e.Name),
-			DescJSON:    jsonStr(e.Description),
-			MessageJSON: jsonStr(e.Message),
-			CWEList:     intList(cwe),
-			CAPECList:   strList(capec),
-			AttackList:  strList(attack),
-			TagList:     strList(tags),
-			Pattern:     e.Pattern,
-			KeywordList: strList(e.Keywords),
-			HasKeywords: len(e.Keywords) > 0,
-			HasEntropy:  e.EntropyMin > 0,
-			EntropyMin:  strings.TrimRight(strings.TrimRight(fmt.Sprintf("%.2f", e.EntropyMin), "0"), "."),
+			Pkg:                pkgName(e.ID),
+			RuleID:             ruleID(e.ID),
+			HelpURI:            fmt.Sprintf("https://docs.vulnetix.com/sast/rules/secrets/%s/#%s", e.Category, docAnchor(e.ID)),
+			Severity:           e.Severity,
+			Level:              severityLevel(e.Severity),
+			CWSS:               cwssFor(e.Severity),
+			NameJSON:           jsonStr(e.Name),
+			DescJSON:           jsonStr(e.Description),
+			MessageJSON:        jsonStr(e.Message),
+			CWEList:            intList(cwe),
+			CAPECList:          strList(capec),
+			AttackList:         strList(attack),
+			TagList:            strList(tags),
+			Pattern:            e.Pattern,
+			KeywordList:        strList(e.Keywords),
+			HasKeywords:        len(e.Keywords) > 0,
+			HasEntropy:         e.EntropyMin > 0,
+			ExcludeIdentifiers: e.ExcludeIdentifiers,
+			EntropyMin:         strings.TrimRight(strings.TrimRight(fmt.Sprintf("%.2f", e.EntropyMin), "0"), "."),
 		}
 
 		var buf strings.Builder

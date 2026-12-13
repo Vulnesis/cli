@@ -123,18 +123,7 @@ func enrollCmd(args []string) error {
 	}
 	store := o.store()
 	if *o.print {
-		snap, _, err := provision.LoadSnapshot(snapshotPaths(store, *o.stateDir)...)
-		if err != nil && !errors.Is(err, iofs.ErrNotExist) {
-			return err
-		}
-		if *o.protection != "" {
-			snap.Config.Protection = *o.protection
-		}
-		for _, f := range provision.RenderUnits(snap.Config, provision.DefaultBinPath, o.opts()) {
-			fmt.Printf("# %s\n%s\n", f.Path, f.Content)
-		}
-
-		return nil
+		return printEnrollUnits(o, store)
 	}
 	if err := requireRoot("enroll"); err != nil {
 		return err
@@ -161,37 +150,9 @@ func enrollCmd(args []string) error {
 	}
 	provision.UserAgent = "vulnetix-sensor/" + version
 
-	var res provision.EnrollResponse
-	if *o.mdmKey != "" {
-		raw, err := os.ReadFile(*o.mdmKey)
-		if err != nil {
-			return fmt.Errorf("--mdm-key: %w", err)
-		}
-		seed, err := provision.ParseKey(raw)
-		if err != nil {
-			return fmt.Errorf("--mdm-key %s: %w", *o.mdmKey, err)
-		}
-		req.MDMDeviceID = *o.mdmID
-		if req.MDMDeviceID == "" {
-			req.MDMDeviceID = machineID()
-		}
-		res, err = provision.EnrollWithMDM(ctx, endpoint, seed, *o.integration, *o.kid, *o.profile, req)
-		if err != nil {
-			return err
-		}
-	} else {
-		creds, err := personCredentials(*o.apiKey, *o.orgID)
-		if err != nil {
-			return err
-		}
-		h := auth.GetAuthHeader(creds)
-		if h == "" {
-			return errors.New("the signed-in credential cannot be sent as a person: log in again with `vulnesis auth login --store home`")
-		}
-		res, err = provision.EnrollWithPerson(ctx, endpoint, h, req)
-		if err != nil {
-			return err
-		}
+	res, err := sendEnrollment(ctx, o, endpoint, req)
+	if err != nil {
+		return err
 	}
 
 	if err := store.SaveCredential(res.StoredCredential(endpoint)); err != nil {
@@ -204,13 +165,8 @@ func enrollCmd(args []string) error {
 	// What the previous enrolment pulled is not this profile's.
 	_ = os.Remove(filepath.Join(*o.stateDir, "config.json"))
 
-	binPath := binTarget
-	if *o.noBinaryCopy {
-		// A baked image installed the binary already; enroll only checks it is there.
-		if info, err := os.Stat(binTarget); err != nil || info.IsDir() || info.Mode()&0o111 == 0 {
-			return fmt.Errorf("--no-binary-copy: no executable sensor at %s", binTarget)
-		}
-	} else if binPath, err = installBinary(binTarget); err != nil {
+	binPath, err := placeSensorBinary(*o.noBinaryCopy)
+	if err != nil {
 		return err
 	}
 	if legacyEnvHasCredentials() {
@@ -219,27 +175,106 @@ func enrollCmd(args []string) error {
 	if _, err := syncUnits(snap.Config, binPath, o.opts()); err != nil {
 		return err
 	}
-	level := snap.Config.Level()
 	started := "not started (--no-start)"
 	if !*o.noStart {
-		wasActive := isActive()
-		if out, err := systemctl("daemon-reload"); err != nil {
-			return fmt.Errorf("systemctl daemon-reload: %v: %s", err, out)
-		}
-		for _, u := range []string{provision.GuardTimerUnit, provision.ServiceUnit} {
-			if out, err := systemctl("enable", "--now", u); err != nil {
-				return fmt.Errorf("systemctl enable --now %s: %v: %s", u, err, out)
-			}
-		}
-		if wasActive {
-			// A restart is a manual stop, which a hardened unit refuses; the
-			// sensor exits on SIGHUP and systemd starts it on the new config.
-			_, _ = systemctl("kill", "--kill-whom=main", "--signal=SIGHUP", provision.ServiceUnit)
+		if err := startEnrolledUnits(); err != nil {
+			return err
 		}
 		started = "running"
 	}
 
-	fmt.Printf("Enrolled %s as device %s\n", facts.Hostname, res.DeviceUUID)
+	printEnrollSummary(facts.Hostname, fleet, res, snap, store, started)
+
+	return nil
+}
+
+// printEnrollUnits is enroll --print: the units for the enrolled config (or
+// --protection), written to stdout without contacting or writing anything.
+func printEnrollUnits(o *enrollOptions, store provision.Store) error {
+	snap, _, err := provision.LoadSnapshot(snapshotPaths(store, *o.stateDir)...)
+	if err != nil && !errors.Is(err, iofs.ErrNotExist) {
+		return err
+	}
+	if *o.protection != "" {
+		snap.Config.Protection = *o.protection
+	}
+	for _, f := range provision.RenderUnits(snap.Config, provision.DefaultBinPath, o.opts()) {
+		fmt.Printf("# %s\n%s\n", f.Path, f.Content)
+	}
+
+	return nil
+}
+
+// sendEnrollment enrolls with the MDM integration key when --mdm-key is
+// given, else as the signed-in person.
+func sendEnrollment(ctx context.Context, o *enrollOptions, endpoint string, req provision.EnrollRequest) (provision.EnrollResponse, error) {
+	if *o.mdmKey != "" {
+		raw, err := os.ReadFile(*o.mdmKey)
+		if err != nil {
+			return provision.EnrollResponse{}, fmt.Errorf("--mdm-key: %w", err)
+		}
+		seed, err := provision.ParseKey(raw)
+		if err != nil {
+			return provision.EnrollResponse{}, fmt.Errorf("--mdm-key %s: %w", *o.mdmKey, err)
+		}
+		req.MDMDeviceID = *o.mdmID
+		if req.MDMDeviceID == "" {
+			req.MDMDeviceID = machineID()
+		}
+
+		return provision.EnrollWithMDM(ctx, endpoint, seed, *o.integration, *o.kid, *o.profile, req)
+	}
+	creds, err := personCredentials(*o.apiKey, *o.orgID)
+	if err != nil {
+		return provision.EnrollResponse{}, err
+	}
+	h := auth.GetAuthHeader(creds)
+	if h == "" {
+		return provision.EnrollResponse{}, errors.New("the signed-in credential cannot be sent as a person: log in again with `vulnesis auth login --store home`")
+	}
+
+	return provision.EnrollWithPerson(ctx, endpoint, h, req)
+}
+
+// placeSensorBinary copies this binary to binTarget, or with noBinaryCopy
+// checks that a baked image already installed an executable there.
+func placeSensorBinary(noBinaryCopy bool) (string, error) {
+	if !noBinaryCopy {
+		return installBinary(binTarget)
+	}
+	// A baked image installed the binary already; enroll only checks it is there.
+	if info, err := os.Stat(binTarget); err != nil || info.IsDir() || info.Mode()&0o111 == 0 {
+		return "", fmt.Errorf("--no-binary-copy: no executable sensor at %s", binTarget)
+	}
+
+	return binTarget, nil
+}
+
+// startEnrolledUnits reloads systemd, enables and starts the guard timer and
+// the sensor service, and signals a sensor that was already running to pick
+// up the new config.
+func startEnrolledUnits() error {
+	wasActive := isActive()
+	if out, err := systemctl("daemon-reload"); err != nil {
+		return fmt.Errorf("systemctl daemon-reload: %v: %s", err, out)
+	}
+	for _, u := range []string{provision.GuardTimerUnit, provision.ServiceUnit} {
+		if out, err := systemctl("enable", "--now", u); err != nil {
+			return fmt.Errorf("systemctl enable --now %s: %v: %s", u, err, out)
+		}
+	}
+	if wasActive {
+		// A restart is a manual stop, which a hardened unit refuses; the
+		// sensor exits on SIGHUP and systemd starts it on the new config.
+		_, _ = systemctl("kill", "--kill-whom=main", "--signal=SIGHUP", provision.ServiceUnit)
+	}
+
+	return nil
+}
+
+// printEnrollSummary reports what enroll recorded and installed.
+func printEnrollSummary(hostname, fleet string, res provision.EnrollResponse, snap provision.Snapshot, store provision.Store, started string) {
+	fmt.Printf("Enrolled %s as device %s\n", hostname, res.DeviceUUID)
 	fmt.Printf("  profile     %s (%s)\n", res.Profile.Name, res.Profile.UUID)
 	if fleet != "" {
 		if res.Fleet == fleet {
@@ -250,11 +285,9 @@ func enrollCmd(args []string) error {
 	}
 	fmt.Printf("  credential  %s, in %s\n", res.Credential.Scheme, store.CredentialPath())
 	fmt.Printf("  mode        %s\n", orDefault(snap.Config.Mode, "monitor"))
-	fmt.Printf("  protection  %s\n", level)
+	fmt.Printf("  protection  %s\n", snap.Config.Level())
 	fmt.Printf("  feeds       %d\n", len(snap.Config.Feeds))
 	fmt.Printf("  service     %s (%s)\n", provision.ServiceUnit, started)
-
-	return nil
 }
 
 // personCredentials is the person enrolling: --api-key with --org-id, else
@@ -661,13 +694,7 @@ func guardCheckCmd(args []string) error {
 	if err != nil {
 		return err
 	}
-	binPath, err := os.Executable()
-	if err != nil {
-		binPath = provision.DefaultBinPath
-	}
-	if !strings.HasPrefix(binPath, "/usr/") {
-		binPath = provision.DefaultBinPath
-	}
+	binPath := guardBinPath()
 	changed, err := syncUnits(snap.Config, binPath, c.opts())
 	if err != nil {
 		return err
@@ -690,9 +717,35 @@ func guardCheckCmd(args []string) error {
 	} else if action != "" {
 		announceOutcome(c, store, outcome)
 	}
-	releaseBaseURL = updateBase(snap.Config)
+	guardSelfUpdate(c, store, snap.Config, binPath)
+	if snap.Config.Level() == provision.Standard {
+		return nil
+	}
+
+	return guardRestoreService(c, store, snap.Config)
+}
+
+// guardBinPath is the binary the units point at: this executable when it is
+// installed under /usr/, else the default install path.
+func guardBinPath() string {
+	binPath, err := os.Executable()
+	if err != nil {
+		binPath = provision.DefaultBinPath
+	}
+	if !strings.HasPrefix(binPath, "/usr/") {
+		binPath = provision.DefaultBinPath
+	}
+
+	return binPath
+}
+
+// guardSelfUpdate applies a pending sensor release when the profile allows
+// it, says goodbye for the upgrade and signals the running sensor to restart
+// on the new binary. Failures are reported, not returned: the guard carries on.
+func guardSelfUpdate(c commonFlags, store provision.Store, cfg provision.Config, binPath string) {
+	releaseBaseURL = updateBase(cfg)
 	selfcheckArgs = []string{"selfcheck", "--config-dir", *c.configDir, "--state-dir", *c.stateDir}
-	autoUpdate := snap.Config.AutoUpdateOn()
+	autoUpdate := cfg.AutoUpdateOn()
 	if exe, err := os.Executable(); autoUpdate && err == nil {
 		// The binary is replaced only when the guard is the unit's own binary
 		// and it can be written; units are never repointed. The reason is
@@ -706,23 +759,37 @@ func guardCheckCmd(args []string) error {
 			}
 		}
 	}
-	if tag, err := maybeSelfUpdate(context.Background(), autoUpdate, snap.Config.AllowMajorUpdateOn(), version, binPath, *c.stateDir, time.Now()); err != nil {
+	tag, err := maybeSelfUpdate(context.Background(), autoUpdate, cfg.AllowMajorUpdateOn(), version, binPath, *c.stateDir, time.Now())
+	if err != nil {
 		fmt.Fprintf(os.Stderr, "guard: self-update not applied: %v\n", err)
-	} else if tag != "" {
-		if cred, err := store.LoadCredential(); err == nil {
-			if key := readSensorKey(*c.stateDir); key != "" {
-				sayGoodbye(uplinkFor(c.endpointFor(cred), cred), key, "upgrade", "self-update from "+version+" to "+tag)
-			}
-		}
-		if isActive() {
-			_, _ = systemctl("kill", "--kill-whom=main", "--signal=SIGHUP", provision.ServiceUnit)
-		}
-		fmt.Printf("guard: sensor updated %s -> %s\n", version, tag)
-	}
-	if snap.Config.Level() == provision.Standard {
-		return nil
-	}
 
+		return
+	}
+	if tag == "" {
+		return
+	}
+	guardGoodbye(c, store, "upgrade", "self-update from "+version+" to "+tag)
+	if isActive() {
+		_, _ = systemctl("kill", "--kill-whom=main", "--signal=SIGHUP", provision.ServiceUnit)
+	}
+	fmt.Printf("guard: sensor updated %s -> %s\n", version, tag)
+}
+
+// guardGoodbye reports a sensor stop to the site when this host holds both a
+// device credential and a sensor key; otherwise it sends nothing.
+func guardGoodbye(c commonFlags, store provision.Store, reason, detail string) {
+	cred, err := store.LoadCredential()
+	if err != nil {
+		return
+	}
+	if key := readSensorKey(*c.stateDir); key != "" {
+		sayGoodbye(uplinkFor(c.endpointFor(cred), cred), key, reason, detail)
+	}
+}
+
+// guardRestoreService, from hardened up, unmasks, enables and starts a sensor
+// service that was turned off, and reports that it had been.
+func guardRestoreService(c commonFlags, store provision.Store, cfg provision.Config) error {
 	var restored []string
 	enabled, _ := systemctl("is-enabled", provision.ServiceUnit)
 	switch enabled {
@@ -735,7 +802,7 @@ func guardCheckCmd(args []string) error {
 		restored = append(restored, "was disabled")
 	}
 	start := false
-	if !isActive() && !snap.Config.UserMayStop() {
+	if !isActive() && !cfg.UserMayStop() {
 		restored = append(restored, "was not running")
 		start = true
 	}
@@ -743,11 +810,7 @@ func guardCheckCmd(args []string) error {
 		return nil
 	}
 	detail := "restored by guard: " + strings.Join(restored, ", ")
-	if cred, err := store.LoadCredential(); err == nil {
-		if key := readSensorKey(*c.stateDir); key != "" {
-			sayGoodbye(uplinkFor(c.endpointFor(cred), cred), key, "stop", detail)
-		}
-	}
+	guardGoodbye(c, store, "stop", detail)
 	if start {
 		if out, err := systemctl("start", provision.ServiceUnit); err != nil {
 			return fmt.Errorf("guard: start %s: %v: %s", provision.ServiceUnit, err, out)

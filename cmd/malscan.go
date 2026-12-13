@@ -269,19 +269,7 @@ func runMalscanCmd(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("--feeds is only used with --fetch-definitions")
 	}
 
-	// Resolve the scan root: an explicit --path / positional arg is used as-is;
-	// otherwise default to CWD and prefer the enclosing git root. Always absolute.
-	if rootPath == "" {
-		rootPath = "."
-	}
-	gitCtx := gitctx.Collect(rootPath)
-	if !pathExplicit && gitCtx != nil && gitCtx.RepoRootPath != "" {
-		rootPath = gitCtx.RepoRootPath
-		gitCtx = gitctx.Collect(rootPath)
-	}
-	if abs, err := filepath.Abs(rootPath); err == nil {
-		rootPath = abs
-	}
+	rootPath, gitCtx := resolveMalscanRoot(rootPath, pathExplicit)
 	progress.Update(1, fmt.Sprintf("Resolved scan root: %s", rootPath))
 
 	res, err := runMalscanEngine(malscanOptions{
@@ -302,22 +290,8 @@ func runMalscanCmd(cmd *cobra.Command, args []string) error {
 	}
 	progress.Update(2, fmt.Sprintf("Scanned %d target(s), inspected %d file(s)", len(res.Targets), res.FilesScanned))
 
-	// Drop malware findings covered by an active suppression ("ignore") rule
-	// before SARIF build, summary, persistence and the malware gate.
-	if set := scanSuppressionSetLoad(rootPath, gitCtx); set != nil && !set.Empty() {
-		if kept, n := filterSuppressedMalscanFindings(res.Findings, set); n > 0 {
-			res.Findings = kept
-			fmt.Fprintf(os.Stderr, "  %d malware finding(s) suppressed by ignore rules\n", n)
-		}
-	}
-
-	// Drop IOCs/findings the community has marked false-positive (global
-	// malware-curation consensus) before report output.
-	if cur := fetchMalwareCuration(gitCtx); cur != nil && !cur.Empty() {
-		if n := filterMalscanByCuration(res, cur); n > 0 {
-			fmt.Fprintf(os.Stderr, "  %d malware indicator(s) cleared by false-positive curation\n", n)
-		}
-	}
+	// Before SARIF build, summary, persistence and the malware gate.
+	dropMalscanFalsePositives(res, rootPath, gitCtx)
 
 	// Always persist the SARIF report. Default .vulnesis/malscan.sarif; --output-file overrides.
 	warnOutputExtension(outputFile, ".sarif")
@@ -354,6 +328,60 @@ func runMalscanCmd(cmd *cobra.Command, args []string) error {
 	// Terminal rendering (the SARIF file above is written regardless of format).
 	progress.Complete("malware scan complete")
 	progressComplete = true
+	if err := renderMalscanOutput(outputFmt, res, sarifBytes); err != nil {
+		return err
+	}
+
+	// Direct usage gates on findings: any malware → non-zero exit.
+	if res.Malicious {
+		count := len(res.Findings)
+		return &MultiPolicyBreachError{Breaches: []GateBreach{{
+			Gate:    "malware",
+			Count:   count,
+			Message: fmt.Sprintf("malscan: %s (%s)", pluralise("malware finding", count), res.MaliciousNote),
+		}}}
+	}
+	return nil
+}
+
+// resolveMalscanRoot resolves the scan root: an explicit --path / positional
+// arg is used as-is; otherwise default to CWD and prefer the enclosing git
+// root. The result is always absolute.
+func resolveMalscanRoot(rootPath string, pathExplicit bool) (string, *gitctx.GitContext) {
+	if rootPath == "" {
+		rootPath = "."
+	}
+	gitCtx := gitctx.Collect(rootPath)
+	if !pathExplicit && gitCtx != nil && gitCtx.RepoRootPath != "" {
+		rootPath = gitCtx.RepoRootPath
+		gitCtx = gitctx.Collect(rootPath)
+	}
+	if abs, err := filepath.Abs(rootPath); err == nil {
+		rootPath = abs
+	}
+
+	return rootPath, gitCtx
+}
+
+// dropMalscanFalsePositives removes malware findings covered by an active
+// suppression ("ignore") rule, then IOCs the community has marked
+// false-positive (global malware-curation consensus), before report output.
+func dropMalscanFalsePositives(res *malscanResult, rootPath string, gitCtx *gitctx.GitContext) {
+	if set := scanSuppressionSetLoad(rootPath, gitCtx); set != nil && !set.Empty() {
+		if kept, n := filterSuppressedMalscanFindings(res.Findings, set); n > 0 {
+			res.Findings = kept
+			fmt.Fprintf(os.Stderr, "  %d malware finding(s) suppressed by ignore rules\n", n)
+		}
+	}
+	if cur := fetchMalwareCuration(gitCtx); cur != nil && !cur.Empty() {
+		if n := filterMalscanByCuration(res, cur); n > 0 {
+			fmt.Fprintf(os.Stderr, "  %d malware indicator(s) cleared by false-positive curation\n", n)
+		}
+	}
+}
+
+// renderMalscanOutput prints the result in the requested terminal format.
+func renderMalscanOutput(outputFmt string, res *malscanResult, sarifBytes []byte) error {
 	switch outputFmt {
 	case "json":
 		data, err := json.MarshalIndent(malscanJSONView(res), "", "  ")
@@ -367,15 +395,6 @@ func runMalscanCmd(cmd *cobra.Command, args []string) error {
 		renderMalscanPretty(res)
 	}
 
-	// Direct usage gates on findings: any malware → non-zero exit.
-	if res.Malicious {
-		count := len(res.Findings)
-		return &MultiPolicyBreachError{Breaches: []GateBreach{{
-			Gate:    "malware",
-			Count:   count,
-			Message: fmt.Sprintf("malscan: %s (%s)", pluralise("malware finding", count), res.MaliciousNote),
-		}}}
-	}
 	return nil
 }
 

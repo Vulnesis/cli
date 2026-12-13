@@ -233,33 +233,7 @@ func Run(tool Tool, opts Options, pre *Preflight) (*Report, []byte, error) {
 
 	var err error
 
-	var gstats *gitStats
-	if opts.NoGit || repoErr != nil {
-		reason := "disabled with --no-git"
-		if repoErr != nil {
-			reason = "not a git repository: " + repoErr.Error()
-		}
-		b.Collected(Collector{Name: "git", Status: "skipped", Reason: reason})
-		b.Diagnose(Diagnostic{Level: "warning", Collector: "git",
-			Message: "History was not read, so every activity, contributor and ownership metric is absent from this report rather than zero."})
-		pr.Step(stepGit, "Skipped history")
-	} else {
-		t := time.Now()
-		pr.Stage("Walking history")
-		gstats, err = collectGit(b, repo, opts, now, pr)
-		if err != nil {
-			b.Collected(Collector{Name: "git", Status: "failed", Reason: err.Error(),
-				DurationSeconds: time.Since(t).Seconds()})
-			b.Diagnose(Diagnostic{Level: "error", Collector: "git", Message: err.Error()})
-			pr.Step(stepGit, "History failed")
-		} else {
-			b.SetWindow(&gstats.window)
-			b.Collected(Collector{Name: "git", Status: "completed",
-				DurationSeconds: time.Since(t).Seconds()})
-			pr.Step(stepGit, "Read "+plural(gstats.walked, "commit", "commits")+
-				" from "+plural(len(gstats.contributors), "contributor", "contributors"))
-		}
-	}
+	gstats := runGitCollector(b, repo, repoErr, opts, now, pr)
 
 	var fstats *fileStats
 	if opts.NoFiles {
@@ -299,51 +273,9 @@ func Run(tool Tool, opts Options, pre *Preflight) (*Report, []byte, error) {
 		}
 	}
 
-	// Dependency staleness. Without credentials this is Unmeasured, never zero — "nothing is
-	// stale" is a claim, and an unauthenticated run has not earned it.
-	if dstats != nil {
-		t := time.Now()
-		if opts.Enrich != nil {
-			pr.Stage("Checking " + plural(len(dstats.deps), "dependency", "dependencies") +
-				" against the registry")
-		}
-		enrichDependencies(b, dstats, opts.Enrich, now)
-		status := "completed"
-		reason := ""
-		msg := "Checked dependency staleness"
-		if opts.Enrich == nil {
-			status = "skipped"
-			reason = "not authenticated; registry metadata was not fetched"
-			msg = "Skipped staleness (not authenticated)"
-		}
-		b.Collected(Collector{Name: "dependency-enrichment", Status: status, Reason: reason,
-			DurationSeconds: time.Since(t).Seconds()})
-		pr.Step(stepEnrich, msg)
-	} else {
-		pr.Step(stepEnrich, "Skipped staleness")
-	}
+	runEnrichment(b, dstats, opts, now, pr)
 
-	// The policy checks and the history-secret passes share one SARIF log. Two logs would be two
-	// findings surfaces for one scan.
-	if opts.NoTrust {
-		b.Collected(Collector{Name: "trust", Status: "skipped", Reason: "disabled with --no-trust"})
-		pr.Step(stepTrust, "Skipped policy checks")
-	} else {
-		t := time.Now()
-		pr.Stage("Checking open-source policy")
-		tr := collectTrust(b, root)
-
-		findings, rules := tr.findings, tr.rules
-		if repoErr == nil && !opts.NoGit {
-			pr.Stage("Searching history for secrets")
-			findings, rules = collectSecrets(b, repo, gstats, findings, rules, pr)
-		}
-		b.SetSARIF(sast.BuildSARIF(findings, rules, "analyze"))
-
-		b.Collected(Collector{Name: "trust", Status: "completed",
-			DurationSeconds: time.Since(t).Seconds()})
-		pr.Step(stepTrust, "Checked policy and history for secrets")
-	}
+	runTrust(b, root, repo, repoErr, gstats, opts, pr)
 
 	// Change coupling and the complexity trend both read history, and both declare what they
 	// dropped when they hit a cap.
@@ -424,6 +356,96 @@ func Run(tool Tool, opts Options, pre *Preflight) (*Report, []byte, error) {
 		" against "+plural(evidenceCount(report), "evidence record", "evidence records"))
 
 	return report, body, nil
+}
+
+// runGitCollector walks history unless --no-git is set or root is not a
+// repository, recording the collector either way. It returns nil when history
+// was not read.
+func runGitCollector(b *Builder, repo *git.Repository, repoErr error, opts Options, now time.Time, pr reporter) *gitStats {
+	if opts.NoGit || repoErr != nil {
+		reason := "disabled with --no-git"
+		if repoErr != nil {
+			reason = "not a git repository: " + repoErr.Error()
+		}
+		b.Collected(Collector{Name: "git", Status: "skipped", Reason: reason})
+		b.Diagnose(Diagnostic{Level: "warning", Collector: "git",
+			Message: "History was not read, so every activity, contributor and ownership metric is absent from this report rather than zero."})
+		pr.Step(stepGit, "Skipped history")
+
+		return nil
+	}
+	t := time.Now()
+	pr.Stage("Walking history")
+	gstats, err := collectGit(b, repo, opts, now, pr)
+	if err != nil {
+		b.Collected(Collector{Name: "git", Status: "failed", Reason: err.Error(),
+			DurationSeconds: time.Since(t).Seconds()})
+		b.Diagnose(Diagnostic{Level: "error", Collector: "git", Message: err.Error()})
+		pr.Step(stepGit, "History failed")
+
+		return gstats
+	}
+	b.SetWindow(&gstats.window)
+	b.Collected(Collector{Name: "git", Status: "completed",
+		DurationSeconds: time.Since(t).Seconds()})
+	pr.Step(stepGit, "Read "+plural(gstats.walked, "commit", "commits")+
+		" from "+plural(len(gstats.contributors), "contributor", "contributors"))
+
+	return gstats
+}
+
+// runEnrichment measures dependency staleness. Without credentials this is
+// Unmeasured, never zero: "nothing is stale" is a claim, and an
+// unauthenticated run has not earned it.
+func runEnrichment(b *Builder, dstats *depStats, opts Options, now time.Time, pr reporter) {
+	if dstats == nil {
+		pr.Step(stepEnrich, "Skipped staleness")
+
+		return
+	}
+	t := time.Now()
+	if opts.Enrich != nil {
+		pr.Stage("Checking " + plural(len(dstats.deps), "dependency", "dependencies") +
+			" against the registry")
+	}
+	enrichDependencies(b, dstats, opts.Enrich, now)
+	status := "completed"
+	reason := ""
+	msg := "Checked dependency staleness"
+	if opts.Enrich == nil {
+		status = "skipped"
+		reason = "not authenticated; registry metadata was not fetched"
+		msg = "Skipped staleness (not authenticated)"
+	}
+	b.Collected(Collector{Name: "dependency-enrichment", Status: status, Reason: reason,
+		DurationSeconds: time.Since(t).Seconds()})
+	pr.Step(stepEnrich, msg)
+}
+
+// runTrust runs the open-source policy checks and the history-secret passes.
+// They share one SARIF log: two logs would be two findings surfaces for one
+// scan.
+func runTrust(b *Builder, root string, repo *git.Repository, repoErr error, gstats *gitStats, opts Options, pr reporter) {
+	if opts.NoTrust {
+		b.Collected(Collector{Name: "trust", Status: "skipped", Reason: "disabled with --no-trust"})
+		pr.Step(stepTrust, "Skipped policy checks")
+
+		return
+	}
+	t := time.Now()
+	pr.Stage("Checking open-source policy")
+	tr := collectTrust(b, root)
+
+	findings, rules := tr.findings, tr.rules
+	if repoErr == nil && !opts.NoGit {
+		pr.Stage("Searching history for secrets")
+		findings, rules = collectSecrets(b, repo, gstats, findings, rules, pr)
+	}
+	b.SetSARIF(sast.BuildSARIF(findings, rules, "analyze"))
+
+	b.Collected(Collector{Name: "trust", Status: "completed",
+		DurationSeconds: time.Since(t).Seconds()})
+	pr.Step(stepTrust, "Checked policy and history for secrets")
 }
 
 // RunGraphOnly produces a schema-valid insights report whose purpose is the tech-stack graph.

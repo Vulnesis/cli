@@ -1,3 +1,4 @@
+# nosec TRIVY-DS-0026 -- one-shot CLI image, not a long-running service, so there is nothing for a HEALTHCHECK to probe
 # The Vulnesis CLI image. Build from the repository root:
 #
 #   docker build -t vulnesis .

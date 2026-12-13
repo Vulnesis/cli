@@ -307,20 +307,10 @@ func runSensor(args []string, guard bool) error {
 		return snapErr
 	}
 
-	mode, hold, listen, upstream, egressListen := o.mode, o.hold, o.listen, o.upstream, o.egressListen
-	feedKey, stateDir, endpoint, offline := o.feedKey, o.stateDir, o.endpoint, o.offline
-	feeds, healthPaths := o.feeds, o.healthPaths
-	if !decide.ValidMode(*mode) {
-		return fmt.Errorf("--mode must be monitor, guard or enforce")
-	}
-	// An enrolled host sensor may run with neither feeds nor listeners: it
-	// still reports its inventory and host checks, and a profile edit can
-	// add either later.
-	if len(feeds) == 0 && !provisioned {
-		return errors.New("at least one --feed is required")
-	}
-	if !guard && !provisioned && !*o.bpfLSM && *listen == "" && *egressListen == "" && *o.tetragonExport == "" && *o.dnsListen == "" {
-		return errors.New("set --listen with --upstream, --egress-listen, --dns-listen, --tetragon-export, or a combination")
+	mode, hold, stateDir := o.mode, o.hold, o.stateDir
+	feeds := o.feeds
+	if err := validateRunFlags(o, provisioned, guard); err != nil {
+		return err
 	}
 	forwarder, err := siemForwarder(o)
 	if err != nil {
@@ -333,7 +323,7 @@ func runSensor(args []string, guard bool) error {
 		forwarder = nil
 	}
 
-	key, err := parseFeedKey(*feedKey)
+	key, err := parseFeedKey(*o.feedKey)
 	if err != nil {
 		return err
 	}
@@ -343,24 +333,10 @@ func runSensor(args []string, guard bool) error {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	sigs := make(chan os.Signal, 1)
-	handled := []os.Signal{syscall.SIGINT, syscall.SIGTERM}
-	if provisioned && !guard {
-		// enroll and the guard send SIGHUP to restart the sensor on a new
-		// configuration or unit; systemd restarts it after it exits.
-		handled = append(handled, syscall.SIGHUP)
-	}
-	signal.Notify(sigs, handled...)
-	defer signal.Stop(sigs)
-	var received atomic.Value
-	go func() {
-		select {
-		case s := <-sigs:
-			received.Store(s)
-			cancel()
-		case <-ctx.Done():
-		}
-	}()
+	// enroll and the guard send SIGHUP to restart the sensor on a new
+	// configuration or unit; systemd restarts it after it exits.
+	received, stopSignals := watchSignals(ctx, cancel, provisioned && !guard)
+	defer stopSignals()
 
 	sensorKey, err := host.SensorKey(*stateDir)
 	if err != nil {
@@ -378,61 +354,16 @@ func runSensor(args []string, guard bool) error {
 			log.Printf("sensor: health stamp: %v", err)
 		}
 	}
-	var cred *provision.Credential
-	if !*offline {
-		if !explicitCredentialEnv() {
-			c, err := store.LoadCredential()
-			switch {
-			case err == nil:
-				cred = &c
-			case !errors.Is(err, provision.ErrNoCredential):
-				return err
-			}
-		}
-		if cred != nil {
-			if !explicit["endpoint"] && cred.Endpoint != "" {
-				*endpoint = cred.Endpoint
-			}
-			c := *cred
-			cfg.Uplink = &uplink.Client{Endpoint: *endpoint, Authorization: c.AuthHeader, Version: version}
-			cfg.PollConfig = configPoller(*endpoint, c, snap, explicit, filepath.Join(*stateDir, "config.json"), feeds, *feedKey, sensorKey, cfg.Uplink)
-			cfg.ConfigEtag = snap.ConfigEtag
-			log.Printf("sensor: enrolled device %s (%s credential)", c.DeviceUUID, c.Scheme)
-		} else {
-			creds, err := auth.LoadCredentials()
-			if err != nil || creds == nil {
-				return fmt.Errorf("no Vulnetix credentials: run vulnesis-sensor enroll, set VULNESIS_ORG_ID and VULNESIS_API_KEY, or run with --offline")
-			}
-			cfg.Uplink = &uplink.Client{Endpoint: *endpoint, Creds: creds, Version: version}
+	if !*o.offline {
+		if err := configureUplink(&cfg, o, store, snap, explicit); err != nil {
+			return err
 		}
 	}
 	// After the uplink: catalog: and org: feeds are fetched from the site with
 	// its credential.
 	cfg.Feeds = feedSources(feeds, key, cfg.Uplink)
-	if *listen != "" {
-		u, err := url.Parse(*upstream)
-		if err != nil || u.Scheme == "" || u.Host == "" {
-			return fmt.Errorf("--upstream must be a URL such as http://127.0.0.1:8081")
-		}
-		cfg.Reverse = &proxy.Reverse{Upstream: u, HealthPaths: healthPaths}
-		cfg.ReverseListen = *listen
-	}
-	if *egressListen != "" {
-		cfg.Egress = &proxy.Egress{}
-		cfg.EgressListen = *egressListen
-	}
-	cfg.TetragonExport, cfg.HostRoot, cfg.InventoryEvery = *o.tetragonExport, *o.hostRoot, *o.inventoryEvery
-	cfg.BPFLSM = *o.bpfLSM
-	if *o.dnsListen != "" {
-		upstreamDNS := *o.dnsUpstream
-		if upstreamDNS == "" {
-			conf, _ := os.ReadFile("/etc/resolv.conf")
-			upstreamDNS = dnsguard.UpstreamFromResolvConf(string(conf))
-		}
-		if upstreamDNS == "" {
-			return errors.New("--dns-listen needs --dns-upstream: /etc/resolv.conf names no nameserver")
-		}
-		cfg.DNSListen, cfg.DNSUpstream = *o.dnsListen, upstreamDNS
+	if err := configureListeners(&cfg, o); err != nil {
+		return err
 	}
 
 	cfg.ExecGuard = command
@@ -451,20 +382,136 @@ func runSensor(args []string, guard bool) error {
 	if guard {
 		return exitCode(a.ExitCode)
 	}
+	sensorStopped(a, received, cfg.Uplink, store, sensorKey)
+
+	return nil
+}
+
+// sensorStopped logs why a host sensor's run ended and, when a signal stopped
+// it for good (not a restart), tells the console it is going.
+func sensorStopped(a *agent.Agent, received *atomic.Value, site *uplink.Client, store provision.Store, sensorKey string) {
 	if a.Restart {
 		log.Printf("sensor: the profile changed in a way that needs a restart; exiting for the service manager to start it again")
 
+		return
+	}
+	s, _ := received.Load().(os.Signal)
+	if s == nil {
+		return
+	}
+	if s == syscall.SIGHUP {
+		log.Printf("sensor: SIGHUP: exiting to restart on the new configuration")
+
+		return
+	}
+	if site != nil && !site.Stopped() && !store.Uninstalling() {
+		sayGoodbye(site, sensorKey, "signal", s.String())
+	}
+}
+
+// validateRunFlags rejects a sensor run with no valid mode, or with nothing
+// to watch: no feed, listener or exporter, unless the host is enrolled.
+func validateRunFlags(o *options, provisioned, guard bool) error {
+	if !decide.ValidMode(*o.mode) {
+		return fmt.Errorf("--mode must be monitor, guard or enforce")
+	}
+	// An enrolled host sensor may run with neither feeds nor listeners: it
+	// still reports its inventory and host checks, and a profile edit can
+	// add either later.
+	if len(o.feeds) == 0 && !provisioned {
+		return errors.New("at least one --feed is required")
+	}
+	if !guard && !provisioned && !*o.bpfLSM && *o.listen == "" && *o.egressListen == "" && *o.tetragonExport == "" && *o.dnsListen == "" {
+		return errors.New("set --listen with --upstream, --egress-listen, --dns-listen, --tetragon-export, or a combination")
+	}
+
+	return nil
+}
+
+// watchSignals cancels ctx on SIGINT or SIGTERM (and SIGHUP when withHUP),
+// recording which signal arrived. The returned func stops the notification.
+func watchSignals(ctx context.Context, cancel context.CancelFunc, withHUP bool) (*atomic.Value, func()) {
+	sigs := make(chan os.Signal, 1)
+	handled := []os.Signal{syscall.SIGINT, syscall.SIGTERM}
+	if withHUP {
+		handled = append(handled, syscall.SIGHUP)
+	}
+	signal.Notify(sigs, handled...)
+	received := &atomic.Value{}
+	go func() {
+		select {
+		case s := <-sigs:
+			received.Store(s)
+			cancel()
+		case <-ctx.Done():
+		}
+	}()
+
+	return received, func() { signal.Stop(sigs) }
+}
+
+// configureUplink points the sensor at the site: as the enrolled device when
+// a device credential is stored (and no credential is set in the environment),
+// else with the CLI's own credentials.
+func configureUplink(cfg *agent.Config, o *options, store provision.Store, snap provision.Snapshot, explicit map[string]bool) error {
+	var cred *provision.Credential
+	if !explicitCredentialEnv() {
+		c, err := store.LoadCredential()
+		switch {
+		case err == nil:
+			cred = &c
+		case !errors.Is(err, provision.ErrNoCredential):
+			return err
+		}
+	}
+	if cred == nil {
+		creds, err := auth.LoadCredentials()
+		if err != nil || creds == nil {
+			return fmt.Errorf("no Vulnetix credentials: run vulnesis-sensor enroll, set VULNESIS_ORG_ID and VULNESIS_API_KEY, or run with --offline")
+		}
+		cfg.Uplink = &uplink.Client{Endpoint: *o.endpoint, Creds: creds, Version: version}
+
 		return nil
 	}
-	if s, _ := received.Load().(os.Signal); s != nil {
-		if s == syscall.SIGHUP {
-			log.Printf("sensor: SIGHUP: exiting to restart on the new configuration")
+	if !explicit["endpoint"] && cred.Endpoint != "" {
+		*o.endpoint = cred.Endpoint
+	}
+	c := *cred
+	cfg.Uplink = &uplink.Client{Endpoint: *o.endpoint, Authorization: c.AuthHeader, Version: version}
+	cfg.PollConfig = configPoller(*o.endpoint, c, snap, explicit, filepath.Join(*o.stateDir, "config.json"), o.feeds, *o.feedKey, cfg.SensorKey, cfg.Uplink)
+	cfg.ConfigEtag = snap.ConfigEtag
+	log.Printf("sensor: enrolled device %s (%s credential)", c.DeviceUUID, c.Scheme)
 
-			return nil
+	return nil
+}
+
+// configureListeners sets up the reverse proxy, egress proxy, DNS guard and
+// the host collectors the flags ask for.
+func configureListeners(cfg *agent.Config, o *options) error {
+	if *o.listen != "" {
+		u, err := url.Parse(*o.upstream)
+		if err != nil || u.Scheme == "" || u.Host == "" {
+			return fmt.Errorf("--upstream must be a URL such as http://127.0.0.1:8081")
 		}
-		if cfg.Uplink != nil && !cfg.Uplink.Stopped() && !store.Uninstalling() {
-			sayGoodbye(cfg.Uplink, sensorKey, "signal", s.String())
+		cfg.Reverse = &proxy.Reverse{Upstream: u, HealthPaths: o.healthPaths}
+		cfg.ReverseListen = *o.listen
+	}
+	if *o.egressListen != "" {
+		cfg.Egress = &proxy.Egress{}
+		cfg.EgressListen = *o.egressListen
+	}
+	cfg.TetragonExport, cfg.HostRoot, cfg.InventoryEvery = *o.tetragonExport, *o.hostRoot, *o.inventoryEvery
+	cfg.BPFLSM = *o.bpfLSM
+	if *o.dnsListen != "" {
+		upstreamDNS := *o.dnsUpstream
+		if upstreamDNS == "" {
+			conf, _ := os.ReadFile("/etc/resolv.conf")
+			upstreamDNS = dnsguard.UpstreamFromResolvConf(string(conf))
 		}
+		if upstreamDNS == "" {
+			return errors.New("--dns-listen needs --dns-upstream: /etc/resolv.conf names no nameserver")
+		}
+		cfg.DNSListen, cfg.DNSUpstream = *o.dnsListen, upstreamDNS
 	}
 
 	return nil
