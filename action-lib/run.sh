@@ -62,10 +62,8 @@ info | "")
     [ "${VX_CODE_SCANNING:-}" = "true" ] && targets+=(code-scanning)
     [ "${VX_DEPENDENCY_GRAPH:-}" = "true" ] && targets+=(dependency-graph)
     if [ "${#targets[@]}" -gt 0 ]; then
-      cmd+=(--github-publish "$(
-        IFS=,
-        echo "${targets[*]}"
-      )")
+      joined=$(printf '%s,' "${targets[@]}")
+      cmd+=(--github-publish "${joined%,}")
     fi
   fi
   if [ -n "${VX_ARGS:-}" ]; then

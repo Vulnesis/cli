@@ -179,13 +179,10 @@ func aiFirewallExportViaEngine(cmd *cobra.Command) (handled bool, reason string,
 	}
 	path, _ := cmd.Flags().GetString("file")
 	force, _ := cmd.Flags().GetBool("force")
-	if _, err := os.Stat(path); err == nil && !force {
-		return true, "", fmt.Errorf("%s already exists; pass --force to overwrite", path)
-	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return true, "", err
 	}
-	if err := os.WriteFile(path, body, 0o644); err != nil {
+	if err := writeOutputFile(path, body, force); err != nil {
 		return true, "", err
 	}
 	if ctx.IsJSON() {

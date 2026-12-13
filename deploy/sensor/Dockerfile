@@ -4,16 +4,16 @@
 #
 # The binary is static (no CGO), so the final image is distroless with no
 # shell, and it runs as a non-root user.
-FROM golang:1.25-alpine AS build
+FROM golang:1.26-alpine AS build
 ARG VERSION=dev
 # The feed signing public key to pin; empty means sensors need --feed-key.
 ARG FEED_PUBLIC_KEY=
 WORKDIR /src
-RUN apk add --no-cache git
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION} -X main.pinnedFeedKey=${FEED_PUBLIC_KEY}" \
+# -buildvcs=false: the build reads no git metadata, so the image needs no git.
+RUN CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=${VERSION} -X main.pinnedFeedKey=${FEED_PUBLIC_KEY}" \
     -o /out/vulnesis-sensor ./cmd/vulnesis-sensor
 
 FROM gcr.io/distroless/static-debian12:nonroot

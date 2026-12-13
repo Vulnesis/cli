@@ -21,6 +21,10 @@ spec:
     metadata:
       labels: { app: vulnesis-sensor }
     spec:
+      # The sensor never calls the Kubernetes API.
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
       containers:
         - name: vulnesis-sensor
           image: <your registry>/vulnesis-sensor:<version>  # built from deploy/sensor/Dockerfile
@@ -35,13 +39,16 @@ spec:
             - secretRef: { name: vulnesis-sensor }
           resources:
             requests: { cpu: 20m, memory: 32Mi }
-            limits: { memory: 256Mi }
+            limits: { cpu: 500m, memory: 256Mi }
           securityContext:
             # Reads binaries any user on the node can execute; nothing more.
+            # Root is needed because Kubernetes grants no ambient capabilities:
+            # a non-root process would not hold DAC_READ_SEARCH.
             runAsUser: 0
             readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
             capabilities: { drop: [ALL], add: [DAC_READ_SEARCH] }
+            seccompProfile: { type: RuntimeDefault }
           volumeMounts:
             - { name: tetragon, mountPath: /var/run/cilium/tetragon, readOnly: true }
             - { name: host, mountPath: /host, readOnly: true }

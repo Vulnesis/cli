@@ -2781,7 +2781,9 @@ func runLocalScan(
 		if merr != nil {
 			return fmt.Errorf("marshal report: %w", merr)
 		}
-		os.Stdout.Write(data)
+		if _, werr := os.Stdout.Write(data); werr != nil {
+			return fmt.Errorf("write report: %w", werr)
+		}
 		fmt.Fprintln(os.Stdout)
 		printSnapshotsToStderr(sarifSnapshots)
 		if len(breaches) > 0 {
@@ -2798,7 +2800,9 @@ func runLocalScan(
 		if merr != nil {
 			return fmt.Errorf("marshal sarif: %w", merr)
 		}
-		os.Stdout.Write(data)
+		if _, werr := os.Stdout.Write(data); werr != nil {
+			return fmt.Errorf("write sarif: %w", werr)
+		}
 		fmt.Fprintln(os.Stdout)
 		printSnapshotsToStderr(sarifSnapshots)
 		if len(breaches) > 0 {

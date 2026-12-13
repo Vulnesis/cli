@@ -13,14 +13,14 @@
 # Environment:
 #   DATABASE_URL   Postgres with the saas Prisma schema applied.
 #                  Default: postgres://postgres:postgres@localhost:5432/vulnetix
-#   JWT_SECRET     Shared with vdb-site. Default: a throwaway dev value.
+#   JWT_SECRET     Shared with vdb-site. Default: a random value made for this run.
 #   WEBSITE_PORT   Vite dev port. Default: 5173.
 #   SITE_API_PORT  vdb-site port. Default: 3000.
 
 set -euo pipefail
 
 DATABASE_URL="${DATABASE_URL:-postgres://postgres:postgres@localhost:5432/vulnetix}"
-JWT_SECRET="${JWT_SECRET:-dev-device-flow-verification-secret}"
+JWT_SECRET="${JWT_SECRET:-$(od -An -tx1 -N32 /dev/urandom | tr -d " \n")}"
 WEBSITE_PORT="${WEBSITE_PORT:-5173}"
 SITE_API_PORT="${SITE_API_PORT:-3000}"
 

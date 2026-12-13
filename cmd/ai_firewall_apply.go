@@ -1,7 +1,9 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -501,13 +503,10 @@ func runAiFirewallExport(cmd *cobra.Command, args []string) error {
 
 	path, _ := cmd.Flags().GetString("file")
 	force, _ := cmd.Flags().GetBool("force")
-	if _, err := os.Stat(path); err == nil && !force {
-		return fmt.Errorf("%s already exists; pass --force to overwrite", path)
-	}
 	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
 		return err
 	}
-	if err := os.WriteFile(path, body, 0644); err != nil {
+	if err := writeOutputFile(path, body, force); err != nil {
 		return err
 	}
 
@@ -618,15 +617,12 @@ func runAiFirewallSnippet(cmd *cobra.Command, args []string) error {
 	}
 
 	force, _ := cmd.Flags().GetBool("force")
-	if _, err := os.Stat(outPath); err == nil && !force {
-		return fmt.Errorf("%s already exists; pass --force to overwrite", outPath)
-	}
 	if dir := filepath.Dir(outPath); dir != "." {
 		if err := os.MkdirAll(dir, 0755); err != nil {
 			return err
 		}
 	}
-	if err := os.WriteFile(outPath, []byte(body), 0644); err != nil {
+	if err := writeOutputFile(outPath, []byte(body), force); err != nil {
 		return err
 	}
 	if ctx.IsJSON() {
@@ -682,4 +678,26 @@ func loadAiFirewallPolicy(cmd *cobra.Command, path string) (*aifw.PolicyFile, er
 		return nil, fmt.Errorf("%s: %w", doc.Path, err)
 	}
 	return pf, nil
+}
+
+// writeOutputFile writes data to path, refusing to replace an existing file
+// unless force is set. The existence check is the open itself (O_EXCL), so no
+// other process can put a file or symlink there between a check and the write.
+func writeOutputFile(path string, data []byte, force bool) error {
+	flags := os.O_WRONLY | os.O_CREATE | os.O_TRUNC
+	if !force {
+		flags |= os.O_EXCL
+	}
+	f, err := os.OpenFile(path, flags, 0o644)
+	if errors.Is(err, fs.ErrExist) {
+		return fmt.Errorf("%s already exists; pass --force to overwrite", path)
+	}
+	if err != nil {
+		return err
+	}
+	_, werr := f.Write(data)
+	if cerr := f.Close(); werr == nil {
+		werr = cerr
+	}
+	return werr
 }
