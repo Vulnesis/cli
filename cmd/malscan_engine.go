@@ -19,10 +19,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vulnetix/malscan-engine/badhash"
-	"github.com/vulnetix/malscan-engine/detect"
-	"github.com/vulnetix/malscan-engine/ioc"
-	"github.com/vulnetix/malscan-engine/iocscan"
+	"github.com/vulnesis/malscan-engine/badhash"
+	"github.com/vulnesis/malscan-engine/detect"
+	"github.com/vulnesis/malscan-engine/ioc"
+	"github.com/vulnesis/malscan-engine/iocscan"
 
 	"github.com/vulnesis/cli/internal/ecosystems"
 )

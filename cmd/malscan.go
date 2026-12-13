@@ -29,10 +29,10 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	"github.com/vulnetix/malscan-engine/badnet"
-	mconfig "github.com/vulnetix/malscan-engine/config"
-	"github.com/vulnetix/malscan-engine/detect"
-	"github.com/vulnetix/malscan-engine/iocscan"
+	"github.com/vulnesis/malscan-engine/badnet"
+	mconfig "github.com/vulnesis/malscan-engine/config"
+	"github.com/vulnesis/malscan-engine/detect"
+	"github.com/vulnesis/malscan-engine/iocscan"
 
 	"github.com/vulnesis/cli/internal/artifacts"
 	"github.com/vulnesis/cli/internal/display"

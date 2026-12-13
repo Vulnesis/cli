@@ -5,9 +5,9 @@ go 1.26.0
 require (
 	github.com/BurntSushi/toml v1.6.0
 	github.com/Masterminds/semver/v3 v3.5.0
-	github.com/Vulnesis/vdb-manifest v0.2.0
-	github.com/Vulnesis/vdb-sca-match v0.9.0
-	github.com/Vulnetix/vdb-cyclonedx v0.19.3
+	github.com/Vulnesis/vdb-manifest v0.3.1
+	github.com/Vulnesis/vdb-sca-match v0.11.5
+	github.com/Vulnetix/vdb-cyclonedx v0.19.13
 	github.com/Vulnetix/vdb-openapi v0.1.0
 	github.com/alecthomas/chroma/v2 v2.27.0
 	github.com/charmbracelet/bubbles v1.0.0
@@ -32,7 +32,7 @@ require (
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.10
 	github.com/stretchr/testify v1.12.1
-	github.com/vulnetix/malscan-engine v0.8.1
+	github.com/vulnesis/malscan-engine v0.10.1
 	github.com/zalando/go-keyring v0.2.8
 	golang.org/x/net v0.64.0
 	golang.org/x/sync v0.25.0
