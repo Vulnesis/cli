@@ -1,3 +1,4 @@
+# nosec TRIVY-DS-0031,TRIVY-DS-0026 -- FEED_PUBLIC_KEY is a public verification key, not a secret; distroless has no shell for a HEALTHCHECK, Kubernetes probes --health-path instead
 # The Vulnetix runtime sensor image. Build from the repository root:
 #
 #   docker build -f deploy/sensor/Dockerfile --build-arg VERSION=v3.130.0 -t vulnesis-sensor .
