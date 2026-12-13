@@ -119,6 +119,11 @@ is_example_token(tok) if is_placeholder(tok)
 
 is_example_token(tok) if endswith(upper(tok), "EXAMPLE")
 
+# A token made only of capitalised words, with no digit, reads as a code
+# identifier (APIRegionOrDefault, APIVersionPrefix), not a random key. Rules
+# whose prefix is also an everyday word opt in with exclude_identifiers.
+is_code_identifier(tok) if regex.match(`^[A-Z]*(?:[A-Z][a-z]+)+$`, tok)
+
 # --- entropy ----------------------------------------------------------------
 # Thin wrapper over the Go-registered vulnetix.shannon_entropy builtin.
 high_entropy(tok, threshold) if vulnetix.shannon_entropy(tok) >= threshold
