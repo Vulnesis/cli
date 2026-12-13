@@ -24981,6 +24981,7 @@
     "severity": "high",
     "strategy": "fixed_prefix",
     "token_pattern": "\\b(API[A-Za-z0-9]{10,32})\\b",
+    "exclude_identifiers": true,
     "keywords": [
       "api"
     ],

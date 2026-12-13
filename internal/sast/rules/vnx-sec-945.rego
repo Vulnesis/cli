@@ -37,6 +37,7 @@ findings contains finding if {
 	count(m) > 0
 	token := m[0][1]
 	not secrets.is_example_token(token)
+	not secrets.is_code_identifier(token)
 	secrets.high_entropy(token, 3.5)
 	finding := {
 		"rule_id": metadata.id,
