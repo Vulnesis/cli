@@ -21,7 +21,7 @@ import (
 // Deliberately absent: anything about presentation. Where results are written,
 // how they are rendered, and whether there is a terminal at all are the
 // caller's business. Progress and log output go through Reporter.
-type Options struct {
+type Options struct { // nosec VNX-1043 -- the one scan options struct every subcommand and the language server fill in; its fields mirror the scan-family flags, and splitting it would recreate the per-caller variants it replaced
 	// ── Target ──────────────────────────────────────────────────────────────
 
 	// Files are the manifests and SBOMs already detected under RootPath. The
