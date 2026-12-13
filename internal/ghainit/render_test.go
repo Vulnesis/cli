@@ -1,6 +1,8 @@
 package ghainit
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -320,5 +322,55 @@ func TestTEADownloadPatternIsTheBareGlob(t *testing.T) {
 	}
 	if !found {
 		t.Errorf("the tea job has no download-artifact step:\n%s", out)
+	}
+}
+
+func TestGoModulesAreDownloadedBeforeTheLicenceScan(t *testing.T) {
+	p := DefaultPolicy()
+	p.License = true
+	out := Render(p, &Signals{Languages: []string{"go"}, GoModule: true}, Options{})
+	lic := out[strings.Index(out, "  license:\n"):]
+	lic = lic[:strings.Index(lic, "\n\n")]
+	setup := strings.Index(lic, "- uses: actions/setup-go@v7\n        with:\n          go-version-file: go.mod\n          cache: false\n")
+	dl := strings.Index(lic, "- run: go mod download\n")
+	scan := strings.Index(lic, "- uses: Vulnesis/cli/license@v0")
+	if setup < 0 || dl < setup || scan < dl {
+		t.Errorf("license job must set up Go and download modules before the scan:\n%s", lic)
+	}
+	if strings.Count(out, "setup-go") != 1 {
+		t.Errorf("only the license job sets up Go:\n%s", out)
+	}
+	var doc map[string]any
+	if err := yaml.Unmarshal([]byte(out), &doc); err != nil {
+		t.Fatalf("invalid YAML: %v", err)
+	}
+
+	if out := Render(p, &Signals{Languages: []string{"go"}}, Options{}); strings.Contains(out, "setup-go") || strings.Contains(out, "go mod download") {
+		t.Errorf("without a root go.mod there is nothing to download:\n%s", out)
+	}
+	p.License = false
+	if out := Render(p, &Signals{GoModule: true}, Options{}); strings.Contains(out, "setup-go") {
+		t.Errorf("no licence scan, no Go setup:\n%s", out)
+	}
+}
+
+func TestDetectFindsARootGoModule(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "go.mod"), []byte("module x\n\ngo 1.22\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	sig, err := Detect(root)
+	if err != nil || !sig.GoModule {
+		t.Fatalf("root go.mod not detected: %v %+v", err, sig)
+	}
+	nested := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(nested, "sub"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(nested, "sub", "go.mod"), []byte("module x\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if sig, _ := Detect(nested); sig.GoModule {
+		t.Error("a nested go.mod is not the root module")
 	}
 }

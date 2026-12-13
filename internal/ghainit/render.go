@@ -39,11 +39,12 @@ type renderer struct {
 }
 
 type step struct {
-	always bool // runs even when an earlier step failed
-	uses   string
-	with   [][2]string
-	run    string
-	noFail bool
+	comment string // written above the step, one line per \n
+	always  bool   // runs even when an earlier step failed
+	uses    string
+	with    [][2]string
+	run     string
+	noFail  bool
 }
 
 type job struct {
@@ -108,7 +109,11 @@ func Render(p *Policy, sig *Signals, opt Options) string {
 		jobs = append(jobs, r.scanJob("containers", "Containers", "containers", "containers", nil, ""))
 	}
 	if p.License {
-		jobs = append(jobs, r.scanJob("license", "License", "license", "license", nil, ""))
+		j := r.scanJob("license", "License", "license", "license", nil, "")
+		if sig.GoModule {
+			j.steps = append(goModules(), j.steps...)
+		}
+		jobs = append(jobs, j)
 	}
 	for _, s := range []struct {
 		on       bool
@@ -225,6 +230,17 @@ var analyzeForgeArgs = fmt.Sprintf("${{ github.event_name == 'pull_request' && '
 
 // recentForgeWindowDays is the forge window on a push or a release.
 const recentForgeWindowDays = 7
+
+// goModules puts a Go repository's modules on disk. The licence scan reads each
+// Go module's LICENSE from the module cache; without the modules there about 30
+// of cli's own were reported as unknown. The build cache is not wanted here.
+func goModules() []step {
+	return []step{
+		{comment: "The licence scan reads each Go module's LICENSE from the module cache;\nwithout the modules on disk ~30 of them were reported as unknown.",
+			uses: "actions/setup-go@v7", with: [][2]string{{"go-version-file", "go.mod"}, {"cache", "false"}}},
+		{run: "go mod download"},
+	}
+}
 
 func (r *renderer) scanJob(id, name, action, gate string, with [][2]string, _ string) job {
 	j := job{id: id, name: name, steps: []step{r.scanStep(action, gate, with, id)}}
@@ -407,6 +423,11 @@ func (r *renderer) write(jobs []job) string {
 			b.WriteString("        with:\n          fetch-depth: 0\n")
 		}
 		for _, s := range j.steps {
+			for _, l := range strings.Split(s.comment, "\n") {
+				if l != "" {
+					fmt.Fprintf(&b, "      # %s\n", l)
+				}
+			}
 			if s.run != "" {
 				fmt.Fprintf(&b, "      - run: %s\n", yamlValue(s.run))
 				continue

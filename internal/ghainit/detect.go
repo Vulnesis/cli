@@ -27,6 +27,9 @@ type Signals struct {
 	Managers   []string // largest first
 	Terraform  bool
 	Containers bool
+	// GoModule is a go.mod at the root, whose modules the licence scan reads
+	// from the module cache.
+	GoModule bool
 }
 
 var skipDirs = map[string]bool{".git": true, "node_modules": true, "vendor": true, ".venv": true, "venv": true,
@@ -49,6 +52,9 @@ func Detect(root string) (*Signals, error) {
 			return nil
 		}
 		rel, _ := filepath.Rel(root, p)
+		if rel == "go.mod" {
+			sig.GoModule = true
+		}
 		if strings.HasSuffix(d.Name(), ".tf") {
 			sig.Terraform = true
 		}
