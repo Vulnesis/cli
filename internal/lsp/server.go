@@ -47,7 +47,7 @@ func (c Config) logf(format string, args ...any) {
 }
 
 // Server implements the Vulnetix language server.
-type Server struct {
+type Server struct { // nosec VNX-1043 -- the language server composition root: connection, documents, scheduler, rule session, SCA engine, suppressions and diagnostic caches are its collaborators, each already its own type
 	cfg   Config
 	conn  *jsonrpc2.Conn
 	docs  *DocumentStore

@@ -352,24 +352,7 @@ func runLicense(cmd *cobra.Command, args []string) (retErr error) {
 	progress.Update(1, fmt.Sprintf("Discovered %d manifest(s)", len(manifests)))
 
 	// ── Parse packages ──────────────────────────────────────────────────
-	var allPackages []scan.ScopedPackage
-	for i, m := range manifests {
-		progress.SetStage(fmt.Sprintf("Parsing manifests %d/%d: %s", i+1, len(manifests), m.RelPath))
-		pkgs, err := scan.ParseManifestWithScope(m.Path, m.ManifestInfo.Type)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "  warning: failed to parse %s: %v\n", m.RelPath, err)
-			continue
-		}
-		for i := range pkgs {
-			if pkgs[i].SourceFile == "" {
-				pkgs[i].SourceFile = m.RelPath
-			}
-			if pkgs[i].Ecosystem == "" {
-				pkgs[i].Ecosystem = m.ManifestInfo.Ecosystem
-			}
-		}
-		allPackages = append(allPackages, pkgs...)
-	}
+	allPackages := parseLicenseManifests(manifests, progress)
 
 	if len(allPackages) == 0 {
 		progress.Complete("no packages found in manifests")
@@ -419,47 +402,16 @@ func runLicense(cmd *cobra.Command, args []string) (retErr error) {
 		fmt.Fprintf(os.Stderr, "Resolving licenses for %d packages...\n", len(allPackages))
 	}
 	progress.SetStage("Building dependency graph")
-	// Build ManifestGroups for dependency path tracking.
-	filePackages := map[string][]scan.ScopedPackage{}
-	fileEcosystems := map[string]string{}
-	for _, m := range manifests {
-		fileEcosystems[m.RelPath] = m.ManifestInfo.Ecosystem
-	}
-	// Group allPackages by SourceFile (which the parsers set to RelPath or absolute path).
-	for _, pkg := range allPackages {
-		sf := pkg.SourceFile
-		filePackages[sf] = append(filePackages[sf], pkg)
-		// Also register the ecosystem for this source file.
-		if _, ok := fileEcosystems[sf]; !ok {
-			fileEcosystems[sf] = pkg.Ecosystem
-		}
-	}
-	manifestGroups := scan.BuildManifestGroups(filePackages, fileEcosystems)
+	manifestGroups := buildLicenseManifestGroups(manifests, allPackages)
 	progress.Update(3, "Built dependency graph")
-	for i := range manifestGroups {
-		mg := &manifestGroups[i]
-		if mg.Graph != nil && mg.Ecosystem == "golang" {
-			graphDir := mg.Dir
-			if !filepath.IsAbs(graphDir) {
-				graphDir = filepath.Join(rootPath, graphDir)
-			}
-			if err := mg.Graph.PopulateGoModGraph(graphDir); err != nil {
-				fmt.Fprintf(os.Stderr, "  warning: go mod graph failed in %s: %v\n", mg.Dir, err)
-			}
-		}
-	}
+	populateGoModGraphs(manifestGroups, rootPath)
 
 	// ── Detect, evaluate, reconcile (the shared pipeline) ───────────────
 	progress.SetStage(fmt.Sprintf("Resolving licenses for %d package(s)", len(allPackages)))
 	gitCtx := gitctx.Collect(rootPath)
 	var mem *memory.Memory
 	if !disableMemory {
-		loaded, merr := memory.Load(vulnetixDir)
-		if merr != nil || loaded == nil {
-			loaded = &memory.Memory{Version: "1"}
-		}
-		loaded.SetScanContext(scanContextFor(rootPath, gitCtx))
-		mem = loaded
+		mem = loadLicenseMemory(vulnetixDir, rootPath, gitCtx)
 	}
 	run, err := runLicensePipeline(LicenseRunOptions{
 		RootPath:          rootPath,
@@ -529,6 +481,104 @@ func runLicense(cmd *cobra.Command, args []string) (retErr error) {
 	progressComplete = true
 
 	// ── Output ──────────────────────────────────────────────────────────
+	if err := renderLicenseOutput(outputFmt, result, rootPath, sbomPath, vulnetixDir, resultsOnly); err != nil {
+		return err
+	}
+
+	if isUnauthenticatedScan() {
+		printCommunitySignupReminder()
+	}
+
+	// ── Severity threshold check ────────────────────────────────────────
+	if severityThreshold != "" {
+		count := license.CountFindingsAtOrAbove(result.Findings, severityThreshold)
+		if count > 0 {
+			return &SeverityBreachError{threshold: severityThreshold, count: count}
+		}
+	}
+
+	return nil
+}
+
+// parseLicenseManifests reads the packages of every manifest, filling in the
+// source file and ecosystem a parser left empty. A manifest that fails to
+// parse is warned about and skipped.
+func parseLicenseManifests(manifests []scan.DetectedFile, progress *display.Progress) []scan.ScopedPackage {
+	var allPackages []scan.ScopedPackage
+	for i, m := range manifests {
+		progress.SetStage(fmt.Sprintf("Parsing manifests %d/%d: %s", i+1, len(manifests), m.RelPath))
+		pkgs, err := scan.ParseManifestWithScope(m.Path, m.ManifestInfo.Type)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "  warning: failed to parse %s: %v\n", m.RelPath, err)
+			continue
+		}
+		for i := range pkgs {
+			if pkgs[i].SourceFile == "" {
+				pkgs[i].SourceFile = m.RelPath
+			}
+			if pkgs[i].Ecosystem == "" {
+				pkgs[i].Ecosystem = m.ManifestInfo.Ecosystem
+			}
+		}
+		allPackages = append(allPackages, pkgs...)
+	}
+
+	return allPackages
+}
+
+// buildLicenseManifestGroups builds the ManifestGroups used for dependency
+// path tracking, grouping packages by the source file their parser recorded.
+func buildLicenseManifestGroups(manifests []scan.DetectedFile, allPackages []scan.ScopedPackage) []scan.ManifestGroup {
+	filePackages := map[string][]scan.ScopedPackage{}
+	fileEcosystems := map[string]string{}
+	for _, m := range manifests {
+		fileEcosystems[m.RelPath] = m.ManifestInfo.Ecosystem
+	}
+	// Group allPackages by SourceFile (which the parsers set to RelPath or absolute path).
+	for _, pkg := range allPackages {
+		sf := pkg.SourceFile
+		filePackages[sf] = append(filePackages[sf], pkg)
+		// Also register the ecosystem for this source file.
+		if _, ok := fileEcosystems[sf]; !ok {
+			fileEcosystems[sf] = pkg.Ecosystem
+		}
+	}
+
+	return scan.BuildManifestGroups(filePackages, fileEcosystems)
+}
+
+// populateGoModGraphs fills each Go manifest group's graph from `go mod
+// graph`, run in the group's directory under rootPath.
+func populateGoModGraphs(manifestGroups []scan.ManifestGroup, rootPath string) {
+	for i := range manifestGroups {
+		mg := &manifestGroups[i]
+		if mg.Graph != nil && mg.Ecosystem == "golang" {
+			graphDir := mg.Dir
+			if !filepath.IsAbs(graphDir) {
+				graphDir = filepath.Join(rootPath, graphDir)
+			}
+			if err := mg.Graph.PopulateGoModGraph(graphDir); err != nil {
+				fmt.Fprintf(os.Stderr, "  warning: go mod graph failed in %s: %v\n", mg.Dir, err)
+			}
+		}
+	}
+}
+
+// loadLicenseMemory loads .vulnesis/memory.yaml (a fresh one when it is
+// missing or unreadable) stamped with this scan's context.
+func loadLicenseMemory(vulnetixDir, rootPath string, gitCtx *gitctx.GitContext) *memory.Memory {
+	loaded, merr := memory.Load(vulnetixDir)
+	if merr != nil || loaded == nil {
+		loaded = &memory.Memory{Version: "1"}
+	}
+	loaded.SetScanContext(scanContextFor(rootPath, gitCtx))
+
+	return loaded
+}
+
+// renderLicenseOutput prints the result: the merged BOM for json, an SPDX
+// document for json-spdx, else the pretty summary.
+func renderLicenseOutput(outputFmt string, result *license.AnalysisResult, rootPath, sbomPath, vulnetixDir string, resultsOnly bool) error {
 	switch outputFmt {
 	case "json":
 		// Output the merged BOM to stdout.
@@ -546,18 +596,6 @@ func runLicense(cmd *cobra.Command, args []string) (retErr error) {
 		fmt.Fprintln(os.Stdout, string(data))
 	default:
 		printPrettyLicenseSummary(result, sbomPath, vulnetixDir, resultsOnly)
-	}
-
-	if isUnauthenticatedScan() {
-		printCommunitySignupReminder()
-	}
-
-	// ── Severity threshold check ────────────────────────────────────────
-	if severityThreshold != "" {
-		count := license.CountFindingsAtOrAbove(result.Findings, severityThreshold)
-		if count > 0 {
-			return &SeverityBreachError{threshold: severityThreshold, count: count}
-		}
 	}
 
 	return nil

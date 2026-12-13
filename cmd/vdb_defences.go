@@ -213,64 +213,14 @@ narrow it further.
   vulnesis vdb ` + l.rel + ` get --vendor apache --product log4j --package-version 2.14.1
   vulnesis vdb ` + l.rel + ` get --cel "component.name.startsWith('log4j')"`,
 		Args: cobra.MaximumNArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			flagged, err := l.flags.in.inputs(cmd.InOrStdin())
-			if err != nil {
-				return err
-			}
-			in := flagged
-			if len(args) == 1 {
-				fromArg, err := detectInput(args[0])
-				if err != nil {
-					return err
-				}
-				in = mergeInputs(fromArg, flagged)
-			}
-			if in.Empty() {
-				return fmt.Errorf("name what to find defences for: an argument (CVE id, purl, CPE, TEI, SWID tag file) or an input flag such as --purl or --product")
-			}
-			client := newVDBClient()
-			client.APIVersion = "/v2"
-
-			// One identifier the per-vulnerability route reads keeps that route
-			// and its envelope; anything else is a catalogue search.
-			var resp map[string]interface{}
-			if id, ok := pathIdentifier(in); ok {
-				resp, err = client.V2VulnDefences(l.rel, id)
-			} else {
-				resp, err = client.V2DefenceSearch(l.rel, vdb.DefenceSearchParams{Inputs: in, Limit: 200})
-			}
-			if err != nil {
-				return fmt.Errorf("%s get: %w", l.rel, err)
-			}
-			printRateLimit(client)
-			recordVDBQuery(l.activity+"-get", in.Label())
-
-			return l.emit(cmd, resp)
-		},
+		RunE: l.runDefenceGet,
 	}
 
 	list := &cobra.Command{
 		Use:   "list",
 		Short: "Search the defence catalogue by any input kind",
 		Args:  cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			p, err := l.params(cmd.InOrStdin())
-			if err != nil {
-				return err
-			}
-			client := newVDBClient()
-			client.APIVersion = "/v2"
-
-			resp, err := client.V2DefenceSearch(l.rel, p)
-			if err != nil {
-				return fmt.Errorf("%s list: %w", l.rel, err)
-			}
-			printRateLimit(client)
-			recordVDBQuery(l.activity+"-list", strings.TrimSpace(l.summarise()+" "+p.Inputs.Label()))
-
-			return l.emit(cmd, resp)
-		},
+		RunE:  l.runDefenceList,
 	}
 
 	counts := &cobra.Command{
@@ -286,31 +236,7 @@ the console link that opens it.
   vulnesis vdb ` + l.rel + ` counts CVE-2021-44228 pkg:npm/lodash@4.17.20
   vulnesis vdb ` + l.rel + ` counts --file inputs.txt
   cat inputs.jsonl | vulnesis vdb ` + l.rel + ` counts --file -`,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			items, err := l.countItems(cmd, args)
-			if err != nil {
-				return err
-			}
-			client := newVDBClient()
-			client.APIVersion = "/v2"
-			resp, err := client.V2DefenceCounts(items)
-			if err != nil {
-				return fmt.Errorf("%s counts: %w", l.rel, err)
-			}
-			printRateLimit(client)
-			recordVDBQuery(l.activity+"-counts", fmt.Sprintf("%d inputs", len(items)))
-
-			format, path := l.flags.target()
-			if strings.EqualFold(l.flags.countsFormat, "json") || format == "json" || path != "" {
-				body, err := json.MarshalIndent(resp, "", "  ")
-				if err != nil {
-					return err
-				}
-				return writeOutput(cmd, body, path)
-			}
-			l.printCounts(cmd, resp)
-			return nil
-		},
+		RunE: l.runDefenceCounts,
 	}
 
 	fetch := &cobra.Command{
@@ -321,22 +247,120 @@ its target tool expects, so it can be loaded without editing.
 
   vulnesis vdb ` + l.rel + ` fetch 1a2b3c4d-… -o local.rules`,
 		Args: cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			client := newVDBClient()
-			client.APIVersion = "/v2"
-
-			body, err := client.V2DefenceArchive(l.rel, strings.TrimSpace(args[0]))
-			if err != nil {
-				return fmt.Errorf("%s fetch: %w", l.rel, err)
-			}
-			printRateLimit(client)
-			recordVDBQuery(l.activity+"-fetch", args[0])
-
-			_, path := l.flags.target()
-			return writeOutput(cmd, body, path)
-		},
+		RunE: l.runDefenceFetch,
 	}
 
+	l.addTreeFlags(get, list, fetch, counts)
+
+	parent.AddCommand(get, list, fetch, counts)
+
+	return parent
+}
+
+// runDefenceGet is `vdb <lane> get`: defences for one input, by the
+// per-vulnerability route when the input is one identifier it reads, else a
+// catalogue search.
+func (l defenceLaneCLI) runDefenceGet(cmd *cobra.Command, args []string) error {
+	flagged, err := l.flags.in.inputs(cmd.InOrStdin())
+	if err != nil {
+		return err
+	}
+	in := flagged
+	if len(args) == 1 {
+		fromArg, err := detectInput(args[0])
+		if err != nil {
+			return err
+		}
+		in = mergeInputs(fromArg, flagged)
+	}
+	if in.Empty() {
+		return fmt.Errorf("name what to find defences for: an argument (CVE id, purl, CPE, TEI, SWID tag file) or an input flag such as --purl or --product")
+	}
+	client := newVDBClient()
+	client.APIVersion = "/v2"
+
+	// One identifier the per-vulnerability route reads keeps that route
+	// and its envelope; anything else is a catalogue search.
+	var resp map[string]interface{}
+	if id, ok := pathIdentifier(in); ok {
+		resp, err = client.V2VulnDefences(l.rel, id)
+	} else {
+		resp, err = client.V2DefenceSearch(l.rel, vdb.DefenceSearchParams{Inputs: in, Limit: 200})
+	}
+	if err != nil {
+		return fmt.Errorf("%s get: %w", l.rel, err)
+	}
+	printRateLimit(client)
+	recordVDBQuery(l.activity+"-get", in.Label())
+
+	return l.emit(cmd, resp)
+}
+
+// runDefenceList is `vdb <lane> list`: a catalogue search by any input kind.
+func (l defenceLaneCLI) runDefenceList(cmd *cobra.Command, args []string) error {
+	p, err := l.params(cmd.InOrStdin())
+	if err != nil {
+		return err
+	}
+	client := newVDBClient()
+	client.APIVersion = "/v2"
+
+	resp, err := client.V2DefenceSearch(l.rel, p)
+	if err != nil {
+		return fmt.Errorf("%s list: %w", l.rel, err)
+	}
+	printRateLimit(client)
+	recordVDBQuery(l.activity+"-list", strings.TrimSpace(l.summarise()+" "+p.Inputs.Label()))
+
+	return l.emit(cmd, resp)
+}
+
+// runDefenceCounts is `vdb <lane> counts`: defence counts for many inputs.
+func (l defenceLaneCLI) runDefenceCounts(cmd *cobra.Command, args []string) error {
+	items, err := l.countItems(cmd, args)
+	if err != nil {
+		return err
+	}
+	client := newVDBClient()
+	client.APIVersion = "/v2"
+	resp, err := client.V2DefenceCounts(items)
+	if err != nil {
+		return fmt.Errorf("%s counts: %w", l.rel, err)
+	}
+	printRateLimit(client)
+	recordVDBQuery(l.activity+"-counts", fmt.Sprintf("%d inputs", len(items)))
+
+	format, path := l.flags.target()
+	if strings.EqualFold(l.flags.countsFormat, "json") || format == "json" || path != "" {
+		body, err := json.MarshalIndent(resp, "", "  ")
+		if err != nil {
+			return err
+		}
+		return writeOutput(cmd, body, path)
+	}
+	l.printCounts(cmd, resp)
+	return nil
+}
+
+// runDefenceFetch is `vdb <lane> fetch`: one rule body as its tool's file.
+func (l defenceLaneCLI) runDefenceFetch(cmd *cobra.Command, args []string) error {
+	client := newVDBClient()
+	client.APIVersion = "/v2"
+
+	body, err := client.V2DefenceArchive(l.rel, strings.TrimSpace(args[0]))
+	if err != nil {
+		return fmt.Errorf("%s fetch: %w", l.rel, err)
+	}
+	printRateLimit(client)
+	recordVDBQuery(l.activity+"-fetch", args[0])
+
+	_, path := l.flags.target()
+	return writeOutput(cmd, body, path)
+}
+
+// addTreeFlags registers the flags of the get, list, fetch and counts
+// subcommands, all bound to the lane's shared flag set.
+func (l defenceLaneCLI) addTreeFlags(get, list, fetch, counts *cobra.Command) {
 	f := l.flags
 	lf := list.Flags()
 	lf.StringSliceVar(&f.kinds, "kind", nil,
@@ -367,10 +391,6 @@ its target tool expects, so it can be loaded without editing.
 		c.Flags().StringVarP(&f.output, "output", "o", "",
 			"Output format (json, pretty, table), or a file to write the response to")
 	}
-
-	parent.AddCommand(get, list, fetch, counts)
-
-	return parent
 }
 
 // pathIdentifier reports the single identifier the per-vulnerability route can

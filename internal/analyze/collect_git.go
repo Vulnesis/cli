@@ -166,81 +166,19 @@ func collectGit(b *Builder, repo *git.Repository, opts Options, now time.Time, p
 		author := ClassifyIdentity(c.Author.Name, c.Author.Email)
 		committer := ClassifyIdentity(c.Committer.Name, c.Committer.Email)
 
-		rec := &CommitRecord{
-			ID:          "commit-" + c.Hash.String()[:12],
-			Type:        "commit",
-			SHA:         c.Hash.String(),
-			Message:     firstLine(c.Message),
-			AuthoredAt:  c.Author.When.UTC().Format(time.RFC3339),
-			CommittedAt: c.Committer.When.UTC().Format(time.RFC3339),
-			Author:      &author,
-			Committer:   &committer,
-			ParentCount: c.NumParents(),
-			Signature: &Signature{
-				Signed: strings.TrimSpace(c.PGPSignature) != "",
-				// go-git gives us the signature but verifying it needs the signer's public key,
-				// which we do not have. "present but unverified" is the honest answer; claiming
-				// "valid" would be a lie and claiming "none" would be a different one.
-				Verification: verificationState(c.PGPSignature),
-			},
-		}
-
-		// Co-authored-by trailers are a first-class contribution signal — DevStats treats them
-		// as one and it is right to. A commit with co-authors is evidence for each of them.
-		for _, m := range coAuthorLine.FindAllStringSubmatch(c.Message, -1) {
-			rec.CoAuthors = append(rec.CoAuthors, ClassifyIdentity(m[1], m[2]))
-		}
+		rec := newCommitRecord(c, author, committer)
 
 		cycle := int(c.Committer.When.Sub(c.Author.When).Seconds())
 		rec.CycleTimeSeconds = &cycle
 
-		// Paths and line counts, only for non-merge commits: a merge's diff against its first
-		// parent attributes the whole branch to the merger, which is how squash-heavy repos end
-		// up crediting the person who pressed the button.
-		if c.NumParents() <= 1 {
-			if stats, serr := c.Stats(); serr == nil {
-				for _, s := range stats {
-					rec.Insertions += s.Addition
-					rec.Deletions += s.Deletion
-					rec.Paths = append(rec.Paths, s.Name)
-
-					st.fileCommits[s.Name]++
-					if st.fileAuthors[s.Name] == nil {
-						st.fileAuthors[s.Name] = map[string]int{}
-					}
-					st.fileAuthors[s.Name][author.Email]++
-					if f, ok := st.fileFirst[s.Name]; !ok || c.Committer.When.Before(f) {
-						st.fileFirst[s.Name] = c.Committer.When
-					}
-					if l, ok := st.fileLast[s.Name]; !ok || c.Committer.When.After(l) {
-						st.fileLast[s.Name] = c.Committer.When
-					}
-				}
-				rec.FilesChanged = len(stats)
-			}
-		}
+		st.recordFileStats(c, rec, author.Email)
 
 		st.commits = append(st.commits, rec)
 
 		// Contributor accumulation: the author, plus every co-author. Not the committer — on a
 		// rebase or a merge the committer is whoever ran the command, and counting them inflates
 		// exactly the people who did the least.
-		for _, id := range append([]Identity{author}, rec.CoAuthors...) {
-			c2 := ids.Observe(id)
-			c2.Commits++
-			c2.Insertions += rec.Insertions
-			c2.Deletions += rec.Deletions
-			at := c.Committer.When
-			if c2.FirstSeenAt == "" || at.Before(parseTime(c2.FirstSeenAt)) {
-				c2.FirstSeenAt = at.UTC().Format(time.RFC3339)
-			}
-			if c2.LastSeenAt == "" || at.After(parseTime(c2.LastSeenAt)) {
-				c2.LastSeenAt = at.UTC().Format(time.RFC3339)
-			}
-			if now.Sub(at).Hours() <= 24*90 {
-				c2.CommitsInWindow++
-			}
-		}
+		observeContributors(ids, append([]Identity{author}, rec.CoAuthors...), rec, c.Committer.When, now)
 
 		return nil
 	})
@@ -271,6 +209,85 @@ func collectGit(b *Builder, repo *git.Repository, opts Options, now time.Time, p
 	emitGitMetrics(b, st, opts, now)
 
 	return st, nil
+}
+
+// newCommitRecord is the record of one commit, with its co-authors.
+func newCommitRecord(c *object.Commit, author, committer Identity) *CommitRecord {
+	rec := &CommitRecord{
+		ID:          "commit-" + c.Hash.String()[:12],
+		Type:        "commit",
+		SHA:         c.Hash.String(),
+		Message:     firstLine(c.Message),
+		AuthoredAt:  c.Author.When.UTC().Format(time.RFC3339),
+		CommittedAt: c.Committer.When.UTC().Format(time.RFC3339),
+		Author:      &author,
+		Committer:   &committer,
+		ParentCount: c.NumParents(),
+		Signature: &Signature{
+			Signed: strings.TrimSpace(c.PGPSignature) != "",
+			// go-git gives us the signature but verifying it needs the signer's public key,
+			// which we do not have. "present but unverified" is the honest answer; claiming
+			// "valid" would be a lie and claiming "none" would be a different one.
+			Verification: verificationState(c.PGPSignature),
+		},
+	}
+
+	// Co-authored-by trailers are a first-class contribution signal — DevStats treats them
+	// as one and it is right to. A commit with co-authors is evidence for each of them.
+	for _, m := range coAuthorLine.FindAllStringSubmatch(c.Message, -1) {
+		rec.CoAuthors = append(rec.CoAuthors, ClassifyIdentity(m[1], m[2]))
+	}
+
+	return rec
+}
+
+// recordFileStats adds a commit's paths and line counts to rec and the
+// per-file authorship maps.
+func (st *gitStats) recordFileStats(c *object.Commit, rec *CommitRecord, authorEmail string) {
+	// Paths and line counts, only for non-merge commits: a merge's diff against its first
+	// parent attributes the whole branch to the merger, which is how squash-heavy repos end
+	// up crediting the person who pressed the button.
+	if c.NumParents() <= 1 {
+		if stats, serr := c.Stats(); serr == nil {
+			for _, s := range stats {
+				rec.Insertions += s.Addition
+				rec.Deletions += s.Deletion
+				rec.Paths = append(rec.Paths, s.Name)
+
+				st.fileCommits[s.Name]++
+				if st.fileAuthors[s.Name] == nil {
+					st.fileAuthors[s.Name] = map[string]int{}
+				}
+				st.fileAuthors[s.Name][authorEmail]++
+				if f, ok := st.fileFirst[s.Name]; !ok || c.Committer.When.Before(f) {
+					st.fileFirst[s.Name] = c.Committer.When
+				}
+				if l, ok := st.fileLast[s.Name]; !ok || c.Committer.When.After(l) {
+					st.fileLast[s.Name] = c.Committer.When
+				}
+			}
+			rec.FilesChanged = len(stats)
+		}
+	}
+}
+
+// observeContributors credits one commit to each of its contributors.
+func observeContributors(ids *IdentitySet, contributors []Identity, rec *CommitRecord, at, now time.Time) {
+	for _, id := range contributors {
+		c2 := ids.Observe(id)
+		c2.Commits++
+		c2.Insertions += rec.Insertions
+		c2.Deletions += rec.Deletions
+		if c2.FirstSeenAt == "" || at.Before(parseTime(c2.FirstSeenAt)) {
+			c2.FirstSeenAt = at.UTC().Format(time.RFC3339)
+		}
+		if c2.LastSeenAt == "" || at.After(parseTime(c2.LastSeenAt)) {
+			c2.LastSeenAt = at.UTC().Format(time.RFC3339)
+		}
+		if now.Sub(at).Hours() <= 24*90 {
+			c2.CommitsInWindow++
+		}
+	}
 }
 
 // maxBranchAncestryChecks caps the merged-into-default test. Each check walks history, and a

@@ -396,6 +396,241 @@ The flags --severity, --block-malware, --block-eol, --block-unpinned, --exploits
 	},
 }
 
+// scanOptionsFromCommand turns the scan-family flags into analysis options.
+// One place knows how a scan-family flag becomes an analysis input. What it
+// leaves zero (detected files, the No* feature booleans, LockedKinds,
+// RespectGitignore, git/system context and the seed BOMs) is filled in by
+// runScanWithFeatures, because none of it is decided by flags alone.
+func scanOptionsFromCommand(cmd *cobra.Command) (pipeline.Options, error) {
+	opts, err := scanopts.FromCommand(cmd)
+	if err != nil {
+		return opts, err
+	}
+	// Refused before any work, here so every member of the family refuses them
+	// alike: a --tag that is not key=value was dropped silently, and --depth 0
+	// read no file at all and reported CLEAN.
+	if err := scanopts.ValidateDeploymentTags(cmd); err != nil {
+		return opts, err
+	}
+	if cmd.Flags().Lookup("depth") != nil && opts.Depth < 1 {
+		return opts, fmt.Errorf("--depth %d: must be 1 or more (1 reads only the files in the scan root, 2 also its immediate subdirectories); a depth of 0 would read nothing", opts.Depth)
+	}
+	scanScopeSlug = opts.ScopeSlug
+	// --github-publish: validated here; code scanning needs every finding,
+	// so a cached run cannot close an alert that is still real.
+	if opts.GitHubPublish, err = parseGitHubPublish(opts.GitHubPublish); err != nil {
+		return opts, err
+	}
+	if hasPublishTarget(opts.GitHubPublish, publishCodeScanning) {
+		opts.NoSASTCache = true
+	}
+
+	return opts, nil
+}
+
+// scanOutputConfig reads --output (or the legacy --format) into the output
+// configuration. --view json is the JSON report on stdout, the same document
+// as -o json-report. It was accepted, advertised, and drew the text view.
+// Not under --explain, which has no JSON form: the JSON report printed every
+// finding and skipped the "nothing to explain" check.
+func scanOutputConfig(cmd *cobra.Command, explain, view string) (*outputConfig, error) {
+	outputArgs, _ := cmd.Flags().GetStringArray("output")
+	// Backward compat: if --format is set and --output is not, map it.
+	if len(outputArgs) == 0 {
+		if legacyFmt, _ := cmd.Flags().GetString("format"); legacyFmt != "" {
+			outputArgs = []string{"json-cyclonedx"}
+		}
+	}
+	outCfg, err := parseOutputFlags(outputArgs)
+	if err != nil {
+		return nil, err
+	}
+	if explain == "" {
+		if err := applyJSONView(outCfg, view); err != nil {
+			return nil, err
+		}
+	}
+
+	return outCfg, nil
+}
+
+// reportPrivateRegistries surfaces private/custom package registries declared
+// in .npmrc / .yarnrc / settings.gradle as a supply-chain signal
+// (informational; never gates).
+func reportPrivateRegistries(files []scan.DetectedFile, resultsOnly bool) {
+	if endpoints := scan.SummarizeRegistryConfigs(files); len(endpoints) > 0 {
+		var privates []scan.RegistryEndpoint
+		for _, e := range endpoints {
+			if e.Private {
+				privates = append(privates, e)
+			}
+		}
+		if len(privates) > 0 && !resultsOnly {
+			fmt.Fprintf(os.Stderr, "Registry config: %d private/custom registry endpoint(s) declared:\n", len(privates))
+			for _, e := range privates {
+				scopeNote := ""
+				if e.Scope != "" {
+					scopeNote = " (" + e.Scope + ")"
+				}
+				fmt.Fprintf(os.Stderr, "  %s%s → %s [%s]\n", e.Ecosystem, scopeNote, e.URL, e.Source)
+			}
+		}
+	}
+}
+
+// classifyDetectedFiles lists the detected files when listing is set and
+// picks the ones the scan reads: supported manifests, SPDX documents whose
+// packages carry purls, and CycloneDX documents with components. A CycloneDX
+// document this CLI wrote is skipped, and kept as the Vulnesis seed BOM when
+// this version wrote it; any other with components or vulnerabilities is the
+// seed BOM. showDetected alone decides whether an unreadable CycloneDX
+// document is listed.
+func classifyDetectedFiles(files []scan.DetectedFile, listing, showDetected bool) (supportedFiles []scan.DetectedFile, seedBOM, vulnetixSeedBOM *cdx.BOM) {
+	t := display.NewTerminal()
+	for _, f := range files {
+		switch f.FileType {
+		case scan.FileTypeManifest:
+			lockStr := ""
+			if f.ManifestInfo.IsLock {
+				lockStr = "lock"
+			}
+			supportedStr := ""
+			if !f.Supported {
+				supportedStr = " [not supported]"
+			}
+			if listing {
+				fmt.Fprintf(os.Stderr, "  %-40s manifest    %-10s (%s) %s%s\n",
+					f.RelPath, f.ManifestInfo.Ecosystem, f.ManifestInfo.Language, lockStr, supportedStr)
+			}
+		case scan.FileTypeSPDX:
+			// SPDX is an input format like CycloneDX: its packages are scanned,
+			// not merely listed. Only a document whose packages carry purls has
+			// anything to match.
+			spdxComponents, spdxErr := parseSPDXForScan(f.Path)
+			if listing {
+				if spdxErr == nil {
+					fmt.Fprintf(os.Stderr, "  %-40s spdx        v%-8s (%d pkg)\n", f.RelPath, f.SBOMVersion, len(spdxComponents))
+				} else {
+					fmt.Fprintf(os.Stderr, "  %-40s spdx        v%-9s\n", f.RelPath, f.SBOMVersion)
+				}
+			}
+			if spdxErr == nil && len(spdxComponents) > 0 {
+				f.Supported = true
+				supportedFiles = append(supportedFiles, f)
+			}
+		case scan.FileTypeCycloneDX:
+			// Parse the CDX to check the producer.
+			cdxBom, cdxErr := parseCDXForScan(f.Path)
+			if cdxErr == nil && isVulnetixSCA(cdxBom) {
+				if listing {
+					fmt.Fprintf(os.Stderr, "  %-40s %s\n", f.RelPath,
+						display.Teal(t, "[skipped — produced by vulnetix-sca]"))
+				}
+				if vulnetixSCAVersion(cdxBom) == version {
+					vulnetixSeedBOM = cdxBom
+				}
+				continue
+			}
+			if cdxErr == nil && cdxBom != nil {
+				if listing {
+					fmt.Fprintf(os.Stderr, "  %-40s cyclonedx   v%-8s (%d comp, %d vulns)\n",
+						f.RelPath, f.SBOMVersion, len(cdxBom.Components), len(cdxBom.Vulnerabilities))
+				}
+				if len(cdxBom.Components) > 0 || len(cdxBom.Vulnerabilities) > 0 {
+					seedBOM = cdxBom
+				}
+				if len(cdxBom.Components) > 0 {
+					f.Supported = true
+					supportedFiles = append(supportedFiles, f)
+				}
+			} else if showDetected {
+				fmt.Fprintf(os.Stderr, "  %-40s cyclonedx   v%-9s\n", f.RelPath, f.SBOMVersion)
+			}
+		}
+		if f.Supported && f.FileType == scan.FileTypeManifest {
+			supportedFiles = append(supportedFiles, f)
+		}
+	}
+
+	return supportedFiles, seedBOM, vulnetixSeedBOM
+}
+
+// setEOLBlockSeverity reads --block-eol-severity into eolBlockSeverity.
+// --fail-on eol=<severity> is the same setting spelled in the new vocabulary,
+// and wins when both are given.
+func setEOLBlockSeverity(cmd *cobra.Command, failOnEOL string) {
+	if v, _ := cmd.Flags().GetString("block-eol-severity"); v != "" {
+		eolBlockSeverity = strings.ToLower(strings.TrimSpace(v))
+	}
+	if failOnEOL != "" {
+		eolBlockSeverity = failOnEOL
+	}
+}
+
+// renormaliseGateThresholds re-validates the exploit and severity thresholds.
+// Both were normalised and validated by scanopts.FromCommand, but org
+// quality-gate policy may have replaced them with values the org set, so
+// what is about to be used is checked again.
+func renormaliseGateThresholds(exploitThreshold, severityThreshold string) (string, string, error) {
+	exploitThreshold, err := scanopts.NormaliseExploits(exploitThreshold)
+	if err != nil {
+		return exploitThreshold, severityThreshold, err
+	}
+	severityThreshold, err = scanopts.NormaliseSeverity(severityThreshold)
+
+	return exploitThreshold, severityThreshold, err
+}
+
+// explainRuleID is the rule an --explain query names, when the command takes
+// rules and no rule id was given: the query becomes single-rule mode, and the
+// rule modules loaded to find that out are kept on opts so the packs are not
+// fetched twice.
+func explainRuleID(cmd *cobra.Command, opts *pipeline.Options, ruleID string) string {
+	if ruleID != "" || cmd.Flags().Lookup("rule") == nil {
+		return ruleID
+	}
+	modules, id := explainRuleModules(opts.Explain, opts.DisableDefaultRules, opts.RuleRefs, opts.RuleRegistry, explainProgress())
+	opts.PreloadedModules = modules
+	if id != "" {
+		ruleID = strings.ToUpper(id)
+		opts.RuleID = ruleID
+	}
+
+	return ruleID
+}
+
+// printScanStart announces the scan root and depth, and the branch, commit
+// and first remote when the root is in a git repository.
+func printScanStart(scanPath string, depth int, gitCtx *gitctx.GitContext) {
+	fmt.Fprintf(os.Stderr, "Scanning %s (depth: %d)...\n", scanPath, depth)
+	if gitCtx != nil {
+		commitShort := gitCtx.CurrentCommit
+		if len(commitShort) > 8 {
+			commitShort = commitShort[:8]
+		}
+		remote := ""
+		if len(gitCtx.RemoteURLs) > 0 {
+			remote = gitCtx.RemoteURLs[0]
+		}
+		fmt.Fprintf(os.Stderr, "Git: %s @ %s (%s)\n", gitCtx.CurrentBranch, commitShort, remote)
+	}
+	fmt.Fprintln(os.Stderr)
+}
+
+// discoverScanFiles walks for dependency manifests and SBOM documents, keeps
+// those of the managers in scope, and records the count.
+func discoverScanFiles(walk scan.WalkOptions, managers scan.ManagerScope) ([]scan.DetectedFile, error) {
+	files, err := scan.WalkForScanFiles(walk)
+	if err != nil {
+		return nil, fmt.Errorf("failed to scan directory: %w", err)
+	}
+	files = managers.Filter(files)
+
+	analytics.TrackScan("sbom", len(files))
+
+	return files, nil
+}
+
 // runScanWithFeatures executes the full scan pipeline with the given feature toggles.
 // noSAST disables "sast"-kind static analysis rules, noSCA skips ordinary package
 // manifests, noLicenses skips license evaluation, noSecrets skips secret-detection
@@ -409,31 +644,9 @@ func runScanWithFeatures(ctx context.Context, cmd *cobra.Command, noSAST, noSCA,
 	}
 	applyScanMemoryLimit()
 
-	// One place knows how a scan-family flag becomes an analysis input. What it
-	// leaves zero — detected files, the No* feature booleans, LockedKinds,
-	// RespectGitignore, git/system context and the seed BOMs — is filled in
-	// below, because none of it is decided by flags alone.
-	opts, err := scanopts.FromCommand(cmd)
+	opts, err := scanOptionsFromCommand(cmd)
 	if err != nil {
 		return err
-	}
-	// Refused before any work, here so every member of the family refuses them
-	// alike: a --tag that is not key=value was dropped silently, and --depth 0
-	// read no file at all and reported CLEAN.
-	if err := scanopts.ValidateDeploymentTags(cmd); err != nil {
-		return err
-	}
-	if cmd.Flags().Lookup("depth") != nil && opts.Depth < 1 {
-		return fmt.Errorf("--depth %d: must be 1 or more (1 reads only the files in the scan root, 2 also its immediate subdirectories); a depth of 0 would read nothing", opts.Depth)
-	}
-	scanScopeSlug = opts.ScopeSlug
-	// --github-publish: validated here; code scanning needs every finding,
-	// so a cached run cannot close an alert that is still real.
-	if opts.GitHubPublish, err = parseGitHubPublish(opts.GitHubPublish); err != nil {
-		return err
-	}
-	if hasPublishTarget(opts.GitHubPublish, publishCodeScanning) {
-		opts.NoSASTCache = true
 	}
 
 	// The output and gating vocabulary (--view, --filter, --fail-on, ...). It is
@@ -465,39 +678,16 @@ func runScanWithFeatures(ctx context.Context, cmd *cobra.Command, noSAST, noSCA,
 	depth := opts.Depth
 	suppressTestCode, _ = cmd.Flags().GetBool("suppress-test-code")
 	excludes := opts.Excludes
-	outputArgs, _ := cmd.Flags().GetStringArray("output")
-	// Backward compat: if --format is set and --output is not, map it.
-	if len(outputArgs) == 0 {
-		if legacyFmt, _ := cmd.Flags().GetString("format"); legacyFmt != "" {
-			outputArgs = []string{"json-cyclonedx"}
-		}
-	}
-	outCfg, err := parseOutputFlags(outputArgs)
+	outCfg, err := scanOutputConfig(cmd, opts.Explain, surface.Display.View)
 	if err != nil {
 		return err
-	}
-	// --view json is the JSON report on stdout, the same document as
-	// -o json-report. It was accepted, advertised, and drew the text view.
-	// Not under --explain, which has no JSON form: the JSON report printed every
-	// finding and skipped the "nothing to explain" check.
-	if opts.Explain == "" {
-		if err := applyJSONView(outCfg, surface.Display.View); err != nil {
-			return err
-		}
 	}
 	// Already normalised and validated by scanopts.FromCommand.
 	severityThreshold := opts.SeverityThreshold
 
 	blockMalware := opts.BlockMalware
 	blockEOL := opts.BlockEOL
-	if v, _ := cmd.Flags().GetString("block-eol-severity"); v != "" {
-		eolBlockSeverity = strings.ToLower(strings.TrimSpace(v))
-	}
-	// --fail-on eol=<severity> is the same setting spelled in the new vocabulary,
-	// and wins when both are given.
-	if surface.FailOn.EOLSeverity != "" {
-		eolBlockSeverity = surface.FailOn.EOLSeverity
-	}
+	setEOLBlockSeverity(cmd, surface.FailOn.EOLSeverity)
 	blockUnpinned := opts.BlockUnpinned
 	exploitThreshold := opts.ExploitThreshold
 	resultsOnly := opts.ResultsOnly
@@ -551,14 +741,7 @@ func runScanWithFeatures(ctx context.Context, cmd *cobra.Command, noSAST, noSCA,
 		scaAutofix = false
 	}
 
-	// The exploit threshold was normalised and validated by
-	// scanopts.FromCommand, but org quality-gate policy may have replaced it
-	// with a value the org set, so re-validate what is about to be used.
-	exploitThreshold, err = scanopts.NormaliseExploits(exploitThreshold)
-	if err != nil {
-		return err
-	}
-	severityThreshold, err = scanopts.NormaliseSeverity(severityThreshold)
+	exploitThreshold, severityThreshold, err = renormaliseGateThresholds(exploitThreshold, severityThreshold)
 	if err != nil {
 		return err
 	}
@@ -576,14 +759,7 @@ func runScanWithFeatures(ctx context.Context, cmd *cobra.Command, noSAST, noSCA,
 		noLicenses = true
 		scaAutofix = false
 		opts.Jail = false
-		if ruleID == "" && cmd.Flags().Lookup("rule") != nil {
-			modules, id := explainRuleModules(opts.Explain, disableDefaultRules, ruleRefs, ruleRegistry, explainProgress())
-			opts.PreloadedModules = modules
-			if id != "" {
-				ruleID = strings.ToUpper(id)
-				opts.RuleID = ruleID
-			}
-		}
+		ruleID = explainRuleID(cmd, &opts, ruleID)
 	}
 	if ruleID != "" {
 		// Single-rule mode: run exactly the one named SAST rule.
@@ -661,55 +837,20 @@ func runScanWithFeatures(ctx context.Context, cmd *cobra.Command, noSAST, noSCA,
 	if !noSCA || !noSAST || !noLicenses {
 		prefetchRemoteSuppressions(gitCtx)
 	}
-
-	fmt.Fprintf(os.Stderr, "Scanning %s (depth: %d)...\n", scanPath, depth)
-	if gitCtx != nil {
-		commitShort := gitCtx.CurrentCommit
-		if len(commitShort) > 8 {
-			commitShort = commitShort[:8]
-		}
-		remote := ""
-		if len(gitCtx.RemoteURLs) > 0 {
-			remote = gitCtx.RemoteURLs[0]
-		}
-		fmt.Fprintf(os.Stderr, "Git: %s @ %s (%s)\n", gitCtx.CurrentBranch, commitShort, remote)
-	}
-	fmt.Fprintln(os.Stderr)
+	printScanStart(scanPath, depth, gitCtx)
 
 	// ── 2. Discover files ──────────────────────────────────────────────
-	files, err := scan.WalkForScanFiles(scan.WalkOptions{
+	files, err := discoverScanFiles(scan.WalkOptions{
 		RootPath:         scanPath,
 		MaxDepth:         depth,
 		Excludes:         excludes,
 		RespectGitignore: respectGitignoreManifest,
-	})
+	}, opts.ManagerScope)
 	if err != nil {
-		return fmt.Errorf("failed to scan directory: %w", err)
+		return err
 	}
-	files = opts.ManagerScope.Filter(files)
 
-	analytics.TrackScan("sbom", len(files))
-
-	// Surface private/custom package registries declared in .npmrc / .yarnrc /
-	// settings.gradle as a supply-chain signal (informational; never gates).
-	if endpoints := scan.SummarizeRegistryConfigs(files); len(endpoints) > 0 {
-		var privates []scan.RegistryEndpoint
-		for _, e := range endpoints {
-			if e.Private {
-				privates = append(privates, e)
-			}
-		}
-		if len(privates) > 0 && !resultsOnly {
-			fmt.Fprintf(os.Stderr, "Registry config: %d private/custom registry endpoint(s) declared:\n", len(privates))
-			for _, e := range privates {
-				scopeNote := ""
-				if e.Scope != "" {
-					scopeNote = " (" + e.Scope + ")"
-				}
-				fmt.Fprintf(os.Stderr, "  %s%s → %s [%s]\n", e.Ecosystem, scopeNote, e.URL, e.Source)
-			}
-		}
-	}
+	reportPrivateRegistries(files, resultsOnly)
 
 	// ── Local malware scan (malscan-engine, in-process) ─────────────────
 	// Runs as a pass on `scan`; on `sca` only when --block-malware / org
@@ -747,74 +888,7 @@ func runScanWithFeatures(ctx context.Context, cmd *cobra.Command, noSAST, noSCA,
 	if !resultsOnly && showDetectedForRun {
 		fmt.Fprintln(os.Stderr, "Detected files:")
 	}
-	t := display.NewTerminal()
-	var seedBOM *cdx.BOM
-	var vulnetixSeedBOM *cdx.BOM
-	var supportedFiles []scan.DetectedFile
-	for _, f := range files {
-		switch f.FileType {
-		case scan.FileTypeManifest:
-			lockStr := ""
-			if f.ManifestInfo.IsLock {
-				lockStr = "lock"
-			}
-			supportedStr := ""
-			if !f.Supported {
-				supportedStr = " [not supported]"
-			}
-			if !resultsOnly && showDetectedForRun {
-				fmt.Fprintf(os.Stderr, "  %-40s manifest    %-10s (%s) %s%s\n",
-					f.RelPath, f.ManifestInfo.Ecosystem, f.ManifestInfo.Language, lockStr, supportedStr)
-			}
-		case scan.FileTypeSPDX:
-			// SPDX is an input format like CycloneDX: its packages are scanned,
-			// not merely listed. Only a document whose packages carry purls has
-			// anything to match.
-			spdxComponents, spdxErr := parseSPDXForScan(f.Path)
-			if !resultsOnly && showDetectedForRun {
-				if spdxErr == nil {
-					fmt.Fprintf(os.Stderr, "  %-40s spdx        v%-8s (%d pkg)\n", f.RelPath, f.SBOMVersion, len(spdxComponents))
-				} else {
-					fmt.Fprintf(os.Stderr, "  %-40s spdx        v%-9s\n", f.RelPath, f.SBOMVersion)
-				}
-			}
-			if spdxErr == nil && len(spdxComponents) > 0 {
-				f.Supported = true
-				supportedFiles = append(supportedFiles, f)
-			}
-		case scan.FileTypeCycloneDX:
-			// Parse the CDX to check the producer.
-			cdxBom, cdxErr := parseCDXForScan(f.Path)
-			if cdxErr == nil && isVulnetixSCA(cdxBom) {
-				if !resultsOnly && showDetectedForRun {
-					fmt.Fprintf(os.Stderr, "  %-40s %s\n", f.RelPath,
-						display.Teal(t, "[skipped — produced by vulnetix-sca]"))
-				}
-				if vulnetixSCAVersion(cdxBom) == version {
-					vulnetixSeedBOM = cdxBom
-				}
-				continue
-			}
-			if cdxErr == nil && cdxBom != nil {
-				if !resultsOnly && showDetectedForRun {
-					fmt.Fprintf(os.Stderr, "  %-40s cyclonedx   v%-8s (%d comp, %d vulns)\n",
-						f.RelPath, f.SBOMVersion, len(cdxBom.Components), len(cdxBom.Vulnerabilities))
-				}
-				if len(cdxBom.Components) > 0 || len(cdxBom.Vulnerabilities) > 0 {
-					seedBOM = cdxBom
-				}
-				if len(cdxBom.Components) > 0 {
-					f.Supported = true
-					supportedFiles = append(supportedFiles, f)
-				}
-			} else if showDetectedForRun {
-				fmt.Fprintf(os.Stderr, "  %-40s cyclonedx   v%-9s\n", f.RelPath, f.SBOMVersion)
-			}
-		}
-		if f.Supported && f.FileType == scan.FileTypeManifest {
-			supportedFiles = append(supportedFiles, f)
-		}
-	}
+	supportedFiles, seedBOM, vulnetixSeedBOM := classifyDetectedFiles(files, !resultsOnly && showDetectedForRun, showDetectedForRun)
 
 	if len(supportedFiles) == 0 {
 		// As above: SAST-family analyses do not need a dependency manifest.
