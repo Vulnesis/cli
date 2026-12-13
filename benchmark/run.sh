@@ -95,7 +95,7 @@ bench() {
     local dst="$WORK/$name-$run" log="$LOGDIR/${name}-run${run}.log" s e dur
     prepare_copy "$dst"
     s=$(date +%s%3N)
-    ( cd "$dst" && timeout "$BENCH_TIMEOUT" bash -c "$cmd" ) >"$log" 2>&1
+    ( cd "$dst" && timeout "$BENCH_TIMEOUT" bash -c "$cmd" ) >"$log" 2>&1 # nosec VNX-BASH-001 -- runs the benchmark commands this script defines
     rc=$?
     e=$(date +%s%3N); dur=$((e - s))
     times+=("$dur")

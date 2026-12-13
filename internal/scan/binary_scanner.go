@@ -939,10 +939,10 @@ func computeHashes(data []byte) BinaryHashes {
 	s256 := sha256.Sum256(data)
 	h.SHA256 = hex.EncodeToString(s256[:])
 
-	mSum := md5.Sum(data)
+	mSum := md5.Sum(data) // nosec VNX-CRYPTO-001 -- MD5 fingerprint for hash-lookup services and feeds that index by it, not integrity
 	h.MD5 = hex.EncodeToString(mSum[:])
 
-	s1 := sha1.Sum(data)
+	s1 := sha1.Sum(data) // nosec VNX-CRYPTO-002 -- SHA-1 fingerprint for hash-lookup services and feeds that index by it, not integrity
 	h.SHA1 = hex.EncodeToString(s1[:])
 
 	h.SSDEEP = computeSSDeep(data)
@@ -957,10 +957,10 @@ func computeRawHashes(data []byte, ef *elf.File) (sha256raw, md5raw, sha1raw str
 	s256 := sha256.Sum256(stripped)
 	sha256raw = hex.EncodeToString(s256[:])
 
-	s512 := md5.Sum(stripped)
-	md5raw = hex.EncodeToString(s512[:])
+	mdSum := md5.Sum(stripped) // nosec VNX-CRYPTO-001 -- MD5 fingerprint for hash-lookup services and feeds that index by it, not integrity
+	md5raw = hex.EncodeToString(mdSum[:])
 
-	s1 := sha1.Sum(stripped)
+	s1 := sha1.Sum(stripped) // nosec VNX-CRYPTO-002 -- SHA-1 fingerprint for hash-lookup services and feeds that index by it, not integrity
 	sha1raw = hex.EncodeToString(s1[:])
 
 	return

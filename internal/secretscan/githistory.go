@@ -402,7 +402,7 @@ func decompressIfBlob(sha, path string, maxBytes int64) (GitHistoryEntry, bool) 
 		return GitHistoryEntry{}, false
 	}
 	// Verify SHA1.
-	h := sha1.New()
+	h := sha1.New() // nosec VNX-CRYPTO-002 -- a git blob id is SHA-1 by definition; this recomputes it to match the object
 	h.Write([]byte("blob "))
 	h.Write([]byte(fmt.Sprintf("%d\x00", len(body))))
 	h.Write(body)

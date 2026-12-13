@@ -114,5 +114,5 @@ func (c *graphCache) save() {
 	if err != nil {
 		return
 	}
-	filecache.Write(c.path, data)
+	filecache.Save(c.path, data)
 }

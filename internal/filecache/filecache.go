@@ -38,10 +38,10 @@ func ContentSHA(text []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// Write replaces the document at path atomically, then removes that
+// Save replaces the document at path atomically, then removes that
 // directory's documents beyond the newest Keep. It reports nothing: a cache
 // that could not be written is a slower next run, not a failed one.
-func Write(path string, data []byte) {
+func Save(path string, data []byte) {
 	dir := filepath.Dir(path)
 	if os.MkdirAll(dir, 0o700) != nil {
 		return

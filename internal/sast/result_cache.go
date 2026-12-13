@@ -134,7 +134,7 @@ func (c *resultCache) save(doc resultCacheDoc) {
 	if err != nil {
 		return
 	}
-	filecache.Write(c.path, data)
+	filecache.Save(c.path, data)
 }
 
 // cacheRun is one evaluation's use of the cache: the files and groups it

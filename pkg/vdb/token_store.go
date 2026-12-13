@@ -100,7 +100,8 @@ func storeSharedToken(key string, t *TokenCache) {
 	if err != nil {
 		return
 	}
-	_ = tmp.Chmod(0o600)
+	// os.CreateTemp creates the file 0600 itself, so it is owner-only from the
+	// moment it exists; there is no chmod that could fail and leave it readable.
 	_, werr := tmp.Write(raw)
 	cerr := tmp.Close()
 	if werr != nil || cerr != nil || os.Rename(tmp.Name(), filepath.Join(tokenStoreDir, key+".json")) != nil {

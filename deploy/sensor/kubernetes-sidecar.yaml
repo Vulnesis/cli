@@ -18,6 +18,13 @@ spec:
     metadata:
       labels: { app: web }
     spec:
+      # Neither container here calls the Kubernetes API.
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
       containers:
         - name: vulnesis-sensor
           image: <your registry>/vulnesis-sensor:<version>  # built from deploy/sensor/Dockerfile
@@ -38,13 +45,15 @@ spec:
             httpGet: { path: /healthz, port: http }
           resources:
             requests: { cpu: 20m, memory: 32Mi }
-            limits: { memory: 256Mi }
+            limits: { cpu: "1", memory: 256Mi }
           securityContext:
             runAsNonRoot: true
             runAsUser: 65532
+            runAsGroup: 65532
             readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
             capabilities: { drop: [ALL] }
+            seccompProfile: { type: RuntimeDefault }
           volumeMounts:
             - { name: sensor-state, mountPath: /state }
         - name: app
@@ -54,6 +63,16 @@ spec:
             - { name: HTTPS_PROXY, value: http://127.0.0.1:3128 }
             - { name: HTTP_PROXY, value: http://127.0.0.1:3128 }
             - { name: NO_PROXY, value: "10.0.0.0/8,172.16.0.0/12,localhost,127.0.0.1,.svc,.cluster.local" }
+          # A locked-down starting point for the app; loosen only what it needs.
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: "1", memory: 512Mi }
+          securityContext:
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+            seccompProfile: { type: RuntimeDefault }
       volumes:
         - name: sensor-state
           emptyDir: {}

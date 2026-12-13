@@ -122,7 +122,7 @@ func testLogin() Login {
 }
 
 func TestResolveProfile(t *testing.T) {
-	two := `{"profiles":[{"arn":"arn:aws:codewhisperer:eu-central-1:111111111111:profile/A","profileName":"A"},{"arn":"arn:aws:codewhisperer:us-east-1:111111111111:profile/B","profileName":"B‮"}]}`
+	two := `{"profiles":[{"arn":"arn:aws:codewhisperer:eu-central-1:111111111111:profile/A","profileName":"A"},{"arn":"arn:aws:codewhisperer:us-east-1:111111111111:profile/B","profileName":"B\u202e"}]}`
 	one := `{"profiles":[{"arn":"arn:aws:codewhisperer:eu-central-1:111111111111:profile/A","profileName":"A"}]}`
 
 	f := &fakeAWS{profiles: one, rotate: true}
@@ -141,7 +141,7 @@ func TestResolveProfile(t *testing.T) {
 
 	f.profiles = two
 	_, choices, err = ResolveProfile(context.Background(), nil, testLogin(), "", ep)
-	if err != nil || len(choices) != 2 || strings.ContainsRune(choices[1].Name, '‮') {
+	if err != nil || len(choices) != 2 || strings.ContainsRune(choices[1].Name, '\u202e') {
 		t.Fatalf("several profiles are offered, cleaned: %v %v", err, choices)
 	}
 

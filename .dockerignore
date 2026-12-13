@@ -1,0 +1,4 @@
+# Build context for Dockerfile and deploy/sensor/Dockerfile: the builds read
+# no git metadata (-buildvcs=false) and no local scan output.
+.git
+.vulnesis

@@ -21,6 +21,8 @@
 package main
 
 import (
+	"bytes"
+	"encoding/csv"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -94,9 +96,14 @@ func loadRules(dir string) *efficacy.Rules {
 }
 
 func writeJSON(path string, v any) {
-	b, _ := json.MarshalIndent(v, "", "  ")
+	b, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		fatal("marshal %s: %v", path, err)
+	}
 	if path == "-" {
-		os.Stdout.Write(append(b, '\n'))
+		if _, err := os.Stdout.Write(append(b, '\n')); err != nil {
+			fatal("write stdout: %v", err)
+		}
 		return
 	}
 	if err := os.WriteFile(path, b, 0o644); err != nil {
@@ -713,12 +720,15 @@ func loadBenchLabels(path string) (map[string]benchLabel, error) {
 	if err != nil {
 		return nil, err
 	}
+	r := csv.NewReader(bytes.NewReader(b))
+	r.Comment = '#'
+	r.FieldsPerRecord = -1
+	rows, err := r.ReadAll()
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
 	out := map[string]benchLabel{}
-	for _, line := range strings.Split(string(b), "\n") {
-		if strings.HasPrefix(line, "#") || strings.TrimSpace(line) == "" {
-			continue
-		}
-		f := strings.Split(line, ",")
+	for _, f := range rows {
 		if len(f) < 4 {
 			continue
 		}

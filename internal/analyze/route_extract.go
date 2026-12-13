@@ -13,7 +13,7 @@ package analyze
 // reader can tell two routes registered at one path apart.
 
 import (
-	"crypto/sha1"
+	"crypto/sha256"
 	"encoding/hex"
 	"regexp"
 	"sort"
@@ -1014,7 +1014,7 @@ func addRouteSites(sites []routeSite, add func(CrossRepoEdge, Node)) {
 }
 
 func shortHash(s string) string {
-	sum := sha1.Sum([]byte(s))
+	sum := sha256.Sum256([]byte(s))
 
 	return hex.EncodeToString(sum[:4])
 }

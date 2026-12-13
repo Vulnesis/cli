@@ -56,7 +56,8 @@ BIN=$(realpath "$1"); LABEL=$2; shift 2
 OUT=$ROOT/$LABEL; WORK=$ROOT/work-$LABEL
 rm -rf "$OUT" "$WORK"; mkdir -p "$OUT" "$WORK"
 if [ $# -eq 0 ]; then
-  set -- $(cd "$FIX" && for d in */; do d=${d%/}; [ "$d" = scripts ] && continue; echo "$d"; done)
+  mapfile -t fixtures < <(cd "$FIX" && for d in */; do d=${d%/}; [ "$d" = scripts ] && continue; echo "$d"; done)
+  set -- "${fixtures[@]}"
 fi
 printf "fixture\tms\texit\tcomponents\tvulns\thttp\n" > "$OUT/timings.tsv"
 for f in "$@"; do

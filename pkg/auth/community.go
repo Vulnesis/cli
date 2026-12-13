@@ -24,7 +24,7 @@ const (
 	CommunityOrgID = "3674ddf9-67cc-4a2d-9b16-a591f6d4412d" // nosec G101 — intentional community access; not a secret
 
 	// CommunityAPIKey is the API key for unauthenticated community access.
-	CommunityAPIKey = "6e40f1c324576b65f85dc3c9ff93d31eb65298836b46b540fa18825b47174ce8" // nosec G101 — intentional community access; not a secret
+	CommunityAPIKey = "6e40f1c324576b65f85dc3c9ff93d31eb65298836b46b540fa18825b47174ce8" // nosec VNX-SEC-072,VNX-SEC-1065 G101 -- published shared community-tier key, not a secret
 )
 
 // CommunityCredentials returns a Credentials struct for the embedded

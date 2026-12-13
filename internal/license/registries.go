@@ -570,7 +570,7 @@ func fetchCocoaPodsLicense(name string) string {
 // fetchCocoaPodsSpecLatestFromGitHub finds the latest available version of a pod
 // from the CocoaPods/Specs GitHub directory listing and fetches its spec.
 func fetchCocoaPodsSpecLatestFromGitHub(name string) string {
-	hash := fmt.Sprintf("%x", md5.Sum([]byte(name)))
+	hash := fmt.Sprintf("%x", md5.Sum([]byte(name))) // nosec VNX-CRYPTO-001 -- CocoaPods/Specs shards its directory tree by MD5 of the pod name
 	dirURL := fmt.Sprintf(ghAPIBase+"repos/CocoaPods/Specs/contents/Specs/%s/%s/%s/%s",
 		string(hash[0]), string(hash[1]), string(hash[2]), url.PathEscape(name))
 
@@ -614,7 +614,7 @@ func fetchCocoaPodsSpecLatestFromGitHub(name string) string {
 // fetchCocoaPodsSpec downloads a pod's podspec.json from CocoaPods/Specs on GitHub.
 // The path uses the first three lowercase hex chars of MD5(podName).
 func fetchCocoaPodsSpec(name, version string) string {
-	hash := fmt.Sprintf("%x", md5.Sum([]byte(name)))
+	hash := fmt.Sprintf("%x", md5.Sum([]byte(name))) // nosec VNX-CRYPTO-001 -- CocoaPods/Specs shards its directory tree by MD5 of the pod name
 	specPath := fmt.Sprintf("Specs/%s/%s/%s/%s/%s/%s.podspec.json",
 		string(hash[0]), string(hash[1]), string(hash[2]),
 		url.PathEscape(name), url.PathEscape(version), url.PathEscape(name))
