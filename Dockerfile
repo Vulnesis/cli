@@ -1,4 +1,4 @@
-# nosec TRIVY-DS-0026 -- one-shot CLI image, not a long-running service, so there is nothing for a HEALTHCHECK to probe
+# nosec TRIVY-DS-0026,KICS-DOCKER-MISSING-HEALTHCHECK,KICS-DOCKER-COPY-FROM-SELF,KICS-DOCKER-COPY-ARGS-SLASH -- one-shot CLI image, not a long-running service, so there is nothing for a HEALTHCHECK to probe; COPY --from=builder runs in the final stage, not the builder, and copies one file to a file path (KICS false positives)
 # The Vulnesis CLI image. Build from the repository root:
 #
 #   docker build -t vulnesis .
