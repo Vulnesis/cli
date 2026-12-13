@@ -1,0 +1,28 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/Vulnesis/cli/blob/main/.vulnesis/vex/GO-2026-5932.openvex.json",
+  "author": "Vulnesis",
+  "role": "Maintainer",
+  "timestamp": "2026-12-13T00:00:00Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": {
+        "name": "GO-2026-5932"
+      },
+      "products": [
+        {
+          "@id": "pkg:github/Vulnesis/cli",
+          "subcomponents": [
+            {
+              "@id": "pkg:golang/golang.org/x/crypto"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "GO-2026-5932 covers the golang.org/x/crypto/openpgp packages. No package in this module, or in its build graph, imports golang.org/x/crypto/openpgp or any of its subpackages; the CLI verifies signatures with crypto/ed25519 and Sigstore. golang.org/x/crypto v0.61.0 is also past the advisory's fixed version (0.58.1-0.20261009181718-2f1f834330b2)."
+    }
+  ]
+}

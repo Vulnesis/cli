@@ -1,4 +1,4 @@
-# Committed VEX statements for this repository. Every Vulnetix scan (local and
+# Committed VEX statements for this repository. Every Vulnesis scan (local and
 # CI) reads the documents under .vulnesis/vex/ before its gates, so a finding a
 # statement closes is reported as not_affected or fixed instead of open.
 apiVersion: vulnetix.com/v1
