@@ -1,0 +1,22 @@
+# Licence exceptions for the Vulnesis CLI. Each entry is attributed and dated;
+# exempted findings are still reported, badged as exempt.
+apiVersion: vulnetix.com/v1
+kind: LicenseExceptions
+packages:
+  # Our own libraries, licensed AGPL-3.0-only like the CLI itself (LICENSE.md).
+  # An AGPL-3.0 program may link AGPL-3.0 code, so these carry no obligation the
+  # CLI does not already meet. Scoped to AGPL so any other licence still fires.
+  - id: first-party-vulnesis
+    purl: pkg:golang/github.com/vulnesis/*
+    license: AGPL-3.0
+    reason: First-party library under AGPL-3.0-only, the CLI's own licence; linking it adds no obligation.
+    scope: first party, same licence as the CLI
+    approver: Christopher Langton
+    approvedDate: "2026-12-13"
+  - id: first-party-vulnetix-path
+    purl: pkg:golang/github.com/vulnetix/*
+    license: AGPL-3.0
+    reason: First-party library still published under the old github.com/Vulnetix module path (vdb-cyclonedx), AGPL-3.0-only like the CLI.
+    scope: first party, same licence as the CLI
+    approver: Christopher Langton
+    approvedDate: "2026-12-13"
