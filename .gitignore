@@ -45,11 +45,11 @@ src/@iconify/icons-bundle.js
 # Artifacts
 **/semgrep.sarif.json
 **/osv.sarif.json
-**/vulnetix.cdx.json
-**/vulnetix.spdx.json
+**/vulnesis.cdx.json
+**/vulnesis.spdx.json
 **/.repo/cwe*.json
 **/__pycache__
-**/vulnetix.db
+**/vulnesis.db
 
 # Vulnesis credentials
 .vulnesis/*
@@ -59,7 +59,6 @@ src/@iconify/icons-bundle.js
 
 # Go specific
 /cli
-/vulnetix
 /vulnesis
 bin/
 dist/
@@ -78,7 +77,6 @@ coverage.out
 # Nix
 result
 /secretsgen
-/vulnetix-new
 /vulnesis-new
 /secrets.sarif
 internal/sast/secretsgen/batches/
