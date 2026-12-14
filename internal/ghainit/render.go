@@ -110,7 +110,7 @@ func Render(p *Policy, sig *Signals, opt Options) string {
 	}
 	if p.License {
 		j := r.scanJob("license", "License", "license", "license", nil, "")
-		if sig.GoModule {
+		if sig.GoModule && !sig.GoLocalReplace {
 			j.steps = append(goModules(), j.steps...)
 		}
 		jobs = append(jobs, j)
@@ -234,11 +234,14 @@ const recentForgeWindowDays = 7
 // goModules puts a Go repository's modules on disk. The licence scan reads each
 // Go module's LICENSE from the module cache; without the modules there about 30
 // of cli's own were reported as unknown. The build cache is not wanted here.
+// It is not emitted for a go.mod with a local replace (the sibling is not checked
+// out, so the download cannot finish), and it is never fatal: a replace the
+// check misses (go.work, say) must not fail the licence job.
 func goModules() []step {
 	return []step{
 		{comment: "The licence scan reads each Go module's LICENSE from the module cache;\nwithout the modules on disk ~30 of them were reported as unknown.",
 			uses: "actions/setup-go@v7", with: [][2]string{{"go-version-file", "go.mod"}, {"cache", "false"}}},
-		{run: "go mod download"},
+		{run: goModDownload},
 	}
 }
 
@@ -489,3 +492,6 @@ func yamlValue(s string) string {
 	b, _ := json.Marshal(s)
 	return string(b)
 }
+
+// goModDownload fetches what it can and warns instead of failing.
+const goModDownload = `go mod download || echo "::warning::go mod download failed; the licence scan continues with the modules fetched"`

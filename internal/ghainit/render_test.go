@@ -332,7 +332,7 @@ func TestGoModulesAreDownloadedBeforeTheLicenceScan(t *testing.T) {
 	lic := out[strings.Index(out, "  license:\n"):]
 	lic = lic[:strings.Index(lic, "\n\n")]
 	setup := strings.Index(lic, "- uses: actions/setup-go@v7\n        with:\n          go-version-file: go.mod\n          cache: false\n")
-	dl := strings.Index(lic, "- run: go mod download\n")
+	dl := strings.Index(lic, "go mod download ||")
 	scan := strings.Index(lic, "- uses: Vulnesis/cli/license@v0")
 	if setup < 0 || dl < setup || scan < dl {
 		t.Errorf("license job must set up Go and download modules before the scan:\n%s", lic)
@@ -372,5 +372,42 @@ func TestDetectFindsARootGoModule(t *testing.T) {
 	}
 	if sig, _ := Detect(nested); sig.GoModule {
 		t.Error("a nested go.mod is not the root module")
+	}
+}
+
+func TestGoModDownloadIsNonFatal(t *testing.T) {
+	if !strings.HasPrefix(goModDownload, "go mod download || ") {
+		t.Fatalf("the download must not fail the job: %q", goModDownload)
+	}
+}
+
+func TestNoGoModDownloadWithALocalReplace(t *testing.T) {
+	p := DefaultPolicy()
+	p.License = true
+	out := Render(p, &Signals{Languages: []string{"go"}, GoModule: true, GoLocalReplace: true}, Options{})
+	if strings.Contains(out, "go mod download") || strings.Contains(out, "setup-go") {
+		t.Errorf("a local replace cannot be downloaded in CI:\n%s", out)
+	}
+	if !strings.Contains(out, "  license:\n") {
+		t.Error("the licence scan itself still runs")
+	}
+}
+
+func TestHasLocalReplace(t *testing.T) {
+	cases := []struct {
+		gomod string
+		want  bool
+	}{
+		{"module x\n\nreplace github.com/a/b => ../b\n", true},
+		{"module x\n\nreplace github.com/a/b v1.0.0 => ./b\n", true},
+		{"module x\n\nreplace (\n\tgithub.com/a/b => /srv/b\n)\n", true},
+		{"module x\n\nreplace (\n\tgithub.com/a/b => github.com/c/b v1.2.3\n)\n", false},
+		{"module x\n\nrequire github.com/a/b v1.0.0 // => ../b in a comment\n", false},
+		{"module x\n\ngo 1.22\n", false},
+	}
+	for _, c := range cases {
+		if got := hasLocalReplace(c.gomod); got != c.want {
+			t.Errorf("hasLocalReplace(%q) = %v, want %v", c.gomod, got, c.want)
+		}
 	}
 }
