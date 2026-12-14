@@ -59,6 +59,7 @@ func BuildLog(result *AnalysisResult, root, toolVersion string) *sarif.Log {
 				"severity":      f.Severity,
 				"vulnetix/kind": "license",
 			},
+			Suppressions: SARIFSuppressions(f),
 		}
 		if f.PackagePurl != "" {
 			res.Properties["vulnetix/purl"] = f.PackagePurl

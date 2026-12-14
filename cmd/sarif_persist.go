@@ -480,6 +480,13 @@ func postLicenseSARIF(result *license.AnalysisResult, rootPath string, snippetCo
 	}
 
 	sarifLog := sast.BuildSARIF(sastFindings, sastRules, version)
+	// BuildSARIF writes one result per finding, in order. sast.Finding has no
+	// suppression, so an approved licence exception is put on its result here.
+	if len(sarifLog.Runs) == 1 && len(sarifLog.Runs[0].Results) == len(findings) {
+		for i, f := range findings {
+			sarifLog.Runs[0].Results[i].Suppressions = license.SARIFSuppressions(f)
+		}
+	}
 
 	apiFindings := make([]vdb.CliSARIFFinding, 0, len(findings))
 	memRecords := loadMemoryRecordsForSARIF(gitctx.Collect(rootPath))
@@ -487,6 +494,10 @@ func postLicenseSARIF(result *license.AnalysisResult, rootPath string, snippetCo
 	_ = snippetContext
 	for _, f := range findings {
 		mem := memHitForRule(memRecords, f.RuleID)
+		suppressionKind := ""
+		if f.Suppressed {
+			suppressionKind = "external"
+		}
 		apiFindings = append(apiFindings, vdb.CliSARIFFinding{
 			Finding: sarif.Finding{
 				RuleID:      f.RuleID,
@@ -499,6 +510,10 @@ func postLicenseSARIF(result *license.AnalysisResult, rootPath string, snippetCo
 				Fingerprint: f.Fingerprint,
 				Tags:        f.Tags,
 				SARIFGuid:   f.Fingerprint,
+
+				Suppressed:               f.Suppressed,
+				SuppressionKind:          suppressionKind,
+				SuppressionJustification: f.SuppressionJustification,
 			},
 			MemoryVexStatus:        mem.Status,
 			MemoryVexJustification: mem.Justification,

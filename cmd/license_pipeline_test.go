@@ -246,3 +246,22 @@ func TestScanFamilyRegistersLicensePolicyFlags(t *testing.T) {
 		}
 	}
 }
+
+// TestLicenseManifestsSkipsTentative covers #422: a file that only looks like
+// a requirements file is not read by the licence pass, as the scan disregards
+// one it cannot confirm.
+func TestLicenseManifestsSkipsTentative(t *testing.T) {
+	files := []scan.DetectedFile{
+		{RelPath: "requirements.txt", FileType: scan.FileTypeManifest, ManifestInfo: &scan.ManifestInfo{Type: "requirements.txt", Confidence: scan.ConfidenceConfident}},
+		{RelPath: "go.mod", FileType: scan.FileTypeManifest, ManifestInfo: &scan.ManifestInfo{Type: "go.mod"}},
+		{RelPath: "names.lst", FileType: scan.FileTypeManifest, ManifestInfo: &scan.ManifestInfo{Type: "requirements.txt", Confidence: scan.ConfidenceTentative}},
+		{RelPath: "README.md"},
+	}
+	var got []string
+	for _, f := range licenseManifests(files) {
+		got = append(got, f.RelPath)
+	}
+	if len(got) != 2 || got[0] != "requirements.txt" || got[1] != "go.mod" {
+		t.Errorf("licenseManifests = %v, want [requirements.txt go.mod]", got)
+	}
+}

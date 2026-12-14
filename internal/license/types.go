@@ -38,7 +38,19 @@ type PackageLicense struct {
 	Record          *LicenseRecord `json:"record,omitempty"`
 	IntroducedPaths [][]string     `json:"introducedPaths,omitempty"`
 	PathCount       int            `json:"pathCount,omitempty"`
+	// LookupStatus is LookupUnchecked when the licence is UNKNOWN only because
+	// a lookup that could have answered did not run or did not finish: the
+	// GitHub quota ran out, GitHub refused, or there was no way to ask. Empty
+	// when every lookup answered, so an UNKNOWN is a real unknown.
+	LookupStatus string `json:"lookupStatus,omitempty"`
 }
+
+// LookupUnchecked marks a licence the lookups could not check. The evaluator
+// reports it as lookup-incomplete rather than unknown-license: inside GitHub
+// Actions the lookups share the job token's quota, and a run that found it
+// spent reported every action as an unknown licence, which the next run, with
+// quota, resolved (#428).
+const LookupUnchecked = "unchecked"
 
 // LicenseConflict describes an incompatibility between two licenses.
 type LicenseConflict struct {
@@ -103,6 +115,9 @@ type AnalysisSummary struct {
 	FsfLibre       int              `json:"fsfLibre"`
 	Deprecated     int              `json:"deprecated"`
 	Unknown        int              `json:"unknown"`
+	// Unchecked is the part of Unknown whose lookup could not run or finish
+	// (LookupUnchecked): a gap in this run rather than a licence nobody names.
+	Unchecked int `json:"unchecked,omitempty"`
 
 	// Exempted is the count an approved exception covers, and Effective is what
 	// remains. The same split VEX uses for vulnerabilities, for the same

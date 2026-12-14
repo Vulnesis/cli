@@ -150,6 +150,9 @@ func RecommendedPolicy() *Policy {
 			"dev":         ScopeIgnore,
 			"test":        ScopeIgnore,
 			"optional":    ScopeIgnore,
+			// Actions and the tools a pipeline installs run on the build
+			// machine and are never distributed (see ScopeCI).
+			ScopeCI: ScopeIgnore,
 		},
 		Categories: map[Category][]string{
 			// AGPL's obligation triggers on network use, not distribution, so a

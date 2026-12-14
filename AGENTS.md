@@ -381,12 +381,23 @@ existed — only strong copyleft carries a severity, no scope is ignored — so 
 upgrade never turns a build red for a decision nobody made. `RecommendedPolicy()`
 is the stricter one `license policy init` writes.
 
+**CI packages are evaluated in the `ci` scope** (`license.ScopeCI`): a GitHub
+Actions pin, and anything whose source file is a CI pipeline
+(`scan.IsCIPath`, path only). Only the licence pass rewrites the scope
+(`licenseScope` in `detect.go`); the scan, SBOM and upload keep the parser's
+`production`, which there means "the runner executes this". `ci` is never
+production, so never `copyleft-in-production`; `RecommendedPolicy()` ignores
+it. A `pip install` in a Dockerfile stays production: the image ships it.
+
 Exception name matching is anchored at path-segment boundaries, **not
 substring**: a substring test makes an exception for `gpl-lib` silently cover
 `agpl-lib`, a different and stricter licence. Purl matching strips the version so
 an exception does not lapse on the next dependency bump. An expired exception
 stops applying and says so; exempted findings are retained, badged and counted
-separately, and only the gate ignores them.
+separately, and only the gate ignores them. In the SARIF an exempted finding
+keeps its result with an accepted `external` suppression whose justification is
+the reason, approver and expiry (`license.SARIFSuppressions`), so the GitHub
+alert closes; never drop the result instead.
 
 GitHub licence lookups (`internal/license/github.go`) are written as
 `gh api <path> --jq <expr>` calls but answered in process by `ghAPIDirect`
@@ -414,8 +425,12 @@ analyze's forge pass found the quota gone. So:
   pass uses. It is seeded from `/rate_limit`, which is free.
 - **Keep a larger share in Actions.** There the lookups keep 80% of the limit
   (`ciLicenseShare`), above the forge pass's half.
-- **Stop on a rate-limit answer.** What they did not check stays `UNKNOWN`,
-  and `reportGitHubLookups` says how many repositories went unchecked. In
+- **Stop on a rate-limit answer.** What they did not check, and any lookup a
+  non-404 failure cut short, stays `UNKNOWN` with `LookupStatus` set to
+  `LookupUnchecked`. The evaluator reports that as `lookup-incomplete`
+  (severity `info`, which `CountFindingsAtOrAbove` never counts), never as
+  `unknown-license`, which flapped with the quota (#428).
+  `reportGitHubLookups` says how many repositories went unchecked. In
   Actions it also logs each batch's request count.
 
 `TestLookupChainCost` and `TestLookupsKeepTheirShareInGitHubActions` pin this

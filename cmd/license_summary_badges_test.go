@@ -16,3 +16,11 @@ func TestLicenseUnresolvedBadgeIsNotCalledUnknown(t *testing.T) {
 		t.Errorf("badge = %q", out)
 	}
 }
+
+// #428: a licence the lookups could not check is not "no licence found".
+func TestLicenseUncheckedBadge(t *testing.T) {
+	out := licenseStatusBadges(display.NewTerminal(), license.AnalysisSummary{Unknown: 41, Unchecked: 36})
+	if !strings.Contains(out, "No licence found: 5") || !strings.Contains(out, "Licence not checked: 36") {
+		t.Errorf("badge = %q", out)
+	}
+}

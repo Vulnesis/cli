@@ -3,8 +3,10 @@ package license
 import (
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"strings"
 
+	"github.com/BurntSushi/toml"
 	"github.com/vulnesis/cli/internal/scan"
 )
 
@@ -34,7 +36,7 @@ func DetectLicenses(packages []scan.ScopedPackage, groups []scan.ManifestGroup) 
 			PackageName:    pkg.Name,
 			PackageVersion: pkg.Version,
 			Ecosystem:      pkg.Ecosystem,
-			Scope:          pkg.Scope,
+			Scope:          licenseScope(pkg),
 			SourceFile:     pkg.SourceFile,
 			IsDirect:       pkg.IsDirect,
 			GitHubURL:      pkg.GitHubURL,
@@ -118,6 +120,28 @@ func DetectLicenses(packages []scan.ScopedPackage, groups []scan.ManifestGroup) 
 	return result
 }
 
+// ScopeCI is the scope the licence pass gives a package that a CI pipeline puts
+// on the build machine: a GitHub Actions `uses:` pin, or a tool a workflow step
+// installs with `go install`, `pip install` or `npm i -g`. The parser scopes
+// those production, which is the right answer for the vulnerability scan (the
+// runner executes them) and the wrong one for a licence obligation, because
+// none of them ships with the project. A policy can then say `ci: ignore`.
+const ScopeCI = "ci"
+
+// licenseScope is the scope a package is evaluated under for its licence. Only
+// the licence pass rewrites it: the parser's scope travels unchanged to the
+// vulnerability scan, the SBOM and the upload, whose consumers read
+// "production" as "the runner executes this".
+//
+// The source file decides, not the source type. A `pip install` in a
+// Dockerfile is a command too, and what it installs ships in the image.
+func licenseScope(pkg scan.ScopedPackage) string {
+	if pkg.Ecosystem == "github-actions" || scan.IsCIPath(pkg.SourceFile) {
+		return ScopeCI
+	}
+	return pkg.Scope
+}
+
 // computeProvenance fills IntroducedPaths and PathCount on each PackageLicense
 // using the dependency graphs from ManifestGroups.
 func computeProvenance(packages []PackageLicense, groups []scan.ManifestGroup) {
@@ -180,6 +204,8 @@ func extractManifestLicenses(filePath string) map[string]string {
 		return extractComposerJSONLicenses(filePath)
 	case "Cargo.toml":
 		return extractCargoTOMLLicenses(filePath)
+	case "Cargo.lock":
+		return extractCargoLockLicenses(filePath)
 	case "pyproject.toml":
 		return extractPyprojectTOMLLicenses(filePath)
 	default:
@@ -264,31 +290,163 @@ func extractComposerJSONLicenses(filePath string) map[string]string {
 
 // ── Cargo.toml ────────────────────────────────────────────────────────────
 
+// cargoManifest is the part of a Cargo.toml the licence pass reads.
+type cargoManifest struct {
+	Package *struct {
+		Name string `toml:"name"`
+		// License is a string, or {workspace = true} when the crate inherits
+		// the workspace's.
+		License     any    `toml:"license"`
+		LicenseFile string `toml:"license-file"`
+	} `toml:"package"`
+	Workspace *struct {
+		Members []string `toml:"members"`
+		Exclude []string `toml:"exclude"`
+		Package struct {
+			License     string `toml:"license"`
+			LicenseFile string `toml:"license-file"`
+		} `toml:"package"`
+	} `toml:"workspace"`
+}
+
+func readCargoManifest(path string) *cargoManifest {
+	var m cargoManifest
+	if _, err := toml.DecodeFile(path, &m); err != nil {
+		return nil
+	}
+	return &m
+}
+
+// extractCargoTOMLLicenses returns the licence a crate's Cargo.toml declares,
+// under "" (the project-level key) and under the crate's name. The name is
+// what lets DetectLicenses use it: a workspace member or path crate appears in
+// the scan as a package of that name (#421), and the "" entry alone was never
+// assigned to anything.
 func extractCargoTOMLLicenses(filePath string) map[string]string {
-	data, err := os.ReadFile(filePath)
+	m := readCargoManifest(filePath)
+	if m == nil {
+		return nil
+	}
+	result := map[string]string{}
+	if m.Package == nil {
+		return result
+	}
+	if lic := cargoCrateLicense(filePath, m); lic != "" {
+		result[""] = lic
+		if m.Package.Name != "" {
+			result[m.Package.Name] = lic
+		}
+	}
+	return result
+}
+
+// cargoCrateLicense resolves the licence of the crate whose manifest is at
+// path: `license`, then `license.workspace = true` from the nearest workspace
+// root's [workspace.package], then the text of `license-file`.
+func cargoCrateLicense(path string, m *cargoManifest) string {
+	if m == nil || m.Package == nil {
+		return ""
+	}
+	dir := filepath.Dir(path)
+	switch v := m.Package.License.(type) {
+	case string:
+		if strings.TrimSpace(v) != "" {
+			return NormalizeSPDX(strings.TrimSpace(v))
+		}
+	case map[string]any:
+		if inherit, _ := v["workspace"].(bool); inherit {
+			if lic := cargoWorkspaceLicense(dir); lic != "" {
+				return lic
+			}
+		}
+	}
+	return cargoLicenseFile(dir, m.Package.LicenseFile)
+}
+
+// cargoWorkspaceLicense finds the workspace root at or above dir, the nearest
+// Cargo.toml with a [workspace] table, and returns the licence it gives its
+// members.
+func cargoWorkspaceLicense(dir string) string {
+	for {
+		if m := readCargoManifest(filepath.Join(dir, "Cargo.toml")); m != nil && m.Workspace != nil {
+			if lic := strings.TrimSpace(m.Workspace.Package.License); lic != "" {
+				return NormalizeSPDX(lic)
+			}
+			return cargoLicenseFile(dir, m.Workspace.Package.LicenseFile)
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return ""
+		}
+		dir = parent
+	}
+}
+
+// cargoLicenseFile classifies the licence text a `license-file` names,
+// relative to the manifest's directory.
+func cargoLicenseFile(dir, name string) string {
+	if strings.TrimSpace(name) == "" {
+		return ""
+	}
+	data, err := os.ReadFile(filepath.Join(dir, name))
 	if err != nil {
+		return ""
+	}
+	return ClassifyLicenseText(string(data))
+}
+
+// extractCargoLockLicenses returns the licences of the lock's local crates,
+// keyed by crate name. Cargo.lock records no licence, and an entry with no
+// `source` is a workspace member or a path dependency: no registry knows it,
+// so its own Cargo.toml is the only place its licence is written. The crates
+// looked at are the one beside the lock and the workspace members it lists.
+func extractCargoLockLicenses(lockPath string) map[string]string {
+	var lock struct {
+		Package []struct {
+			Name   string `toml:"name"`
+			Source string `toml:"source"`
+		} `toml:"package"`
+	}
+	if _, err := toml.DecodeFile(lockPath, &lock); err != nil {
+		return nil
+	}
+	local := map[string]bool{}
+	for _, p := range lock.Package {
+		if p.Source == "" && p.Name != "" {
+			local[p.Name] = true
+		}
+	}
+	if len(local) == 0 {
 		return nil
 	}
 
 	result := map[string]string{}
-	// Simple TOML parser — look for license = "..." in [package] section.
-	inPackage := false
-	for _, line := range strings.Split(string(data), "\n") {
-		trimmed := strings.TrimSpace(line)
-		if strings.HasPrefix(trimmed, "[") {
-			inPackage = strings.HasPrefix(trimmed, "[package]")
-			continue
+	add := func(manifest string) {
+		m := readCargoManifest(manifest)
+		if m == nil || m.Package == nil || !local[m.Package.Name] {
+			return
 		}
-		if inPackage && strings.HasPrefix(trimmed, "license") {
-			parts := strings.SplitN(trimmed, "=", 2)
-			if len(parts) == 2 {
-				key := strings.TrimSpace(parts[0])
-				if key == "license" {
-					val := strings.TrimSpace(parts[1])
-					val = strings.Trim(val, "\"'")
-					if val != "" {
-						result[""] = NormalizeSPDX(val)
-					}
+		if _, done := result[m.Package.Name]; done {
+			return
+		}
+		if lic := cargoCrateLicense(manifest, m); lic != "" {
+			result[m.Package.Name] = lic
+		}
+	}
+
+	dir := filepath.Dir(lockPath)
+	rootManifest := filepath.Join(dir, "Cargo.toml")
+	add(rootManifest)
+	if root := readCargoManifest(rootManifest); root != nil && root.Workspace != nil {
+		excluded := map[string]bool{}
+		for _, ex := range root.Workspace.Exclude {
+			excluded[filepath.Clean(filepath.Join(dir, ex))] = true
+		}
+		for _, member := range root.Workspace.Members {
+			matches, _ := filepath.Glob(filepath.Join(dir, member))
+			for _, md := range matches {
+				if !excluded[filepath.Clean(md)] {
+					add(filepath.Join(md, "Cargo.toml"))
 				}
 			}
 		}

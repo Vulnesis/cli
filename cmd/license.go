@@ -235,7 +235,10 @@ token (GITHUB_TOKEN, GH_TOKEN or the gh CLI's), on GitHub. The GitHub lookups
 stop while part of the token's hourly rate limit is left: half, or 80% inside
 GitHub Actions, where the job token's quota belongs to the whole repository.
 They also stop when GitHub answers with a rate limit. A license they did not
-check stays UNKNOWN, and a warning says how many repositories went unchecked.
+check, or whose lookup failed for any reason but a 404, is reported as
+lookup-incomplete (SARIF rule license-policy-lookup-incomplete, severity info),
+never as unknown-license, and no --severity gate counts it; a warning says how
+many repositories went unchecked. Run again with quota to resolve them.
 
 License findings are stored in the CycloneDX SBOM at .vulnesis/sbom.cdx.json
 alongside vulnerability findings (neither overwrites the other).
@@ -335,13 +338,7 @@ func runLicense(cmd *cobra.Command, args []string) (retErr error) {
 		return fmt.Errorf("walk failed: %w", err)
 	}
 
-	// Filter to manifests only.
-	var manifests []scan.DetectedFile
-	for _, f := range files {
-		if f.FileType == scan.FileTypeManifest && f.ManifestInfo != nil {
-			manifests = append(manifests, f)
-		}
-	}
+	manifests := licenseManifests(files)
 
 	if len(manifests) == 0 {
 		progress.Complete("no manifest files found")
@@ -498,6 +495,25 @@ func runLicense(cmd *cobra.Command, args []string) (retErr error) {
 	}
 
 	return nil
+}
+
+// licenseManifests keeps the walked files the licence pass reads. A tentative
+// manifest (a file of bare names that only looks like a requirements file) is
+// left out: the scan disregards one it cannot confirm against installed
+// packages, and the licence pass has no such confirmation, so each token in it
+// became a "package" with an unknown licence (#422).
+func licenseManifests(files []scan.DetectedFile) []scan.DetectedFile {
+	var manifests []scan.DetectedFile
+	for _, f := range files {
+		if f.FileType != scan.FileTypeManifest || f.ManifestInfo == nil {
+			continue
+		}
+		if f.ManifestInfo.Confidence == scan.ConfidenceTentative {
+			continue
+		}
+		manifests = append(manifests, f)
+	}
+	return manifests
 }
 
 // parseLicenseManifests reads the packages of every manifest, filling in the
@@ -898,8 +914,13 @@ func licenseStatusBadges(t *display.Terminal, s license.AnalysisSummary) string 
 	if s.Deprecated > 0 {
 		fmt.Fprintf(&b, "  %s Deprecated: %d\n", display.WarningMark(t), s.Deprecated)
 	}
-	if s.Unknown > 0 {
-		fmt.Fprintf(&b, "  %s No licence found: %d\n", display.CrossMark(t), s.Unknown)
+	// A licence nobody could look up (the GitHub quota ran out, say) is a gap
+	// in this run, not a licence nobody names, so it is counted apart.
+	if n := s.Unknown - s.Unchecked; n > 0 {
+		fmt.Fprintf(&b, "  %s No licence found: %d\n", display.CrossMark(t), n)
+	}
+	if s.Unchecked > 0 {
+		fmt.Fprintf(&b, "  %s Licence not checked: %d (lookup could not run or finish; run again)\n", display.WarningMark(t), s.Unchecked)
 	}
 	return b.String()
 }

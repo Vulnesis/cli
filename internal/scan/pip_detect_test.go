@@ -31,6 +31,8 @@ func TestDetectManifest_RequirementsVariations(t *testing.T) {
 		{"app.pip", "irrelevant\n", ConfidenceConfident},                            // .pip extension
 		{"deps.list", "flask==2.3.0\n    --hash=sha256:abc\n", ConfidenceConfident}, // content: versioned + hash
 		{"names.lst", "flask\nrequests\nnumpy\n", ConfidenceTentative},              // content: bare names
+		// Dotted PyPI names are not hostnames: none ends in a common TLD.
+		{"dotted.txt", "zope.interface\nweb.py\nruamel.yaml\n", ConfidenceTentative},
 	}
 	for _, c := range cases {
 		full := filepath.Join(dir, c.rel)
@@ -59,6 +61,23 @@ func TestDetectManifest_NotRequirements(t *testing.T) {
 		{"paths.txt", "src/foo.py\nsrc/bar.py\n"},                       // path separators
 		{"readme.md", "flask\nrequests\n"},                              // .md not a sniff candidate
 		{"data.txt", "key = value\nother = thing\n"},                    // assignment, not requirements
+
+		// #422: files a website or a release process keeps, whose content is
+		// one bare token, were read as requirement files.
+		{"public/CNAME", "docs.example.com\n"},
+		{"website/static/CNAME", "www.example.org\n"},
+		{"CNAME", "flask\n"}, // by name, whatever it holds
+		{"PROVIDER_VERSION", "1.4.2\n"},
+		{"VERSION", "flask\n"},
+		{"app/version", "v2.0.0-rc.1\n"},
+		{"robots.txt", "flask\n"},
+		{"ads.txt", "flask\n"},
+		{"humans.txt", "flask\n"},
+		{".well-known/security.txt", "flask\n"},
+		{"public/google1234abcd.txt", "google1234abcd\n"},
+		{"site/static/verify.txt", "abc123\n"},
+		{"hosts.txt", "example.com\napi.example.io\n"},
+		{"release.txt", "1.2.3\n"},
 	}
 	for _, c := range cases {
 		full := filepath.Join(dir, c.rel)

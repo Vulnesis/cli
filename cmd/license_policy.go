@@ -125,8 +125,10 @@ var licensePolicyInitCmd = &cobra.Command{
 The written policy is deliberately stricter than the built-in default: it flags
 proprietary licences, treats AGPL and SSPL as strong copyleft (their obligation
 triggers on network use rather than distribution, which the embedded licence
-database does not separate out), and takes development and test dependencies out
-of scope because they are not shipped.
+database does not separate out), and takes development and test dependencies,
+and the "ci" scope, out of scope because they are not shipped. The ci scope holds
+GitHub Actions pins and the tools a CI pipeline installs on the build machine;
+under any policy they are never a copyleft-in-production finding.
 
 The built-in default, used when no policy file exists, is the looser one — it
 reproduces exactly what this CLI did before policies existed, so an upgrade
@@ -307,7 +309,10 @@ carries who approved it, when, on what grounds and until when.
 An expired exception stops applying, and the finding says so rather than
 reappearing unexplained. Exempted findings are retained and badged, never
 dropped: a violation count that fell because somebody wrote an exception is a
-different fact from one that fell because the dependency was removed.
+different fact from one that fell because the dependency was removed. In the
+SARIF an exempted finding carries an external suppression whose justification is
+the reason, approver and expiry, so GitHub code scanning closes its alert; when
+the exception expires the suppression goes and the alert reopens.
 
 Subcommands:
   ls     list exceptions and their status

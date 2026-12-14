@@ -299,6 +299,11 @@ func extractLicenseFromDescription(desc string) string {
 // ── Terraform providers ──────────────────────────────────────────────────
 
 func resolveTerraformLicense(name string) string {
+	// A local module path is the repository's own code (IsThirdParty drops
+	// it); asking the registry about "../.." costs requests that cannot answer.
+	if isLocalModuleSource(name) {
+		return ""
+	}
 	// 1. Query Terraform Registry for source repo.
 	parts := strings.SplitN(name, "/", 2)
 	if len(parts) != 2 {

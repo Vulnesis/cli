@@ -72,6 +72,9 @@ func Evaluate(packages []PackageLicense, cfg EvalConfig) *AnalysisResult {
 		if pkg.LicenseSpdxID == "UNKNOWN" || strings.EqualFold(pkg.LicenseSpdxID, "non-standard") {
 			cat = CategoryUnknown
 			result.Summary.Unknown++
+			if pkg.LookupStatus == LookupUnchecked {
+				result.Summary.Unchecked++
+			}
 		}
 		result.Summary.CategoryCounts[cat]++
 	}
@@ -104,6 +107,24 @@ func Evaluate(packages []PackageLicense, cfg EvalConfig) *AnalysisResult {
 		// The project's own code and template placeholders are not
 		// dependencies, so they carry no licence obligation to report.
 		if !IsThirdParty(*pkg, cfg.SelfRepo) {
+			continue
+		}
+
+		// Rule: lookup-incomplete
+		//
+		// A licence nobody could look up is not an unknown licence. Reporting
+		// it as one made the alert flap with the GitHub quota (#428), so it is
+		// its own finding, at a severity no gate counts (LookupIncompleteSeverity).
+		if pkg.LicenseSpdxID == "UNKNOWN" && pkg.LookupStatus == LookupUnchecked {
+			if unknownSeverity(policy, cfg.Project) != "" {
+				result.Findings = append(result.Findings, findingWithProvenance(
+					FindingID("lookup-incomplete", *pkg),
+					fmt.Sprintf("License lookup incomplete for %s", pkg.PackageName),
+					fmt.Sprintf("The license of %s@%s from %s was not checked: the lookup could not run or did not finish (for example the GitHub API quota was spent). Run again with quota to resolve it.", pkg.PackageName, pkg.PackageVersion, pkg.Ecosystem),
+					LookupIncompleteSeverity, "lookup-incomplete", 1.0, *pkg,
+					[]EvidenceStep{{Rule: "lookup-incomplete", Input: pkg.PackageName, Expected: "a completed lookup", Actual: LookupUnchecked, Result: "FAIL"}},
+				))
+			}
 			continue
 		}
 
@@ -394,6 +415,9 @@ func findingWithProvenance(id, title, description, severity, category string, co
 	}
 }
 
+// isProductionScope reports whether a scope ships with the project. ScopeCI
+// does not: an AGPL action a workflow runs is not distributed, so it is not a
+// copyleft-in-production finding under any policy.
 func isProductionScope(scope string) bool {
 	switch scope {
 	case "production", "runtime", "":
@@ -401,6 +425,11 @@ func isProductionScope(scope string) bool {
 	}
 	return false
 }
+
+// LookupIncompleteSeverity is the severity of a lookup-incomplete finding.
+// "info" ranks below every threshold, so no severity gate counts it, and its
+// SARIF level is note.
+const LookupIncompleteSeverity = "info"
 
 // CountFindingsAtOrAbove counts findings at or above the given severity threshold.
 func CountFindingsAtOrAbove(findings []Finding, threshold string) int {
@@ -411,6 +440,12 @@ func CountFindingsAtOrAbove(findings []Finding, threshold string) int {
 		// that still failed the build would be no exception at all. It remains
 		// in the report, badged; only the gate ignores it.
 		if f.Exempted {
+			continue
+		}
+		// An incomplete lookup is a gap in this run, not a fact about the
+		// dependency; failing a build over the quota would be failing it at
+		// random.
+		if f.Category == "lookup-incomplete" {
 			continue
 		}
 		if severityRank(f.Severity) <= thresholdRank {
