@@ -8,7 +8,7 @@ import data.vulnetix.helpers
 metadata := {
 	"id": "VNX-1043",
 	"name": "Data Element Aggregating an Excessively Large Number of Non-Primitive Elements",
-	"description": "A class, struct or interface that holds more than 10 instance fields of non-primitive type, the CISQ maintainability measure behind CWE-1043: an object that aggregates that many other objects is hard to audit for what it exposes, serialises or retains. Reported once, on the declaration line: a Java class (including one whose extends/implements list wraps before the brace), a Go struct type, a Python class (dataclass, pydantic, attrs or any class with annotated class-level fields) and a TypeScript class, interface or object type alias, counting only fields declared directly in that body. A field is non-primitive when its type names anything other than a primitive or value type (numbers, booleans, strings, bytes, dates, times, durations, UUIDs, BigDecimal and the boxed types, error, any/unknown), so List<Order>, map[string]*Session, Optional[Cart], Role[] and the Python forward reference Mapped[\"Customer\"] count while List<String>, []byte, dict[str, str], Mapped[int], Literal[\"a\", \"b\"] and 'light' | 'dark' do not. Python fields assigned without an annotation (Django models.ForeignKey(...), self.x = ... in __init__) and TypeScript constructor parameter properties are not counted. Not reported: static fields and constants, ClassVar, fields of nested classes (counted for the nested class), method parameters, enums and records, plain JavaScript, generated code (Code generated ... DO NOT EDIT, @Generated), test code and comments. CISQ suggests 5 as a threshold; this rule uses 10 so that it reports only the outliers.",
+	"description": "A class, struct or interface that holds more than 10 instance fields of non-primitive type, the CISQ maintainability measure behind CWE-1043: an object that aggregates that many other objects is hard to audit for what it exposes, serialises or retains. Reported once, on the declaration line: a Java class (including one whose extends/implements list wraps before the brace), a Go struct type, a Python class (dataclass, pydantic, attrs or any class with annotated class-level fields) and a TypeScript class, interface or object type alias, counting only fields declared directly in that body. A field is non-primitive when its type names anything other than a primitive or value type (numbers, booleans, strings, bytes, dates, times, durations, UUIDs, BigDecimal and the boxed types, error, any/unknown). In a Go file importing the Terraform plugin framework its value types (types.String, types.Int64, types.Bool, types.List, types.Object, basetypes.*Value, jsontypes, timetypes and the like) are primitive, since a provider model mirrors its schema. So List<Order>, map[string]*Session, Optional[Cart], Role[] and the Python forward reference Mapped[\"Customer\"] count while List<String>, []byte, dict[str, str], Mapped[int], Literal[\"a\", \"b\"] and 'light' | 'dark' do not. Python fields assigned without an annotation (Django models.ForeignKey(...), self.x = ... in __init__) and TypeScript constructor parameter properties are not counted. Not reported: static fields and constants, ClassVar, fields of nested classes (counted for the nested class), method parameters, enums and records, plain JavaScript, generated code (Code generated ... DO NOT EDIT, @Generated), test code and comments. CISQ suggests 5 as a threshold; this rule uses 10 so that it reports only the outliers.",
 	"help_uri": "https://docs.vulnetix.com/sast/rules/vnx-1043/",
 	"languages": ["java", "python", "node", "go"],
 	"severity": "low",
@@ -104,36 +104,36 @@ _field_re := {
 }
 
 # Number of non-primitive fields on one line ([] when it is not a field).
-_fields(line, "java") := [1 |
+_fields(line, "java", extra) := [1 |
 	some m in regex.find_all_string_submatch_n(_field_re.java, line, 1)
 	not contains(m[1], "static")
 	not m[2] in {"return", "throw", "package", "import", "else", "new", "yield"}
-	_nonprim(m[2], "java")
+	_nonprim(m[2], "java", extra)
 ]
 
-_fields(line, "py") := [1 |
+_fields(line, "py", extra) := [1 |
 	some m in regex.find_all_string_submatch_n(_field_re.py, line, 1)
 	not m[2] in {"else", "try", "finally", "except", "lambda", "return", "case", "match", "with", "for", "while", "if", "elif"}
 	not contains(m[3], "ClassVar")
 	not contains(m[3], "(")
-	_nonprim(m[3], "py")
+	_nonprim(m[3], "py", extra)
 ]
 
-_fields(line, "ts") := [1 |
+_fields(line, "ts", extra) := [1 |
 	some m in regex.find_all_string_submatch_n(_field_re.ts, line, 1)
 	not contains(m[1], "static")
 	not contains(m[3], "{")
-	_nonprim(m[3], "ts")
+	_nonprim(m[3], "ts", extra)
 ]
 
 # Go: `a, b *T`, `name T` and an embedded `*T` / `pkg.T`.
-_fields(line, "go") := [1 |
+_fields(line, "go", extra) := [1 |
 	some m in regex.find_all_string_submatch_n("^\\t([A-Za-z_]\\w*(?:\\s*,\\s*[A-Za-z_]\\w*)*)\\s+([^\\s/`][^`]*?)\\s*(?:`[^`]*`)?\\s*(?://.*)?$", line, 1)
-	_nonprim(m[2], "go")
+	_nonprim(m[2], "go", extra)
 	some _ in split(m[1], ",")
 ] if not regex.match("^\\t\\*?[A-Za-z_][\\w.]*\\s*(?:`[^`]*`)?\\s*(?://.*)?$", line)
 
-_fields(line, "go") := [1] if regex.match("^\\t\\*?[A-Za-z_][\\w.]*\\s*(?:`[^`]*`)?\\s*(?://.*)?$", line)
+_fields(line, "go", _) := [1] if regex.match("^\\t\\*?[A-Za-z_][\\w.]*\\s*(?:`[^`]*`)?\\s*(?://.*)?$", line)
 
 # Every field line of the language carries this character.
 _field_mark := {"java": ";", "go": "\t", "py": ":", "ts": ":"}
@@ -167,7 +167,31 @@ _prim := {
 	},
 }
 
-_strip_strings(s) := regex.replace(s, "\"[^\"]*\"|'[^']*'|`[^`]*`", "S")
+# Terraform plugin framework value types. A provider model mirrors its schema
+# one attribute to one field, and each field holds an attr.Value: a string,
+# number or bool, or an untyped container (List, Set, Map, Object, Tuple,
+# Dynamic) whose shape the schema declares, as raw List or Map is a value type
+# in Java above. They count as primitive only in a file that imports the
+# framework (or its jsontypes, timetypes, nettypes extensions), so a project's
+# own `types` package keeps its objects.
+_tf_kinds := ["String", "Int64", "Int32", "Float64", "Float32", "Number", "Bool", "List", "Set", "Map", "Object", "Tuple", "Dynamic"]
+
+_tf_prim := {n |
+	some k in _tf_kinds
+	some n in [concat("", ["types.", k]), concat("", ["basetypes.", k, "Value"])]
+} | {
+	"jsontypes.Normalized", "jsontypes.Exact", "timetypes.RFC3339", "timetypes.GoDuration",
+	"iptypes.IPv4Address", "iptypes.IPv6Address", "iptypes.IPv4Prefix", "iptypes.IPv6Prefix",
+	"cidrtypes.IPv4Prefix", "cidrtypes.IPv6Prefix",
+}
+
+_extra_prim(lang, content) := _tf_prim if _tf_file(lang, content)
+
+_extra_prim(lang, content) := set() if not _tf_file(lang, content)
+
+_tf_file("go", content) if contains(content, "github.com/hashicorp/terraform-plugin-framework")
+
+_strip_strings(s) :=regex.replace(s, "\"[^\"]*\"|'[^']*'|`[^`]*`", "S")
 
 # Python: a quoted name is a forward reference to a type ("Customer"),
 # except inside Literal[...], where the strings are values.
@@ -177,9 +201,10 @@ _type_text(t, "py") := replace(replace(t, "\"", ""), "'", "") if not contains(t,
 
 _type_text(t, lang) := _strip_strings(t) if lang != "py"
 
-_nonprim(t, lang) if {
+_nonprim(t, lang, extra) if {
 	some m in regex.find_all_string_submatch_n(`[A-Za-z_$][\w$.]*`, _type_text(t, lang), -1)
 	not m[0] in _prim[lang]
+	not m[0] in extra
 	not regex.match(`^\d`, m[0])
 }
 
@@ -200,12 +225,13 @@ findings contains finding if {
 	s := _open_line(lines, i, line, lang)
 	end := _body_end(lines, s, line, lang)
 	bi := _body_indent(lines, s, end, lang)
+	extra := _extra_prim(lang, content)
 	n := sum([c |
 		some j in helpers.span(s + 1, end - 1)
 		contains(lines[j], _field_mark[lang])
 		_indent(lines[j]) == bi
 		not helpers.is_comment_line(lines[j])
-		c := count(_fields(lines[j], lang))
+		c := count(_fields(lines[j], lang, extra))
 	])
 	n > _limit
 	finding := {

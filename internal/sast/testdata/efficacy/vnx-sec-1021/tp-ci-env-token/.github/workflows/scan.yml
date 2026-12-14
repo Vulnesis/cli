@@ -1,0 +1,9 @@
+name: scan
+on: push
+jobs:
+  snyk:
+    runs-on: ubuntu-latest
+    env:
+~>      SNYK_TOKEN: @@sample:snyk_[A-Za-z0-9]{12}[0-9][A-Za-z0-9]{27}@@
+    steps:
+      - run: snyk test

@@ -8,7 +8,7 @@ import data.vulnetix.helpers
 metadata := {
 	"id": "VNX-341",
 	"name": "Predictable from Observable State",
-	"description": "A secret is built from state an attacker can observe or estimate: the clock (time(), time(NULL), microtime(), date(), time.time(), datetime.now(), Date.now(), new Date(), getTime(), System.currentTimeMillis()/nanoTime(), Instant.now(), time.Now(), Time.now, clock(), tv_sec/tv_usec, hrtime, performance.now()), the process id (getpid(), os.getpid(), os.Getpid(), getmypid(), Process.pid, process.pid, ProcessHandle pid), or the client address or host name (REMOTE_ADDR, getRemoteAddr(), request.remote_addr, req.ip, remote_ip, RemoteAddr, gethostname(), uuid.getnode()). Reported when such a value, raw or hashed, is stored under, keyed by or returned as a security name (token, password, secret, nonce, salt, OTP, CSRF, session id, session cookie value, API/secret key, reset/confirmation code), set as the value of a session or auth cookie, written with snprintf/strcpy into a buffer named for a secret, or assigned to a variable that reaches one of those within six lines. Not reported: timestamps stored as bookkeeping (iat, exp, expires, created, last_activity, login_time, token_expiry, ttl), cookie expiry arguments, a timestamp variable later used only with a lifetime added ($now + TOKEN_LIFE), error and status results of a call that takes the clock (err = signer.Sign(..., time.Now())), comparisons, a line that also draws from a CSPRNG (random_bytes, secrets, os.urandom, crypto.randomBytes, SecureRandom, crypto/rand, RAND_bytes, getrandom, uuid4), PRNG seeding (VNX-337), test files, and the pattern in comments or string literals. Identifier generators such as uniqid() and time-based UUIDs are VNX-340.",
+	"description": "A secret is built from state an attacker can observe or estimate: the clock (time(), time(NULL), microtime(), date(), time.time(), datetime.now(), Date.now(), new Date(), getTime(), System.currentTimeMillis()/nanoTime(), Instant.now(), time.Now(), Time.now, clock(), tv_sec/tv_usec, hrtime, performance.now()), the process id (getpid(), os.getpid(), os.Getpid(), getmypid(), Process.pid, process.pid, ProcessHandle pid), or the client address or host name (REMOTE_ADDR, getRemoteAddr(), request.remote_addr, req.ip, remote_ip, RemoteAddr, gethostname(), uuid.getnode()). Reported when such a value, raw or hashed, is stored under, keyed by or returned as a security name (token, password, secret, nonce, salt, OTP, CSRF, session id, session cookie value, API/secret key, reset/confirmation code), set as the value of a session or auth cookie, written with snprintf/strcpy into a buffer named for a secret, or assigned to a variable that reaches one of those within six lines. Not reported: timestamps stored as bookkeeping (iat, exp, expires, created, last_activity, login_time, token_expiry, ttl), cookie expiry arguments, a timestamp variable later used only with a lifetime added ($now + TOKEN_LIFE), error and status results of a call that takes the clock (err = signer.Sign(..., time.Now())), comparisons, a clock value passed beside other arguments to a call that is not a formatter, encoder or hash (token := githubAPIToken(u, time.Now()) checks a grant's expiry), a line that also draws from a CSPRNG (random_bytes, secrets, os.urandom, crypto.randomBytes, SecureRandom, crypto/rand, RAND_bytes, getrandom, uuid4), PRNG seeding (VNX-337), test files, and the pattern in comments or string literals. Identifier generators such as uniqid() and time-based UUIDs are VNX-340.",
 	"help_uri": "https://docs.vulnetix.com/sast/rules/vnx-341/",
 	"languages": ["c", "cpp", "python", "node", "php", "java", "kotlin", "go", "ruby"],
 	"severity": "medium",
@@ -166,9 +166,11 @@ _ctx(_, _, prefix) if {
 }
 
 # The assignment opens on the line above: `String sessionId =` / `token:`.
+# A switch label (`case "secret":`) opens a branch, not an assignment.
 _ctx(lines, i, prefix) if {
 	not _last_key(prefix)
 	i > 0
+	not regex.match(`^\s*(?:case|when|default)\b`, lines[i - 1])
 	m := regex.find_all_string_submatch_n(`([A-Za-z_$@][\w$@]*)["'\]\s]*(?::=|=|:|=>)\s*$`, lines[i - 1], 1)
 	count(m) > 0
 	_secure_name(m[0][1])
@@ -251,6 +253,7 @@ _flows(lines, i, prefix) if {
 	count(lines[j]) <= 400
 	some idx in indexof_n(lines[j], v)
 	_word_at(lines[j], idx, v)
+	not _reference_arg(substring(lines[j], 0, idx))
 	_ctx(lines, j, substring(lines[j], 0, idx))
 }
 
@@ -283,6 +286,7 @@ _flows(lines, i, prefix) if {
 	count(lines[k]) <= 400
 	some idx2 in indexof_n(lines[k], w)
 	_word_at(lines[k], idx2, w)
+	not _reference_arg(substring(lines[k], 0, idx2))
 	_ctx(lines, k, substring(lines[k], 0, idx2))
 }
 
@@ -306,9 +310,39 @@ _quoted(b, a) if {
 	a == b
 }
 
-_in_security_context(lines, i, prefix) if _ctx(lines, i, prefix)
+_in_security_context(lines, i, prefix) if {
+	not _reference_arg(prefix)
+	_ctx(lines, i, prefix)
+}
 
 _in_security_context(lines, i, prefix) if _flows(lines, i, prefix)
+
+# A clock value passed beside other arguments to a call that does not build a
+# string or digest from them is a reference time, not the secret's source:
+# `token := githubAPIToken(u, time.Now())` and `store.Lookup(name, now)` read
+# the clock to check a grant's expiry. The innermost open call decides: a
+# formatter, encoder or hash (Sprintf, format, md5, FormatInt, join) still
+# builds the value from it, and so does any call taking the clock first.
+_reference_arg(prefix) if {
+	oc := _open_call(prefix)
+	contains(oc[1], ",")
+	not regex.match(_builder_re, oc[0])
+}
+
+_builder_re := `(?i)(?:^|[.:_])(?:s?n?printf|sprint\w*|fmt\w*|format\w*|join|concat|str|string|tostring|to_s|valueof|itoa|quote|hash\w*|\w*digest|md5\w*|sha\d*\w*|hmac\w*|crypt\w*|encode\w*|\w*hex\w*|base64\w*|b64\w*|update|write\w*|append|sum\d*|mac|sign\w*|seed\w*)$`
+
+# [callee, arguments so far] of the innermost call still open at the end of
+# prefix. String literals and closed groups (three levels deep) are removed
+# first, so the commas left are the open call's own.
+_open_call(prefix) := [m[1], m[2]] if {
+	c0 := regex.replace(prefix, `"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'`, `""`)
+	c1 := regex.replace(c0, `\([^()]*\)`, "")
+	c2 := regex.replace(c1, `\([^()]*\)`, "")
+	c3 := regex.replace(c2, `\([^()]*\)`, "")
+	ms := regex.find_all_string_submatch_n(`([A-Za-z_$][\w$.:]*)\s*\(([^()]*)$`, c3, 1)
+	count(ms) > 0
+	m := ms[0]
+}
 
 # The line with string literals emptied (an f-string or a Ruby "#{...}" keeps
 # its code) and any trailing comment removed.

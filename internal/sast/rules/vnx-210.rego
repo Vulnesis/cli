@@ -8,7 +8,7 @@ import data.vulnetix.helpers
 metadata := {
 	"id": "VNX-210",
 	"name": "Self-generated Error Message Containing Sensitive Information",
-	"description": "An error the program raises itself carries the value of a secret: a password, passphrase, secret, secret key, API key, private key, token, credential, DSN or connection string is concatenated, formatted or interpolated into the message of an error or an error response. Such messages travel to clients, logs, crash reporters and monitoring, so the secret leaks wherever the error does. Reported: Go fmt.Errorf, errors.New/Errorf/Wrap/Wrapf, status.Errorf, http.Error, panic, and gin c.JSON/String/AbortWithStatusJSON with a 4xx/5xx status; Python raise X(...), abort(...) and HTTPException(...); Java throw new X(...), response.sendError(...) and new ResponseStatusException(...); JavaScript/TypeScript new Error/TypeError/...Error(...), createError(...) and res.status(4xx|5xx).send/json/end(...). The secret must be a value outside any string literal (an argument, a concatenation, a %-format or .format() argument, an f-string or template-literal interpolation), named so its name ends in one of those words (password, cfg.Password, apiKey, client_secret, refreshToken, tokenString, config.getPassword()). Calls that span lines are read to their closing parenthesis. Not reported: the secret's name only inside the message text (\"password is required\"), a condition on the secret rather than its value (password ? a : b, !!token, token == null, x && y), metadata about it (password.length, len(password), secret.Name, tokenType, secretName, passwordLen), sentinel errors such as ErrInvalidToken, values passed through a call that is not a getter (hash(password)), logging calls (VNX-SEC-022 and the language logging rules cover those), and test code.",
+	"description": "An error the program raises itself carries the value of a secret: a password, passphrase, secret, secret key, API key, private key, token, credential, DSN or connection string is concatenated, formatted or interpolated into the message of an error or an error response. Such messages travel to clients, logs, crash reporters and monitoring, so the secret leaks wherever the error does. Reported: Go fmt.Errorf, errors.New/Errorf/Wrap/Wrapf, status.Errorf, http.Error, panic, and gin c.JSON/String/AbortWithStatusJSON with a 4xx/5xx status; Python raise X(...), abort(...) and HTTPException(...); Java throw new X(...), response.sendError(...) and new ResponseStatusException(...); JavaScript/TypeScript new Error/TypeError/...Error(...), createError(...) and res.status(4xx|5xx).send/json/end(...). The secret must be a value outside any string literal (an argument, a concatenation, a %-format or .format() argument, an f-string or template-literal interpolation), named so its name ends in one of those words (password, cfg.Password, apiKey, client_secret, refreshToken, tokenString, config.getPassword()). Calls that span lines are read to their closing parenthesis. Not reported: the secret's name only inside the message text (\"password is required\"), a condition on the secret rather than its value (password ? a : b, !!token, token == null, x && y), metadata about it (password.length, len(password), secret.Name, tokenType, secretName, passwordLen), a limit, size or count named for the secret it bounds (MaxMCPSecretBytes, maxTokenBytes, MAX_PASSWORD), sentinel errors such as ErrInvalidToken, values passed through a call that is not a getter (hash(password)), logging calls (VNX-SEC-022 and the language logging rules cover those), and test code.",
 	"help_uri": "https://docs.vulnetix.com/sast/rules/vnx-210/",
 	"languages": ["go", "java", "node", "python"],
 	"severity": "low",
@@ -99,7 +99,18 @@ _leaks(text) if {
 	some m in regex.find_all_string_submatch_n(_sens_re, text, -1)
 	name := m[2]
 	not regex.match(`(?i)^err`, name)
+	not _bound_name(name)
 	_tail_ok(name, m[5])
+}
+
+# A limit, size or count named for the secret it bounds is a number, not the
+# secret: MaxMCPSecretBytes, maxTokenBytes, cfg.MinPasswordLength, NUM_TOKENS.
+# The prefix must end at a word boundary, so maximSecret and minterToken
+# remain values.
+_bound_name(name) if {
+	segs := split(trim_suffix(name, "()"), ".")
+	last := segs[count(segs) - 1]
+	regex.match(`^(?:[Mm]ax|[Mm]in|[Ll]imit|[Nn]um|[Cc]ount|[Ss]ize|[Ll]en)(?:[A-Z_0-9]|$)|^(?:MAX|MIN|LIMIT|NUM|COUNT|SIZE|LEN)_`, last)
 }
 
 _tail_ok(_, "") := true

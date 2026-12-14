@@ -43,8 +43,9 @@ type Entry struct {
 	Message     string   `json:"message"`
 	ExampleTok  string   `json:"example_token"`
 	Deprecated  bool     `json:"deprecated"`
-	// ExcludeIdentifiers drops a token that reads as a PascalCase code identifier
-	// (APIRegionOrDefault), for patterns whose prefix is also a common word.
+	// ExcludeIdentifiers drops a token that reads as a code identifier, PascalCase
+	// (APIRegionOrDefault) or snake_case (snyk_github_branch_protection), for
+	// patterns whose prefix is also a common word or identifier prefix.
 	ExcludeIdentifiers bool `json:"exclude_identifiers"`
 }
 
