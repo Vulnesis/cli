@@ -1483,6 +1483,12 @@ func (c *Client) CliSuppressionsGet(env CliEnv, req CliSuppressionsGetRequest) (
 	return cliPostWithEnv[CliSuppressionsListData](c, "cli.suppressions-get", env, req)
 }
 
+// CliSuppressionsGetWithContext is CliSuppressionsGet bounded by ctx, retries
+// included.
+func (c *Client) CliSuppressionsGetWithContext(ctx context.Context, env CliEnv, req CliSuppressionsGetRequest) (*CliResponse[CliSuppressionsListData], error) {
+	return cliPostWithEnvContext[CliSuppressionsListData](ctx, c, "cli.suppressions-get", env, req)
+}
+
 // CliSuppressionSetRequest creates or deactivates a suppression.
 type CliSuppressionSetRequest struct {
 	Action             string `json:"action,omitempty"` // "create" | "deactivate"
@@ -1504,6 +1510,12 @@ type CliSuppressionSetRequest struct {
 // CliSuppressionsSet — POST /v2/cli.suppressions. Create or deactivate a rule.
 func (c *Client) CliSuppressionsSet(env CliEnv, req CliSuppressionSetRequest) (*CliResponse[map[string]any], error) {
 	return cliPostWithEnv[map[string]any](c, "cli.suppressions", env, req)
+}
+
+// CliSuppressionsSetWithContext is CliSuppressionsSet bounded by ctx, retries
+// included.
+func (c *Client) CliSuppressionsSetWithContext(ctx context.Context, env CliEnv, req CliSuppressionSetRequest) (*CliResponse[map[string]any], error) {
+	return cliPostWithEnvContext[map[string]any](ctx, c, "cli.suppressions", env, req)
 }
 
 // CliMalwareCurationGet — POST /v2/cli.malware-curation-get. Read-only: the

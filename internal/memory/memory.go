@@ -18,6 +18,14 @@ const (
 	FileName = "memory.yaml"
 	// maxHistory is the maximum number of historical scan records to retain.
 	maxHistory = 20
+	// HistoryFileName is where the scan history lives, inside StateDir. It is
+	// a record of this machine's runs (absolute paths, branches, counts), so
+	// it is kept out of memory.yaml, which repositories commit
+	// (Vulnesis/cli#432).
+	HistoryFileName = "scan-history.yaml"
+	// StateDir is the directory under .vulnesis/ for per-machine state. It
+	// carries its own .gitignore, so nothing in it is committed.
+	StateDir = "state"
 	// maxVDBQueries is the maximum number of VDB query log entries to retain.
 	maxVDBQueries = 50
 	// maxFindingHistory caps the per-finding history log. Every scan appends an
@@ -363,8 +371,8 @@ type SuppressionRecord struct {
 // Memory is the top-level .vulnesis/memory.yaml structure.
 type Memory struct {
 	Version      string                       `yaml:"version"`
-	LastScan     *ScanRecord                  `yaml:"last_scan,omitempty"`
-	History      []ScanRecord                 `yaml:"history,omitempty"`
+	LastScan     *ScanRecord                  `yaml:"-"`                       // kept in state/scan-history.yaml
+	History      []ScanRecord                 `yaml:"-"`                       // kept in state/scan-history.yaml
 	Findings     map[string]FindingRecord     `yaml:"findings,omitempty"`      // triage findings keyed by CVE ID
 	SASTFindings map[string]SASTFindingRecord `yaml:"sast_findings,omitempty"` // SAST findings keyed by fingerprint
 	Suppressions []SuppressionRecord          `yaml:"suppressions,omitempty"`  // "ignore" rules (rego rule id / path / finding anchored)
@@ -403,7 +411,9 @@ func Load(vulnetixDir string) (*Memory, error) {
 	path := filepath.Join(vulnetixDir, FileName)
 	data, err := os.ReadFile(path)
 	if os.IsNotExist(err) {
-		return &Memory{Version: "1"}, nil
+		m := &Memory{Version: "1"}
+		loadHistory(vulnetixDir, nil, m)
+		return m, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to read %s: %w", path, err)
@@ -418,7 +428,56 @@ func Load(vulnetixDir string) (*Memory, error) {
 		m.Version = "1"
 	}
 	normalizeTools(&m)
+	loadHistory(vulnetixDir, data, &m)
 	return &m, nil
+}
+
+// scanHistory is the shape of state/scan-history.yaml, and of the last_scan
+// and history keys memory.yaml carried before the history moved out.
+type scanHistory struct {
+	LastScan *ScanRecord  `yaml:"last_scan,omitempty"`
+	History  []ScanRecord `yaml:"history,omitempty"`
+}
+
+// loadHistory reads the scan history from the state file. A memory.yaml
+// written before the move still holds it, and is read when the state file has
+// none, so the next Save moves it out instead of losing it.
+func loadHistory(vulnetixDir string, memoryYAML []byte, m *Memory) {
+	var h scanHistory
+	if data, err := os.ReadFile(filepath.Join(vulnetixDir, StateDir, HistoryFileName)); err == nil {
+		_ = yaml.Unmarshal(data, &h)
+	}
+	if h.LastScan == nil && len(h.History) == 0 && memoryYAML != nil {
+		_ = yaml.Unmarshal(memoryYAML, &h)
+	}
+	m.LastScan, m.History = h.LastScan, h.History
+}
+
+// saveHistory writes the scan history to the state file, creating the state
+// directory with a .gitignore that ignores everything in it.
+func saveHistory(vulnetixDir string, m *Memory) error {
+	if m.LastScan == nil && len(m.History) == 0 {
+		return nil
+	}
+	dir := filepath.Join(vulnetixDir, StateDir)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return fmt.Errorf("failed to create %s: %w", dir, err)
+	}
+	ignore := filepath.Join(dir, ".gitignore")
+	if _, err := os.Stat(ignore); os.IsNotExist(err) {
+		if err := os.WriteFile(ignore, []byte("# Per-machine state written by vulnesis; never commit it.\n*\n"), 0o644); err != nil {
+			return fmt.Errorf("failed to write %s: %w", ignore, err)
+		}
+	}
+	data, err := yaml.Marshal(scanHistory{LastScan: m.LastScan, History: m.History})
+	if err != nil {
+		return fmt.Errorf("failed to marshal scan history: %w", err)
+	}
+	path := filepath.Join(dir, HistoryFileName)
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		return fmt.Errorf("failed to write %s: %w", path, err)
+	}
+	return nil
 }
 
 // normalizeTools fills in the Tool field on records persisted before the field
@@ -471,7 +530,7 @@ func Save(vulnetixDir string, m *Memory) error {
 	if err := os.WriteFile(path, data, 0o644); err != nil {
 		return fmt.Errorf("failed to write %s: %w", path, err)
 	}
-	return nil
+	return saveHistory(vulnetixDir, m)
 }
 
 // RecordScan prepends rec to History, sets LastScan, and trims history to maxHistory.
