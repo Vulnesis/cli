@@ -394,6 +394,9 @@ func findingWithProvenance(id, title, description, severity, category string, co
 	}
 }
 
+// isProductionScope reports whether a scope ships with the project. ScopeCI
+// does not: an AGPL action a workflow runs is not distributed, so it is not a
+// copyleft-in-production finding under any policy.
 func isProductionScope(scope string) bool {
 	switch scope {
 	case "production", "runtime", "":

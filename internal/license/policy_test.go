@@ -2,6 +2,8 @@ package license
 
 import (
 	"testing"
+
+	"github.com/vulnesis/cli/internal/scan"
 )
 
 func pkg(name, spdxID string, cat Category, scope string) PackageLicense {
@@ -39,7 +41,7 @@ func TestDefaultPolicyPreservesBehaviour(t *testing.T) {
 		}
 	}
 	// No scope is ignored, so no rule silently stops firing on upgrade.
-	for _, scope := range []string{"development", "dev", "test", "optional", "runtime", ""} {
+	for _, scope := range []string{"development", "dev", "test", "optional", "runtime", ScopeCI, ""} {
 		if !p.EvaluatesScope(scope, "") {
 			t.Errorf("default policy ignores scope %q; findings reported yesterday would vanish today", scope)
 		}
@@ -275,5 +277,63 @@ func TestPolicyNilSafe(t *testing.T) {
 	}
 	if p.UnknownFor("") != UnknownWarn {
 		t.Error("nil policy should warn on unknown")
+	}
+}
+
+// TestCIScope covers #419: an action a workflow runs, or a tool it installs,
+// is not distributed. It is never a copyleft-in-production finding, and the
+// recommended policy takes it out of scope entirely. The default policy still
+// evaluates the scope, so an unresolved licence on it is still reported.
+func TestCIScope(t *testing.T) {
+	agpl := LookupSPDX("AGPL-3.0-only")
+	if agpl == nil {
+		t.Fatal("AGPL-3.0-only not in SPDX database")
+	}
+	packages := []PackageLicense{
+		{PackageName: "Vulnesis/cli/sca", PackageVersion: "v1", Ecosystem: "github-actions", Scope: ScopeCI, LicenseSpdxID: "AGPL-3.0-only", Record: agpl},
+		{PackageName: "mystery-tool", PackageVersion: "1.0.0", Ecosystem: "golang", Scope: ScopeCI, LicenseSpdxID: "UNKNOWN"},
+	}
+
+	tests := []struct {
+		name        string
+		policy      *Policy
+		wantCopy    int
+		wantUnknown int
+	}{
+		{"default", nil, 0, 1},
+		{"recommended", RecommendedPolicy(), 0, 0},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			res := Evaluate(append([]PackageLicense(nil), packages...), EvalConfig{Mode: "individual", Policy: tc.policy})
+			if got := len(findingsByCategory(res, "copyleft-in-production")); got != tc.wantCopy {
+				t.Errorf("copyleft-in-production = %d, want %d", got, tc.wantCopy)
+			}
+			if got := len(findingsByCategory(res, "unknown-license")); got != tc.wantUnknown {
+				t.Errorf("unknown-license = %d, want %d", got, tc.wantUnknown)
+			}
+		})
+	}
+}
+
+func TestLicenseScope(t *testing.T) {
+	tests := []struct {
+		name string
+		pkg  scan.ScopedPackage
+		want string
+	}{
+		{"action pin", scan.ScopedPackage{Name: "actions/checkout", Ecosystem: "github-actions", Scope: "production", SourceFile: ".github/workflows/ci.yml"}, ScopeCI},
+		{"go install in a workflow", scan.ScopedPackage{Name: "golang.org/x/vuln/cmd/govulncheck", Ecosystem: "golang", Scope: "production", SourceType: scan.SourceTypeCommand, SourceFile: ".github/workflows/ci.yml"}, ScopeCI},
+		{"pip install in gitlab ci", scan.ScopedPackage{Name: "semgrep", Ecosystem: "pypi", Scope: "production", SourceType: scan.SourceTypeCommand, SourceFile: "sub/.gitlab-ci.yml"}, ScopeCI},
+		{"pip install in a Dockerfile ships", scan.ScopedPackage{Name: "flask", Ecosystem: "pypi", Scope: "production", SourceType: scan.SourceTypeCommand, SourceFile: "Dockerfile"}, "production"},
+		{"go.mod dependency", scan.ScopedPackage{Name: "github.com/spf13/cobra", Ecosystem: "golang", Scope: "production", SourceFile: "go.mod"}, "production"},
+		{"dev dependency keeps its scope", scan.ScopedPackage{Name: "jest", Ecosystem: "npm", Scope: "development", SourceFile: "package.json"}, "development"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := licenseScope(tc.pkg); got != tc.want {
+				t.Errorf("licenseScope = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }

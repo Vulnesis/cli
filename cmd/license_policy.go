@@ -125,8 +125,10 @@ var licensePolicyInitCmd = &cobra.Command{
 The written policy is deliberately stricter than the built-in default: it flags
 proprietary licences, treats AGPL and SSPL as strong copyleft (their obligation
 triggers on network use rather than distribution, which the embedded licence
-database does not separate out), and takes development and test dependencies out
-of scope because they are not shipped.
+database does not separate out), and takes development and test dependencies,
+and the "ci" scope, out of scope because they are not shipped. The ci scope holds
+GitHub Actions pins and the tools a CI pipeline installs on the build machine;
+under any policy they are never a copyleft-in-production finding.
 
 The built-in default, used when no policy file exists, is the looser one — it
 reproduces exactly what this CLI did before policies existed, so an upgrade

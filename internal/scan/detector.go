@@ -723,6 +723,27 @@ func IsCIPipelineFile(info *ManifestInfo) bool {
 	return info.Language == "ci" || info.Ecosystem == "ci" || info.Ecosystem == "github-actions"
 }
 
+// IsCIPath reports, from the path alone, whether a manifest is pipeline-as-code:
+// a GitHub Actions (or Gitea/Forgejo) workflow or action definition, or another
+// CI system's pipeline file. It reads nothing, so it also answers for a
+// package's SourceFile after the scan, where the path may be relative to a root
+// that is not the working directory. The licence pass uses it to put what a
+// pipeline installs on the build machine in the "ci" scope rather than in
+// production: none of it ships with the project.
+func IsCIPath(path string) bool {
+	if path == "" {
+		return false
+	}
+	if info, ok := ManifestFiles[filepath.Base(path)]; ok {
+		return IsCIPipelineFile(&info)
+	}
+	lower := strings.ToLower(path)
+	if (strings.HasSuffix(lower, ".yml") || strings.HasSuffix(lower, ".yaml")) && looksLikeGitHubActionsPath(path) {
+		return true
+	}
+	return looksLikeCIPipelinePath(path)
+}
+
 // looksLikeGitHubActionsPath reports whether a YAML file is a GitHub Actions
 // workflow, a Gitea/Forgejo workflow (same schema, same `uses:` pins), or a
 // composite/reusable action definition.

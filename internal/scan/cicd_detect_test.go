@@ -136,3 +136,28 @@ func TestDetectManifestCICDVendorDSLs(t *testing.T) {
 		}
 	}
 }
+
+// TestIsCIPath pins the path-only test the licence pass uses to give a
+// pipeline's packages the "ci" scope (#419). It must answer without reading
+// the file, because a package's SourceFile can be relative to another root.
+func TestIsCIPath(t *testing.T) {
+	tests := map[string]bool{
+		".github/workflows/ci.yml":          true,
+		"repo/.github/workflows/build.yaml": true,
+		".github/actions/setup/action.yml":  true,
+		".gitlab-ci.yml":                    true,
+		"Jenkinsfile":                       true,
+		".circleci/config.yml":              true,
+		"bitbucket-pipelines.yml":           true,
+		"Dockerfile":                        false,
+		"go.mod":                            false,
+		"package.json":                      false,
+		"scripts/install.sh":                false,
+		"":                                  false,
+	}
+	for path, want := range tests {
+		if got := IsCIPath(path); got != want {
+			t.Errorf("IsCIPath(%q) = %v, want %v", path, got, want)
+		}
+	}
+}

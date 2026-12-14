@@ -381,6 +381,14 @@ existed — only strong copyleft carries a severity, no scope is ignored — so 
 upgrade never turns a build red for a decision nobody made. `RecommendedPolicy()`
 is the stricter one `license policy init` writes.
 
+**CI packages are evaluated in the `ci` scope** (`license.ScopeCI`): a GitHub
+Actions pin, and anything whose source file is a CI pipeline
+(`scan.IsCIPath`, path only). Only the licence pass rewrites the scope
+(`licenseScope` in `detect.go`); the scan, SBOM and upload keep the parser's
+`production`, which there means "the runner executes this". `ci` is never
+production, so never `copyleft-in-production`; `RecommendedPolicy()` ignores
+it. A `pip install` in a Dockerfile stays production: the image ships it.
+
 Exception name matching is anchored at path-segment boundaries, **not
 substring**: a substring test makes an exception for `gpl-lib` silently cover
 `agpl-lib`, a different and stricter licence. Purl matching strips the version so

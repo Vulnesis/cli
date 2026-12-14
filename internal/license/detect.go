@@ -34,7 +34,7 @@ func DetectLicenses(packages []scan.ScopedPackage, groups []scan.ManifestGroup) 
 			PackageName:    pkg.Name,
 			PackageVersion: pkg.Version,
 			Ecosystem:      pkg.Ecosystem,
-			Scope:          pkg.Scope,
+			Scope:          licenseScope(pkg),
 			SourceFile:     pkg.SourceFile,
 			IsDirect:       pkg.IsDirect,
 			GitHubURL:      pkg.GitHubURL,
@@ -116,6 +116,28 @@ func DetectLicenses(packages []scan.ScopedPackage, groups []scan.ManifestGroup) 
 	computeProvenance(result, groups)
 
 	return result
+}
+
+// ScopeCI is the scope the licence pass gives a package that a CI pipeline puts
+// on the build machine: a GitHub Actions `uses:` pin, or a tool a workflow step
+// installs with `go install`, `pip install` or `npm i -g`. The parser scopes
+// those production, which is the right answer for the vulnerability scan (the
+// runner executes them) and the wrong one for a licence obligation, because
+// none of them ships with the project. A policy can then say `ci: ignore`.
+const ScopeCI = "ci"
+
+// licenseScope is the scope a package is evaluated under for its licence. Only
+// the licence pass rewrites it: the parser's scope travels unchanged to the
+// vulnerability scan, the SBOM and the upload, whose consumers read
+// "production" as "the runner executes this".
+//
+// The source file decides, not the source type. A `pip install` in a
+// Dockerfile is a command too, and what it installs ships in the image.
+func licenseScope(pkg scan.ScopedPackage) string {
+	if pkg.Ecosystem == "github-actions" || scan.IsCIPath(pkg.SourceFile) {
+		return ScopeCI
+	}
+	return pkg.Scope
 }
 
 // computeProvenance fills IntroducedPaths and PathCount on each PackageLicense
