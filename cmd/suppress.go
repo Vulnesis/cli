@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -42,8 +43,13 @@ var suppressCmd = &cobra.Command{
 Rules are anchored by a rego rule id (the rego file id), a finding id
 (CVE/vuln id), an inventory component value (--value: an algorithm/SPDX id,
 certificate subject, model id or purl) or a file path — optionally narrowed to
-a line. They are persisted both locally in .vulnesis/memory.yaml and — when
-authenticated — in the Vulnetix backend so the whole organisation shares them.
+a line. A rule is written to .vulnesis/memory.yaml, so it applies to this
+repository once the file is committed. 'ignore add --scope org' also saves it
+to your organisation's shared rule store (sign-in required), where it applies
+to every scan of the repository by anyone in the organisation.
+
+A rule applies on every branch. --branch records a branch on an org rule, and
+the server applies it only on that branch; local matching ignores the branch.
 
 Beyond the scanner families, --category crypto and --category ai skip matching
 components during 'vulnesis cbom' and 'vulnesis aibom'; an ignored AI component
@@ -104,12 +110,16 @@ func runSuppressAdd(cmd *cobra.Command, _ []string) error {
 	lineRange, _ := cmd.Flags().GetString("line-range")
 	lineNumber, _ := cmd.Flags().GetInt("line")
 	expiresIn, _ := cmd.Flags().GetInt("expires-in")
+	scope, err := suppressScope(cmd)
+	if err != nil {
+		return err
+	}
 
 	if strings.TrimSpace(ruleID) == "" && strings.TrimSpace(findingID) == "" &&
 		strings.TrimSpace(targetValue) == "" && strings.TrimSpace(filePath) == "" {
 		return fmt.Errorf("one of --rule, --finding, --value or --file is required")
 	}
-	category, err := normalizeSuppressCategory(category)
+	category, err = normalizeSuppressCategory(category)
 	if err != nil {
 		return err
 	}
@@ -136,10 +146,18 @@ func runSuppressAdd(cmd *cobra.Command, _ []string) error {
 	}
 
 	repoFullName := ""
-	branch := ""
 	if git != nil {
 		repoFullName = suppress.RepoFullName(git.RemoteURLs)
-		branch = git.CurrentBranch
+	}
+	// No branch unless asked for: a rule written on a pull request branch named
+	// that branch, and after the squash merge it did not apply on main
+	// (Vulnesis/cli#427).
+	branch, err := suppressBranch(cmd, git)
+	if err != nil {
+		return err
+	}
+	if scope == suppressScopeOrg && isUnauthenticatedScan() {
+		return fmt.Errorf("--scope org saves the rule to your organisation and needs a sign-in; run 'vulnesis auth login', or leave --scope at local")
 	}
 
 	now := time.Now().Unix()
@@ -166,18 +184,24 @@ func runSuppressAdd(cmd *cobra.Command, _ []string) error {
 		Origin:             "cli",
 	}
 
-	// Push to the backend first (best-effort) so we can persist the server uuid.
-	if isUnauthenticatedScan() {
-		fmt.Fprintln(os.Stderr, "note: not signed in; the rule is saved to .vulnesis/memory.yaml only. Run 'vulnesis auth login' to share rules with your organisation.")
-	}
-	if client := remoteSuppressionClient(); client != nil {
-		resp, err := client.CliSuppressionsSet(envForCliWithGit(git), toSetRequest(rec, expiresIn))
+	// An org rule goes to the backend first (best-effort) so the local copy can
+	// carry the server uuid. A local rule makes no request at all: every
+	// authenticated add used to be written org-wide, which made a repository's
+	// acceptance apply to the whole organisation (Vulnesis/cli#432).
+	shared := false
+	if client := remoteSuppressionClient(); client != nil && scope == suppressScopeOrg {
+		ctx, cancel := suppressRemoteContext(cmd)
+		resp, err := client.CliSuppressionsSetWithContext(ctx, envForCliWithGit(git), toSetRequest(rec, expiresIn))
+		cancel()
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "warning: could not save rule to Vulnetix backend (%v); saved locally only\n", err)
-		} else if resp != nil {
-			if sup, ok := resp.Data["suppression"].(map[string]any); ok {
-				if id, _ := sup["uuid"].(string); id != "" {
-					rec.UUID = id
+			fmt.Fprintf(os.Stderr, "warning: could not save the rule to your organisation (%v); saved to .vulnesis/memory.yaml only\n", err)
+		} else {
+			shared = true
+			if resp != nil {
+				if sup, ok := resp.Data["suppression"].(map[string]any); ok {
+					if id, _ := sup["uuid"].(string); id != "" {
+						rec.UUID = id
+					}
 				}
 			}
 		}
@@ -192,8 +216,55 @@ func runSuppressAdd(cmd *cobra.Command, _ []string) error {
 		return err
 	}
 
-	fmt.Printf("Suppression rule added (%s).\n", suppressAnchorLabel(rec))
+	if shared {
+		fmt.Printf("Suppression rule added (%s) to .vulnesis/memory.yaml and your organisation.\n", suppressAnchorLabel(rec))
+	} else {
+		fmt.Printf("Suppression rule added (%s) to .vulnesis/memory.yaml. Commit the file to apply it for everyone scanning this repository.\n", suppressAnchorLabel(rec))
+	}
 	return nil
+}
+
+const (
+	suppressScopeLocal = "local"
+	suppressScopeOrg   = "org"
+)
+
+// suppressRemoteTimeout bounds each request to the organisation's rule store,
+// retries included. The client's own timeout is 180s and it retries gateway
+// errors, so 'ignore add' could hang for minutes on a slow backend
+// (Vulnesis/cli#432).
+var suppressRemoteTimeout = 15 * time.Second
+
+func suppressRemoteContext(cmd *cobra.Command) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(cmdContextFor(cmd), suppressRemoteTimeout)
+}
+
+// suppressScope reads --scope: local (memory.yaml only) or org (memory.yaml
+// and the organisation's shared rule store).
+func suppressScope(cmd *cobra.Command) (string, error) {
+	scope, _ := cmd.Flags().GetString("scope")
+	switch strings.ToLower(strings.TrimSpace(scope)) {
+	case "", suppressScopeLocal:
+		return suppressScopeLocal, nil
+	case suppressScopeOrg, "organisation", "organization":
+		return suppressScopeOrg, nil
+	default:
+		return "", fmt.Errorf("invalid --scope %q: must be local or org", scope)
+	}
+}
+
+// suppressBranch reads --branch. Empty means every branch; "." means the
+// branch checked out now.
+func suppressBranch(cmd *cobra.Command, git *gitctx.GitContext) (string, error) {
+	branch, _ := cmd.Flags().GetString("branch")
+	branch = strings.TrimSpace(branch)
+	if branch != "." {
+		return branch, nil
+	}
+	if git == nil || git.CurrentBranch == "" {
+		return "", fmt.Errorf("--branch=. needs a git checkout on a branch")
+	}
+	return git.CurrentBranch, nil
 }
 
 // remoteSuppressionClient returns a client for the organisation's shared rule
@@ -291,7 +362,10 @@ func runSuppressList(cmd *cobra.Command, _ []string) error {
 		if git != nil {
 			req.RepositoryFullName = suppress.RepoFullName(git.RemoteURLs)
 		}
-		if resp, err := client.CliSuppressionsGet(envForCliWithGit(git), req); err == nil && resp != nil {
+		ctx, cancel := suppressRemoteContext(cmd)
+		resp, err := client.CliSuppressionsGetWithContext(ctx, envForCliWithGit(git), req)
+		cancel()
+		if err == nil && resp != nil {
 			for _, s := range resp.Data.Suppressions {
 				// A rule a VexSource made is listed under its owner and by the
 				// vulnerability it is about: it has no rule id, and the source, not
@@ -335,16 +409,9 @@ func runSuppressRemove(cmd *cobra.Command, _ []string) error {
 	if git != nil {
 		repoFullName = suppress.RepoFullName(git.RemoteURLs)
 	}
-
-	// A rule a VexSource made is not this command's to remove: the source's next
-	// refresh would put it back, and removing it here would hide where it
-	// really comes from. Say so before touching anything.
-	var owned map[string]vdb.CliSuppression
-	if client := remoteSuppressionClient(); client != nil {
-		owned = vexOwnedRules(client, git)
-	}
-	if r, ok := owned[uuid]; ok && uuid != "" {
-		return vexOwnedError(r)
+	scope, err := suppressScope(cmd)
+	if err != nil {
+		return err
 	}
 
 	mem, err := memory.Load(vulnetixDir)
@@ -355,6 +422,26 @@ func runSuppressRemove(cmd *cobra.Command, _ []string) error {
 	// uuid or ruleId, and an inventory rule has no ruleId — without the uuids
 	// the local rule would go quiet while the org-wide one stayed in force.
 	remoteUUIDs := mem.MatchingSuppressionUUIDs(uuid, anchorID, repoFullName)
+
+	// The organisation's store is touched only for a rule that lives there: one
+	// whose local copy carries a server uuid, one named by uuid (local-only
+	// rules have none), or any rule with --scope org. Removing a local rule
+	// makes no request.
+	var client *vdb.Client
+	if scope == suppressScopeOrg || len(remoteUUIDs) > 0 || uuid != "" {
+		client = remoteSuppressionClient()
+	}
+
+	// A rule a VexSource made is not this command's to remove: the source's next
+	// refresh would put it back, and removing it here would hide where it
+	// really comes from. Say so before touching anything.
+	var owned map[string]vdb.CliSuppression
+	if client != nil {
+		owned = vexOwnedRules(cmd, client, git)
+	}
+	if r, ok := owned[uuid]; ok && uuid != "" {
+		return vexOwnedError(r)
+	}
 	// A memory.yaml written by a CLI that synced every remote rule can hold a
 	// VexSource's rule under a local copy; the copy goes, the source's rule stays.
 	kept := remoteUUIDs[:0:0]
@@ -373,19 +460,21 @@ func runSuppressRemove(cmd *cobra.Command, _ []string) error {
 		return err
 	}
 
-	if client := remoteSuppressionClient(); client != nil {
+	if client != nil {
 		reason, _ := cmd.Flags().GetString("reason")
 		if len(remoteUUIDs) == 0 && !leftOwned {
 			remoteUUIDs = []string{uuid}
 		}
 		for _, id := range remoteUUIDs {
-			_, err := client.CliSuppressionsSet(envForCliWithGit(git), vdb.CliSuppressionSetRequest{
+			ctx, cancel := suppressRemoteContext(cmd)
+			_, err := client.CliSuppressionsSetWithContext(ctx, envForCliWithGit(git), vdb.CliSuppressionSetRequest{
 				Action:             "deactivate",
 				UUID:               id,
 				RuleID:             anchorID,
 				RepositoryFullName: repoFullName,
 				DeactivatedReason:  reason,
 			})
+			cancel()
 			if err != nil {
 				fmt.Fprintf(os.Stderr, "warning: could not deactivate remotely (%v)\n", err)
 			}
@@ -405,7 +494,9 @@ func runSuppressSync(cmd *cobra.Command, _ []string) error {
 	if git != nil {
 		req.RepositoryFullName = suppress.RepoFullName(git.RemoteURLs)
 	}
-	resp, err := client.CliSuppressionsGet(envForCliWithGit(git), req)
+	ctx, cancel := suppressRemoteContext(cmd)
+	resp, err := client.CliSuppressionsGetWithContext(ctx, envForCliWithGit(git), req)
+	cancel()
 	if err != nil {
 		return fmt.Errorf("fetch remote rules: %w", err)
 	}
@@ -526,6 +617,9 @@ func init() {
 	suppressAddCmd.Flags().String("line-range", "", "Line range within the file (e.g. 10-14)")
 	suppressAddCmd.Flags().Int("line", 0, "Single line within the file to narrow the rule to (requires --file)")
 	suppressAddCmd.Flags().Int("expires-in", 0, "Auto-expire the rule after N days (0 = never)")
+	suppressAddCmd.Flags().String("scope", suppressScopeLocal, "Where the rule applies: local (.vulnesis/memory.yaml, this repository) or org (also your organisation's shared rule store; needs sign-in)")
+	suppressAddCmd.Flags().String("branch", "", "Branch an org rule applies on (\".\" for the current branch); empty applies on every branch")
+	suppressRemoveCmd.Flags().String("scope", suppressScopeLocal, "local deactivates memory.yaml rules (and their org copies, if they have one); org also deactivates matching org rules by rule id")
 
 	suppressRemoveCmd.Flags().String("uuid", "", "Suppression uuid to deactivate")
 	suppressRemoveCmd.Flags().String("rule", "", "Deactivate rules matching this rego rule id")
@@ -541,12 +635,14 @@ func init() {
 // git's repository. Best effort: a server that cannot be reached, or one that
 // predates the VEX fields, gives none, and the server refuses such a
 // deactivation itself.
-func vexOwnedRules(client *vdb.Client, git *gitctx.GitContext) map[string]vdb.CliSuppression {
+func vexOwnedRules(cmd *cobra.Command, client *vdb.Client, git *gitctx.GitContext) map[string]vdb.CliSuppression {
 	req := vdb.CliSuppressionsGetRequest{ActiveOnly: false}
 	if git != nil {
 		req.RepositoryFullName = suppress.RepoFullName(git.RemoteURLs)
 	}
-	resp, err := client.CliSuppressionsGet(envForCliWithGit(git), req)
+	ctx, cancel := suppressRemoteContext(cmd)
+	defer cancel()
+	resp, err := client.CliSuppressionsGetWithContext(ctx, envForCliWithGit(git), req)
 	if err != nil || resp == nil {
 		return nil
 	}

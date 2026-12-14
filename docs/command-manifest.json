@@ -2204,6 +2204,7 @@
       "short": "Add a suppression rule",
       "flags": [
         "artifact-manifest",
+        "branch",
         "category",
         "disable-memory",
         "expires-in",
@@ -2218,6 +2219,7 @@
         "path",
         "reason",
         "rule",
+        "scope",
         "silent",
         "type",
         "value",
@@ -2251,6 +2253,7 @@
         "path",
         "reason",
         "rule",
+        "scope",
         "silent",
         "uuid",
         "value",
