@@ -21,6 +21,8 @@ import (
 	"regexp"
 	"strings"
 	"text/template"
+
+	"github.com/Vulnesis/vdb-sca-match/cwss"
 )
 
 // Entry is one secret-detection pattern in the catalog.
@@ -84,17 +86,11 @@ func severityLevel(sev string) string {
 	}
 }
 
-func cwssFor(sev string) string {
-	switch sev {
-	case "critical":
-		return "CWSS:1.0/TI:H/AP:A/AL:H/IC:H/FC:H/RP:H/RL:H/AV:N/AS:L/IN:L/SC:N/CONF:N/T:A/P:H"
-	case "high":
-		return "CWSS:1.0/TI:H/AP:A/AL:M/IC:H/FC:H/RP:H/RL:H/AV:N/AS:L/IN:L/SC:N/CONF:N/T:A/P:M"
-	case "medium":
-		return "CWSS:1.0/TI:M/AP:A/AL:M/IC:M/FC:M/RP:H/RL:H/AV:N/AS:L/IN:L/SC:N/CONF:N/T:A/P:M"
-	default:
-		return "CWSS:1.0/TI:L/AP:A/AL:L/IC:L/FC:L/RP:H/RL:H/AV:N/AS:L/IN:L/SC:N/CONF:N/T:A/P:L"
-	}
+// cwssFor derives the rule's CWSS vector from the same inputs, and with the
+// same function, as internal/sast/cwssgen, so running this generator on its
+// own writes exactly the vectors cwssgen would (Vulnesis/cli#437).
+func cwssFor(sev string, cwe []int, tags []string) string {
+	return cwss.Derive(cwss.Input{Severity: sev, Kind: "secrets", CWEs: cwe, Tags: tags}).Vector()
 }
 
 func ruleID(id int) string  { return fmt.Sprintf("VNX-SEC-%03d", id) }
@@ -294,7 +290,7 @@ func main() {
 			HelpURI:            fmt.Sprintf("https://docs.vulnetix.com/sast/rules/secrets/%s/#%s", e.Category, docAnchor(e.ID)),
 			Severity:           e.Severity,
 			Level:              severityLevel(e.Severity),
-			CWSS:               cwssFor(e.Severity),
+			CWSS:               cwssFor(e.Severity, cwe, tags),
 			NameJSON:           jsonStr(e.Name),
 			DescJSON:           jsonStr(e.Description),
 			MessageJSON:        jsonStr(e.Message),

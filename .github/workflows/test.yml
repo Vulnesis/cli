@@ -43,6 +43,24 @@ jobs:
           fi
         shell: bash
 
+      - name: Generated rules match their generators
+        run: |
+          # secretsgen renders the VNX-SEC rules from catalog.json and cwssgen
+          # derives every rule's CWSS vector. Each must reproduce the committed
+          # files on its own: secretsgen once wrote stale vectors that only the
+          # cwssgen run after it hid (Vulnesis/cli#437).
+          # The diff is checked after each, so the second cannot hide the first.
+          check() {
+            if ! git diff --quiet -- internal/sast/rules; then
+              echo "::error::internal/sast/rules differs from what $1 generates. Run 'just gen-secrets' and commit the result."
+              git diff --stat -- internal/sast/rules
+              exit 1
+            fi
+          }
+          go run ./internal/sast/secretsgen . && check secretsgen
+          go run ./internal/sast/cwssgen && check cwssgen
+        shell: bash
+
       - name: go vet
         run: go vet ./...
         env:
