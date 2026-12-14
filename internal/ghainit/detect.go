@@ -2,6 +2,7 @@ package ghainit
 
 import (
 	"io/fs"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -30,6 +31,10 @@ type Signals struct {
 	// GoModule is a go.mod at the root, whose modules the licence scan reads
 	// from the module cache.
 	GoModule bool
+	// GoLocalReplace is a root go.mod with a replace onto a local path (=> ./x,
+	// => ../x, => /abs). The workflow checks out only this repository, so a
+	// download there stops at the first missing directory.
+	GoLocalReplace bool
 }
 
 var skipDirs = map[string]bool{".git": true, "node_modules": true, "vendor": true, ".venv": true, "venv": true,
@@ -54,6 +59,9 @@ func Detect(root string) (*Signals, error) {
 		rel, _ := filepath.Rel(root, p)
 		if rel == "go.mod" {
 			sig.GoModule = true
+			if b, err := os.ReadFile(p); err == nil {
+				sig.GoLocalReplace = hasLocalReplace(string(b))
+			}
 		}
 		if strings.HasSuffix(d.Name(), ".tf") {
 			sig.Terraform = true
@@ -109,4 +117,35 @@ func sortBy(names []string, weight map[string]int) {
 		}
 		return names[i] < names[j]
 	})
+}
+
+// hasLocalReplace reports whether a go.mod replaces a module with a filesystem
+// path: the right-hand side of a replace starts with ./, ../ or /.
+func hasLocalReplace(gomod string) bool {
+	inBlock := false
+	for _, line := range strings.Split(gomod, "\n") {
+		line = strings.TrimSpace(line)
+		if i := strings.Index(line, "//"); i >= 0 {
+			line = strings.TrimSpace(line[:i])
+		}
+		switch {
+		case line == "replace (":
+			inBlock = true
+			continue
+		case inBlock && line == ")":
+			inBlock = false
+			continue
+		case !inBlock && !strings.HasPrefix(line, "replace "):
+			continue
+		}
+		_, rhs, ok := strings.Cut(line, "=>")
+		if !ok {
+			continue
+		}
+		rhs = strings.TrimSpace(rhs)
+		if strings.HasPrefix(rhs, "./") || strings.HasPrefix(rhs, "../") || strings.HasPrefix(rhs, "/") || rhs == "." || rhs == ".." {
+			return true
+		}
+	}
+	return false
 }
