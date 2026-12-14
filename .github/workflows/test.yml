@@ -140,6 +140,12 @@ jobs:
           hits = [f for f in doc["findings"] if f["ruleId"] == "VNX-GH-105"]
           print("VNX-GH-105:", [f["message"] for f in hits])
           print("notes:", doc.get("notes"))
+          # The advisory lookup is a live GitHub API call. When the CLI says it failed
+          # (its own note), a missing finding is that outage, not a regression: warn,
+          # as for the rate limit above.
+          if not hits and any("advisory lookups failed" in n for n in (doc.get("notes") or [])):
+              print("::warning::GitHub advisory lookups failed; the live VNX-GH-105 check did not run")
+              sys.exit(0)
           assert any("CVE-2025-30066" in f["message"] for f in hits), "VNX-GH-105 did not report CVE-2025-30066"
           PY
         shell: bash
