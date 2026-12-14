@@ -8,7 +8,7 @@ import data.vulnetix.helpers
 metadata := {
 	"id": "VNX-342",
 	"name": "Predictable Exact Value from Previous Values",
-	"description": "A secret is the next value of a counter, so anyone who has seen one value (their own session id, reset code or token) knows the next one exactly. Reported: an increment (++x, x++, x += 1, x + 1, incrementAndGet/getAndIncrement/addAndGet, Go atomic.AddInt64/Uint64 and .Add(1), Python next(counter), Ruby .succ/.next) of a variable named as a counter or previous value (count, ctr, seq, last, prev, next, serial, latest, max, id, num) or for a secret, whose target is itself named for a secret (sessionId++, $_SESSION['last_session_id']++), or whose result is stored under, returned as, or set as the cookie value of a secret (token, password, session id, reset/confirmation/invite code, OTP, CSRF, API key), on the same line, through a standalone increment of a variable used as a secret within four lines, or through a variable that reaches one within six lines. Languages: Java, Kotlin, Python, JavaScript/TypeScript, PHP, Ruby, Go. Not reported: anonymous loop variables (i++, n += 1), counters used as nonces, IVs, JWT ids or sequence numbers (uniqueness is all they need), HOTP/HMAC over a counter, lines that also draw from a CSPRNG, counts, indexes, attempts and other bookkeeping names, loop headers, test files, and the pattern in comments or string literals. A secret mixing a counter with the clock is also VNX-341.",
+	"description": "A secret is the next value of a counter, so anyone who has seen one value (their own session id, reset code or token) knows the next one exactly. Reported: an increment (++x, x++, x += 1, x + 1, incrementAndGet/getAndIncrement/addAndGet, Go atomic.AddInt64/Uint64 and .Add(1), Python next(counter), Ruby .succ/.next) of a variable named as a counter or previous value (count, ctr, seq, last, prev, next, serial, latest, max, id, num) or for a secret, whose target is itself named for a secret (sessionId++, $_SESSION['last_session_id']++), or whose result is stored under, returned as, or set as the cookie value of a secret (token, password, session id, reset/confirmation/invite code, OTP, CSRF, API key), on the same line, through a standalone increment of a variable used as a secret within four lines, or through a variable that reaches one within six lines. Languages: Java, Kotlin, Python, JavaScript/TypeScript, PHP, Ruby, Go. Not reported: anonymous loop variables (i++, n += 1), counters used as nonces, IVs, JWT ids or sequence numbers (uniqueness is all they need), HOTP/HMAC over a counter, lines that also draw from a CSPRNG, counts, indexes, attempts and other bookkeeping names (including plurals such as r.Secrets++), a bare `token` handle in a function or type about pages, staging, lexers, parsers or cursors, loop headers, test files, and the pattern in comments or string literals. A secret mixing a counter with the clock is also VNX-341.",
 	"help_uri": "https://docs.vulnetix.com/sast/rules/vnx-342/",
 	"languages": ["java", "kotlin", "python", "node", "php", "ruby", "go"],
 	"severity": "medium",
@@ -31,6 +31,8 @@ _rule_negative_words := {
 	"request", "req", "msg", "message", "page", "cursor", "line", "row", "col",
 	"char", "lexer", "parser", "scanner", "stream", "buffer", "ptr", "depth",
 	"level", "indent", "generation", "epoch", "notifier", "listener", "callback",
+	# a plural is a count of secrets (r.Secrets++, passwords += 1), not one
+	"secrets", "passwords", "passcodes", "passwds", "apikeys", "sessionids", "sessiontokens",
 }
 
 # ── Security context ──────────────────────────────────────────────────────
@@ -173,9 +175,11 @@ _ctx(_, _, prefix) if {
 }
 
 # The assignment opens on the line above: `String sessionId =` / `token:`.
+# A switch label (`case "secret":`) opens a branch, not an assignment.
 _ctx(lines, i, prefix) if {
 	not _last_key(prefix)
 	i > 0
+	not regex.match(`^\s*(?:case|when|default)\b`, lines[i - 1])
 	m := regex.find_all_string_submatch_n(`([A-Za-z_$@][\w$@]*)["'\]\s]*(?::=|=|:|=>)\s*$`, lines[i - 1], 1)
 	count(m) > 0
 	_secure_name(m[0][1])
@@ -436,7 +440,32 @@ _reportable(lines, i, kind, text, target, line) if {
 	_strong_enough(kind, _target_name(target))
 	idx := indexof(line, text)
 	idx >= 0
+	not _handle_token(lines, i, substring(line, 0, idx))
 	_ctx(lines, i, substring(line, 0, idx))
+}
+
+# A value called only `token` in a function or type about pages, lexers or
+# cursors is a handle that only needs to be unique (`func (p *WebPages)
+# stage(...)`: token := "w" + strconv.FormatUint(p.seq.Add(1), 36)), not a
+# credential. A qualified name (sessionToken, resetToken) is still a secret.
+# Only the header up to the function's name is read (the Go receiver type and
+# the name), so a parameter called `page` does not count.
+_handle_owner_words := {
+	"page", "pages", "pager", "paging", "pagination", "stage", "staged", "staging",
+	"lexer", "lex", "parser", "scanner", "tokenizer", "cursor", "cursors",
+}
+
+_handle_token(lines, i, prefix) if {
+	_words(_last_key(prefix)) == ["token"]
+	some w in _words(_enclosing_owner(lines, i))
+	w in _handle_owner_words
+}
+
+_enclosing_owner(lines, i) := substring(h, 0, indexof(h, n) + count(n)) if {
+	js := [k | some k in numbers.range(max([0, i - 40]), i); _fn_name(lines[k])]
+	count(js) > 0
+	h := lines[max(js)]
+	n := _fn_name(h)
 }
 
 # C: a standalone increment, and the variable is used as a secret within

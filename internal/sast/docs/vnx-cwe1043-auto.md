@@ -16,6 +16,8 @@ What is counted:
 
 A field is non-primitive when its type names anything other than a primitive or value type: numbers, booleans, strings, bytes, dates, times, durations, UUIDs, `BigDecimal`, the boxed types, `error` and `any`/`unknown`. So `List<Order>`, `map[string]*Session`, `Optional[Cart]` and `Role[]` count, while `List<String>`, `[]byte`, `dict[str, str]` and `'light' | 'dark'` do not.
 
+In a Go file that imports the Terraform plugin framework (`github.com/hashicorp/terraform-plugin-framework` or its `jsontypes`, `timetypes` and `nettypes` extensions), the framework's value types are primitive too: `types.String`, `types.Int64`, `types.Int32`, `types.Float64`, `types.Float32`, `types.Number`, `types.Bool`, the untyped containers `types.List`, `types.Set`, `types.Map`, `types.Object`, `types.Tuple` and `types.Dynamic`, their `basetypes.*Value` forms, `jsontypes.Normalized`/`Exact`, `timetypes.RFC3339`/`GoDuration` and the `iptypes`/`cidrtypes` addresses. A provider model mirrors its schema one attribute to one field, and every such field holds an `attr.Value` whose shape the schema declares, as a raw `List` or `Map` is a value type in Java. A project's own `types` package, in a file without that import, keeps its objects, and domain objects in a framework file (`*api.Client`) still count.
+
 Not reported: fields of a nested class (they count toward the nested class), method parameters, enums, plain JavaScript, generated code (`Code generated ... DO NOT EDIT`, `@Generated`), test code and comments. CISQ suggests 5 as the threshold; this rule uses 10 so that it reports only the outliers.
 
 **Severity:** Low | **CWE:** [CWE-1043](https://cwe.mitre.org/data/definitions/1043.html)

@@ -79,6 +79,24 @@ if tok.RefreshToken != login.RefreshToken { ... }
 return creds.APIKey == CommunityAPIKey
 ```
 
+Change detection is not reported even when a hash call sits just above it, as long as neither side is named for, or assigned from, what a caller sent. It is recognised in two shapes: the stored side is overwritten with the other on one of the six lines below, or one side is named for the previous value (`prev`, `previous`, `old`, `last`, `cached`) and the other for the new one (`new`, `current`, `cur`, `fresh`, `latest`):
+
+```go
+sig := state.Signature()        // a sha256 of the state
+if sig == a.intelSyncSig {      // has it changed since the last write?
+	return
+}
+a.intelSyncSig = sig
+```
+
+```python
+new_digest = hashlib.sha256(fh.read()).hexdigest()
+if new_digest == previous_digest:
+    return None
+```
+
+A signature read from a request is still reported in either shape (`newSig := r.Header.Get("X-Signature")` compared with `previousSig`).
+
 The byte-loop form (`expected[i] != supplied[i]` with an early return) keeps its own context test: code whose file name, function, class or doc comment names a MAC, signature, digest or secret.
 
 Not flagged: presence checks against an empty string, `null`, `None`, `nil`, a boolean or a number; comparisons with an ALL_CAPS constant or after `typeof` (lexer token kinds); `.length`, `.type` and size comparisons; names that only contain `hash` (`geometryHash`, `location.hash`); lines already using `hmac.compare_digest`, `crypto.timingSafeEqual`, `hmac.Equal`, `hash_equals`, `secure_compare` or `MessageDigest.isEqual`; comments, strings and test files.

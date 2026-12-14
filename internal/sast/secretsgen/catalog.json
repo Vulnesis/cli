@@ -26271,6 +26271,7 @@
     "severity": "high",
     "strategy": "fixed_prefix",
     "token_pattern": "\\b(snyk_[A-Za-z0-9_-]{20,60})\\b",
+    "exclude_identifiers": true,
     "keywords": [
       "snyk_"
     ],

@@ -7,7 +7,7 @@ import data.vulnetix.helpers
 metadata := {
 	"id": "VNX-CRYPTO-008",
 	"name": "Timing attack via direct comparison of secrets",
-	"description": "A MAC, signature, digest or secret token is checked with an ordinary equality comparison, which stops at the first differing byte, so response time tells an attacker how much of a forged value is right. Reported: ==, !=, === or !== (Python, Node.js, Go, PHP, Ruby, Java) where one operand is named as a secret value (signature, sig, hmac, mac, digest, hexdigest, token, secret, csrf/xsrf, otp, api_key, including camelCase and snake_case forms such as expectedSignature, csrfToken, x-signature, HTTP_X_HUB_SIGNATURE) and the other is a real value; Java a.equals(b), Arrays.equals and Objects.equals with such an operand; Go bytes.Equal with such an operand; any equality comparison on a line that computes an HMAC (hmac.new, createHmac, hash_hmac, OpenSSL::HMAC, Mac.doFinal, mac.Sum); a header read by literal name counts as named by its key (headers.get(\"X-Hub-Signature-256\"), r.Header.Get(\"X-Signature\")), and a literal prefix glued to the value ('sha256=' + expected) is looked through; and a hand-written byte loop that returns at the first difference (if (expected[i] != supplied[i]) return false) in code whose file name, or the 40 lines above (function, class, doc comment), names a MAC, HMAC, signature, digest or secret. An equality comparison is reported only in a verification context, because a timing attack needs one operand the caller supplies: an HMAC, hash or signing call on the line or one of the five above; an enclosing function named verify, validate, valid, check or authenticate; an operand read from a request, header, param, body, cookie or argument, or named for what was supplied or what it is checked against (provided, supplied, received, given, incoming, submitted, candidate, user_, client_, request, header, input, got, expected, computed, calculated); an operand assigned from a request on one of the 30 lines above; or an operand that is a parameter of a request handler (@RequestParam, @RequestHeader, @PostMapping, HttpServletRequest, http.ResponseWriter). Use hmac.compare_digest, crypto.timingSafeEqual, hmac.Equal or subtle.ConstantTimeCompare, hash_equals, ActiveSupport::SecurityUtils.secure_compare or MessageDigest.isEqual. Not reported: presence checks against an empty string, null, None, undefined, nil, a boolean or a number, comparisons with an ALL_CAPS constant or a typeof test (lexer token kinds), comparisons of a .length, .type, size or count, names that only contain hash (geometryHash, location.hash), lines that already use a constant-time comparison, an XOR-accumulating loop, an element loop in code that says nothing about secrets, comparisons where neither side is supplied (two documents' digests, a cache checking its own token, change detection on a refreshed token, a credential compared with a published constant), the text inside strings and comments, and test files.",
+	"description": "A MAC, signature, digest or secret token is checked with an ordinary equality comparison, which stops at the first differing byte, so response time tells an attacker how much of a forged value is right. Reported: ==, !=, === or !== (Python, Node.js, Go, PHP, Ruby, Java) where one operand is named as a secret value (signature, sig, hmac, mac, digest, hexdigest, token, secret, csrf/xsrf, otp, api_key, including camelCase and snake_case forms such as expectedSignature, csrfToken, x-signature, HTTP_X_HUB_SIGNATURE) and the other is a real value; Java a.equals(b), Arrays.equals and Objects.equals with such an operand; Go bytes.Equal with such an operand; any equality comparison on a line that computes an HMAC (hmac.new, createHmac, hash_hmac, OpenSSL::HMAC, Mac.doFinal, mac.Sum); a header read by literal name counts as named by its key (headers.get(\"X-Hub-Signature-256\"), r.Header.Get(\"X-Signature\")), and a literal prefix glued to the value ('sha256=' + expected) is looked through; and a hand-written byte loop that returns at the first difference (if (expected[i] != supplied[i]) return false) in code whose file name, or the 40 lines above (function, class, doc comment), names a MAC, HMAC, signature, digest or secret. An equality comparison is reported only in a verification context, because a timing attack needs one operand the caller supplies: an HMAC, hash or signing call on the line or one of the five above; an enclosing function named verify, validate, valid, check or authenticate; an operand read from a request, header, param, body, cookie or argument, or named for what was supplied or what it is checked against (provided, supplied, received, given, incoming, submitted, candidate, user_, client_, request, header, input, got, expected, computed, calculated); an operand assigned from a request on one of the 30 lines above; or an operand that is a parameter of a request handler (@RequestParam, @RequestHeader, @PostMapping, HttpServletRequest, http.ResponseWriter). Use hmac.compare_digest, crypto.timingSafeEqual, hmac.Equal or subtle.ConstantTimeCompare, hash_equals, ActiveSupport::SecurityUtils.secure_compare or MessageDigest.isEqual. Not reported: presence checks against an empty string, null, None, undefined, nil, a boolean or a number, comparisons with an ALL_CAPS constant or a typeof test (lexer token kinds), comparisons of a .length, .type, size or count, names that only contain hash (geometryHash, location.hash), lines that already use a constant-time comparison, an XOR-accumulating loop, an element loop in code that says nothing about secrets, comparisons where neither side is supplied (two documents' digests, a cache checking its own token, change detection on a refreshed token, a credential compared with a published constant), change detection on a digest (the stored side overwritten with the other within six lines, or a previous/new pair of names) when neither side is supplied, the text inside strings and comments, and test files.",
 	"help_uri": "https://docs.vulnetix.com/sast/rules/vnx-crypto-008/",
 	"languages": ["python", "node", "go", "java", "php", "ruby"],
 	"severity": "medium",
@@ -275,6 +275,7 @@ findings contains finding if {
 	some i, line in lines
 	hits[line]
 	_verification(lang, lines, i, line)
+	not _change_detection(lang, lines, i, line)
 	finding := {
 		"rule_id": metadata.id,
 		"message": "A MAC, signature or secret token is compared with ordinary equality, which leaks through timing how much of a guess matches; use a constant-time comparison (hmac.compare_digest, crypto.timingSafeEqual, hmac.Equal, hash_equals, secure_compare, MessageDigest.isEqual)",
@@ -338,12 +339,7 @@ _request_src := `(?i)(?:^|[^\w])(?:req|request|params|headers?|cookies?|body|arg
 _verification(lang, lines, i, line) if {
 	some pair in _pairs(lang, _code(lang, line))
 	some op in pair
-	x := _root(op)
-	some k in numbers.range(max([0, i - 30]), i - 1)
-	t := lines[k]
-	contains(t, x)
-	regex.match(concat("", [`(?:^|[^\w.$])\$?`, x, `\s*(?:,\s*[\w$]+\s*)*:?=[^=]`]), t)
-	regex.match(_request_src, t)
+	_assigned_from_request(lines, i, op)
 }
 
 _handler_marker := `@(?:Get|Post|Put|Delete|Patch|Request)Mapping|@RequestParam|@RequestHeader|@RequestBody|@PathVariable|@CookieValue|@(?:Form|Header|Query|Cookie)Param|HttpServletRequest|http\.ResponseWriter|\*gin\.Context|echo\.Context|fiber\.Ctx|Request\s+\$request`
@@ -411,4 +407,64 @@ _decl_line(lines, i) := max(ds) if {
 _after_paren(sig) := substring(sig, p, -1) if {
 	p := indexof(sig, "(")
 	p >= 0
+}
+
+# ---------------------------------------------------------------------------
+# Change detection. A digest compared with the last digest this code computed
+# (has the file, the state, the snapshot changed?) is not a verification even
+# when a hash call sits just above it: neither side is supplied, so there is
+# no oracle. Every compared pair must be one of:
+#   - the stored side is overwritten with the other on one of the six lines
+#     below (`if sig == a.lastSig { return }; a.lastSig = sig`);
+#   - one side is named for the previous value and the other for the new one
+#     (previous_digest, oldSig / new_digest, currentSig).
+# and neither side may be named for, or assigned from, what a caller sent.
+# ---------------------------------------------------------------------------
+
+_change_detection(lang, lines, i, line) if {
+	pairs := _pairs(lang, _code(lang, line))
+	count(pairs) > 0
+	every pair in pairs {
+		_cd_pair(lines, i, pair)
+	}
+}
+
+_cd_pair(lines, i, pair) if {
+	every op in pair {
+		not _supplied_op(op)
+		not _assigned_from_request(lines, i, op)
+	}
+	_cd_evidence(lines, i, pair)
+}
+
+_cd_evidence(lines, i, [a, b]) if {
+	some k in helpers.span(i + 1, min([i + 6, count(lines) - 1]))
+	_assign_norm(lines[k]) in {concat("=", [a, b]), concat("=", [b, a])}
+}
+
+_old_name := `(?:^|[^A-Za-z])(?:prev|previous|old|last|cached)(?:[^a-z]|$)|[a-z0-9](?:Prev|Previous|Old|Last|Cached)(?:[^a-z]|$)`
+
+_new_name := `(?:^|[^A-Za-z])(?:new|current|cur|fresh|latest)(?:[^a-z]|$)|[a-z0-9](?:New|Current|Cur|Fresh|Latest)(?:[^a-z]|$)`
+
+_cd_evidence(_, _, [a, b]) if {
+	regex.match(_old_name, a)
+	regex.match(_new_name, b)
+}
+
+_cd_evidence(_, _, [a, b]) if {
+	regex.match(_new_name, a)
+	regex.match(_old_name, b)
+}
+
+# `  a.lastSig = sig;` -> `a.lastSig=sig`
+_assign_norm(l) := regex.replace(trim_space(trim_suffix(trim_space(l), ";")), `\s*:?=\s*`, "=")
+
+# an operand assigned from a request on one of the 30 lines above
+_assigned_from_request(lines, i, op) if {
+	x := _root(op)
+	some k in numbers.range(max([0, i - 30]), i - 1)
+	t := lines[k]
+	contains(t, x)
+	regex.match(concat("", [`(?:^|[^\w.$])\$?`, x, `\s*(?:,\s*[\w$]+\s*)*:?=[^=]`]), t)
+	regex.match(_request_src, t)
 }
