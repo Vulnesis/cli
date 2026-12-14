@@ -75,6 +75,12 @@ report declares what it did not fetch. The workflow `vulnesis gha init` writes p
 run (`workflow_dispatch`) reads the full `--window-days` window from GitHub. The git history
 window stays at 365 days in every case.
 
+With `publish: true` in `.vulnesis/workflow.yaml`, that workflow uploads SARIF to code scanning,
+submits the dependency graph and attests the SBOM on a push to the default branch and on a manual
+run started from the default branch. Dispatching the workflow on `main` therefore refreshes the
+open alerts without a new commit. A pull request, a release and a manual run on any other branch
+scan without publishing.
+
 The scanners that resolve licences (`sca`, `license`, `sbom`, `containers` and `scan`) ask
 GitHub for a repository's licence when the Vulnesis store, the package registry and deps.dev
 cannot name it, with the same job token. Those lookups spend from the same quota:

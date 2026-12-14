@@ -203,11 +203,18 @@ func (r *renderer) scanStep(action, gate string, with [][2]string, artifact stri
 		s.with = append(s.with, [2]string{"rules", strings.Join(rules, "\n")})
 	}
 	if r.p.Publish {
-		s.with = append(s.with, [2]string{"github-code-scanning", "${{ github.event_name == 'push' }}"})
+		s.with = append(s.with, [2]string{"github-code-scanning", publishOnDefaultBranch})
 	}
 	s.with = append(s.with, [2]string{"github-token", scanToken})
 	return s
 }
+
+// publishOnDefaultBranch is when a job publishes to GitHub (code scanning, the
+// dependency graph, attestations): a push, which the workflow only takes on the
+// default branch, or a manual run started from the default branch. Without the
+// second, a dispatched run scanned but uploaded nothing, so stale alerts stayed
+// open until the next push (Vulnesis/cli#426).
+const publishOnDefaultBranch = "${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) }}"
 
 // scanToken withholds the job token from a scanner on a pull request. With a
 // token the CLI resolves every licence the registries and deps.dev left unknown
@@ -265,8 +272,8 @@ func (r *renderer) sbomJob() job {
 	j := r.plainJob("sbom", "SBOM", "sbom")
 	j.steps[0].with[2] = [2]string{"artifact-name", "sca"}
 	if r.p.Publish {
-		j.steps[0].with = append(j.steps[0].with, [2]string{"dependency-graph", "${{ github.event_name == 'push' }}"},
-			[2]string{"attest", "${{ github.event_name == 'push' }}"})
+		j.steps[0].with = append(j.steps[0].with, [2]string{"dependency-graph", publishOnDefaultBranch},
+			[2]string{"attest", publishOnDefaultBranch})
 		j.perms = map[string]string{"contents": "write", "id-token": "write", "attestations": "write"}
 	}
 	return j
