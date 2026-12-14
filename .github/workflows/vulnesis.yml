@@ -39,7 +39,7 @@ jobs:
             Vulnesis/opa-cds-aws-tf
             Vulnesis/opa-cigna-tf
             Vulnesis/opa-aquasecurity-trivy
-          github-code-scanning: ${{ github.event_name == 'push' }}
+          github-code-scanning: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) }}
           github-token: ${{ github.event_name != 'pull_request' && github.token || '' }}
 
   sast:
@@ -64,7 +64,7 @@ jobs:
             Vulnesis/opa-cds-aws-tf
             Vulnesis/opa-cigna-tf
             Vulnesis/opa-aquasecurity-trivy
-          github-code-scanning: ${{ github.event_name == 'push' }}
+          github-code-scanning: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) }}
           github-token: ${{ github.event_name != 'pull_request' && github.token || '' }}
 
   sca-go:
@@ -82,7 +82,7 @@ jobs:
           api-key: ${{ secrets.VULNESIS_API_KEY }}
           artifact-name: sca-go
           fail-on-findings: false
-          github-code-scanning: ${{ github.event_name == 'push' }}
+          github-code-scanning: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) }}
           github-token: ${{ github.event_name != 'pull_request' && github.token || '' }}
       - uses: Vulnesis/cli/sca@v0.2.7
         if: ${{ !cancelled() }}
@@ -92,7 +92,7 @@ jobs:
           not-package-manager: go
           artifact-name: sca-go-rest
           fail-on-findings: false
-          github-code-scanning: ${{ github.event_name == 'push' }}
+          github-code-scanning: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) }}
           github-token: ${{ github.event_name != 'pull_request' && github.token || '' }}
 
   iac:
@@ -118,7 +118,7 @@ jobs:
             Vulnesis/opa-cigna-tf
             Vulnesis/opa-aquasecurity-trivy
             Vulnesis/opa-snyk-labs-iac
-          github-code-scanning: ${{ github.event_name == 'push' }}
+          github-code-scanning: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) }}
           github-token: ${{ github.event_name != 'pull_request' && github.token || '' }}
 
   containers:
@@ -143,7 +143,7 @@ jobs:
             Vulnesis/opa-cds-aws-tf
             Vulnesis/opa-cigna-tf
             Vulnesis/opa-aquasecurity-trivy
-          github-code-scanning: ${{ github.event_name == 'push' }}
+          github-code-scanning: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) }}
           github-token: ${{ github.event_name != 'pull_request' && github.token || '' }}
 
   license:
@@ -161,14 +161,14 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - run: go mod download
+      - run: "go mod download || echo \"::warning::go mod download failed; the licence scan continues with the modules fetched\""
       - uses: Vulnesis/cli/license@v0.2.7
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
           artifact-name: license
           fail-on-findings: false
-          github-code-scanning: ${{ github.event_name == 'push' }}
+          github-code-scanning: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) }}
           github-token: ${{ github.event_name != 'pull_request' && github.token || '' }}
 
   cbom:
@@ -240,8 +240,8 @@ jobs:
           artifact-name: sca
           fail-on-findings: false
           github-token: ${{ github.event_name != 'pull_request' && github.token || '' }}
-          dependency-graph: ${{ github.event_name == 'push' }}
-          attest: ${{ github.event_name == 'push' }}
+          dependency-graph: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) }}
+          attest: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) }}
 
   gha-status:
     name: gha-status

@@ -411,3 +411,41 @@ func TestHasLocalReplace(t *testing.T) {
 		}
 	}
 }
+
+// A manual run from the default branch publishes like a push, so dispatching
+// the workflow refreshes stale code-scanning alerts (Vulnesis/cli#426).
+func TestDispatchFromTheDefaultBranchPublishes(t *testing.T) {
+	p := DefaultPolicy()
+	p.Publish = true
+	out := Render(p, &Signals{Languages: []string{"go"}, Managers: []string{"go"}}, Options{})
+	var wf struct {
+		Jobs map[string]struct {
+			Steps []struct {
+				Uses string            `yaml:"uses"`
+				With map[string]string `yaml:"with"`
+			} `yaml:"steps"`
+		} `yaml:"jobs"`
+	}
+	if err := yaml.Unmarshal([]byte(out), &wf); err != nil {
+		t.Fatalf("rendered workflow is not YAML: %v\n%s", err, out)
+	}
+	want := "${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) }}"
+	var seen int
+	for id, job := range wf.Jobs {
+		for _, s := range job.Steps {
+			for _, key := range []string{"github-code-scanning", "dependency-graph", "attest"} {
+				got, ok := s.With[key]
+				if !ok {
+					continue
+				}
+				seen++
+				if got != want {
+					t.Errorf("%s %s = %q, want %q", id, key, got, want)
+				}
+			}
+		}
+	}
+	if seen < 3 {
+		t.Errorf("expected code scanning, dependency graph and attest inputs, saw %d:\n%s", seen, out)
+	}
+}
