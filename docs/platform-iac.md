@@ -13,10 +13,11 @@ is one `vulnesis config kinds` lists: a config-schemas kind, or a local kind (be
 |---|---|
 | A file in `.vulnesis/config` with no `vulnetix.com/v1` content (SARIF, CycloneDX, OpenVEX, memory, credentials) | Skipped; a note is printed only with `-v` |
 | A `vulnetix.com/v1` document whose kind is unknown | Error |
+| A document whose `apiVersion` is another version of `vulnetix.com` or `vulnes.is` (`vulnetix.com/v2`, `vulnes.is/v1`) | Error: skipping it would leave its objects out of the plan, and `apply --prune` would delete them |
 | A file that mixes documents with other content | Error |
 | A well-known file holding the wrong kind | Error |
 | A file named with `-f` that is not a document | Error |
-| A folder file that does not parse but contains `vulnetix.com/v1` | Error (a broken document is never skipped) |
+| A folder file that does not parse but declares a `vulnetix.com/` or `vulnes.is/` apiVersion | Error (a broken document is never skipped) |
 
 ## Where documents are found
 

@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -183,6 +184,8 @@ func readWellKnownFile(p, kind string) ([]Document, error) {
 			docs = append(docs, Document{Document: d, Path: p, Index: i + 1})
 		case UnknownKind:
 			return nil, fmt.Errorf("%s (document %d): unknown kind %q", p, i+1, k)
+		case UnknownAPIVersion:
+			return nil, unknownAPIVersionError(p, i+1, k)
 		default:
 			return nil, fmt.Errorf("%s is not a Platform IaC document (needs apiVersion: %s and kind: %s)", p, APIVersion, kind)
 		}
@@ -262,7 +265,7 @@ func readFile(p string, stdin io.Reader, required bool, notes io.Writer) ([]Docu
 	if derr != nil {
 		// Unparseable. A file that says it is a document is a broken one;
 		// anything else in a folder is just not ours.
-		if required || bytes.Contains(raw, []byte(APIVersion)) {
+		if required || mentionsPlatformAPI(raw) {
 			return nil, fmt.Errorf("%s: %w", p, derr)
 		}
 		note(notes, p, "not YAML or JSON")
@@ -279,6 +282,8 @@ func readFile(p string, stdin io.Reader, required bool, notes io.Writer) ([]Docu
 				return nil, fmt.Errorf("%s (document %d): %s document has no kind", p, i+1, APIVersion)
 			}
 			return nil, fmt.Errorf("%s (document %d): unknown kind %q (known: %s)", p, i+1, kind, strings.Join(Kinds(), ", "))
+		case UnknownAPIVersion:
+			return nil, unknownAPIVersionError(p, i+1, kind)
 		default:
 			others++
 		}
@@ -292,6 +297,24 @@ func readFile(p string, stdin io.Reader, required bool, notes io.Writer) ([]Docu
 		note(notes, p, "no "+APIVersion+" documents")
 	}
 	return docs, nil
+}
+
+// unknownAPIVersionError refuses a document in a Platform IaC API group at a
+// version this CLI does not read. Skipping it would leave its objects out of
+// the plan, and with --prune that deletes them.
+func unknownAPIVersionError(p string, index int, api string) error {
+	return fmt.Errorf("%s (document %d): apiVersion %q is not supported by this CLI (it reads %s); upgrade vulnesis, or fix the apiVersion", p, index, api, APIVersion)
+}
+
+// platformAPILine matches an apiVersion key naming a Platform IaC API group,
+// in YAML or JSON. A bare URL such as https://docs.vulnetix.com/ does not.
+var platformAPILine = regexp.MustCompile(`(?m)["']?apiVersion["']?\s*:\s*["']?(vulnetix\.com|vulnes\.is)/`)
+
+// mentionsPlatformAPI reports whether raw declares a Platform IaC apiVersion,
+// so a file that fails to parse is reported as a broken document rather than
+// skipped.
+func mentionsPlatformAPI(raw []byte) bool {
+	return platformAPILine.Match(raw)
 }
 
 func note(w io.Writer, p, why string) {

@@ -63,15 +63,38 @@ const (
 	IsDoc
 	// UnknownKind is a vulnetix.com/v1 document of a kind nobody knows.
 	UnknownKind
+	// UnknownAPIVersion names a Platform IaC API group (vulnetix.com or
+	// vulnes.is) at a version this CLI does not read.
+	UnknownAPIVersion
 )
 
-// Classify sorts one decoded value.
+// apiGroups are the API groups Platform IaC documents are written in. The
+// apiVersion is moving from vulnetix.com/v1 to vulnes.is/v1 (Vulnesis/cli#416).
+var apiGroups = []string{"vulnetix.com/", "vulnes.is/"}
+
+// IsPlatformAPIVersion reports whether api names a Platform IaC API group, at
+// any version.
+func IsPlatformAPIVersion(api string) bool {
+	for _, g := range apiGroups {
+		if strings.HasPrefix(api, g) {
+			return true
+		}
+	}
+	return false
+}
+
+// Classify sorts one decoded value. A document in a Platform IaC API group
+// at another version is UnknownAPIVersion, never NotDocument: skipped as "not
+// ours", its objects looked absent, and apply --prune deleted them.
 func Classify(v any) (Class, string) {
 	m, ok := v.(map[string]any)
 	if !ok {
 		return NotDocument, ""
 	}
 	if api, _ := m["apiVersion"].(string); api != APIVersion {
+		if IsPlatformAPIVersion(api) {
+			return UnknownAPIVersion, api
+		}
 		return NotDocument, ""
 	}
 	kind, _ := m["kind"].(string)

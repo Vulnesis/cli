@@ -70,6 +70,27 @@ func TestDiscoverRules(t *testing.T) {
 		{name: "LicenseExceptions is a local kind",
 			files: map[string]string{".vulnesis/license-exceptions.yaml": "apiVersion: vulnetix.com/v1\nkind: LicenseExceptions\nblanket:\n  - license: MPL-2.0\n    reason: ok\n"},
 			want:  []string{"LicenseExceptions"}},
+		// Skipped as "not ours", a document at a newer apiVersion looked
+		// absent, and apply --prune deleted its objects (Vulnesis/cli#416).
+		{name: "a newer vulnetix.com apiVersion is an error, not a skip",
+			files: map[string]string{
+				".vulnesis/config/gate.yaml": gate,
+				".vulnesis/config/next.yaml": "apiVersion: vulnetix.com/v2\nkind: QualityGate\n",
+			},
+			wantErr: `apiVersion "vulnetix.com/v2" is not supported`},
+		{name: "the vulnes.is apiVersion is an error until this CLI reads it",
+			files:   map[string]string{".vulnesis/config/x.yaml": "apiVersion: vulnes.is/v1\nkind: QualityGate\n"},
+			wantErr: `apiVersion "vulnes.is/v1" is not supported`},
+		{name: "a broken vulnes.is document is not skipped",
+			files:   map[string]string{".vulnesis/config/x.yaml": "apiVersion: vulnes.is/v1\nkind: [\n"},
+			wantErr: "x.yaml"},
+		{name: "other apiVersions and unparseable files mentioning the site are still skipped",
+			files: map[string]string{
+				".vulnesis/config/gate.yaml": gate,
+				".vulnesis/config/k8s.yaml":  "apiVersion: apps/v1\nkind: Deployment\n",
+				".vulnesis/config/bad.yaml":  "see https://docs.vulnetix.com/ [\n",
+			},
+			want: []string{"QualityGate"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
