@@ -309,7 +309,10 @@ carries who approved it, when, on what grounds and until when.
 An expired exception stops applying, and the finding says so rather than
 reappearing unexplained. Exempted findings are retained and badged, never
 dropped: a violation count that fell because somebody wrote an exception is a
-different fact from one that fell because the dependency was removed.
+different fact from one that fell because the dependency was removed. In the
+SARIF an exempted finding carries an external suppression whose justification is
+the reason, approver and expiry, so GitHub code scanning closes its alert; when
+the exception expires the suppression goes and the alert reopens.
 
 Subcommands:
   ls     list exceptions and their status

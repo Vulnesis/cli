@@ -5,7 +5,11 @@ package license
 // /v2/cli.license can ingest license-policy violations through the unified
 // SARIFInfo + SarifResults persistence path.
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/Vulnesis/vdb-sca-match/sarif"
+)
 
 // SARIFFinding mirrors sast.Finding (kept local so this package does not
 // depend on internal/sast). The cmd layer converts these into the typed
@@ -20,6 +24,14 @@ type SARIFFinding struct {
 	PackagePurl string
 	Fingerprint string
 	Tags        []string
+
+	// Suppressed marks a finding an approved exception covers. It is still
+	// emitted, because exemptions are retained, but as a SARIF result with an
+	// external suppression, which is what makes GitHub code scanning close the
+	// alert. SuppressionJustification carries the exception's reason, id,
+	// approver and expiry. An expired exception suppresses nothing.
+	Suppressed               bool
+	SuppressionJustification string
 }
 
 // SARIFRule mirrors sast.RuleMetadata's relevant fields.
@@ -86,10 +98,39 @@ func BuildSARIFFromAnalysis(result *AnalysisResult) ([]SARIFFinding, []SARIFRule
 			PackagePurl: purl,
 			Fingerprint: fingerprint(f.ID, f.Package.PackageName, f.Package.PackageVersion),
 			Tags:        []string{"license", "policy", f.Category},
+
+			Suppressed:               f.Exempted,
+			SuppressionJustification: exemptionJustification(f),
 		})
 	}
 
 	return findings, rules
+}
+
+// exemptionJustification is the SARIF suppression justification for an
+// exempted finding: the reason, then who approved it and until when. Empty
+// when the finding is not exempted, including when its exception expired.
+func exemptionJustification(f Finding) string {
+	if !f.Exempted {
+		return ""
+	}
+	switch {
+	case f.ExemptionReason != "" && f.ExemptionLabel != "":
+		return f.ExemptionReason + " (" + f.ExemptionLabel + ")"
+	case f.ExemptionReason != "":
+		return f.ExemptionReason
+	default:
+		return f.ExemptionLabel
+	}
+}
+
+// SARIFSuppressions is the suppressions member of the SARIF result for f:
+// one accepted external suppression when an exception covers it, else nil.
+func SARIFSuppressions(f SARIFFinding) []sarif.Suppression {
+	if !f.Suppressed {
+		return nil
+	}
+	return []sarif.Suppression{{Kind: "external", State: "accepted", Justification: f.SuppressionJustification}}
 }
 
 func severityToSARIFLevel(severity string) string {

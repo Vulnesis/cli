@@ -394,7 +394,10 @@ substring**: a substring test makes an exception for `gpl-lib` silently cover
 `agpl-lib`, a different and stricter licence. Purl matching strips the version so
 an exception does not lapse on the next dependency bump. An expired exception
 stops applying and says so; exempted findings are retained, badged and counted
-separately, and only the gate ignores them.
+separately, and only the gate ignores them. In the SARIF an exempted finding
+keeps its result with an accepted `external` suppression whose justification is
+the reason, approver and expiry (`license.SARIFSuppressions`), so the GitHub
+alert closes; never drop the result instead.
 
 GitHub licence lookups (`internal/license/github.go`) are written as
 `gh api <path> --jq <expr>` calls but answered in process by `ghAPIDirect`
