@@ -250,15 +250,36 @@ func actionYAML(a action) string {
 		fmt.Fprintf(&b, "      run: bash \"%s/publish.sh\"\n", libPath(a))
 	}
 
+	// The artifact service sometimes resets a connection (ECONNRESET on
+	// CreateArtifact) after the scan itself succeeded. upload-artifact does not
+	// retry that, so the first attempt may fail quietly and a second, after a
+	// pause, decides the step: when it fails too, the job fails.
 	fmt.Fprintf(&b, `
     - name: Upload the written files as an artifact
+      id: upload
       if: ${{ !cancelled() && inputs.artifact-name != '' && steps.run.outputs.files != '' }}
-      uses: %s
+      continue-on-error: true
+      uses: %[1]s
       with:
         name: ${{ inputs.artifact-name }}
         path: ${{ steps.run.outputs.files }}
         if-no-files-found: warn
         include-hidden-files: true
+
+    - name: Wait before retrying the upload
+      if: ${{ !cancelled() && steps.upload.outcome == 'failure' }}
+      shell: bash
+      run: sleep 15
+
+    - name: Upload the written files as an artifact (retry)
+      if: ${{ !cancelled() && steps.upload.outcome == 'failure' }}
+      uses: %[1]s
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ steps.run.outputs.files }}
+        if-no-files-found: warn
+        include-hidden-files: true
+        overwrite: true
 `, uploadArtifact)
 	if a.SBOM {
 		fmt.Fprintf(&b, `
