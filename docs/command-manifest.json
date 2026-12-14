@@ -526,6 +526,8 @@
         "disable-memory",
         "fail-on-upload-error",
         "forge-window-days",
+        "history-exclude",
+        "history-secrets-timeout",
         "max-commits",
         "no-analytics",
         "no-banner",
