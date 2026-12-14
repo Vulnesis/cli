@@ -335,13 +335,7 @@ func runLicense(cmd *cobra.Command, args []string) (retErr error) {
 		return fmt.Errorf("walk failed: %w", err)
 	}
 
-	// Filter to manifests only.
-	var manifests []scan.DetectedFile
-	for _, f := range files {
-		if f.FileType == scan.FileTypeManifest && f.ManifestInfo != nil {
-			manifests = append(manifests, f)
-		}
-	}
+	manifests := licenseManifests(files)
 
 	if len(manifests) == 0 {
 		progress.Complete("no manifest files found")
@@ -498,6 +492,25 @@ func runLicense(cmd *cobra.Command, args []string) (retErr error) {
 	}
 
 	return nil
+}
+
+// licenseManifests keeps the walked files the licence pass reads. A tentative
+// manifest (a file of bare names that only looks like a requirements file) is
+// left out: the scan disregards one it cannot confirm against installed
+// packages, and the licence pass has no such confirmation, so each token in it
+// became a "package" with an unknown licence (#422).
+func licenseManifests(files []scan.DetectedFile) []scan.DetectedFile {
+	var manifests []scan.DetectedFile
+	for _, f := range files {
+		if f.FileType != scan.FileTypeManifest || f.ManifestInfo == nil {
+			continue
+		}
+		if f.ManifestInfo.Confidence == scan.ConfidenceTentative {
+			continue
+		}
+		manifests = append(manifests, f)
+	}
+	return manifests
 }
 
 // parseLicenseManifests reads the packages of every manifest, filling in the

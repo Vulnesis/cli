@@ -815,12 +815,76 @@ var reqCandidateExts = map[string]bool{
 	".text":         true,
 }
 
+// notRequirementsNames are files whose content is one bare token, which the
+// content sniff would otherwise read as a one-package requirements file: a
+// GitHub Pages CNAME holds a hostname, a VERSION file a version, and the
+// robots/ads/humans/security files are web conventions. Found as "packages"
+// with unknown licences in the 2026-12-13 sweep (#422).
+var notRequirementsNames = map[string]bool{
+	"cname": true, "version": true,
+	"robots.txt": true, "ads.txt": true, "app-ads.txt": true,
+	"security.txt": true, "humans.txt": true,
+}
+
+// notRequirementsByPath reports whether a file is ruled out of the content
+// sniff by its path alone. Besides the names above and any *_VERSION file, a
+// file directly under a public/ or static/ directory (or one level below, as
+// public/.well-known/) is a website asset: site-verification tokens and the
+// like. Only the two nearest directories are checked, because the path is
+// absolute and a checkout under /srv/static/ is not a website. A file with a
+// requirements name was already matched by looksLikeRequirementsName.
+func notRequirementsByPath(filename, lowerBase string) bool {
+	if notRequirementsNames[lowerBase] || strings.HasSuffix(lowerBase, "_version") {
+		return true
+	}
+	dir := filepath.Dir(filename)
+	for i := 0; i < 2; i++ {
+		switch strings.ToLower(filepath.Base(dir)) {
+		case "public", "static":
+			return true
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			break
+		}
+		dir = parent
+	}
+	return false
+}
+
+// reqVersionOnlyLine is a bare version string (1.4.2, v2.0.0-rc.1), which is
+// what a VERSION-style file holds and never a package name.
+var reqVersionOnlyLine = regexp.MustCompile(`^[vV]?[0-9]+(\.[0-9]+)+([.+-][0-9A-Za-z.+-]*)?$`)
+
+// hostnameTLDs are the endings that make a dotted bare token a hostname rather
+// than a dotted PyPI name (zope.interface, ruamel.yaml). The list is the common
+// generic and country TLDs; py is left out because web.py is a package.
+var hostnameTLDs = map[string]bool{
+	"com": true, "net": true, "org": true, "io": true, "dev": true, "app": true,
+	"co": true, "ai": true, "is": true, "me": true, "info": true, "biz": true,
+	"us": true, "uk": true, "de": true, "eu": true, "au": true, "ca": true,
+	"fr": true, "nl": true, "jp": true, "cn": true, "ru": true, "in": true,
+	"br": true, "xyz": true, "site": true, "online": true, "tech": true,
+	"cloud": true, "page": true, "gg": true, "tv": true, "ly": true, "fm": true,
+	"edu": true, "gov": true,
+}
+
+// looksLikeHostname reports whether a bare token is a hostname: two or more
+// labels, the last one a common TLD.
+func looksLikeHostname(s string) bool {
+	i := strings.LastIndexByte(s, '.')
+	if i <= 0 || i == len(s)-1 {
+		return false
+	}
+	return hostnameTLDs[strings.ToLower(s[i+1:])]
+}
+
 // classifyRequirementsContent reads a small prefix of a plausible file and
 // classifies it as a pip requirements file. Returns ConfidenceConfident,
 // ConfidenceTentative, or "" (not a requirements file). Gated by extension and
 // size to bound the I/O the walker incurs.
 func classifyRequirementsContent(filename, lowerBase string) string {
-	if !reqCandidateExts[filepath.Ext(lowerBase)] {
+	if !reqCandidateExts[filepath.Ext(lowerBase)] || notRequirementsByPath(filename, lowerBase) {
 		return ""
 	}
 	info, err := os.Stat(filename)
@@ -887,6 +951,11 @@ func classifyRequirementsText(content string) string {
 		case reqVersionedLine.MatchString(spec) || reqURLRefLine.MatchString(spec):
 			confident, sawName = true, true
 		case reqBareNameLine.MatchString(spec):
+			// A bare version or hostname is the content of a VERSION or
+			// CNAME-style file under another name, never a requirement.
+			if reqVersionOnlyLine.MatchString(spec) || looksLikeHostname(spec) {
+				return ""
+			}
 			sawName = true
 			if hadHash {
 				confident = true // pinned by hash → not ambiguous
