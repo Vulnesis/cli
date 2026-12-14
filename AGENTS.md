@@ -425,8 +425,12 @@ analyze's forge pass found the quota gone. So:
   pass uses. It is seeded from `/rate_limit`, which is free.
 - **Keep a larger share in Actions.** There the lookups keep 80% of the limit
   (`ciLicenseShare`), above the forge pass's half.
-- **Stop on a rate-limit answer.** What they did not check stays `UNKNOWN`,
-  and `reportGitHubLookups` says how many repositories went unchecked. In
+- **Stop on a rate-limit answer.** What they did not check, and any lookup a
+  non-404 failure cut short, stays `UNKNOWN` with `LookupStatus` set to
+  `LookupUnchecked`. The evaluator reports that as `lookup-incomplete`
+  (severity `info`, which `CountFindingsAtOrAbove` never counts), never as
+  `unknown-license`, which flapped with the quota (#428).
+  `reportGitHubLookups` says how many repositories went unchecked. In
   Actions it also logs each batch's request count.
 
 `TestLookupChainCost` and `TestLookupsKeepTheirShareInGitHubActions` pin this

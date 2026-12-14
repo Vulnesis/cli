@@ -142,3 +142,59 @@ func TestEvaluate_IndividualMode(t *testing.T) {
 		t.Error("expected at least 1 conflict in individual mode")
 	}
 }
+
+// TestEvaluate_LookupIncomplete covers #428: a licence the lookups could not
+// check is a lookup-incomplete finding, never unknown-license, and never
+// breaches a severity gate.
+func TestEvaluate_LookupIncomplete(t *testing.T) {
+	pkgs := []PackageLicense{
+		{PackageName: "actions/checkout", PackageVersion: "v4", Ecosystem: "github-actions", Scope: "production", LicenseSpdxID: "UNKNOWN", LookupStatus: LookupUnchecked},
+		{PackageName: "mystery", PackageVersion: "1.0.0", Ecosystem: "npm", Scope: "production", LicenseSpdxID: "UNKNOWN"},
+	}
+	result := Evaluate(pkgs, EvalConfig{Mode: "inclusive"})
+
+	var incomplete, unknownFor []string
+	for _, f := range result.Findings {
+		switch f.Category {
+		case "lookup-incomplete":
+			incomplete = append(incomplete, f.Package.PackageName)
+			if f.ID != FindingID("lookup-incomplete", f.Package) {
+				t.Errorf("ID = %q", f.ID)
+			}
+		case "unknown-license":
+			unknownFor = append(unknownFor, f.Package.PackageName)
+		}
+	}
+	if len(incomplete) != 1 || incomplete[0] != "actions/checkout" {
+		t.Errorf("lookup-incomplete for %v, want [actions/checkout]", incomplete)
+	}
+	if len(unknownFor) != 1 || unknownFor[0] != "mystery" {
+		t.Errorf("unknown-license for %v, want [mystery]", unknownFor)
+	}
+
+	only := []Finding{}
+	for _, f := range result.Findings {
+		if f.Category == "lookup-incomplete" {
+			only = append(only, f)
+		}
+	}
+	for _, threshold := range []string{"critical", "high", "medium", "low", "info", ""} {
+		if n := CountFindingsAtOrAbove(only, threshold); n != 0 {
+			t.Errorf("CountFindingsAtOrAbove(%q) = %d; an incomplete lookup must not gate", threshold, n)
+		}
+	}
+
+	findings, _ := BuildSARIFFromAnalysis(&AnalysisResult{Findings: only})
+	if len(findings) != 1 || findings[0].RuleID != "license-policy-lookup-incomplete" {
+		t.Errorf("SARIF findings = %+v", findings)
+	}
+
+	// A policy that ignores unknown licences has no use for the gap either.
+	p, err := ParsePolicy([]byte("unknown: ignore\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := len(findingsByCategory(Evaluate(pkgs, EvalConfig{Mode: "inclusive", Policy: p}), "lookup-incomplete")); n != 0 {
+		t.Errorf("unknown: ignore produced %d lookup-incomplete findings", n)
+	}
+}

@@ -296,3 +296,43 @@ func TestRateLimitAnswerStopsLookups(t *testing.T) {
 		t.Error("a rate-limited lookup was stored as a definitive miss")
 	}
 }
+
+// TestUncheckedLookupsAreMarked covers #428: a repository the lookups could
+// not check (the quota ran out, or GitHub refused) is marked unchecked, so the
+// evaluator does not call its licence unknown. A definitive miss (every
+// request a 404) is a real unknown and is not marked.
+func TestUncheckedLookupsAreMarked(t *testing.T) {
+	t.Run("rate limited", func(t *testing.T) {
+		f := &fakeGitHub{limit: 5000, rateLimited: true, repos: map[string]fakeRepo{}}
+		f.remaining.Store(5000)
+		withFakeGitHub(t, f, false)
+		pkgs := unknown("o/limited")
+		BatchFetchGitHubLicenses(pkgs, nil)
+		if pkgs[0].LookupStatus != LookupUnchecked {
+			t.Errorf("LookupStatus = %q, want %q", pkgs[0].LookupStatus, LookupUnchecked)
+		}
+	})
+	t.Run("below the floor", func(t *testing.T) {
+		f := &fakeGitHub{limit: 5000, repos: map[string]fakeRepo{"a/b": {spdx: "MIT"}}}
+		f.remaining.Store(3000)
+		withFakeGitHub(t, f, true)
+		pkgs := unknown("a/b")
+		BatchFetchGitHubLicenses(pkgs, nil)
+		if pkgs[0].LicenseSpdxID != "UNKNOWN" || pkgs[0].LookupStatus != LookupUnchecked {
+			t.Errorf("got %q/%q, want UNKNOWN/%q", pkgs[0].LicenseSpdxID, pkgs[0].LookupStatus, LookupUnchecked)
+		}
+	})
+	t.Run("answered", func(t *testing.T) {
+		f := &fakeGitHub{limit: 5000, repos: map[string]fakeRepo{"a/b": {spdx: "MIT"}}}
+		f.remaining.Store(5000)
+		withFakeGitHub(t, f, false)
+		pkgs := unknown("a/b", "gone/away")
+		BatchFetchGitHubLicenses(pkgs, nil)
+		if pkgs[0].LicenseSpdxID != "MIT" || pkgs[0].LookupStatus != "" {
+			t.Errorf("a/b = %q/%q, want MIT and no status", pkgs[0].LicenseSpdxID, pkgs[0].LookupStatus)
+		}
+		if pkgs[1].LicenseSpdxID != "UNKNOWN" || pkgs[1].LookupStatus != "" {
+			t.Errorf("gone/away = %q/%q, want a definitive UNKNOWN", pkgs[1].LicenseSpdxID, pkgs[1].LookupStatus)
+		}
+	})
+}

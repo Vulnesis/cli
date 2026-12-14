@@ -272,6 +272,7 @@ func BatchFetchGitHubLicenses(packages []PackageLicense, onProgress func(resolve
 
 	spentBefore := githubBudget().Spent()
 	var notChecked atomic.Int64
+	var unchecked sync.Map // owner/repo -> true
 
 	// A lookup is one to four requests, so eight run at once.
 	sem := make(chan struct{}, 8)
@@ -290,6 +291,7 @@ func BatchFetchGitHubLicenses(packages []PackageLicense, onProgress func(resolve
 			lic, checked := resolveRepoLicenseBudgeted(parts[0], parts[1])
 			if !checked {
 				notChecked.Add(1)
+				unchecked.Store(ownerRepo, true)
 			}
 
 			if lic != "" {
@@ -308,8 +310,12 @@ func BatchFetchGitHubLicenses(packages []PackageLicense, onProgress func(resolve
 	reportGitHubLookups(len(dedupKeys), githubBudget().Spent()-spentBefore, int(notChecked.Load()))
 
 	for _, j := range jobs {
+		pkg := &packages[j.idx]
+		if _, ok := unchecked.Load(j.ownerRepo); ok && pkg.LicenseSpdxID == "UNKNOWN" {
+			// Not a finding that the licence is unknown: nobody could look.
+			pkg.LookupStatus = LookupUnchecked
+		}
 		if lic, ok := dedupResults.Load(j.ownerRepo); ok {
-			pkg := &packages[j.idx]
 			pkg.LicenseSpdxID = lic.(string)
 			pkg.LicenseSource = "github"
 			ids := ParseSPDXExpression(pkg.LicenseSpdxID)
@@ -330,7 +336,9 @@ func resolveRepoLicense(owner, repo string) string {
 }
 
 // resolveRepoLicenseBudgeted is resolveRepoLicense that also reports whether
-// owner/repo was checked: false when the request budget had run out first.
+// owner/repo was checked: false when the request budget had run out first, or
+// when a request failed for a reason other than a 404 (a timeout, auth, a rate
+// limit, no way to ask). Only a licence or a definitive miss is checked.
 func resolveRepoLicenseBudgeted(owner, repo string) (lic string, checked bool) {
 	if !validOwnerRepo(owner, repo) {
 		return "", true
@@ -347,12 +355,15 @@ func resolveRepoLicenseBudgeted(owner, repo string) (lic string, checked bool) {
 		return "", false
 	}
 	lic, definitiveMiss := resolveRepoLicenseChecked(owner, repo)
-	if lic != "" {
+	switch {
+	case lic != "":
 		storeLicense("github", key, lic)
-	} else if definitiveMiss {
+	case definitiveMiss:
 		storeMiss("github", key)
-	} else if githubBudget().Exhausted() {
-		return "", false // the budget ran out part-way through this one
+	default:
+		// The budget ran out part-way through this one, or a request failed
+		// in a way that says nothing about the repository.
+		return "", false
 	}
 	return lic, true
 }
