@@ -81,6 +81,13 @@ run started from the default branch. Dispatching the workflow on `main` therefor
 open alerts without a new commit. A pull request, a release and a manual run on any other branch
 scan without publishing.
 
+`analyze` also searches all of history (up to `--max-commits`) for secrets in commit messages and
+for committed files whose names mark a credential. It reads names only, and only the directories
+each commit changed, so a data repository with tens of thousands of files per commit costs what
+its commits changed. It stops after `--history-secrets-timeout` (10 minutes by default) and the
+report declares how many commits it searched, so the step never runs into the job's time limit.
+`--history-exclude` skips paths, as `.gitignore` patterns.
+
 The scanners that resolve licences (`sca`, `license`, `sbom`, `containers` and `scan`) ask
 GitHub for a repository's licence when the Vulnesis store, the package registry and deps.dev
 cannot name it, with the same job token. Those lookups spend from the same quota:

@@ -18,13 +18,17 @@ package analyze
 // still a secret that was published.
 
 import (
+	"context"
 	"fmt"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/plumbing/filemode"
 	"github.com/go-git/go-git/v5/plumbing/object"
 
+	"github.com/vulnesis/cli/internal/ignore"
 	"github.com/vulnesis/cli/internal/sast"
 )
 
@@ -60,8 +64,13 @@ var messageSecrets = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)\b(mongodb|postgres(?:ql)?|mysql|redis)://[^\s:]+:[^\s@]+@`), // a DSN with a password in it
 }
 
-// maxHistoryCommitsForSecrets bounds the walk. Declared when it bites.
-const maxHistoryCommitsForSecrets = 5000
+// defaultHistorySecretCommits bounds the walk when the run sets no MaxCommits.
+const defaultHistorySecretCommits = 5000
+
+// DefaultHistorySecretsBudget is how long the history secret pass may run before it stops and
+// reports how far it got. A CI step has a hard limit; a pass that runs into it loses the whole
+// report, where one that stops itself loses only the oldest commits, and says so.
+const DefaultHistorySecretsBudget = 10 * time.Minute
 
 type secretFinding struct {
 	rule    string
@@ -70,49 +79,152 @@ type secretFinding struct {
 	path    string
 }
 
-// collectSecrets scans commit messages and the names of every file ever committed, and
-// appends its findings to the SARIF the trust collector started.
-func collectSecrets(b *Builder, repo *git.Repository, git2 *gitStats, existing []sast.Finding, rules []sast.RuleMetadata, pr reporter) ([]sast.Finding, []sast.RuleMetadata) {
-	if repo == nil {
-		b.Unmeasured(Metric{
-			ID: "security.secrets.history", Family: "security", Name: "Secrets in git history",
-			Definition: "Credentials found in commit messages or in the names of files that were ever committed.",
-			Unit:       "count",
-		}, "Not a git repository, so there is no history to scan.")
+// historySecretOptions bounds and narrows the history pass.
+type historySecretOptions struct {
+	ctx        context.Context
+	maxCommits int
+	budget     time.Duration
+	exclude    *ignore.Matcher
+	now        func() time.Time
+}
 
-		return existing, rules
+func historySecretOptionsFrom(opts Options) historySecretOptions {
+	h := historySecretOptions{
+		ctx:        opts.ctx(),
+		maxCommits: opts.MaxCommits,
+		budget:     opts.HistorySecretsBudget,
 	}
+	if len(opts.HistoryExclude) > 0 {
+		h.exclude = ignore.Globs(opts.HistoryExclude)
+	}
+
+	return h
+}
+
+type historySecretResult struct {
+	findings  []secretFinding
+	walked    int
+	truncated string // why the walk stopped early; empty when it read all of history
+}
+
+// historyNameWalker lists the paths in a commit's tree without reading a single blob: the
+// filename check needs only names. It remembers every (path, tree hash) whose subtree it has
+// already listed in full. Every path under such a subtree was offered to the check then, so a
+// second listing yields nothing new and is skipped. Successive commits share almost every
+// subtree, so a commit costs the directories it changed, not the size of the repository.
+type historyNameWalker struct {
+	repo    *git.Repository
+	exclude *ignore.Matcher
+	done    map[string]struct{}
+}
+
+// walk calls visit for every file path under t that is not inside an already-listed subtree,
+// in the order object.FileIter yields them. It reports whether it listed the whole of t.
+func (w *historyNameWalker) walk(t *object.Tree, base string, visit func(path string)) bool {
+	complete := true
+	for _, e := range t.Entries {
+		p := e.Name
+		if base != "" {
+			p = base + "/" + e.Name
+		}
+		switch e.Mode {
+		case filemode.Submodule:
+			continue
+		case filemode.Dir:
+			if w.exclude != nil && w.exclude.Ignored(p, true) {
+				continue
+			}
+			key := p + "\x00" + string(e.Hash[:])
+			if _, ok := w.done[key]; ok {
+				continue
+			}
+			sub, err := w.repo.TreeObject(e.Hash)
+			if err != nil {
+				complete = false
+
+				continue
+			}
+			if w.walk(sub, p, visit) {
+				w.done[key] = struct{}{}
+			} else {
+				complete = false
+			}
+		default:
+			if w.exclude != nil && w.exclude.Ignored(p, false) {
+				continue
+			}
+			visit(p)
+		}
+	}
+
+	return complete
+}
+
+// scanHistorySecrets walks history from HEAD and returns the commit-message and filename
+// findings in walk order.
+func scanHistorySecrets(repo *git.Repository, o historySecretOptions, pr reporter) historySecretResult {
+	var res historySecretResult
 
 	head, err := repo.Head()
 	if err != nil {
-		return existing, rules
+		return res
 	}
 	iter, err := repo.Log(&git.LogOptions{From: head.Hash()})
 	if err != nil {
-		return existing, rules
+		return res
 	}
 	defer iter.Close()
 
-	var findings []secretFinding
+	maxCommits := o.maxCommits
+	if maxCommits <= 0 {
+		maxCommits = defaultHistorySecretCommits
+	}
+	now := o.now
+	if now == nil {
+		now = time.Now
+	}
+	ctx := o.ctx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	start := now()
+
+	w := &historyNameWalker{repo: repo, exclude: o.exclude, done: map[string]struct{}{}}
 	seenPath := map[string]bool{}
-	walked := 0
-	truncated := false
+	// By base name: a tree lists the same names commit after commit, and fourteen regexps per
+	// name per commit is most of the cost once blobs are no longer read.
+	nameIsSecret := map[string]bool{}
 
 	_ = iter.ForEach(func(c *object.Commit) error {
-		if walked >= maxHistoryCommitsForSecrets {
-			truncated = true
+		if res.walked >= maxCommits {
+			res.truncated = fmt.Sprintf(
+				"history scan stopped at the --max-commits limit of %d; older commits were not searched for secrets", maxCommits)
 
 			return errStopWalk
 		}
-		walked++
-		if walked%100 == 0 {
-			pr.Stage("Searching history for secrets (" + plural(walked, "commit", "commits") + ")")
+		if o.budget > 0 && now().Sub(start) >= o.budget {
+			res.truncated = fmt.Sprintf(
+				"history scan stopped at its %s time budget after %s; older commits were not searched for secrets",
+				o.budget, plural(res.walked, "commit", "commits"))
+
+			return errStopWalk
+		}
+		if ctx.Err() != nil {
+			res.truncated = fmt.Sprintf(
+				"history scan was cancelled after %s; older commits were not searched for secrets",
+				plural(res.walked, "commit", "commits"))
+
+			return errStopWalk
+		}
+		res.walked++
+		if res.walked%100 == 0 {
+			pr.Stage("Searching history for secrets (" + plural(res.walked, "commit", "commits") + ")")
 		}
 
 		// Pass 1 — the commit message. Nothing else looks here.
 		for _, re := range messageSecrets {
 			if m := re.FindString(c.Message); m != "" {
-				findings = append(findings, secretFinding{
+				res.findings = append(res.findings, secretFinding{
 					rule:    "secret-in-commit-message",
 					message: fmt.Sprintf("A credential appears in the message of commit %s. It is in the object database permanently and is readable by anyone who can clone the repository — removing it from the file it was in does not remove it from here. Rotate the credential.", c.Hash.String()[:12]),
 					sha:     c.Hash.String(),
@@ -124,40 +236,72 @@ func collectSecrets(b *Builder, repo *git.Repository, git2 *gitStats, existing [
 
 		// Pass 2 — the names of the files in this commit. A file deleted in the next commit is
 		// gone from HEAD and invisible to a tree scan; the name is still here, and the blob is
-		// still reachable.
-		files, ferr := c.Files()
-		if ferr != nil {
+		// still reachable. Only names are read, and subtrees an earlier commit already listed
+		// are skipped by hash.
+		tree, terr := c.Tree()
+		if terr != nil {
 			return nil
 		}
-		_ = files.ForEach(func(f *object.File) error {
-			base := f.Name
+		rootKey := "\x00" + string(tree.Hash[:])
+		if _, ok := w.done[rootKey]; ok {
+			return nil
+		}
+		complete := w.walk(tree, "", func(name string) {
+			base := name
 			if i := strings.LastIndex(base, "/"); i >= 0 {
 				base = base[i+1:]
 			}
-			for _, re := range secretishNames {
-				if !re.MatchString(base) {
-					continue
-				}
-				if seenPath[f.Name] {
-					return nil
-				}
-				seenPath[f.Name] = true
+			secret, known := nameIsSecret[base]
+			if !known {
+				for _, re := range secretishNames {
+					if re.MatchString(base) {
+						secret = true
 
-				findings = append(findings, secretFinding{
-					rule:    "secret-file-in-history",
-					message: fmt.Sprintf("%s was committed. Even if it has since been deleted, the blob remains reachable in the object database and the credential it held must be treated as disclosed. Rotate it, and rewrite history if the repository is public.", f.Name),
-					sha:     c.Hash.String(),
-					path:    f.Name,
-				})
-
-				return nil
+						break
+					}
+				}
+				nameIsSecret[base] = secret
 			}
+			if !secret || seenPath[name] {
+				return
+			}
+			seenPath[name] = true
 
-			return nil
+			res.findings = append(res.findings, secretFinding{
+				rule:    "secret-file-in-history",
+				message: fmt.Sprintf("%s was committed. Even if it has since been deleted, the blob remains reachable in the object database and the credential it held must be treated as disclosed. Rotate it, and rewrite history if the repository is public.", name),
+				sha:     c.Hash.String(),
+				path:    name,
+			})
 		})
+		if complete {
+			w.done[rootKey] = struct{}{}
+		}
 
 		return nil
 	})
+
+	return res
+}
+
+// collectSecrets scans commit messages and the names of every file ever committed, and
+// appends its findings to the SARIF the trust collector started.
+func collectSecrets(b *Builder, repo *git.Repository, opts Options, existing []sast.Finding, rules []sast.RuleMetadata, pr reporter) ([]sast.Finding, []sast.RuleMetadata) {
+	if repo == nil {
+		b.Unmeasured(Metric{
+			ID: "security.secrets.history", Family: "security", Name: "Secrets in git history",
+			Definition: "Credentials found in commit messages or in the names of files that were ever committed.",
+			Unit:       "count",
+		}, "Not a git repository, so there is no history to scan.")
+
+		return existing, rules
+	}
+	if _, err := repo.Head(); err != nil {
+		return existing, rules
+	}
+
+	res := scanHistorySecrets(repo, historySecretOptionsFrom(opts), pr)
+	findings := res.findings
 
 	// Findings become SARIF results, alongside the policy breaches — one findings surface, not
 	// two, so `analyze` shows up in Scanner Results like every other scan.
@@ -211,9 +355,8 @@ func collectSecrets(b *Builder, repo *git.Repository, git2 *gitStats, existing [
 		}},
 	}
 
-	if truncated {
-		b.CountTruncated(m, all, 1, fmt.Sprintf(
-			"history scan stopped at %d commits; older commits were not searched for secrets", maxHistoryCommitsForSecrets))
+	if res.truncated != "" {
+		b.CountTruncated(m, all, 1, res.truncated)
 	} else {
 		b.Count(m, all)
 	}

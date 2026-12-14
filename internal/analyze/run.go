@@ -34,6 +34,16 @@ type Options struct {
 	WindowDays int
 	MaxCommits int
 
+	// HistorySecretsBudget stops the history secret pass (commit messages and committed file
+	// names) after this long, and the report says how many commits it read. Zero is no limit.
+	// That pass is not bounded by WindowDays, because a credential published years ago still
+	// needs rotating; it is bounded by MaxCommits.
+	HistorySecretsBudget time.Duration
+
+	// HistoryExclude are .gitignore-style patterns (ignore.Globs) for paths the history secret
+	// pass does not list. A directory pattern prunes that subtree in every commit.
+	HistoryExclude []string
+
 	// ForgeWindowDays bounds the forge pass (pull requests, issues, commit reviews) on its
 	// own. Every pull request in the window costs several GitHub API calls, so a CI run on
 	// every push can read a short recent window and leave the full one to a release or a
@@ -96,8 +106,9 @@ func DefaultOptions() Options {
 		// A cap, and one that is declared in the report when it is hit. Walking a million commits
 		// to compute a bus factor is not worth the wall time, but pretending we walked them all is
 		// not acceptable either.
-		MaxCommits:          20000,
-		ComplexityThreshold: 15,
+		MaxCommits:           20000,
+		HistorySecretsBudget: DefaultHistorySecretsBudget,
+		ComplexityThreshold:  15,
 	}
 }
 
@@ -439,7 +450,7 @@ func runTrust(b *Builder, root string, repo *git.Repository, repoErr error, gsta
 	findings, rules := tr.findings, tr.rules
 	if repoErr == nil && !opts.NoGit {
 		pr.Stage("Searching history for secrets")
-		findings, rules = collectSecrets(b, repo, gstats, findings, rules, pr)
+		findings, rules = collectSecrets(b, repo, opts, findings, rules, pr)
 	}
 	b.SetSARIF(sast.BuildSARIF(findings, rules, "analyze"))
 

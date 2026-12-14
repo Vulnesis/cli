@@ -53,6 +53,14 @@ consumes. The scan never reads another repository. An org-wide graph is assemble
 matching one repo's provides against another's consumes, so running this in every repo's
 CI produces the whole picture without any of them needing access to the others.
 
+Secrets in history
+  Every commit message is searched for a credential, and every file name ever committed
+  for one that marks a credential (id_rsa, .env, *.pem, credentials.json). Only names are
+  read, never file contents, and only the directories a commit changed. The search is not
+  limited by --window-days, because a credential published years ago still needs rotating;
+  it stops at --max-commits or after --history-secrets-timeout (10m), and the report says
+  how many commits it searched. --history-exclude skips paths, as .gitignore patterns.
+
 GitHub authentication
   Review coverage, pull-request response times, and whether commits reached the default
   branch unreviewed do not exist in the git repository — they live in GitHub. analyze
@@ -83,6 +91,8 @@ func init() {
 	analyzeCmd.Flags().Int("window-days", 365, "How far back to walk history")
 	analyzeCmd.Flags().Int("forge-window-days", 0, "How far back to read pull requests, issues and commit reviews from GitHub (0: --window-days). Each pull request costs several API calls")
 	analyzeCmd.Flags().Int("max-commits", 20000, "Cap on commits walked; when hit, the report declares it")
+	analyzeCmd.Flags().Duration("history-secrets-timeout", analyze.DefaultHistorySecretsBudget, "Time budget for searching history for secrets (commit messages and committed file names); when spent, the report says how many commits were searched. 0: no limit")
+	analyzeCmd.Flags().StringSlice("history-exclude", nil, "Paths the history secret search skips, as .gitignore-style patterns (repeatable, e.g. --history-exclude advisories/)")
 	analyzeCmd.Flags().Int("complexity-threshold", 15, "Cyclomatic complexity at which a file counts as highly complex")
 	analyzeCmd.Flags().StringP("output", "o", "pretty", "Terminal output format: pretty, json")
 	analyzeCmd.Flags().String("output-file", "", "Where to write the report (default: <path>/.vulnesis/analyze.report.json)")
@@ -115,6 +125,8 @@ func runAnalyze(cmd *cobra.Command, args []string) error {
 	opts.WindowDays, _ = cmd.Flags().GetInt("window-days")
 	opts.ForgeWindowDays, _ = cmd.Flags().GetInt("forge-window-days")
 	opts.MaxCommits, _ = cmd.Flags().GetInt("max-commits")
+	opts.HistorySecretsBudget, _ = cmd.Flags().GetDuration("history-secrets-timeout")
+	opts.HistoryExclude, _ = cmd.Flags().GetStringSlice("history-exclude")
 	opts.ComplexityThreshold, _ = cmd.Flags().GetInt("complexity-threshold")
 	opts.NoGit, _ = cmd.Flags().GetBool("no-git")
 	opts.NoFiles, _ = cmd.Flags().GetBool("no-files")
