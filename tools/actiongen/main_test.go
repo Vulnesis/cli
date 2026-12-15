@@ -74,3 +74,33 @@ func TestThirdPartyActionsArePinned(t *testing.T) {
 		}
 	}
 }
+
+// An action that uploads its files retries the upload once: the first attempt
+// may fail quietly (continue-on-error), and the retry, which runs only then,
+// decides the step (an ECONNRESET from the artifact service failed a scan
+// that had succeeded, belai run 49303324221).
+func TestTheUploadIsRetriedOnce(t *testing.T) {
+	n := 0
+	for name, body := range generate() {
+		if !strings.HasSuffix(name, "action.yml") || !bytes.Contains(body, []byte("Upload the written files as an artifact\n")) {
+			continue
+		}
+		n++
+		s := string(body)
+		first := s[strings.Index(s, "Upload the written files as an artifact\n"):]
+		first = first[:strings.Index(first, "\n\n")]
+		for _, want := range []string{"id: upload", "continue-on-error: true"} {
+			if !strings.Contains(first, want) {
+				t.Errorf("%s: the first upload lacks %q", name, want)
+			}
+		}
+		retry := s[strings.Index(s, "Upload the written files as an artifact (retry)"):]
+		retry = retry[:strings.Index(retry, "\n\n")]
+		if !strings.Contains(retry, "steps.upload.outcome == 'failure'") || strings.Contains(retry, "continue-on-error") {
+			t.Errorf("%s: the retry must run only after a failed upload, and fail the job when it fails too", name)
+		}
+	}
+	if n == 0 {
+		t.Fatal("no action uploads its files")
+	}
+}

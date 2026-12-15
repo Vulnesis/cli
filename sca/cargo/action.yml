@@ -127,13 +127,30 @@ runs:
       run: bash "$GITHUB_ACTION_PATH/../../action-lib/run.sh"
 
     - name: Upload the written files as an artifact
+      id: upload
       if: ${{ !cancelled() && inputs.artifact-name != '' && steps.run.outputs.files != '' }}
+      continue-on-error: true
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: ${{ inputs.artifact-name }}
         path: ${{ steps.run.outputs.files }}
         if-no-files-found: warn
         include-hidden-files: true
+
+    - name: Wait before retrying the upload
+      if: ${{ !cancelled() && steps.upload.outcome == 'failure' }}
+      shell: bash
+      run: sleep 15
+
+    - name: Upload the written files as an artifact (retry)
+      if: ${{ !cancelled() && steps.upload.outcome == 'failure' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ steps.run.outputs.files }}
+        if-no-files-found: warn
+        include-hidden-files: true
+        overwrite: true
 
     - name: Attest the written files
       if: ${{ !cancelled() && inputs.attest == 'true' && steps.run.outputs.files != '' }}
