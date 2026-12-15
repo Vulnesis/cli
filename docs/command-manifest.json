@@ -3,6 +3,7 @@
     "agent": {
       "short": "Wire AI coding agents to Vulnetix",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -22,6 +23,7 @@
     "agent capabilities": {
       "short": "Record what this machine and this repository can do",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "force",
@@ -37,6 +39,7 @@
     "agent hook": {
       "short": "Answer a coding agent's lifecycle hook",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "event",
@@ -52,6 +55,7 @@
     "agent hosts": {
       "short": "List the coding agents this CLI can wire, and what it can wire for each",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -67,6 +71,7 @@
       "short": "Wire the coding agents on this machine to Vulnetix",
       "flags": [
         "agent",
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "dry-run",
@@ -82,6 +87,7 @@
     "ai-firewall": {
       "short": "Wire AI clients to the Vulnetix AI Firewall and manage its policy",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -110,6 +116,7 @@
     "ai-firewall apply": {
       "short": "Reconcile the org's policy from .vulnesis/ai-firewall.yaml",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "baseline-required",
@@ -133,6 +140,7 @@
     "ai-firewall baseline": {
       "short": "Show the guardrails the server recommends",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "catalog",
@@ -150,6 +158,7 @@
     "ai-firewall export": {
       "short": "Write the org's current policy to a policy file",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -168,6 +177,7 @@
     "ai-firewall get": {
       "short": "Show the org's providers, model lists, and guardrails",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -183,6 +193,7 @@
     "ai-firewall install": {
       "short": "Wire the AI clients on this machine to the gateway",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "create-env",
@@ -205,6 +216,7 @@
     "ai-firewall inventory": {
       "short": "List the tools, MCP servers and skills the gateway has seen agents carry",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "clear",
@@ -225,6 +237,7 @@
     "ai-firewall key": {
       "short": "Store this org's provider API keys (BYOK)",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -242,6 +255,7 @@
     "ai-firewall key remove": {
       "short": "Remove this org's stored key for a provider",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -257,6 +271,7 @@
     "ai-firewall key set": {
       "short": "Store or replace the provider API key for this org",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -275,6 +290,7 @@
     "ai-firewall kiro": {
       "short": "Provision the Kiro sign-in the gateway uses",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -292,6 +308,7 @@
       "short": "Sign in to Kiro and store the sign-in in the secrets vault",
       "flags": [
         "api-region",
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -315,6 +332,7 @@
     "ai-firewall policy": {
       "short": "Provider, model, and guardrail rules the gateway enforces",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -334,6 +352,7 @@
       "short": "Create, update, or delete a guardrail",
       "flags": [
         "action",
+        "api-url",
         "artifact-manifest",
         "base-url",
         "delete",
@@ -358,6 +377,7 @@
       "flags": [
         "allow",
         "any-provider",
+        "api-url",
         "artifact-manifest",
         "base-url",
         "deny",
@@ -377,6 +397,7 @@
       "short": "Allow, deny, or clear a provider for this org",
       "flags": [
         "allow",
+        "api-url",
         "artifact-manifest",
         "base-url",
         "clear",
@@ -394,6 +415,7 @@
     "ai-firewall settings": {
       "short": "Org-wide AI Firewall settings",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -411,6 +433,7 @@
     "ai-firewall snippet": {
       "short": "Print ready-to-run code wired to the gateway",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -433,6 +456,7 @@
     "ai-firewall status": {
       "short": "Show what is wired to the gateway, and where it conflicts with policy",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -451,6 +475,7 @@
       "short": "Remove the AI Firewall configuration from local clients",
       "flags": [
         "all",
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "dry-run",
@@ -469,6 +494,7 @@
       "short": "Discover AI coding agents and AI usage, and emit a CycloneDX AIBOM",
       "flags": [
         "aibom-include-ignored",
+        "api-url",
         "artifact-manifest",
         "bom-author",
         "bom-license",
@@ -521,6 +547,7 @@
     "analyze": {
       "short": "Build the repository's tech-stack graph and its evidence-backed metrics",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "complexity-threshold",
         "disable-memory",
@@ -550,6 +577,7 @@
     "api": {
       "short": "Find and upload OpenAPI and Swagger descriptions",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -567,6 +595,7 @@
     "api discover": {
       "short": "Find spec files in a working tree and upload them",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -581,6 +610,7 @@
     "api upload": {
       "short": "Upload one OpenAPI or Swagger file",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -594,6 +624,7 @@
     "attest": {
       "short": "Verify signatures and provenance on artefacts",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -610,6 +641,7 @@
     "attest verify": {
       "short": "Verify an artefact's signature, identity and provenance",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "certificate",
         "disable-memory",
@@ -634,6 +666,7 @@
       "short": "Manage Vulnetix authentication",
       "flags": [
         "api-key",
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "method",
@@ -660,6 +693,7 @@
       "short": "Authenticate with Vulnetix",
       "flags": [
         "api-key",
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "method",
@@ -679,6 +713,7 @@
     "auth logout": {
       "short": "Remove stored credentials",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -692,6 +727,7 @@
     "auth status": {
       "short": "Show current authentication state",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -707,6 +743,7 @@
     "auth verify": {
       "short": "Verify stored credentials are valid",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -721,6 +758,7 @@
     "bom": {
       "short": "Read, validate, diff and inspect SBOM documents",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -746,6 +784,7 @@
     "bom diff": {
       "short": "Compare two SBOM documents",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "fail-on",
@@ -761,6 +800,7 @@
     "bom enrich": {
       "short": "Resolve licences, attach vulnerabilities and VEX to a supplied SBOM",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "keep-original",
@@ -782,6 +822,7 @@
     "bom import": {
       "short": "Parse an SBOM document and report what it contains",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "cluster",
         "disable-memory",
@@ -809,6 +850,7 @@
     "bom ls": {
       "short": "List the SBOM documents in a corpus",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "depth",
         "disable-memory",
@@ -826,6 +868,7 @@
     "bom merge": {
       "short": "Combine SBOM documents into one",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -841,6 +884,7 @@
     "bom search": {
       "short": "Search a corpus for packages, documents, vulnerabilities and licences",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "depth",
         "disable-memory",
@@ -859,6 +903,7 @@
     "bom skew": {
       "short": "Find packages at inconsistent versions across a corpus",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "depth",
         "disable-memory",
@@ -878,6 +923,7 @@
     "bom tree": {
       "short": "Walk an SBOM's dependency graph",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "component",
         "depth",
@@ -895,6 +941,7 @@
     "bom validate": {
       "short": "Check an SBOM's structure and field completeness",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "min-score",
@@ -910,6 +957,7 @@
     "bom where": {
       "short": "Find which documents contain a package",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "depth",
         "disable-memory",
@@ -928,6 +976,7 @@
     "cbom": {
       "short": "Discover cryptographic usage and emit a CycloneDX CBOM with PQC posture",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "bom-author",
         "bom-license",
@@ -979,6 +1028,7 @@
       "short": "Generate a standalone CycloneDX SBOM without VDB lookup or upload",
       "flags": [
         "aibom-catalog",
+        "api-url",
         "artifact-manifest",
         "bom-author",
         "bom-license",
@@ -1042,6 +1092,7 @@
     "config": {
       "short": "Manage Vulnetix configuration",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -1065,6 +1116,7 @@
     "config apply": {
       "short": "Apply config-as-code documents to the organization",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "auto-approve",
         "disable-memory",
@@ -1083,6 +1135,7 @@
     "config export": {
       "short": "Write the organization's configuration as code",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "file",
@@ -1102,6 +1155,7 @@
     "config get": {
       "short": "Show Vulnetix configuration",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -1122,6 +1176,7 @@
     "config get ai-firewall": {
       "short": "Show AI Firewall providers, model lists, and guardrails",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -1137,6 +1192,7 @@
     "config get eol-policy": {
       "short": "Show the org-wide EOL severity quality gate",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -1152,6 +1208,7 @@
     "config get jail": {
       "short": "Show the jail policy in effect for this repository",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "branch",
@@ -1173,6 +1230,7 @@
     "config get package-firewall": {
       "short": "Show Package Firewall policy and mirrors",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -1188,6 +1246,7 @@
     "config get quality-gate": {
       "short": "Show the org-wide CLI scan quality-gate enforcement policy",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -1203,6 +1262,7 @@
     "config kinds": {
       "short": "List the config-as-code kinds this CLI understands",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -1216,6 +1276,7 @@
     "config plan": {
       "short": "Show what applying config-as-code documents would change",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "file",
@@ -1233,6 +1294,7 @@
     "config schema": {
       "short": "Print the JSON Schema of a config-as-code kind",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -1246,6 +1308,7 @@
     "config set": {
       "short": "Set Vulnetix configuration",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -1266,6 +1329,7 @@
     "config set ai-firewall": {
       "short": "Configure AI Firewall providers, model lists, and guardrails",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -1285,6 +1349,7 @@
       "short": "Create, update, or delete a guardrail",
       "flags": [
         "action",
+        "api-url",
         "artifact-manifest",
         "base-url",
         "delete",
@@ -1309,6 +1374,7 @@
       "flags": [
         "allow",
         "any-provider",
+        "api-url",
         "artifact-manifest",
         "base-url",
         "deny",
@@ -1328,6 +1394,7 @@
       "short": "Allow, deny, or clear a provider for this org",
       "flags": [
         "allow",
+        "api-url",
         "artifact-manifest",
         "base-url",
         "clear",
@@ -1345,6 +1412,7 @@
     "config set eol-policy": {
       "short": "Set the org-wide EOL severity quality gate",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -1364,6 +1432,7 @@
     "config set jail": {
       "short": "Manage jail exemptions for this repository",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -1380,6 +1449,7 @@
     "config set jail exempt": {
       "short": "Create or retire a time-boxed exemption for this repository",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "branch",
@@ -1406,6 +1476,7 @@
     "config set package-firewall": {
       "short": "Set Package Firewall policy and mirrors",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "block-active-exploits",
@@ -1436,6 +1507,7 @@
     "config set quality-gate": {
       "short": "Set the org-wide CLI scan quality-gate enforcement policy",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "block-eol",
@@ -1460,6 +1532,7 @@
     "config validate": {
       "short": "Check config-as-code documents against their schemas, offline",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "file",
@@ -1477,6 +1550,7 @@
         "accept-defended",
         "allow",
         "allow-file",
+        "api-url",
         "artifact-manifest",
         "ascii",
         "block-eol",
@@ -1585,6 +1659,7 @@
     "defend": {
       "short": "Block rules and detections for a finding that has no fix",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "ascii",
         "color",
@@ -1617,6 +1692,7 @@
     "env": {
       "short": "Display current environment context",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -1634,6 +1710,7 @@
         "accept-defended",
         "allow",
         "allow-file",
+        "api-url",
         "artifact-manifest",
         "ascii",
         "block-eol",
@@ -1731,6 +1808,7 @@
     "gha": {
       "short": "GitHub Actions: publish scanner reports and analyse GitHub posture",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -1756,6 +1834,7 @@
     "gha actions": {
       "short": "Check the actions and images workflows run",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "fail-on",
@@ -1782,6 +1861,7 @@
     "gha audit": {
       "short": "Run every GitHub posture check: workflows, actions, settings and org",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "fail-on",
@@ -1808,6 +1888,7 @@
     "gha init": {
       "short": "Write this repository's managed Vulnesis workflow",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "check",
         "disable-memory",
@@ -1827,6 +1908,7 @@
     "gha org": {
       "short": "Check organisation settings",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "fail-on",
@@ -1853,6 +1935,7 @@
     "gha publish": {
       "short": "Publish results into GitHub: code scanning, dependency graph, advisories, campaigns, release assets",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -1873,6 +1956,7 @@
     "gha publish advisories": {
       "short": "Draft GitHub repository security advisories for this repository's SAST findings",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "dry-run",
@@ -1892,6 +1976,7 @@
     "gha publish campaigns": {
       "short": "Mirror Vulnetix remediation campaigns as GitHub security campaigns",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "default-days",
         "disable-memory",
@@ -1909,6 +1994,7 @@
     "gha publish code-scanning": {
       "short": "Upload SARIF to GitHub code scanning",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "checkout-uri",
         "disable-memory",
@@ -1931,6 +2017,7 @@
     "gha publish dependency-graph": {
       "short": "Submit the CycloneDX SBOM to the GitHub dependency graph",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "correlator",
         "disable-memory",
@@ -1951,6 +2038,7 @@
     "gha publish release-assets": {
       "short": "Attach files to a GitHub release",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "clobber",
         "create",
@@ -1969,6 +2057,7 @@
     "gha settings": {
       "short": "Check repository settings that protect the code and CI",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "fail-on",
@@ -1996,6 +2085,7 @@
       "short": "Add a third-party scanner to this repository's workflows",
       "flags": [
         "all",
+        "api-url",
         "artifact-manifest",
         "cron",
         "detect",
@@ -2016,6 +2106,7 @@
     "gha status": {
       "short": "Report what a workflow run published to Vulnetix",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "attempt",
         "disable-memory",
@@ -2033,6 +2124,7 @@
     "gha upload": {
       "short": "Publish third-party scanner reports from a workflow run to Vulnetix",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "dry-run",
@@ -2052,6 +2144,7 @@
     "gha workflows": {
       "short": "Find injection, privilege and trust flaws in GitHub Actions workflows",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "fail-on",
@@ -2081,6 +2174,7 @@
         "accept-defended",
         "allow",
         "allow-file",
+        "api-url",
         "artifact-manifest",
         "ascii",
         "block-eol",
@@ -2186,6 +2280,7 @@
     "ignore": {
       "short": "Manage suppression ('ignore') rules for scanner findings",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -2205,6 +2300,7 @@
     "ignore add": {
       "short": "Add a suppression rule",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "branch",
         "category",
@@ -2231,6 +2327,7 @@
     "ignore list": {
       "short": "List suppression rules (local + remote)",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -2245,6 +2342,7 @@
     "ignore remove": {
       "short": "Deactivate a suppression rule",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "finding",
@@ -2265,6 +2363,7 @@
     "ignore sync": {
       "short": "Pull remote suppression rules into .vulnesis/memory.yaml",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -2279,6 +2378,7 @@
     "image": {
       "short": "Inventory a container image for container curation",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "max-size-mb",
@@ -2298,6 +2398,7 @@
     "jail": {
       "short": "Gate this pipeline against the organisation's jail policy",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "branch",
@@ -2331,6 +2432,7 @@
     "jail exempt": {
       "short": "Create or retire a time-boxed exemption for this repository",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "branch",
@@ -2357,6 +2459,7 @@
     "jail explain": {
       "short": "Show why the repository is or is not jailed, rule by rule",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "branch",
@@ -2378,6 +2481,7 @@
     "jail list": {
       "short": "Show the jail policy in effect for this repository",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "branch",
@@ -2401,6 +2505,7 @@
       "flags": [
         "allow",
         "allow-file",
+        "api-url",
         "artifact-manifest",
         "cluster",
         "depth",
@@ -2434,6 +2539,7 @@
     "license exceptions": {
       "short": "Manage approved licence exceptions",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -2452,6 +2558,7 @@
     "license exceptions add": {
       "short": "Append a licence exception",
       "flags": [
+        "api-url",
         "approver",
         "artifact-manifest",
         "disable-memory",
@@ -2476,6 +2583,7 @@
     "license exceptions check": {
       "short": "Report licence exceptions expiring soon",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "expiring-within",
@@ -2493,6 +2601,7 @@
     "license exceptions ls": {
       "short": "List approved licence exceptions",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "file",
@@ -2509,6 +2618,7 @@
     "license policy": {
       "short": "Manage the declarative licence policy",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -2527,6 +2637,7 @@
     "license policy init": {
       "short": "Write a recommended starting policy",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "file",
@@ -2543,6 +2654,7 @@
     "license policy show": {
       "short": "Print the licence policy in effect",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "file",
@@ -2560,6 +2672,7 @@
     "license policy validate": {
       "short": "Check a licence policy document for problems",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "file",
@@ -2575,6 +2688,7 @@
     "lsp": {
       "short": "Run the Vulnetix language server (LSP over stdio)",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "debounce-ms",
         "disable-memory",
@@ -2592,6 +2706,7 @@
     "malscan": {
       "short": "Scan local dependency install dirs for malware (malscan-engine, in-process)",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "catalog",
         "disable-memory",
@@ -2619,6 +2734,7 @@
     "package-firewall": {
       "short": "Configure Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -2660,6 +2776,7 @@
     "package-firewall alpine": {
       "short": "Configure Alpine to use Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -2676,6 +2793,7 @@
     "package-firewall aur": {
       "short": "Configure Arch Linux to use Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -2692,6 +2810,7 @@
     "package-firewall cargo": {
       "short": "Configure Cargo to use Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -2708,6 +2827,7 @@
     "package-firewall chef": {
       "short": "Configure Chef to use Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -2724,6 +2844,7 @@
     "package-firewall composer": {
       "short": "Configure Composer to use Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -2740,6 +2861,7 @@
     "package-firewall conan": {
       "short": "Configure Conan to use Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -2756,6 +2878,7 @@
     "package-firewall conda": {
       "short": "Configure Conda to use Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -2772,6 +2895,7 @@
     "package-firewall cran": {
       "short": "Configure CRAN to use Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -2788,6 +2912,7 @@
     "package-firewall debian": {
       "short": "Configure Debian / Ubuntu to use Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -2804,6 +2929,7 @@
     "package-firewall docker": {
       "short": "Configure Docker / OCI to use Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -2820,6 +2946,7 @@
     "package-firewall gem": {
       "short": "Configure RubyGems to use Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -2836,6 +2963,7 @@
     "package-firewall go": {
       "short": "Configure Go to use Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -2853,6 +2981,7 @@
     "package-firewall go-dev": {
       "short": "Configure pkgsite-cli to use Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -2869,6 +2998,7 @@
     "package-firewall helm": {
       "short": "Configure Helm to use Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -2885,6 +3015,7 @@
     "package-firewall hex": {
       "short": "Configure Hex to use Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -2901,6 +3032,7 @@
     "package-firewall homebrew": {
       "short": "Configure Homebrew to use Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -2917,6 +3049,7 @@
     "package-firewall julia": {
       "short": "Configure Julia to use Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -2933,6 +3066,7 @@
     "package-firewall maven": {
       "short": "Configure Maven to use Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -2949,6 +3083,7 @@
     "package-firewall npm": {
       "short": "Configure npm to use Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -2965,6 +3100,7 @@
     "package-firewall nuget": {
       "short": "Configure NuGet to use Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -2981,6 +3117,7 @@
     "package-firewall pub": {
       "short": "Configure pub.dev to use Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -2997,6 +3134,7 @@
     "package-firewall pypi": {
       "short": "Configure PyPI to use Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -3013,6 +3151,7 @@
     "package-firewall rpm": {
       "short": "Configure RPM to use Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -3029,6 +3168,7 @@
     "package-firewall status": {
       "short": "Show which package managers use the Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -3045,6 +3185,7 @@
     "package-firewall terraform": {
       "short": "Configure Terraform to use Vulnetix Package Firewall",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "disable-memory",
@@ -3062,6 +3203,7 @@
       "short": "Remove Vulnetix Package Firewall configuration",
       "flags": [
         "all",
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "dry-run",
@@ -3080,6 +3222,7 @@
     "pix": {
       "short": "Manage the Pix AI coding assistant plugin",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -3097,6 +3240,7 @@
       "short": "Install Vulnetix skills into Pix",
       "flags": [
         "agent",
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -3111,6 +3255,7 @@
     "report": {
       "short": "Render the stored scan results without rescanning",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "ascii",
         "color",
@@ -3142,6 +3287,7 @@
         "accept-defended",
         "allow",
         "allow-file",
+        "api-url",
         "artifact-manifest",
         "ascii",
         "block-eol",
@@ -3252,6 +3398,7 @@
         "accept-defended",
         "allow",
         "allow-file",
+        "api-url",
         "artifact-manifest",
         "ascii",
         "block-eol",
@@ -3353,6 +3500,7 @@
         "accept-defended",
         "allow",
         "allow-file",
+        "api-url",
         "artifact-manifest",
         "ascii",
         "block-eol",
@@ -3480,6 +3628,7 @@
         "accept-defended",
         "allow",
         "allow-file",
+        "api-url",
         "artifact-manifest",
         "ascii",
         "block-eol",
@@ -3585,6 +3734,7 @@
     "skills": {
       "short": "Manage Vulnetix agent skills",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -3605,6 +3755,7 @@
     "skills check": {
       "short": "Check installed Vulnetix skills",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -3619,6 +3770,7 @@
       "short": "Install Vulnetix skills for supported agents",
       "flags": [
         "agent",
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -3633,6 +3785,7 @@
     "skills prune": {
       "short": "Remove Vulnetix skills the current release no longer ships",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -3647,6 +3800,7 @@
     "skills uninstall": {
       "short": "Uninstall Vulnetix skills",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -3660,6 +3814,7 @@
     "skills update": {
       "short": "Update installed Vulnetix skills",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -3673,6 +3828,7 @@
     "surface": {
       "short": "Check and report on your external attack surface",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -3689,6 +3845,7 @@
     "surface liveness": {
       "short": "Check that registered routes and hosts still answer, from inside your network",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -3704,6 +3861,7 @@
     "tea": {
       "short": "Publish to and read from the Transparency Exchange API",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "catalogue",
         "disable-memory",
@@ -3732,6 +3890,7 @@
     "tea collection": {
       "short": "Read the artifacts published for a release",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "catalogue",
         "disable-memory",
@@ -3749,6 +3908,7 @@
       "short": "List or search the components a TEA server publishes",
       "flags": [
         "all",
+        "api-url",
         "artifact-manifest",
         "catalogue",
         "disable-memory",
@@ -3772,6 +3932,7 @@
     "tea discover": {
       "short": "Resolve a domain or TEI to a TEA server",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "catalogue",
         "disable-memory",
@@ -3788,6 +3949,7 @@
     "tea distribution": {
       "short": "Publish and inspect where a release can be obtained",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "catalogue",
         "disable-memory",
@@ -3809,6 +3971,7 @@
     "tea distribution add": {
       "short": "Declare a download or install channel for a release",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "catalogue",
@@ -3833,6 +3996,7 @@
     "tea distribution list": {
       "short": "Show where a release can currently be obtained",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "catalogue",
         "disable-memory",
@@ -3849,6 +4013,7 @@
     "tea distribution remove": {
       "short": "Withdraw a download link",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "catalogue",
         "disable-memory",
@@ -3865,6 +4030,7 @@
     "tea product": {
       "short": "Read a product and its releases",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "catalogue",
         "disable-memory",
@@ -3882,6 +4048,7 @@
       "short": "List or search the products a TEA server publishes",
       "flags": [
         "all",
+        "api-url",
         "artifact-manifest",
         "catalogue",
         "disable-memory",
@@ -3905,6 +4072,7 @@
     "tea publish": {
       "short": "Create products, releases, collections and artifacts",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "catalogue",
         "disable-memory",
@@ -3929,6 +4097,7 @@
     "tea publish artifact": {
       "short": "Publish an artifact and upload its content",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "catalogue",
         "disable-memory",
@@ -3948,6 +4117,7 @@
     "tea publish collection": {
       "short": "Publish the next collection version for a release",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "catalogue",
         "comment",
@@ -3966,6 +4136,7 @@
     "tea publish delete": {
       "short": "Withdraw a published object",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "catalogue",
         "disable-memory",
@@ -3982,6 +4153,7 @@
     "tea publish list": {
       "short": "List what your organisation has published, and who can read it",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "catalogue",
         "disable-memory",
@@ -3998,6 +4170,7 @@
     "tea publish product": {
       "short": "Register a product",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "catalogue",
         "disable-memory",
@@ -4015,6 +4188,7 @@
     "tea publish release": {
       "short": "Publish a release of a product",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "catalogue",
         "date",
@@ -4033,6 +4207,7 @@
     "tea release": {
       "short": "Publish a complete release to the transparency log in one command",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "auto-version",
         "base-url",
@@ -4064,6 +4239,7 @@
     "tea resolve": {
       "short": "Resolve a TEI or a purl to the object it names",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "catalogue",
         "disable-memory",
@@ -4080,6 +4256,7 @@
     "tea share": {
       "short": "Show or change who may read a published object",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "catalogue",
         "disable-memory",
@@ -4099,6 +4276,7 @@
       "short": "Triage vulnerabilities using GitHub alerts or Vulnetix VDB",
       "flags": [
         "all",
+        "api-url",
         "artifact-manifest",
         "concurrency",
         "disable-memory",
@@ -4130,6 +4308,7 @@
     "triage status": {
       "short": "Check provider CLI health",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "format",
@@ -4144,6 +4323,7 @@
     "update": {
       "short": "Update Vulnesis CLI to the latest version",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -4157,6 +4337,7 @@
     "upload": {
       "short": "Publish a scanner's report to Vulnetix",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "base-url",
         "cluster",
@@ -4181,6 +4362,7 @@
       "short": "Interact with the Vulnetix Vulnerability Database (VDB) API",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -4271,6 +4453,7 @@
       "short": "Get advisory data for a vulnerability",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -4322,6 +4505,7 @@
       "short": "Get affected products/packages for a vulnerability",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -4376,6 +4560,7 @@
       "short": "Researcher AI-assisted exploit demonstrations",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -4419,6 +4604,7 @@
       "short": "AI-discovered vulnerabilities (researcher leaderboard + per-CVE)",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -4462,6 +4648,7 @@
       "short": "AI-discovered in-the-wild exploitation observations",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -4505,6 +4692,7 @@
       "short": "AI-authored / AI-runtime malware family intelligence",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -4548,6 +4736,7 @@
       "short": "Look up MITRE ATT\u0026CK technique mappings for CVEs",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -4592,6 +4781,7 @@
       "short": "Get the ATT\u0026CK technique mapping for a single CVE",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -4643,6 +4833,7 @@
       "short": "Search ATT\u0026CK technique mappings across CVEs",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -4696,6 +4887,7 @@
       "short": "Manage the local VDB response cache",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -4739,6 +4931,7 @@
       "short": "Remove all cached VDB API responses",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -4779,6 +4972,7 @@
       "short": "Get cloud resource locator templates for a vendor/product",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -4821,6 +5015,7 @@
       "short": "Detection content derived from real exploits",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -4867,6 +5062,7 @@
       "short": "Count defences for many inputs at once",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -4920,6 +5116,7 @@
       "short": "Download one rule as the file its tool expects",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -4960,6 +5157,7 @@
       "short": "Defences for an advisory, a package, a product or any other input",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -5012,6 +5210,7 @@
       "short": "Search the defence catalogue by any input kind",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -5071,6 +5270,7 @@
       "short": "CWE-related vulnerability intelligence",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -5114,6 +5314,7 @@
       "short": "Get CWE-based guidance for a vulnerability",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -5165,6 +5366,7 @@
       "short": "Ecosystem-scoped package and group lookups",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -5209,6 +5411,7 @@
       "short": "Get group/artifact information (Maven-style coordinates)",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -5249,6 +5452,7 @@
       "short": "Get package information within an ecosystem",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -5290,6 +5494,7 @@
       "short": "List available package ecosystems",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -5330,6 +5535,7 @@
       "short": "Query end-of-life lifecycle data for products and releases",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -5374,6 +5580,7 @@
       "short": "Lifecycle data for a product and all its releases",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -5414,6 +5621,7 @@
       "short": "Lifecycle data for one release of a product",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -5454,6 +5662,7 @@
       "short": "Severity-tier rollup of exploit signal counts",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -5494,6 +5703,7 @@
       "short": "Get exploit intelligence for a specific vulnerability",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -5555,6 +5765,7 @@
       "short": "List Exploit-table rows for a CVE with hasArchive flag",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -5614,6 +5825,7 @@
       "flags": [
         "all",
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -5666,6 +5878,7 @@
       "short": "Download a single archived PoC by Exploit UUID",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -5707,6 +5920,7 @@
       "short": "Search exploits across CVEs with filters and pagination",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -5756,6 +5970,7 @@
       "short": "List exploit intelligence sources",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -5796,6 +6011,7 @@
       "short": "List exploit type classifications",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -5836,6 +6052,7 @@
       "short": "Get fix data for a specific vulnerability",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -5891,6 +6108,7 @@
       "short": "List supported Linux distributions for fix advisories",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -5931,6 +6149,7 @@
       "short": "Get CVEs by date range",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -5976,6 +6195,7 @@
       "short": "List GCVE issuance identifiers by calendar month",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -6020,6 +6240,7 @@
       "short": "List CVE identifiers published in a calendar month",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -6062,6 +6283,7 @@
       "short": "IOC pivots from CrowdSec sightings + Shadowserver counts",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -6106,6 +6328,7 @@
       "short": "IOC sightings + Shadowserver summary for a single CVE",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -6157,6 +6380,7 @@
       "short": "Search IOC sightings across CVEs",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "asn",
@@ -6206,6 +6430,7 @@
       "short": "Access the Vulnetix KEV (Known Exploited Vulnerabilities) catalogue",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -6254,6 +6479,7 @@
       "flags": [
         "all",
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -6302,6 +6528,7 @@
       "short": "Get a single Vulnetix KEV entry by CVE ID",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -6354,6 +6581,7 @@
       "flags": [
         "all",
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -6402,6 +6630,7 @@
       "short": "List valid Vulnetix KEV qualifying-reason enum values",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -6442,6 +6671,7 @@
       "short": "List the four KEV sources surfaced by the API",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -6482,6 +6712,7 @@
       "short": "Vulnerability metric intelligence",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -6525,6 +6756,7 @@
       "short": "List vulnerability metric/scoring types",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -6565,6 +6797,7 @@
       "short": "Microsoft Security Response Center patch-tuesday rollups",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -6609,6 +6842,7 @@
       "short": "Get a specific Patch Tuesday rollup by month or release date",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -6649,6 +6883,7 @@
       "short": "List Microsoft Patch Tuesday months on file",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -6689,6 +6924,7 @@
       "short": "Nuclei templates referencing a CVE",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -6732,6 +6968,7 @@
       "short": "List or fetch nuclei template bodies for a CVE",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -6785,6 +7022,7 @@
       "short": "Package search and discovery",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -6828,6 +7066,7 @@
       "short": "Full-text search across packages",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -6871,6 +7110,7 @@
       "short": "Get product version information",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -6913,6 +7153,7 @@
       "short": "Query VDB using a Package URL (PURL)",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -6956,6 +7197,7 @@
       "short": "Replay raw archived advisory bytes from object storage",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -7000,6 +7242,7 @@
       "short": "Fetch a CVE's raw upstream advisory bytes from S3",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -7052,6 +7295,7 @@
       "short": "List sources whose raw archives are retrievable",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -7092,6 +7336,7 @@
       "short": "Remediation intelligence",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -7135,6 +7380,7 @@
       "short": "Get a context-aware remediation plan",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -7193,6 +7439,7 @@
       "short": "Get vulnerability scorecard",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -7247,6 +7494,7 @@
       "short": "Search scorecards by repository name",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -7287,6 +7535,7 @@
       "short": "Search CVE identifiers by prefix",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -7329,6 +7578,7 @@
       "short": "Merged in-the-wild observation timeline for a CVE",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -7380,6 +7630,7 @@
       "short": "Look up Snort detection rules with rich filters",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -7424,6 +7675,7 @@
       "short": "Get all Snort rules linked to a single CVE",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -7478,6 +7730,7 @@
         "action",
         "affected-product",
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -7536,6 +7789,7 @@
       "short": "List vulnerability data sources",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -7576,6 +7830,7 @@
       "short": "Get the OpenAPI specification",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -7616,6 +7871,7 @@
       "short": "Check API health and display CLI metadata",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -7656,6 +7912,7 @@
       "short": "Get global VDB database statistics",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -7696,6 +7953,7 @@
       "short": "Get vulnerability lifecycle timeline",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -7751,6 +8009,7 @@
       "short": "Get IDS/IPS traffic filter rules (Snort) for a vulnerability",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -7804,6 +8063,7 @@
       "short": "Score-driven triage feed (the daily SOC pull)",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -7860,6 +8120,7 @@
       "short": "Vendor trend data — monthly/yearly CVE+GHSA breakdown",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -7902,6 +8163,7 @@
       "short": "Get all versions of a package across ecosystems",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -7942,6 +8204,7 @@
       "short": "VEX statements (vendor not_affected / fixed / under_investigation)",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -7986,6 +8249,7 @@
       "short": "VEX statements declared for a single CVE",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -8037,6 +8301,7 @@
       "short": "Search VEX statements (filter by status, supplier, since)",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -8083,6 +8348,7 @@
       "short": "Blocking defences derived from real exploits",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -8129,6 +8395,7 @@
       "short": "Count defences for many inputs at once",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -8182,6 +8449,7 @@
       "short": "Download one rule as the file its tool expects",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -8222,6 +8490,7 @@
       "short": "Defences for an advisory, a package, a product or any other input",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -8274,6 +8543,7 @@
       "short": "Search the defence catalogue by any input kind",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -8334,6 +8604,7 @@
       "short": "Get information about a specific vulnerability",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -8385,6 +8656,7 @@
       "short": "Get vulnerabilities for a package",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -8427,6 +8699,7 @@
       "short": "Get workaround information for a vulnerability",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -8478,6 +8751,7 @@
       "short": "Look up YARA static-analysis rules with rich filters",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -8522,6 +8796,7 @@
       "short": "Get all YARA rules linked to a single CVE",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "base-url",
@@ -8574,6 +8849,7 @@
       "short": "Search YARA rules across all CVEs with expressive filters",
       "flags": [
         "api-key",
+        "api-url",
         "api-version",
         "artifact-manifest",
         "author",
@@ -8628,6 +8904,7 @@
     "version": {
       "short": "Print the version number of Vulnesis CLI",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -8642,6 +8919,7 @@
     "vex": {
       "short": "Read, validate and apply VEX statements",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -8661,6 +8939,7 @@
     "vex apply": {
       "short": "Apply VEX statements to an SBOM",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "bom",
         "disable-memory",
@@ -8680,6 +8959,7 @@
     "vex ls": {
       "short": "List VEX statements and what they assert",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -8696,6 +8976,7 @@
     "vex merge": {
       "short": "Combine VEX documents into one",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -8712,6 +8993,7 @@
     "vex validate": {
       "short": "Check VEX documents for structural and semantic problems",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "no-analytics",
@@ -8727,6 +9009,7 @@
     "vulnesis": {
       "short": "Vulnesis CLI: scan code and dependencies, then fix what is affected",
       "flags": [
+        "api-url",
         "artifact-manifest",
         "disable-memory",
         "help",

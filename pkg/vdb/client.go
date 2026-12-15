@@ -18,7 +18,6 @@ import (
 	"time"
 
 	"github.com/vulnesis/cli/pkg/auth"
-	"github.com/vulnesis/cli/pkg/brand"
 	"github.com/vulnesis/cli/pkg/cache"
 	"github.com/vulnesis/cli/pkg/tty"
 )
@@ -176,7 +175,7 @@ var sharedTransport = &http.Transport{
 // NewClient creates a new VDB API client using SigV4 auth
 func NewClient(orgID, secretKey string) *Client {
 	return &Client{
-		BaseURL:    brand.URL(DefaultBaseURL),
+		BaseURL:    BaseURL(),
 		APIVersion: DefaultAPIVersion,
 		OrgID:      orgID,
 		SecretKey:  secretKey,
@@ -191,7 +190,7 @@ func NewClient(orgID, secretKey string) *Client {
 // NewClientFromCredentials creates a VDB API client from centralized credentials
 func NewClientFromCredentials(creds *auth.Credentials) *Client {
 	return &Client{
-		BaseURL:    brand.URL(DefaultBaseURL),
+		BaseURL:    BaseURL(),
 		APIVersion: DefaultAPIVersion,
 		OrgID:      creds.OrgID,
 		SecretKey:  creds.Secret,

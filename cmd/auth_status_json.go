@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // authStatusDoc is `vulnesis auth status -o json`. Keys are stable. It never
@@ -17,6 +18,10 @@ type authStatusDoc struct {
 	Method          string            `json:"method"`
 	PackageFirewall authStatusPFWPart `json:"packageFirewall"`
 	Verified        *bool             `json:"verified"`
+	// APIURL is the VDB API base this run would call, and APIURLSource
+	// where it came from: flag, env, config or default.
+	APIURL       string `json:"apiUrl"`
+	APIURLSource string `json:"apiUrlSource"`
 }
 
 type authStatusPFWPart struct {
@@ -24,7 +29,7 @@ type authStatusPFWPart struct {
 }
 
 func buildAuthStatusDoc() authStatusDoc {
-	doc := authStatusDoc{PackageFirewall: authStatusPFWPart{Ecosystems: []string{}}}
+	doc := authStatusDoc{PackageFirewall: authStatusPFWPart{Ecosystems: []string{}}, APIURL: vdb.BaseURL(), APIURLSource: vdb.BaseURLSource()}
 	if creds, err := auth.LoadCredentials(); err == nil && creds != nil {
 		doc.Authenticated = true
 		doc.OrgID = creds.OrgID

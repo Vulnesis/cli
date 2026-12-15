@@ -179,6 +179,7 @@ The CLI reads only `~/.vulnesis` and a project's `.vulnesis`. The `.vulnetix` di
 | `VULNESIS_ORG_ID`, `VULNESIS_API_KEY`, `VULNESIS_API_TOKEN` | Credentials from the environment, read before any file |
 | `VULNESIS_NO_ANALYTICS`, `DO_NOT_TRACK` | Turn off anonymous usage analytics |
 | `VULNESIS_BRAND` | Which hosts the CLI talks to and links: `vulnesis` (default) or the retired `vulnetix`. See [Brand selection](#brand-selection) |
+| `VULNESIS_API_URL` | VDB API base for every request, e.g. a self-hosted deployment. See [API host](#api-host) |
 
 The CLI reads only `VULNESIS_*` variables. The `VULNETIX_*` names from before v0.2.0 are ignored
 without a message: a job that still sets them runs in community mode and saves nothing. Run
@@ -195,6 +196,24 @@ The Package Firewall netrc machine follows the brand (`packages.vulnes.is`). Exp
 `VULNESIS_SIEM_URL`, `VULNESIS_ENDPOINT`) still win over the brand's default. Identifiers are not
 rebranded: config `apiVersion: vulnetix.com/v1`, TEI identifiers, schema `$id`s, SPDX namespaces,
 SARIF tool names stay as they are. The command is `vulnesis`.
+
+### API host
+
+Every VDB API request goes to one base URL, chosen in this order:
+
+1. `--api-url <url>` (global flag, any command)
+2. `VULNESIS_API_URL`
+3. `api_url` in `~/.vulnesis/config.json` (or `$VULNESIS_CREDENTIALS_DIR/config.json`)
+4. The public API, `https://api-vdb.vulnes.is`
+
+A trailing `/v1` or `/v2` is ignored, and a value that is not an `http(s)` URL is skipped with a
+warning. `vulnesis auth login --api-url <url>` signs in against that deployment and, on success,
+saves it as `api_url`; `--api-url ""` on a login removes it. `vulnesis auth status` prints the host
+in use and where it came from. A command's own `--base-url` still overrides all of these for that
+command. Tokens and cached responses are keyed by host, so switching never mixes them.
+
+`VULNESIS_WEB_URL` (device login, console links, config engine) is separate and is not changed by
+any of the above.
 
 ## Development
 

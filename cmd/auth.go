@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -75,7 +74,11 @@ Credential flags (org-scoped methods require --org-id):
   --noninteractive     No browser or prompt: ApiKey (--api-key or VULNESIS_API_KEY,
                        with --org-id or VULNESIS_ORG_ID), or SigV4 from VVD_ORG and VVD_SECRET
   --store home|project|keyring
-  --store-dir DIR      Override the default home credential directory`,
+  --store-dir DIR      Override the default home credential directory
+
+With the global --api-url, login authenticates against that VDB API and, on
+success, saves it as api_url in ~/.vulnesis/config.json so later commands use
+it too. --api-url "" removes the saved value.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return runAuthLogin(cmd)
 	},
@@ -130,6 +133,14 @@ var authStatusCmd = &cobra.Command{
 				{Key: "Plan", Value: plan, ValueStyle: func(_ string) string { return planBadge(t, plan) }},
 			}))
 		}
+
+		apiBase, apiSource := vdb.BaseURL(), vdb.BaseURLSource()
+		if authStatusBaseURL != "" {
+			apiBase, apiSource = trimAPIVersion(authStatusBaseURL), "--base-url"
+		}
+		ctx.Logger.Result(display.KeyValue(t, []display.KVPair{
+			{Key: "API", Value: apiBase + " (" + apiSource + ")"},
+		}))
 
 		ctx.Logger.Result(display.Header(t, "Credential sources"))
 		for _, s := range auth.AllSourceStatusDetailed() {
@@ -653,19 +664,38 @@ func pollForToken(da *deviceAuth) (orgID string, apiKey string, err error) {
 
 // trimAPIVersion turns a --base-url as documented (".../v1") into the VDB
 // client's base, which takes no version segment.
-func trimAPIVersion(raw string) string {
-	base := strings.TrimRight(strings.TrimSpace(raw), "/")
-	base = strings.TrimSuffix(base, "/v1")
-	return strings.TrimSuffix(base, "/v2")
-}
+func trimAPIVersion(raw string) string { return vdb.NormalizeBaseURL(raw) }
 
 // parseAPIBaseURL validates a --base-url and returns the VDB client base.
 func parseAPIBaseURL(raw string) (string, error) {
-	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+	b, err := vdb.ValidateBaseURL(raw)
+	if err != nil {
 		return "", fmt.Errorf("--base-url must be an http(s) URL, got: %s", raw)
 	}
-	return trimAPIVersion(raw), nil
+	return b, nil
+}
+
+// baseURLFlagHelp describes every per-command --base-url. Empty means the
+// resolved API base, so a flag default can never mask VULNESIS_API_URL.
+const baseURLFlagHelp = "VDB API base URL (default: --api-url, VULNESIS_API_URL, api_url in ~/.vulnesis/config.json, else the public API)"
+
+// saveLoginAPIURL persists a login's --api-url to config.json, so later runs
+// keep using the deployment that was signed in to. It runs as PostRunE, i.e.
+// only after the login succeeded against that host.
+func saveLoginAPIURL(cmd *cobra.Command, _ []string) error {
+	f := cmd.Flags().Lookup("api-url")
+	if f == nil || !f.Changed {
+		return nil
+	}
+	if err := vdb.SaveConfigAPIURL(f.Value.String()); err != nil {
+		return fmt.Errorf("save api_url to %s: %w", vdb.ConfigPath(), err)
+	}
+	if v := strings.TrimSpace(f.Value.String()); v != "" {
+		fmt.Fprintf(cmd.ErrOrStderr(), "Saved API URL %s to %s\n", vdb.NormalizeBaseURL(v), vdb.ConfigPath())
+	} else {
+		fmt.Fprintf(cmd.ErrOrStderr(), "Removed api_url from %s\n", vdb.ConfigPath())
+	}
+	return nil
 }
 
 // testAuth checks creds against the API. baseURL, when non-empty, replaces
@@ -786,6 +816,7 @@ func init() {
 	authLoginCmd.Flags().StringVar(&authStoreDir, "store-dir", "", "Directory for home/keyring credential metadata instead of $HOME/.vulnesis")
 	authLoginCmd.Flags().BoolVar(&authNoninteractive, "noninteractive", false, "Sign in without a browser or prompt: ApiKey from --api-key or VULNESIS_API_KEY, or SigV4 from VVD_ORG and VVD_SECRET")
 	_ = authLoginCmd.Flags().MarkHidden("token")
+	authLoginCmd.PostRunE = saveLoginAPIURL
 	_ = authLoginCmd.RegisterFlagCompletionFunc("method", cobra.FixedCompletions([]string{"apikey", "sigv4"}, cobra.ShellCompDirectiveNoFileComp))
 	_ = authLoginCmd.RegisterFlagCompletionFunc("store", cobra.FixedCompletions([]string{"home", "project", "keyring"}, cobra.ShellCompDirectiveNoFileComp))
 
@@ -799,12 +830,13 @@ func init() {
 	authCmd.Flags().StringVar(&authStoreDir, "store-dir", "", "Directory for home/keyring credential metadata instead of $HOME/.vulnesis")
 	authCmd.Flags().BoolVar(&authNoninteractive, "noninteractive", false, "Sign in without a browser or prompt: ApiKey from --api-key or VULNESIS_API_KEY, or SigV4 from VVD_ORG and VVD_SECRET")
 	_ = authCmd.Flags().MarkHidden("token")
+	authCmd.PostRunE = saveLoginAPIURL
 	_ = authCmd.RegisterFlagCompletionFunc("method", cobra.FixedCompletions([]string{"apikey", "sigv4"}, cobra.ShellCompDirectiveNoFileComp))
 	_ = authCmd.RegisterFlagCompletionFunc("store", cobra.FixedCompletions([]string{"home", "project", "keyring"}, cobra.ShellCompDirectiveNoFileComp))
 
-	authStatusCmd.Flags().StringVar(&authStatusBaseURL, "base-url", brand.URL(upload.DefaultBaseURL), "Base URL for Vulnetix API")
+	authStatusCmd.Flags().StringVar(&authStatusBaseURL, "base-url", "", baseURLFlagHelp)
 	authStatusCmd.Flags().StringVarP(&authStatusOutput, "output", "o", "text", "Output format: text or json (json makes no network call and never includes a secret)")
-	authVerifyCmd.Flags().StringVar(&verifyBaseURL, "base-url", brand.URL(upload.DefaultBaseURL), "Base URL for Vulnetix API")
+	authVerifyCmd.Flags().StringVar(&verifyBaseURL, "base-url", "", baseURLFlagHelp)
 
 	authCmd.AddCommand(authLoginCmd, authStatusCmd, authLogoutCmd, authVerifyCmd)
 	rootCmd.AddCommand(authCmd)

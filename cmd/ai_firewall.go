@@ -71,7 +71,7 @@ func init() {
 // addAiFirewallWiringFlags are the flags every command that touches the gateway
 // URL or local files needs.
 func addAiFirewallWiringFlags(cmd *cobra.Command) {
-	cmd.Flags().String("base-url", brand.URL(vdb.DefaultBaseURL), "VDB API base URL")
+	cmd.Flags().String("base-url", "", baseURLFlagHelp)
 	cmd.Flags().String("gateway-url", brand.URL(aifw.DefaultGatewayURL), "AI Firewall gateway URL")
 	cmd.Flags().StringP("output", "o", "pretty", "Output format (pretty, json)")
 	_ = cmd.RegisterFlagCompletionFunc("output", cobra.FixedCompletions([]string{"pretty", "json"}, cobra.ShellCompDirectiveNoFileComp))

@@ -42,6 +42,7 @@ var replayedForExplain = map[string]string{
 	"accept-defended":            "how a verdict is counted",
 	"reachability":               "the evidence explained",
 	"org-id":                     "whose data is asked for",
+	"api-url":                    "the API that answered",
 	"container-archive":          "the image scanned",
 	"container-rootfs":           "the image scanned",
 	"no-binary-package-analysis": "which packages are found",

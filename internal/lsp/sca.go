@@ -501,9 +501,6 @@ func (e *scaEngine) ensureClient() (*vdb.Client, error) {
 
 	client := vdb.NewClientFromCredentials(creds)
 	client.APIVersion = "/v2"
-	if u := strings.TrimSpace(os.Getenv("VULNESIS_API_URL")); u != "" {
-		client.BaseURL = strings.TrimRight(u, "/")
-	}
 	if client.HTTPClient != nil {
 		// Generous relative to the per-batch deadline: this client also fetches
 		// the auth token, and starving that would fail the batch for a reason

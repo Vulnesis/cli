@@ -28,7 +28,7 @@ guardrails enforced inline by https://guardrails.vulnetix.com.`),
 		Args: cobra.NoArgs,
 		RunE: runConfigGetAiFirewall,
 	}
-	cmd.Flags().String("base-url", brand.URL(vdb.DefaultBaseURL), "VDB API base URL")
+	cmd.Flags().String("base-url", "", baseURLFlagHelp)
 	cmd.Flags().StringP("output", "o", "pretty", "Output format (pretty, json)")
 	_ = cmd.RegisterFlagCompletionFunc("output", cobra.FixedCompletions([]string{"pretty", "json"}, cobra.ShellCompDirectiveNoFileComp))
 	return cmd
@@ -290,7 +290,7 @@ func runConfigSetAiFirewallGuardrail(cmd *cobra.Command, args []string) error {
 }
 
 func addAiFirewallCommonFlags(cmd *cobra.Command) {
-	cmd.Flags().String("base-url", brand.URL(vdb.DefaultBaseURL), "VDB API base URL")
+	cmd.Flags().String("base-url", "", baseURLFlagHelp)
 	cmd.Flags().StringP("output", "o", "pretty", "Output format (pretty, json)")
 	_ = cmd.RegisterFlagCompletionFunc("output", cobra.FixedCompletions([]string{"pretty", "json"}, cobra.ShellCompDirectiveNoFileComp))
 }

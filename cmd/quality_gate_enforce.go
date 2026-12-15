@@ -17,7 +17,6 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/vulnesis/cli/internal/scan"
 	"github.com/vulnesis/cli/pkg/auth"
-	"github.com/vulnesis/cli/pkg/brand"
 	"github.com/vulnesis/cli/pkg/vdb"
 )
 
@@ -60,7 +59,6 @@ func applyOrgQualityGate(cmd *cobra.Command, p qualityGateOverridePointers) {
 
 	client := vdb.NewClientFromCredentials(creds)
 	client.APIVersion = "/v2"
-	client.BaseURL = brand.URL(vdb.DefaultBaseURL)
 	if f := cmd.Flags().Lookup("base-url"); f != nil {
 		if baseURL, _ := cmd.Flags().GetString("base-url"); baseURL != "" {
 			client.BaseURL = baseURL
