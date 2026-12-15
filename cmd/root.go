@@ -33,6 +33,8 @@ var (
 	noProgress    bool
 	disableMemory bool
 	noAnalytics   bool
+	// apiURL is the global --api-url: the VDB API base for every client.
+	apiURL string
 
 	// Build metadata (injected via ldflags)
 	version   = "1.0.0"   // -X github.com/vulnesis/cli/cmd.version=
@@ -461,6 +463,16 @@ func startupHooks() {
 	// Propagate verbose flag into vdb client (gates retry/backoff stderr chatter).
 	vdb.Verbose = verbose
 
+	// --api-url beats VULNESIS_API_URL and config.json api_url for every
+	// client. Set on every run so an in-process rerun without it clears it.
+	if strings.TrimSpace(apiURL) != "" {
+		if _, err := vdb.ValidateBaseURL(apiURL); err != nil {
+			fmt.Fprintln(os.Stderr, "Error: --api-url:", err)
+			os.Exit(2)
+		}
+	}
+	vdb.SetBaseURLOverride(apiURL)
+
 	// Initialize GA4 analytics (respects VULNESIS_NO_ANALYTICS / DO_NOT_TRACK / --no-analytics)
 	if noAnalytics {
 		os.Setenv("VULNESIS_NO_ANALYTICS", "1")
@@ -510,6 +522,7 @@ func init() {
 	rootCmd.PersistentFlags().BoolVar(&noProgress, "no-progress", false, "Suppress progress indicators")
 	rootCmd.PersistentFlags().BoolVar(&disableMemory, "disable-memory", false, "Disable memory file reads/writes. For users who do not use the Claude Code Plugin or for debugging. VDB commands will skip memory-related side effects when set.")
 	rootCmd.PersistentFlags().BoolVar(&noAnalytics, "no-analytics", false, "Disable anonymous usage analytics")
+	rootCmd.PersistentFlags().StringVar(&apiURL, "api-url", "", "VDB API base URL for every request (also VULNESIS_API_URL, or api_url in ~/.vulnesis/config.json, set by 'auth login --api-url')")
 	rootCmd.CompletionOptions.DisableDefaultCmd = true
 	cobra.OnInitialize(startupHooks)
 }

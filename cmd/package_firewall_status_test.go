@@ -11,6 +11,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/vulnesis/cli/pkg/auth"
 	pfw "github.com/vulnesis/cli/pkg/packagefirewall"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 const statusCanary = "CANARY-secret-7d41c0ffee"
@@ -231,6 +232,8 @@ func TestAuthStatusJSONNeverIncludesTheSecret(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			home := statusEnv(t)
+			t.Setenv(vdb.APIURLEnv, "")
+			tc.want.APIURL, tc.want.APIURLSource = vdb.BaseURL(), vdb.SourceDefault
 			if tc.setup != nil {
 				tc.setup(t, home)
 			}

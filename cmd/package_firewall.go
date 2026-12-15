@@ -1079,7 +1079,7 @@ func init() {
 }
 
 func addPackageFirewallFlags(cmd *cobra.Command, label string) {
-	cmd.Flags().StringVar(&packageFirewallBaseURL, "base-url", brand.URL(vdb.DefaultBaseURL), "VDB API base URL")
+	cmd.Flags().StringVar(&packageFirewallBaseURL, "base-url", "", baseURLFlagHelp)
 	cmd.Flags().StringVar(&packageFirewallProxyURL, "proxy-url", brand.URL(packageFirewallDefaultProxy), "Package Firewall "+label+" proxy URL")
 	cmd.Flags().BoolVar(&packageFirewallDryRun, "dry-run", false, "Show planned changes without writing files")
 }

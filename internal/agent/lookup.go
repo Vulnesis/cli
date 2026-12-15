@@ -2,7 +2,6 @@ package agent
 
 import (
 	"context"
-	"os"
 	"strings"
 	"time"
 
@@ -320,9 +319,6 @@ func (l *VDBLookup) ensureClient() (*vdb.Client, error) {
 
 	client := vdb.NewClientFromCredentials(creds)
 	client.APIVersion = "/v2"
-	if u := strings.TrimSpace(os.Getenv("VULNESIS_API_URL")); u != "" {
-		client.BaseURL = strings.TrimRight(u, "/")
-	}
 	if client.HTTPClient != nil {
 		// Generous relative to the lookup deadline: this client also fetches the
 		// auth token, and starving that would fail the guard for a reason that

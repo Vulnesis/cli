@@ -450,7 +450,7 @@ func addJailFlags(cmd *cobra.Command) {
 	cmd.Flags().String("repo", "", "Repository to assess (explain and list only)")
 	cmd.Flags().String("branch", "", "Branch to assess (explain and list only)")
 	cmd.Flags().StringArray("rule-uuid", nil, "Restrict evaluation to specific rule UUIDs (repeatable)")
-	cmd.Flags().String("base-url", "", "VDB API base URL")
+	cmd.Flags().String("base-url", "", baseURLFlagHelp)
 	cmd.Flags().StringP("output", "o", "pretty", "Output format (pretty, json)")
 	cmd.Flags().Duration("timeout", jailDefaultTimeout, "Maximum time to wait for the gate")
 	cmd.Flags().Int("max-lookback-days", 0, "How far back to consider scan coverage (0 = server default)")

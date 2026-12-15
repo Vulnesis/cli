@@ -16,7 +16,6 @@ import (
 
 	cyclonedx "github.com/Vulnetix/vdb-cyclonedx"
 	"github.com/vulnesis/cli/pkg/auth"
-	"github.com/vulnesis/cli/pkg/brand"
 	"github.com/vulnesis/cli/pkg/vdb"
 )
 
@@ -107,7 +106,7 @@ func (e *CycloneDXValidationError) Error() string {
 // NewClient creates a new upload client
 func NewClient(baseURL string, creds *auth.Credentials) *Client {
 	if baseURL == "" {
-		baseURL = brand.URL(DefaultBaseURL)
+		baseURL = vdb.BaseURL() + "/v1"
 	}
 	return &Client{
 		BaseURL: baseURL,

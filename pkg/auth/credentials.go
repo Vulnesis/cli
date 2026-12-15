@@ -431,3 +431,7 @@ func readCredentialsFile(store CredentialStore) (*Credentials, string, error) {
 func (c *Credentials) usesKeyring() bool {
 	return c != nil && (c.HMACInKeyring || c.TokenInKeyring || c.APIKeyInKeyring)
 }
+
+// Dir is the CLI's home directory: VULNESIS_CREDENTIALS_DIR when set, else
+// ~/.vulnesis. config.json and credentials.json live here.
+func Dir() string { return credentialsBaseDir("") }
