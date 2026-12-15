@@ -44,9 +44,21 @@ type Selection struct {
 // UnmarshalYAML reads a word or a list.
 func (s *Selection) UnmarshalYAML(n *yaml.Node) error {
 	if n.Kind == yaml.SequenceNode {
+		s.Mode = ""
 		return n.Decode(&s.Names)
 	}
+	s.Names = nil
 	return n.Decode(&s.Mode)
+}
+
+// MarshalYAML writes the form UnmarshalYAML reads: the names as a list, else
+// the mode as a word. Without it the struct was written as a map
+// ("mode: auto, names: []"), which gha init could not read back.
+func (s Selection) MarshalYAML() (any, error) {
+	if len(s.Names) > 0 {
+		return s.Names, nil
+	}
+	return s.Mode, nil
 }
 
 // Extra is one catalogue action run as its own job.

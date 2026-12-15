@@ -8,7 +8,7 @@ How releases are built and published. Installing a release is documented at **[d
 |--------|-----------|-------------|
 | GitHub Releases | Automated on tags | Direct binary download |
 | Go Install | Automated | `go install github.com/vulnetix/cli/v4@latest` |
-| Homebrew Tap | Follows the Latest release (tap's `follow-releases.yml`, twice an hour, after the canary) | `brew install vulnetix/tap/vulnetix` |
+| Homebrew Tap | Follows the Latest release (tap's `follow-releases.yml`, twice an hour, after the canary) | `brew install vulnesis/tap/vulnesis` |
 | Scoop Bucket | Follows the Latest release (bucket's `follow-releases.yml`, twice an hour, after the canary) | `scoop install vulnetix` |
 | Nix Flake | Auto-merge PR from the release | `nix profile install github:Vulnesis/cli` |
 | GitHub Actions | In-repo | `uses: Vulnesis/cli@v4` (the major tag moves to each newest release of that major; the action installs the newest release of the same major by default) |

@@ -30,7 +30,7 @@ the Resolve Platform.
 | Method | Platforms | Command |
 |--------|-----------|---------|
 | [Install script](./docs/curl.md) | Linux, macOS | `curl -fsSL https://cli.vulnes.is/install.sh \| sh` |
-| [Homebrew](./docs/homebrew.md) | Linux, macOS | `brew install vulnetix/tap/vulnetix` |
+| [Homebrew](./docs/homebrew.md) | Linux, macOS | `brew install vulnesis/tap/vulnesis` |
 | [Scoop](./docs/scoop.md) | Windows | `scoop bucket add vulnetix https://github.com/Vulnesis/scoop-bucket; scoop install vulnetix/vulnetix` |
 | [Nix](./docs/nix.md) | Linux, macOS | `nix profile install github:Vulnesis/cli` |
 | [Go install](./docs/go-install.md) | All | `go install github.com/vulnetix/cli/v4@latest` |

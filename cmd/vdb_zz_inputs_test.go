@@ -1,7 +1,10 @@
 package cmd
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -63,7 +66,7 @@ func TestEveryVulnCommandTakesInputKinds(t *testing.T) {
 func TestWrapperKeepsACommandsOwnFlags(t *testing.T) {
 	c := &cobra.Command{Use: "probe <vuln-id>", RunE: func(*cobra.Command, []string) error { return nil }}
 	c.Flags().String("purl", "", "the command's own purl")
-	added := addMissingInputFlags(c.Flags(), &inputFlags{})
+	added, _ := addMissingInputFlags(c.Flags(), &inputFlags{})
 	for _, n := range added {
 		if n == "purl" {
 			t.Fatal("the command's own --purl must not be replaced")
@@ -187,5 +190,138 @@ func TestFanoutSkipsIdsTheCommandCannotRead(t *testing.T) {
 
 	if _, err := run(map[string]error{"CVE-2022-22963": errors.New("API error (500): boom")}); err == nil || !strings.Contains(err.Error(), "1 of 3 failed") {
 		t.Errorf("a real failure must fail the command, got %v", err)
+	}
+}
+
+// fakeResolveServer answers /inputs/resolve with ids and records the query.
+func fakeResolveServer(t *testing.T, ids string, query *string) {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/auth/token"):
+			_, _ = w.Write([]byte(`{"token":"test-token"}`))
+		case strings.HasSuffix(r.URL.Path, "/inputs/resolve"):
+			if query != nil {
+				*query = r.URL.RawQuery
+			}
+			_, _ = w.Write([]byte(`{"resolved":{"kinds":["purl"],"vulnIds":` + ids + `}}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("VULNETIX_API_KEY", "")
+	oldURL, oldOrg, oldKey, oldCache, oldComm, oldCreds := vdbBaseURL, vdbOrgID, vdbSecretKey, vdbNoCache, vdbNoCommunity, vdbCreds
+	t.Cleanup(func() {
+		vdbBaseURL, vdbOrgID, vdbSecretKey, vdbNoCache, vdbNoCommunity, vdbCreds = oldURL, oldOrg, oldKey, oldCache, oldComm, oldCreds
+	})
+	vdbBaseURL, vdbOrgID, vdbSecretKey, vdbNoCache, vdbNoCommunity, vdbCreds = srv.URL, "00000000-0000-0000-0000-000000000000", "test", true, true, nil
+}
+
+// A JSON run over several ids printed one document per id, concatenated:
+// jq rejected it. It is one document now, with every id's result in order.
+func TestFanoutJSONIsOneDocument(t *testing.T) {
+	fakeResolveServer(t, `["CVE-2021-1","GHSA-aaaa-bbbb-cccc","CVE-2021-2"]`, nil)
+	for _, viewFlag := range []bool{true, false} {
+		c := &cobra.Command{Use: "probe <vuln-id>", Args: cobra.ExactArgs(1), RunE: func(_ *cobra.Command, args []string) error {
+			if args[0] == "CVE-2021-2" {
+				return errors.New("API error (404): Vulnerability not found")
+			}
+			fmt.Printf("{\n  \"id\": %q\n}\n", args[0]) // printed the way printOutput prints
+			return nil
+		}}
+		args := []string{"pkg:npm/lodash@4.17.20"}
+		if viewFlag {
+			c.Flags().StringP("output", "o", "pretty", "Output format (json, yaml, pretty)")
+			args = append(args, "-o", "json")
+		} else {
+			c.Flags().StringP("output", "o", "", "Write JSON to this file instead of stdout")
+		}
+		wrapVulnCommand(c)
+		var out bytes.Buffer
+		c.SetOut(&out)
+		c.SetErr(io.Discard)
+		c.SetArgs(args)
+		if err := c.Execute(); err != nil {
+			t.Fatal(err)
+		}
+		var doc struct {
+			Input   string
+			Results []struct {
+				VulnID string
+				Result map[string]string
+			}
+		}
+		if err := json.Unmarshal(out.Bytes(), &doc); err != nil {
+			t.Fatalf("view flag %v: not one JSON document: %v\n%s", viewFlag, err, out.String())
+		}
+		if len(doc.Results) != 2 || doc.Results[0].VulnID != "CVE-2021-1" || doc.Results[1].Result["id"] != "GHSA-aaaa-bbbb-cccc" || doc.Input == "" {
+			t.Errorf("view flag %v: got %+v", viewFlag, doc)
+		}
+	}
+}
+
+// --vuln-id A --vuln-id B (or A,B) runs A and B. It used to send "A,B" to
+// resolve, which widened both through their alias groups to 85 ids.
+func TestRepeatedVulnIDsRunAsNamed(t *testing.T) {
+	for _, args := range [][]string{
+		{"--vuln-id", "CVE-2021-44228", "--vuln-id", "CVE-2021-45046"},
+		{"--vuln-id", "CVE-2021-44228,CVE-2021-45046"},
+		{`{"vulnIds":["CVE-2021-44228, CVE-2021-45046"]}`},
+	} {
+		var ran []string
+		c := &cobra.Command{Use: "probe <vuln-id>", Args: cobra.ExactArgs(1), RunE: func(_ *cobra.Command, a []string) error {
+			ran = append(ran, a[0])
+			return nil
+		}}
+		wrapVulnCommand(c)
+		c.SetErr(io.Discard)
+		c.SetArgs(args)
+		if err := c.Execute(); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Join(ran, " ") != "CVE-2021-44228 CVE-2021-45046" {
+			t.Errorf("%v ran %v", args, ran)
+		}
+	}
+}
+
+// fixes defines its own --purl, --vendor and --product. With no id they name
+// the input: --purl printed help, and --vendor/--product with
+// --package-version sent the version to resolve alone (400).
+func TestOwnInputFlagsNameTheInputWithoutAnID(t *testing.T) {
+	var query string
+	fakeResolveServer(t, `["CVE-2021-44228"]`, &query)
+	for _, args := range [][]string{
+		{"--purl", "pkg:npm/lodash@4.17.20"},
+		{"--vendor", "apache", "--product", "log4j", "--package-version", "2.14.1"},
+	} {
+		var ran []string
+		c := &cobra.Command{Use: "probe [vuln-id]", Args: cobra.ArbitraryArgs, RunE: func(cmd *cobra.Command, a []string) error {
+			if len(a) != 1 {
+				return cmd.Help()
+			}
+			ran = append(ran, a[0])
+			return nil
+		}}
+		c.Flags().String("purl", "", "own")
+		c.Flags().String("vendor", "", "own")
+		c.Flags().String("product", "", "own")
+		wrapVulnCommand(c)
+		c.SetOut(io.Discard)
+		c.SetErr(io.Discard)
+		c.SetArgs(args)
+		query = ""
+		if err := c.Execute(); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+		if len(ran) != 1 || ran[0] != "CVE-2021-44228" {
+			t.Errorf("%v: ran %v (resolve query %q)", args, ran, query)
+		}
+		if args[0] == "--vendor" && (!strings.Contains(query, "vendor=apache") || !strings.Contains(query, "product=log4j")) {
+			t.Errorf("resolve query %q lacks the vendor and product", query)
+		}
 	}
 }

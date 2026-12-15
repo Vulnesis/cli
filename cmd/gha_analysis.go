@@ -197,6 +197,9 @@ func runGHATask(ctx context.Context, stdout, stderr io.Writer, tasks []ghaudit.T
 	if opt.failOn != "" && failOn == "" {
 		return fmt.Errorf("--fail-on: unknown severity %q", opt.failOn)
 	}
+	if opt.repo != "" && !ghaRepoSlugRE.MatchString(opt.repo) {
+		return fmt.Errorf("--repo must be owner/name, got %q", opt.repo)
+	}
 	apiURL := opt.apiURL
 	if apiURL == "" {
 		apiURL = os.Getenv("GITHUB_API_URL")
@@ -362,6 +365,9 @@ func ghaTasksInclude(tasks []ghaudit.Task, want ghaudit.Task) bool {
 	}
 	return false
 }
+
+// ghaRepoSlugRE is a GitHub owner/name.
+var ghaRepoSlugRE = regexp.MustCompile(`^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?/[A-Za-z0-9._-]+$`)
 
 // ghaVersionRE is a tag that names a version; only those are looked up.
 var ghaVersionRE = regexp.MustCompile(`^v?\d+\.\d+(\.\d+)?([-+][0-9A-Za-z.-]+)?$`)

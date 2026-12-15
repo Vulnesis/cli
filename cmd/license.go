@@ -589,19 +589,7 @@ func printPrettyLicenseSummary(result *license.AnalysisResult, sbomPath, vulneti
 	}
 	fmt.Fprintln(os.Stdout)
 
-	// Status badges.
-	if result.Summary.OsiApproved > 0 {
-		fmt.Fprintf(os.Stdout, "  %s OSI Approved: %d\n", display.CheckMark(t), result.Summary.OsiApproved)
-	}
-	if result.Summary.FsfLibre > 0 {
-		fmt.Fprintf(os.Stdout, "  %s FSF Libre: %d\n", display.CheckMark(t), result.Summary.FsfLibre)
-	}
-	if result.Summary.Deprecated > 0 {
-		fmt.Fprintf(os.Stdout, "  %s Deprecated: %d\n", display.WarningMark(t), result.Summary.Deprecated)
-	}
-	if result.Summary.Unknown > 0 {
-		fmt.Fprintf(os.Stdout, "  %s Unknown: %d\n", display.CrossMark(t), result.Summary.Unknown)
-	}
+	fmt.Fprint(os.Stdout, licenseStatusBadges(t, result.Summary))
 	fmt.Fprintln(os.Stdout)
 
 	// ── Package table (skipped in results-only mode) ────────────────────
@@ -842,6 +830,28 @@ func categoryColor(t *display.Terminal, cat string) string {
 	default:
 		return display.Muted(t, cat)
 	}
+}
+
+// licenseStatusBadges renders the OSI/FSF/deprecated/unresolved counts. The
+// unresolved count is packages for which no source named a licence; the
+// "unknown" category above also holds packages whose licence was found but
+// could not be classified (an unrecognised id or expression), so the two
+// numbers differ. Both used to be labelled "Unknown" (42 vs 41 in the UAT).
+func licenseStatusBadges(t *display.Terminal, s license.AnalysisSummary) string {
+	var b strings.Builder
+	if s.OsiApproved > 0 {
+		fmt.Fprintf(&b, "  %s OSI Approved: %d\n", display.CheckMark(t), s.OsiApproved)
+	}
+	if s.FsfLibre > 0 {
+		fmt.Fprintf(&b, "  %s FSF Libre: %d\n", display.CheckMark(t), s.FsfLibre)
+	}
+	if s.Deprecated > 0 {
+		fmt.Fprintf(&b, "  %s Deprecated: %d\n", display.WarningMark(t), s.Deprecated)
+	}
+	if s.Unknown > 0 {
+		fmt.Fprintf(&b, "  %s No licence found: %d\n", display.CrossMark(t), s.Unknown)
+	}
+	return b.String()
 }
 
 func severityOrd(s string) int {

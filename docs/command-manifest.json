@@ -6601,7 +6601,7 @@
       ]
     },
     "vdb msrc patch-tuesday": {
-      "short": "Get a specific Patch Tuesday rollup by ISO month",
+      "short": "Get a specific Patch Tuesday rollup by month or release date",
       "flags": [
         "api-key",
         "api-version",

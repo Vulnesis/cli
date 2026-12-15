@@ -33,6 +33,21 @@ func TestParse(t *testing.T) {
 			wantVer:  "7.0.0",
 		},
 		{
+			name:     "scoped npm without version",
+			input:    "pkg:npm/@angular/core",
+			wantType: "npm",
+			wantNS:   "@angular",
+			wantName: "core",
+		},
+		{
+			name:     "scoped npm percent-encoded",
+			input:    "pkg:npm/%40angular/core@16.0.0",
+			wantType: "npm",
+			wantNS:   "@angular",
+			wantName: "core",
+			wantVer:  "16.0.0",
+		},
+		{
 			name:     "maven with namespace and version",
 			input:    "pkg:maven/org.apache.commons/commons-lang3@3.12.0",
 			wantType: "maven",
@@ -124,7 +139,12 @@ func TestPackageName(t *testing.T) {
 		{
 			name: "npm scoped",
 			purl: &PackageURL{Type: "npm", Namespace: "@babel", Name: "core"},
-			want: "@@babel/core",
+			want: "@babel/core",
+		},
+		{
+			name: "npm scope without its @",
+			purl: &PackageURL{Type: "npm", Namespace: "babel", Name: "core"},
+			want: "@babel/core",
 		},
 		{
 			name: "npm unscoped",

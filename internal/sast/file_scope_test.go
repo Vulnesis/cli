@@ -72,12 +72,12 @@ func TestFindingAppliesProseAndJSON(t *testing.T) {
 
 func TestFindingAppliesSkipsCommentLines(t *testing.T) {
 	m := &RuleMetadata{Kind: "sast"}
-	for _, s := range []string{"// md5.Sum(x)", "  /* eval(x) */", " * eval(x)", "# curl | sh", "\t// token := os.Getenv()"} {
+	for _, s := range []string{"// md5.Sum(x)", "  /* eval(x) */", " * eval(x)", "# curl | sh", "\t// token := os.Getenv()", "/* a */ /* b */", "/* a */ // eval(x)", "/* open eval(x)", "/** doc */"} {
 		if findingApplies(m, "a.go", s) {
 			t.Fatalf("a sast rule must not report a comment line: %q", s)
 		}
 	}
-	for _, s := range []string{"/* 😀 */ return eval(expr);", "x := md5.Sum(b) // weak", "#include <openssl/md5.h>", "#!/bin/sh", "*p = 0", "result := a * b"} {
+	for _, s := range []string{"/* 😀 */ return eval(expr);", "/* 1 */ eval(expr); /* 2 */", "/* a **/ eval(x)", "x := md5.Sum(b) // weak", "#include <openssl/md5.h>", "#!/bin/sh", "*p = 0", "result := a * b"} {
 		if !findingApplies(m, "a.go", s) {
 			t.Fatalf("code must still be reported: %q", s)
 		}

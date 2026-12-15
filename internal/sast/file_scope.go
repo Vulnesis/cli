@@ -132,11 +132,10 @@ func isCommentSnippet(s string) bool {
 	case strings.HasPrefix(t, "//"):
 		return true
 	case strings.HasPrefix(t, "/*"):
-		// `/* note */ return eval(x);` is code with a comment in front of it.
-		if i := strings.LastIndex(t, "*/"); i >= 0 && strings.TrimSpace(t[i+2:]) != "" {
-			return false
-		}
-		return true
+		// `/* note */ return eval(x);` is code with a comment in front of it,
+		// and so is `/* 1 */ eval(x); /* 2 */`, whose last comment closes the
+		// line: every comment is skipped in turn, not only the last one.
+		return onlyComments(t)
 	case strings.HasPrefix(t, "* "), strings.HasPrefix(t, "*/"), t == "*":
 		return true
 	case strings.HasPrefix(t, "#"):
@@ -148,6 +147,25 @@ func isCommentSnippet(s string) bool {
 		return true
 	}
 	return false
+}
+
+// onlyComments reports whether t, which starts with "/*", holds nothing but
+// block comments, ending in an unclosed block comment or a line comment at
+// most. helpers.is_comment_line (rules/helpers.rego) decides the same way.
+func onlyComments(t string) bool {
+	for {
+		if t == "" || strings.HasPrefix(t, "//") {
+			return true
+		}
+		if !strings.HasPrefix(t, "/*") {
+			return false
+		}
+		end := strings.Index(t[2:], "*/")
+		if end < 0 {
+			return true
+		}
+		t = strings.TrimSpace(t[2+end+2:])
+	}
 }
 
 // FindingApplies exposes the engine's per-finding scope check to tools that

@@ -30,7 +30,7 @@ var iocsCmd = &cobra.Command{
 and ATT&CK techniques observed by the CrowdSec community against a CVE.
 
 Per-CVE:
-  vulnetix vdb iocs CVE-2021-44228
+  vulnetix vdb iocs get CVE-2021-44228
 
 Cross-CVE search:
   vulnetix vdb iocs list --cve-id CVE-2021-44228 --country US --behavior http-scanning

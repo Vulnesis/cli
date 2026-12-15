@@ -533,7 +533,7 @@ func storedReport(root string) (report.Report, bool) {
 	}
 	controls, _ := defences.LoadControls(root)
 	return report.Build(report.Input{
-		Vulns: vulns, Groups: buildGroupsFromMemory(vulns), Controls: controls,
+		Vulns: vulns, Groups: buildGroupsFromMemory(vulns, comps), Controls: controls,
 		Meta: report.Meta{Kinds: []string{"sca"}},
 	}), true
 }

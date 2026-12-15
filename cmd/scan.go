@@ -4,8 +4,10 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -160,7 +162,7 @@ func parseOutputFlags(args []string) (*outputConfig, error) {
 			// File path — infer kind from extension.
 			kind := inferFileKind(arg)
 			if kind == "" {
-				return nil, fmt.Errorf("cannot infer output format for %q: use .cdx.json for CycloneDX or .sarif for SARIF", arg)
+				return nil, fmt.Errorf("cannot infer output format for %q: use .cdx.json (or .bom.json, .sbom.json) for CycloneDX, .sarif for SARIF, .report.json for the JSON report, or one of json-cyclonedx, json-sarif, json-report for stdout", arg)
 			}
 			switch kind {
 			case "cdx":
@@ -440,6 +442,12 @@ func runScanWithFeatures(ctx context.Context, cmd *cobra.Command, noSAST, noSCA,
 	// Locals for the values this function still reasons about before handing
 	// opts to the scan. Everything else stays on opts.
 	scanPath := opts.RootPath
+	// A path that does not exist has nothing in it to find. Walking it found
+	// nothing, printed CLEAN and exited 0, and only then failed writing
+	// .vulnetix/ under it: a typo in a CI step passed the gate.
+	if err := requireScanPath(cmp.Or(scanPath, ".")); err != nil {
+		return err
+	}
 	// Set before the org quality gate is fetched below: that is the scan's
 	// first cli.* request, and it describes the scanned repository.
 	if abs, err := filepath.Abs(cmp.Or(scanPath, ".")); err == nil {
@@ -457,6 +465,11 @@ func runScanWithFeatures(ctx context.Context, cmd *cobra.Command, noSAST, noSCA,
 	}
 	outCfg, err := parseOutputFlags(outputArgs)
 	if err != nil {
+		return err
+	}
+	// --view json is the JSON report on stdout, the same document as
+	// -o json-report. It was accepted, advertised, and drew the text view.
+	if err := applyJSONView(outCfg, surface.Display.View); err != nil {
 		return err
 	}
 	// Already normalised and validated by scanopts.FromCommand.
@@ -1050,6 +1063,9 @@ func runLocalScan(
 		}
 		// ── Parse manifests ────────────────────────────────────────────────────
 		allPackages = make([]scan.ScopedPackage, 0, 256)
+		// What each parsed file declares before the build-or-lock gate narrows
+		// it, by localResults index, for ReconcileWithSiblingLocks below.
+		declaredByResult := map[int][]scan.ScopedPackage{}
 
 		for _, f := range files {
 			// SBOM input files (CycloneDX or SPDX): extract components as packages.
@@ -1086,6 +1102,7 @@ func runLocalScan(
 			// tentatively-detected file (e.g. a bare-name list) that can't be
 			// confirmed against installed packages is silently disregarded.
 			confident := f.ManifestInfo.Confidence != scan.ConfidenceTentative
+			declared := scan.DeclaredDependencies(f.Path, f.ManifestInfo.Type, pkgs)
 			resolved, dropFile, gerr := scan.ApplyBuildOrLockGate(
 				f.ManifestInfo.Ecosystem, f.ManifestInfo.Type, f.Path, f.RelPath, confident, pkgs)
 			if gerr != nil {
@@ -1130,9 +1147,14 @@ func runLocalScan(
 			if showManifestDetails {
 				fmt.Fprintf(os.Stderr, "  %-40s %d packages%s\n", f.RelPath, len(pkgs), scopeSummary)
 			}
+			declaredByResult[len(localResults)] = declared
 			localResults = append(localResults, cdx.LocalScanResult{File: f, Packages: pkgs})
 			allPackages = append(allPackages, pkgs...)
 		}
+
+		// A manifest beside its own lock: the lock holds the versions, the
+		// manifest says what is direct (Cargo.toml "1.0" is ^1.0, not 1.0).
+		allPackages = reconcileSiblingLocks(localResults, declaredByResult, allPackages)
 
 		if len(allPackages) == 0 {
 			fmt.Fprintln(os.Stderr, "\nNo packages found to analyse.")
@@ -1201,6 +1223,21 @@ func runLocalScan(
 				explainNamedPackages = true
 				runSCAQuery = len(narrowed) > 0
 			}
+		}
+		// A package with no resolved version is never queried (tryCliSCA skips
+		// it: a versionless purl asks for every advisory the package ever had).
+		// When that is every package there is nothing to ask, and the empty
+		// round-trip used to come back as "cli.sca was unavailable (check
+		// credentials…)", exit 1, for a vcpkg.json, a DESCRIPTION or a
+		// Project.toml that simply declares no versions.
+		lastSCAUnresolved = nil
+		if runSCAQuery {
+			lastSCAUnresolved = unresolvedPackageNames(queryPackages)
+		}
+		if runSCAQuery && countResolvedPackages(queryPackages) == 0 {
+			runSCAQuery = false
+			fmt.Fprintf(progressStderr, "Note: %s\n", unresolvedOnlyNote(queryPackages))
+			rep.Update(3, "No package has a resolved version; VDB lookup skipped")
 		}
 		if runSCAQuery {
 			// ── Query /v2/cli.sca (one self-healing round-trip for the PURL list) ─
@@ -1650,6 +1687,9 @@ func runLocalScan(
 		// Which pack supplied each rule, before any filter drops one, so every
 		// command the report suggests loads the pack its rule needs.
 		activeSurface.Display.RulePacks = sast.RuleSources(modules)
+		if ruleID != "" && len(modules) == 0 {
+			return fmt.Errorf("--rule-id %s: no rules could be loaded to look it up", ruleID)
+		}
 		if len(modules) > 0 {
 			totalLoaded := len(modules)
 			fmt.Fprintf(progressStderr, "  Loaded %d rules (pre-filter)\n", totalLoaded)
@@ -1663,6 +1703,11 @@ func runLocalScan(
 				}
 			}
 			modules = sast.FilterModulesByID(modules, ruleID)
+			if ruleID != "" && !hasRuleModule(modules) {
+				// Single-rule mode with no such rule ran nothing and said CLEAN, so
+				// a mistyped id read as a pass.
+				return fmt.Errorf("--rule-id %s: no loaded rule has that id (list them with --list-default-rules)", ruleID)
+			}
 			eng := sast.NewEngine(modules, rootPath)
 			var eerr error
 			rep.Stage(fmt.Sprintf("Evaluating %d %s rule(s)", len(modules), strings.ToLower(analysisLabel)))
@@ -2177,9 +2222,10 @@ func runLocalScan(
 	})
 	// SCA findings as GitHub-ready SARIF (category vulnetix/sca/), written
 	// whenever SCA ran, even clean, so a publish closes fixed alerts.
+	var scaLog *sast.SARIFLog
 	if !noSCA && !explaining {
 		scaFile := scopedArtifact("sca", opts.ScopeSlug, "sarif")
-		scaLog := report.BuildSARIF(scanReport, rootPath, version)
+		scaLog = report.BuildSARIF(scanReport, rootPath, version)
 		if opts.ScopeSlug != "" {
 			sast.SetCategory(scaLog, sast.ScopedKind("sca", opts.ScopeSlug))
 		}
@@ -2653,7 +2699,7 @@ func runLocalScan(
 		}
 	}()
 	if outCfg.reportFile != "" {
-		if data, merr := report.RenderJSON(scanReport); merr == nil {
+		if data, merr := runJSONReport(scanReport, sastReport, analysisLabel); merr == nil {
 			if werr := os.WriteFile(outCfg.reportFile, append(data, 0x0a), 0o644); werr != nil {
 				fmt.Fprintf(os.Stderr, "  ✗ could not write report to %s: %v\n", outCfg.reportFile, werr)
 			}
@@ -2671,10 +2717,8 @@ func runLocalScan(
 			outputWriteErr = fmt.Errorf("could not write CDX to %s: %w", outCfg.cdxFile, err)
 		}
 	}
-	if outCfg.sarifFile != "" && sastReport != nil {
-		sarifLog := sast.BuildSARIF(sastReport.Findings, sastReport.Rules, version)
-		sarifLog.AddExecutionNotifications(sastReport.Degradations)
-		sast.AddLineHashes(sarifLog, rootPath)
+	if outCfg.sarifFile != "" && (sastReport != nil || scaLog != nil) {
+		sarifLog := runSARIF(scaLog, sastReport, rootPath)
 		if err := sast.WriteSARIF(sarifLog, outCfg.sarifFile); err != nil {
 			fmt.Fprintf(os.Stderr, "  ✗ could not write SARIF to %s: %v\n", outCfg.sarifFile, err)
 			if outputWriteErr == nil {
@@ -2713,7 +2757,7 @@ func runLocalScan(
 		return nil
 	}
 	if outCfg.stdoutFmt == "json-report" {
-		data, merr := report.RenderJSON(scanReport)
+		data, merr := runJSONReport(scanReport, sastReport, analysisLabel)
 		if merr != nil {
 			return fmt.Errorf("marshal report: %w", merr)
 		}
@@ -2729,12 +2773,7 @@ func runLocalScan(
 		return autofixReportErr
 	}
 	if outCfg.stdoutFmt == "json-sarif" {
-		sarifLog := sast.BuildSARIF(nil, nil, version)
-		if sastReport != nil {
-			sarifLog = sast.BuildSARIF(sastReport.Findings, sastReport.Rules, version)
-			sarifLog.AddExecutionNotifications(sastReport.Degradations)
-			sast.AddLineHashes(sarifLog, rootPath)
-		}
+		sarifLog := runSARIF(scaLog, sastReport, rootPath)
 		data, merr := json.MarshalIndent(sarifLog, "", "  ")
 		if merr != nil {
 			return fmt.Errorf("marshal sarif: %w", merr)
@@ -4547,4 +4586,93 @@ func sortVersionsDesc(records []vdb.VersionRecord) []vdb.VersionRecord {
 		return vi.IsNewerThan(vj)
 	})
 	return out
+}
+
+// requireScanPath fails when the path a scan was given does not exist, before
+// any discovery, network call or write. A scan of nothing is not a clean scan.
+func requireScanPath(p string) error {
+	if p == "" {
+		p = "."
+	}
+	if _, err := os.Stat(p); err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return fmt.Errorf("--path %s: no such file or directory", p)
+		}
+		return fmt.Errorf("--path %s: %w", p, err)
+	}
+	return nil
+}
+
+// runSARIF is the SARIF that -o asks for: one run per scanner that ran. The SCA
+// run is the one written to .vulnetix/sca.sarif and the rule-engine run the one
+// written to .vulnetix/sast.sarif (or its kind's file), so -o carries the same
+// findings as the artefacts. It used to carry only the rule engine's, so
+// "sca -o out.sarif" wrote nothing and "-o json-sarif" printed zero results.
+func runSARIF(scaLog *sast.SARIFLog, sastReport *sast.SASTReport, rootPath string) *sast.SARIFLog {
+	var out *sast.SARIFLog
+	if scaLog != nil {
+		cp := *scaLog
+		cp.Runs = append([]sast.SARIFRun(nil), scaLog.Runs...)
+		out = &cp
+	}
+	if sastReport != nil {
+		codeLog := sast.BuildSARIF(sastReport.Findings, sastReport.Rules, version)
+		codeLog.AddExecutionNotifications(sastReport.Degradations)
+		sast.AddLineHashes(codeLog, rootPath)
+		if out == nil {
+			out = codeLog
+		} else {
+			out.Runs = append(out.Runs, codeLog.Runs...)
+		}
+	}
+	if out == nil {
+		out = sast.BuildSARIF(nil, nil, version)
+	}
+	return out
+}
+
+// applyJSONView makes --view json select the JSON report on stdout. Combined
+// with another stdout format it is a conflict, as two -o stdout formats are.
+func applyJSONView(cfg *outputConfig, view string) error {
+	if !strings.EqualFold(strings.TrimSpace(view), report.ViewJSON) {
+		return nil
+	}
+	switch cfg.stdoutFmt {
+	case "json-report":
+		return nil
+	case "":
+		cfg.stdoutFmt = "json-report"
+		cfg.targets = append(cfg.targets, outputTarget{stdoutFmt: "json-report", fileKind: "report"})
+		cfg.prettyOnly = false
+		return nil
+	}
+	return fmt.Errorf("cannot combine --view json and --output %s: only one stdout format allowed", cfg.stdoutFmt)
+}
+
+// reconcileSiblingLocks applies scan.ReconcileWithSiblingLocks to the parsed
+// files and returns the package list rebuilt from what it kept.
+func reconcileSiblingLocks(results []cdx.LocalScanResult, declared map[int][]scan.ScopedPackage, all []scan.ScopedPackage) []scan.ScopedPackage {
+	parsed := make([]scan.ParsedManifest, len(results))
+	for i, r := range results {
+		parsed[i] = scan.ParsedManifest{RelPath: r.File.RelPath, Info: r.File.ManifestInfo, Declared: declared[i], Packages: r.Packages}
+	}
+	scan.ReconcileWithSiblingLocks(parsed)
+	out := make([]scan.ScopedPackage, 0, len(all))
+	for i := range results {
+		results[i].Packages = parsed[i].Packages
+		out = append(out, parsed[i].Packages...)
+	}
+	return out
+}
+
+// hasRuleModule reports whether any module is a rule rather than a shared
+// library. FilterModulesByID keeps every library, so a filter that matched no
+// rule still leaves modules behind.
+func hasRuleModule(modules map[string]string) bool {
+	for _, src := range modules {
+		if sast.IsRuleModule(src) {
+			return true
+		}
+	}
+	return false
 }

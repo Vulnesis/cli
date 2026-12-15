@@ -39,6 +39,11 @@ var lastSCATier string
 // retries. The report says so instead of presenting the rest as the whole answer.
 var lastSCAUnchecked []string
 
+// lastSCAUnresolved are the packages the last scan never asked about because
+// they have no resolved version (a range, latest, catalog:, no version at all).
+// Like Unchecked, a report that leaves them out must not read as clean.
+var lastSCAUnresolved []string
+
 // lastSCATierGated is every feature the server said it withheld on this plan,
 // across the SCA batches. It is what separates "no fix exists" from "this plan
 // was not told".
@@ -67,6 +72,7 @@ func buildScanReport(ctx context.Context, in scanReportInput) report.Report {
 		Kinds:           scannerKinds(in.Opts),
 		VEXSuppressed:   in.VEXHidden,
 		Unchecked:       append([]string(nil), lastSCAUnchecked...),
+		Unresolved:      append([]string(nil), lastSCAUnresolved...),
 	}
 	for _, g := range in.Groups {
 		meta.Manifests += len(g.Files)
@@ -215,6 +221,18 @@ func printScanReport(rep report.Report, s scanopts.Surface) bool {
 	}
 
 	view := report.ResolveView(o, t, inCI())
+	if view == report.ViewJSON {
+		// The JSON report, as -o json-report writes it: every package, unfiltered,
+		// with the verdict behind each advisory. A scan routes --view json there
+		// itself (applyJSONView); this is the stored-report path.
+		data, err := report.RenderJSON(rep)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "could not render the JSON report: %v\n", err)
+			return true
+		}
+		fmt.Fprintln(os.Stdout, string(data))
+		return true
+	}
 	shown := report.Apply(rep, o)
 	out := report.Render(view, shown, o, t)
 	if out != "" {
@@ -393,4 +411,15 @@ func init() {
 func paidTier(tier string) bool {
 	t := strings.ToLower(strings.TrimSpace(tier))
 	return t != "" && t != "community" && t != "free"
+}
+
+// runJSONReport is the JSON report of a scan: its packages and, when the rule
+// engine ran, its findings. -o json-report, a .report.json file and --view json
+// all write it.
+func runJSONReport(rep report.Report, sr *sast.SASTReport, label string) ([]byte, error) {
+	if sr == nil {
+		return report.RenderJSON(rep)
+	}
+	cr := codeReportFrom(sr, label)
+	return report.RenderRunJSON(rep, &cr)
 }

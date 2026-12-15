@@ -418,6 +418,10 @@ func Execute() error {
 	// Match `vulnetix version --short`, which prints the bare version.
 	// Cobra's default template prefixes "vulnetix version ".
 	rootCmd.SetVersionTemplate("{{.Version}}\n")
+	if err := checkUnknownSubcommand(rootCmd, os.Args[1:]); err != nil {
+		fmt.Fprintln(os.Stderr, "Error:", err)
+		return err
+	}
 	stopProfiles := startProfiles(os.Getenv("VULNETIX_PPROF_DIR"))
 	err := rootCmd.Execute()
 	stopProfiles()

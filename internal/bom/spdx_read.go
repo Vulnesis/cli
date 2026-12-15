@@ -40,8 +40,12 @@ func parseSPDX(data []byte) (*cdx.BOM, error) {
 	}
 
 	bom := &cdx.BOM{
-		BOMFormat:   "CycloneDX",
-		SpecVersion: cdx.ValidSpecVersions()[0],
+		BOMFormat: "CycloneDX",
+		// The newest spec this CLI writes. ValidSpecVersions()[0] is the
+		// OLDEST (1.2), which has no metadata.properties, so MarshalJSON
+		// projected away the vulnetix:bom/source-* stamp and every
+		// --project/--environment label of `bom import x.spdx.json --out`.
+		SpecVersion: cyclonedx.DefaultSpecVersion,
 		Version:     1,
 		Metadata: &cdx.Metadata{
 			Timestamp: doc.CreationInfo.Created,

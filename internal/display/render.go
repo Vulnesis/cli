@@ -117,7 +117,7 @@ func RenderVulnDetail(data any, ctx *Context) string {
 					kevPresent = true
 					kevName = ToStringVal(xKev["vulnerabilityName"])
 					kevAction = ToStringVal(xKev["requiredAction"])
-					kevDueDate = ToStringVal(xKev["dueDate"])
+					kevDueDate = DateVal(xKev["dueDate"])
 					if len(cwes) == 0 {
 						if kevCWEs, ok := xKev["cwes"].([]any); ok {
 							for _, c := range kevCWEs {
@@ -208,14 +208,14 @@ func RenderVulnDetail(data any, ctx *Context) string {
 
 	// Dates from cveMetadata
 	if meta, ok := m["cveMetadata"].(map[string]any); ok {
-		published = ToStringVal(meta["datePublished"])
-		modified = ToStringVal(meta["dateUpdated"])
+		published = DateVal(meta["datePublished"])
+		modified = DateVal(meta["dateUpdated"])
 	}
 	if published == "" {
-		published = ToStringVal(m["published"])
+		published = DateVal(m["published"])
 	}
 	if modified == "" {
-		modified = ToStringVal(m["modified"])
+		modified = DateVal(m["modified"])
 	}
 
 	// Flat format fallbacks
@@ -1477,10 +1477,13 @@ func RenderRemediationPlan(data any, ctx *Context) string {
 	// Timeline
 	if timeline, ok := m["timeline"].(map[string]any); ok {
 		var tlPairs []KVPair
-		if pub := ToStringVal(timeline["datePublished"]); pub != "" {
+		pub := DateVal(timeline["datePublished"])
+		if pub != "" {
 			tlPairs = append(tlPairs, KVPair{Key: "Published", Value: pub})
 		}
-		if age := ToIntVal(timeline["currentAgeDays"]); age > 0 {
+		// The age is counted from the published date; with none it was counted
+		// from 1970 ("Age: 20792 days").
+		if age := ToIntVal(timeline["currentAgeDays"]); age > 0 && pub != "" {
 			tlPairs = append(tlPairs, KVPair{Key: "Age", Value: fmt.Sprintf("%d days", age)})
 		}
 		if stage := ToStringVal(timeline["lifecycleStage"]); stage != "" {
@@ -1663,7 +1666,7 @@ func RenderKev(data any, ctx *Context) string {
 		if v := ToStringVal(kev["dateAdded"]); v != "" {
 			pairs = append(pairs, KVPair{Key: "Date Added", Value: v})
 		}
-		if v := ToStringVal(kev["dueDate"]); v != "" {
+		if v := DateVal(kev["dueDate"]); v != "" {
 			pairs = append(pairs, KVPair{Key: "Due Date", Value: v, ValueStyle: func(s string) string { return ErrorStyle(t, s) }})
 		}
 		if v := ToStringVal(kev["vendorProject"]); v != "" {
@@ -1819,7 +1822,12 @@ func RenderScorecardSearch(data any, ctx *Context) string {
 		for _, r := range results {
 			if rm, ok := r.(map[string]any); ok {
 				repo := ToStringVal(rm["repository"])
-				score := FormatFloat(ToFloat64(rm["score"]), 1)
+				// The API names it overallScore; "score" is the older spelling.
+				raw := rm["overallScore"]
+				if raw == nil {
+					raw = rm["score"]
+				}
+				score := FormatFloat(ToFloat64(raw), 1)
 				rows = append(rows, []string{repo, score})
 			}
 		}
@@ -1918,10 +1926,10 @@ func RenderTrafficFilters(data any, ctx *Context) string {
 		}
 
 		// Dates
-		if v := ToStringVal(rm["datePublished"]); v != "" {
+		if v := DateVal(rm["datePublished"]); v != "" {
 			pairs = append(pairs, KVPair{Key: "Published", Value: v})
 		}
-		if v := ToStringVal(rm["dateUpdated"]); v != "" {
+		if v := DateVal(rm["dateUpdated"]); v != "" {
 			pairs = append(pairs, KVPair{Key: "Updated", Value: v})
 		}
 
@@ -2415,14 +2423,14 @@ func renderMapEntries(t *Terminal, b *strings.Builder, m map[string]any) {
 					if im, ok := item.(map[string]any); ok {
 						renderMapEntries(t, b, im)
 					} else {
-						b.WriteString(fmt.Sprintf("    %v\n", item))
+						b.WriteString("    " + ToStringVal(item) + "\n")
 					}
 				}
 			}
 		case nil:
 			// skip
 		default:
-			b.WriteString(fmt.Sprintf("  %s %v\n", Label(t, k+":"), v))
+			b.WriteString(fmt.Sprintf("  %s %s\n", Label(t, k+":"), ToStringVal(v)))
 		}
 	}
 }

@@ -49,9 +49,10 @@ func Parse(raw string) (*PackageURL, error) {
 		}
 	}
 
-	// 4. Strip version (after last @)
+	// 4. Strip version (after the last @ that follows the last /: the @ of an
+	// unversioned scoped npm name, pkg:npm/@angular/core, is not a version)
 	var version string
-	if idx := strings.LastIndex(remainder, "@"); idx != -1 {
+	if idx := strings.LastIndex(remainder, "@"); idx != -1 && idx > strings.LastIndex(remainder, "/") {
 		version, _ = url.PathUnescape(remainder[idx+1:])
 		remainder = remainder[:idx]
 	}
@@ -96,7 +97,9 @@ func (p *PackageURL) PackageName() string {
 	switch p.Type {
 	case "npm":
 		if p.Namespace != "" {
-			return "@" + p.Namespace + "/" + p.Name
+			// The namespace of a scoped package already carries its "@"
+			// (pkg:npm/%40angular/core); adding one sent "@@angular/core".
+			return "@" + strings.TrimPrefix(p.Namespace, "@") + "/" + p.Name
 		}
 		return p.Name
 	case "maven":

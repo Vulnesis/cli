@@ -52,7 +52,11 @@ func ScopeIcon(scope string) string { return parse.ScopeIcon(scope) }
 
 // ParseManifestWithScope reads a manifest file and returns scoped packages.
 func ParseManifestWithScope(filePath, manifestType string) ([]ScopedPackage, error) {
-	return parse.ParseManifestWithScope(filePath, manifestType)
+	pkgs, err := parse.ParseManifestWithScope(filePath, manifestType)
+	if err == nil && len(pkgs) == 0 && manifestType == "deno.lock" {
+		pkgs = parseDenoLockV4(filePath) // lock v4 (Deno 2); see deno_lock_v4.go
+	}
+	return filterCommandPackages(filePath, manifestType, pkgs), err
 }
 
 // ParseRegistryConfig parses a registry-config file into its endpoints.

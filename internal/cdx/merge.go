@@ -159,12 +159,21 @@ func mergeComponentGaps(existing *Component, incoming Component) {
 
 func mergeVulnerabilities(bom *BOM, incoming []Vulnerability) {
 	seen := map[string]bool{}
-	for _, v := range bom.Vulnerabilities {
+	at := map[string]int{}
+	for i, v := range bom.Vulnerabilities {
 		seen[vulnerabilityKey(v)] = true
+		at[vulnerabilityKey(v)] = i
 	}
 	for _, v := range incoming {
 		key := vulnerabilityKey(v)
 		if seen[key] {
+			// The entry on disk wins, but a property it does not carry at all is
+			// filled in: a finding recorded before a property existed (aliases,
+			// exploit intelligence) would otherwise never gain it, and a replay
+			// of the file would keep disagreeing with the scan that wrote it.
+			if i, ok := at[key]; ok {
+				bom.Vulnerabilities[i].Properties = addMissingPropertyNames(bom.Vulnerabilities[i].Properties, v.Properties)
+			}
 			continue
 		}
 		seen[key] = true
@@ -541,4 +550,19 @@ func carryOverUnsetProperties(current, prev []Property) []Property {
 		}
 	}
 	return current
+}
+
+// addMissingPropertyNames appends each incoming property whose name the
+// existing list does not use at all. Existing values are never replaced.
+func addMissingPropertyNames(existing, incoming []Property) []Property {
+	have := map[string]bool{}
+	for _, p := range existing {
+		have[p.Name] = true
+	}
+	for _, p := range incoming {
+		if !have[p.Name] {
+			existing = append(existing, p)
+		}
+	}
+	return existing
 }

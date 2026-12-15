@@ -255,7 +255,21 @@ type Summary struct {
 	Total      int                      `json:"total"`
 	Unknown    []string                 `json:"notEvaluated,omitempty"` // rule ids not evaluated for missing facts
 	Files      int                      `json:"files"`
+	// Rules is how many rules were selected; Unknown of them could not run.
+	Rules int `json:"rules"`
+	// Status is what the run can claim: findings, clean (every rule ran),
+	// incomplete (no findings, some rules could not run) or not_evaluated (no
+	// rule could run). "Nothing found" is never claimed over a partial answer.
+	Status string `json:"status"`
 }
+
+// Summary statuses.
+const (
+	StatusFindings     = "findings"
+	StatusClean        = "clean"
+	StatusIncomplete   = "incomplete"
+	StatusNotEvaluated = "not_evaluated"
+)
 
 // Summarise counts findings and the rules that could not run.
 func Summarise(rep *ghaudit.Report, files int) Summary {
@@ -271,6 +285,17 @@ func Summarise(rep *ghaudit.Report, files int) Summary {
 		}
 	}
 	sort.Strings(s.Unknown)
+	s.Rules = len(rep.Rules)
+	switch {
+	case s.Total > 0:
+		s.Status = StatusFindings
+	case s.Rules == 0 || len(s.Unknown) >= s.Rules:
+		s.Status = StatusNotEvaluated
+	case len(s.Unknown) > 0:
+		s.Status = StatusIncomplete
+	default:
+		s.Status = StatusClean
+	}
 	return s
 }
 
@@ -289,7 +314,16 @@ func FailsAt(rep *ghaudit.Report, sev ghaudit.Severity) bool {
 
 // WriteTable renders a report for a terminal.
 func WriteTable(w io.Writer, rep *ghaudit.Report, s Summary, notes []string) {
-	if len(rep.Findings) == 0 {
+	switch s.Status {
+	case StatusNotEvaluated:
+		if s.Rules == 0 {
+			fmt.Fprintln(w, "NOT EVALUATED: no rule was selected; this is not a clean result.")
+		} else {
+			fmt.Fprintf(w, "NOT EVALUATED: none of the %d rule(s) could run without GitHub settings data; this is not a clean result.\n", s.Rules)
+		}
+	case StatusIncomplete:
+		fmt.Fprintf(w, "INCOMPLETE: no misconfigurations in the %d rule(s) that ran, but %d rule(s) could not run without GitHub settings data.\n", s.Rules-len(s.Unknown), len(s.Unknown))
+	case StatusClean:
 		fmt.Fprintln(w, "No GitHub misconfigurations found.")
 	}
 	for _, f := range rep.Findings {

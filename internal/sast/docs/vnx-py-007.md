@@ -1,6 +1,6 @@
 ---
 title: "VNX-PY-007 – subprocess with shell=True"
-description: "Detect subprocess calls that run a non-constant command line through the shell (shell=True, getoutput, create_subprocess_shell, or an explicit sh -c list), enabling command injection when any interpolated part is user-controlled."
+description: "Detect subprocess calls that run a non-constant command line through the shell (shell=True, getoutput, create_subprocess_shell, os.system, os.popen, or an explicit sh -c list), enabling command injection when any interpolated part is user-controlled."
 ---
 
 ## Overview
@@ -17,7 +17,7 @@ Developers use `shell=True` for convenience — it allows shell features like gl
 
 ## What Gets Flagged
 
-A subprocess call (`call`, `run`, `Popen`, `check_call`, `check_output`, through the module, an alias or an imported name) with `shell=True` anywhere in the call, including a call broken over several lines, whose command is not a constant string; `subprocess.getoutput`/`getstatusoutput` and `asyncio.create_subprocess_shell` with a non-constant command; and a call whose argument list starts an explicit shell (`["sh", "-c", f"..."]`, `["cmd.exe", "/c", x]`, inline or appended to a list just above).
+A subprocess call (`call`, `run`, `Popen`, `check_call`, `check_output`, through the module, an alias or an imported name) with `shell=True` anywhere in the call, including a call broken over several lines, whose command is not a constant string; `subprocess.getoutput`/`getstatusoutput`, `asyncio.create_subprocess_shell` and `os.system`/`os.popen` (through the module, an `import os as o` alias or a name imported from `os`), which always run their command through the shell, with a non-constant command; and a call whose argument list starts an explicit shell (`["sh", "-c", f"..."]`, `["cmd.exe", "/c", x]`, inline or appended to a list just above).
 
 Not flagged: a constant command (`subprocess.run("make clean", shell=True)`) or a variable assigned only constant strings above, a command variable (or the script name in an explicit `["sh", "-c", name]` list) that the enclosing function proves holds a constant at the call, argument lists without an explicit shell, `shell=False`, commands whose interpolations use `shlex.quote()` (inline, or where the command variable was last assigned), other objects' `run` methods, and mentions in comments or strings.
 
@@ -41,6 +41,13 @@ proc = subprocess.Popen(f"convert {input_file} output.png", shell=True)
 
 # FLAGGED: check_output with shell=True
 result = subprocess.check_output(f"grep {pattern} {logfile}", shell=True)
+
+# FLAGGED: os.system and os.popen always use the shell
+os.system("ping -c 1 " + request.args["h"])
+out = os.popen(f"host {host}").read()
+
+# NOT FLAGGED: a constant command
+os.system("uptime")
 ```
 
 ## Reading The Function First

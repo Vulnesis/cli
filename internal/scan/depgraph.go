@@ -475,6 +475,12 @@ func BuildPypiDepGraph(directPkgs, lockPkgs []ScopedPackage) *DepGraph {
 	}
 	for _, p := range lockPkgs {
 		k := normPypi(p.Name)
+		// A lock package the manifest beside it declares is direct
+		// (ReconcileWithSiblingLocks), even when the manifest's own entry was
+		// a range and was dropped: poetry.lock and uv.lock do not say so.
+		if _, declared := g.DirectDeps[k]; p.IsDirect && !declared {
+			g.DirectDeps[k] = p
+		}
 		if _, exists := g.AllDeps[k]; !exists {
 			g.AllDeps[k] = p
 		}

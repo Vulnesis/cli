@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 	"time"
 
@@ -224,14 +225,44 @@ func ToMap(v any) map[string]any {
 	return m
 }
 
-// ToStringVal extracts a string from an interface value.
+// ToStringVal extracts a string from an interface value. A JSON number is
+// written in plain decimal: %v printed a Unix time as 1.796467384e+09.
 func ToStringVal(v any) string {
 	switch s := v.(type) {
 	case string:
 		return s
 	case nil:
 		return ""
+	case float64:
+		return strconv.FormatFloat(s, 'f', -1, 64)
+	case float32:
+		return strconv.FormatFloat(float64(s), 'f', -1, 32)
 	default:
 		return fmt.Sprintf("%v", s)
 	}
+}
+
+// DateVal is ToStringVal for a date field, with the API's "unknown" spellings
+// (the Unix epoch, 0, a negative sentinel, or a year before 1990, which no
+// vulnerability record has) read as no date. They printed as
+// "Published: 1970-01-01T00:00:00Z".
+func DateVal(v any) string {
+	switch d := v.(type) {
+	case float64:
+		if d <= 0 {
+			return ""
+		}
+		t := time.Unix(int64(d), 0).UTC()
+		if t.Year() < 1990 {
+			return ""
+		}
+		return t.Format(time.RFC3339)
+	}
+	s := strings.TrimSpace(ToStringVal(v))
+	if len(s) >= 4 {
+		if y, err := strconv.Atoi(s[:4]); err == nil && y < 1990 {
+			return ""
+		}
+	}
+	return s
 }

@@ -157,13 +157,19 @@ func TestPurlWithoutVersion(t *testing.T) {
 		// Scoped npm packages are routinely emitted with a raw '@' in the
 		// namespace. Splitting on the first one collapses every scoped package
 		// to "pkg:npm/", which would pair unrelated components in a diff.
-		"pkg:npm/@scope/pkg@1.0.0":           "pkg:npm/@scope/pkg",
-		"pkg:npm/%40scope/pkg@1.0.0":         "pkg:npm/%40scope/pkg",
-		"pkg:golang/example.com/m@v1.2.3":    "pkg:golang/example.com/m",
-		"pkg:deb/debian/curl@7.1?arch=amd64": "pkg:deb/debian/curl",
-		"pkg:npm/lodash":                     "pkg:npm/lodash",
-		"pkg:npm/@scope/pkg":                 "pkg:npm/@scope/pkg",
-		"":                                   "",
+		"pkg:npm/@scope/pkg@1.0.0":   "pkg:npm/@scope/pkg",
+		"pkg:npm/%40scope/pkg@1.0.0": "pkg:npm/@scope/pkg",
+		// Escapes are decoded so every spelling of one purl is one key: the
+		// golang namespace escaped as %2F (what cdx used to write) must match
+		// the canonical, unescaped spelling a user types.
+		"pkg:golang/github.com%2Fgin-gonic%2Fgin@1.6.0": "pkg:golang/github.com/gin-gonic/gin",
+		"pkg:composer/monolog%2Fmonolog@1.25.1":         "pkg:composer/monolog/monolog",
+		"PKG:NPM/lodash@1":                              "pkg:npm/lodash",
+		"pkg:golang/example.com/m@v1.2.3":               "pkg:golang/example.com/m",
+		"pkg:deb/debian/curl@7.1?arch=amd64":            "pkg:deb/debian/curl",
+		"pkg:npm/lodash":                                "pkg:npm/lodash",
+		"pkg:npm/@scope/pkg":                            "pkg:npm/@scope/pkg",
+		"":                                              "",
 	}
 	for in, want := range tests {
 		if got := purlWithoutVersion(in); got != want {

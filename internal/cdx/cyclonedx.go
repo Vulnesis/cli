@@ -257,7 +257,9 @@ func GitProjectVersion(g *gitctx.GitContext) string {
 //	git@github.com:owner/repo.git  →  https://github.com/owner/repo
 //	https://github.com/owner/repo  →  https://github.com/owner/repo (unchanged)
 func normalizeVCSURL(rawURL string) string {
-	rawURL = strings.TrimSpace(rawURL)
+	// Credentials in a remote (https://oauth2:TOKEN@host/...) must never
+	// reach a document; gitctx already strips them, this is the backstop.
+	rawURL = gitctx.SanitizeRemoteURL(rawURL)
 	if rawURL == "" {
 		return ""
 	}
