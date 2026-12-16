@@ -314,7 +314,7 @@ func TestContractConstants(t *testing.T) {
 		got  any
 		want any
 	}{
-		{"ProtocolVersion", ProtocolVersion, 1},
+		{"ProtocolVersion", ProtocolVersion, 2},
 		{"ServerName", ServerName, "vulnetix"},
 		{"CodeRequestCancelled", CodeRequestCancelled, -32800},
 		{"CodeContentModified", CodeContentModified, -32801},
