@@ -57,12 +57,12 @@ workflows:
         - 'aquasecurity/tfsec-sarif-action@v0.1.4'
         - 'aquasecurity/trivy-action@v0.36.0'
         - 'astral-sh/setup-uv@v7'
-        - 'google/osv-scanner-action@v2.7.1'
+        - 'google/osv-scanner-action@v2.8.0'
         - 'hadolint/hadolint-action@v3.5.0'
     '.github/workflows/vulnesis.yml':
         - 'actions/checkout@v7'
         - 'actions/setup-go@v7'
-        - 'vulnesis/cli@v0.2.7'
+        - 'vulnesis/cli@v0.3.0'
 dependencies:
     'actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8':
         ref: 'v4.2.2'
@@ -167,9 +167,9 @@ dependencies:
         commit: 'sha1-ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a'
         owner_id: 35628013
         repo_id: 232539879
-    'google/osv-scanner-action@v2.7.1':
-        ref: 'v2.7.1'
-        commit: 'sha1-32d3cd482bdadfb38b186c0ad1b031902d55d932'
+    'google/osv-scanner-action@v2.8.0':
+        ref: 'v2.8.0'
+        commit: 'sha1-a2b667c3c1f146327c5e3ec33cc24173895ae77e'
         owner_id: 1342004
         repo_id: 736073144
     'hadolint/hadolint-action@v3.5.0':
@@ -192,9 +192,9 @@ dependencies:
         commit: 'sha1-881c63bd87e38389154debd8331404ce7ca8a3ab'
         owner_id: 71096353
         repo_id: 351211695
-    'vulnesis/cli@v0.2.7':
-        ref: 'v0.2.7'
-        commit: 'sha1-fbbb023e3e66a3ceaa2d304568eb7ab478de636b'
+    'vulnesis/cli@v0.3.0':
+        ref: 'v0.3.0'
+        commit: 'sha1-9d911dab68e85a29a2d3ac28bae59174305f3c6d'
         owner_id: 358230047
         repo_id: 809336204
         uses:
