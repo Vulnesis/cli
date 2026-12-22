@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -95,5 +97,57 @@ func TestVerifySecretWithServerIsForSigV4Only(t *testing.T) {
 	}
 	if n := exchanges.Load(); n != 0 {
 		t.Fatalf("exchanged %d tokens for methods that have none", n)
+	}
+}
+
+// login saved a revoked SigV4 secret as verified while a token was cached.
+func TestAuthLoginRejectsRevokedSecretDespiteCachedToken(t *testing.T) {
+	url, _, revoked := verifyServer(t)
+	dir := t.TempDir()
+	t.Setenv(auth.CredentialsDirEnv, dir)
+	t.Setenv(vdb.APIURLEnv, url)
+	t.Setenv("VVD_ORG", verifyTestOrg)
+	t.Setenv("VVD_SECRET", "login-s3cret")
+	t.Setenv("VULNESIS_API_KEY", "")
+	t.Setenv("VULNESIS_ORG_ID", "")
+	t.Setenv("VULNESIS_API_TOKEN", "")
+	oldNI, oldStore, oldDir := authNoninteractive, authStore, authStoreDir
+	t.Cleanup(func() { authNoninteractive, authStore, authStoreDir = oldNI, oldStore, oldDir })
+	authNoninteractive, authStore, authStoreDir = true, string(auth.StoreHome), dir
+	saved := filepath.Join(dir, "credentials.json")
+
+	revoked.Store(false)
+	if _, err := vdb.NewClient(verifyTestOrg, "login-s3cret").GetToken(); err != nil {
+		t.Fatal(err)
+	}
+	revoked.Store(true)
+	err := runAuthLogin(authLoginCmd)
+	if err == nil || !strings.Contains(err.Error(), "Invalid signature") {
+		t.Fatalf("login with a revoked secret: err = %v, want the server's refusal", err)
+	}
+	if _, serr := os.Stat(saved); !os.IsNotExist(serr) {
+		t.Fatalf("a refused login was saved (stat err %v)", serr)
+	}
+
+	revoked.Store(false)
+	if err := runAuthLogin(authLoginCmd); err != nil {
+		t.Fatalf("login with a good secret failed: %v", err)
+	}
+	if _, serr := os.Stat(saved); serr != nil {
+		t.Fatalf("a good login was not saved: %v", serr)
+	}
+}
+
+// `info` and `vdb status` report whether the credential works now.
+func TestHealthCheckRejectsRevokedSecretDespiteCachedToken(t *testing.T) {
+	url, _, revoked := verifyServer(t)
+	t.Setenv(vdb.APIURLEnv, url)
+	creds := &auth.Credentials{Method: auth.SigV4, OrgID: verifyTestOrg, Secret: "health-s3cret"}
+	if err := verifyCredentials(creds); err != nil {
+		t.Fatalf("a good secret failed: %v", err)
+	}
+	revoked.Store(true)
+	if err := verifyCredentials(creds); err == nil {
+		t.Fatal("a revoked secret was reported as working because a token was cached")
 	}
 }

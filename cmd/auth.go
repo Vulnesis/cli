@@ -241,6 +241,10 @@ func runAuthLogin(cmd *cobra.Command) error {
 	if err := testAuth(ctx, creds); err != nil {
 		return fmt.Errorf("authentication test failed: %w", err)
 	}
+	// A cached token is not enough to save a login: the server checks the secret.
+	if err := verifySecretWithServer(creds, ""); err != nil {
+		return fmt.Errorf("authentication test failed: %w", err)
+	}
 	ctx.Logger.Info(display.CheckMark(ctx.Term) + " Authentication verified")
 	analytics.TrackAuth(string(creds.Method), "login", true)
 
