@@ -1,16 +1,16 @@
-// Command vulnesis-sensor is the Vulnetix runtime sensor.
+// Command vulnesis-sensor is the Vulnesis runtime sensor.
 //
 // It sits in a workload's path, applies the organisation's virtual patches
 // and countermeasures from its published detection rule feeds, and reports to
 // the console's Sensors page, where a person decides about anything it holds.
 //
-// A separate binary from vulnetix so the CLI does not carry the rule engines,
+// A separate binary from vulnesis so the CLI does not carry the rule engines,
 // and so a sidecar or Lambda layer carries only this.
 //
 //	vulnesis-sensor --mode guard \
 //	  --listen :8080 --upstream http://127.0.0.1:8081 --health-path /healthz \
 //	  --egress-listen 127.0.0.1:3128 \
-//	  --feed https://vulnetix.com/feeds/<org>/<feed> --feed-key <base64 Ed25519 public key>
+//	  --feed https://vulnes.is/feeds/<org>/<feed> --feed-key <base64 Ed25519 public key>
 //
 // Where there is no eBPF (Fargate), the sensor can start the workload itself
 // and refuse its execs before they run:
@@ -185,8 +185,8 @@ func defineFlags(fs *flag.FlagSet) *options {
 		egressListen: fs.String("egress-listen", "", "address the outbound proxy listens on, e.g. 127.0.0.1:3128 (set HTTPS_PROXY to it)"),
 		feedKey:      fs.String("feed-key", defaultFeedKey(), "base64 Ed25519 public key feeds are signed with (default: VULNESIS_FEED_KEY, else the key pinned at build); without one every rule reports and never blocks"),
 		stateDir:     fs.String("state-dir", "/var/lib/vulnesis-sensor", "where the sensor keeps its key"),
-		endpoint:     fs.String("endpoint", brand.URL(uplink.DefaultEndpoint), "Vulnetix site API"),
-		offline:      fs.Bool("offline", false, "run without reporting to Vulnetix (rules still load from the feeds)"),
+		endpoint:     fs.String("endpoint", brand.URL(uplink.DefaultEndpoint), "Vulnesis site API"),
+		offline:      fs.Bool("offline", false, "run without reporting to Vulnesis (rules still load from the feeds)"),
 		showVersion:  fs.Bool("version", false, "print the version and exit"),
 		configDir: fs.String("config-dir", provision.DefaultDir,
 			"where an enrolled sensor's credential and profile config are (written by vulnesis-sensor enroll); the profile's config is the default for every flag not given"),
@@ -467,7 +467,7 @@ func configureUplink(cfg *agent.Config, o *options, store provision.Store, snap 
 	if cred == nil {
 		creds, err := auth.LoadCredentials()
 		if err != nil || creds == nil {
-			return fmt.Errorf("no Vulnetix credentials: run vulnesis-sensor enroll, set VULNESIS_ORG_ID and VULNESIS_API_KEY, or run with --offline")
+			return fmt.Errorf("no Vulnesis credentials: run vulnesis-sensor enroll, set VULNESIS_ORG_ID and VULNESIS_API_KEY, or run with --offline")
 		}
 		cfg.Uplink = &uplink.Client{Endpoint: *o.endpoint, Creds: creds, Version: version}
 
@@ -541,7 +541,7 @@ func parseFeedKey(s string) ([]byte, error) {
 // feedSources turns feed references (--feed, or the profile's config.feeds)
 // into sources:
 //
-//   - https://vulnetix.com/feeds/<org>/<feed>: a signed Vulnetix rule feed,
+//   - https://vulnes.is/feeds/<org>/<feed>: a signed Vulnesis rule feed,
 //     fetched directly and verified against key.
 //   - catalog:<id> and org:<uuid>: an indicator list the site serves, fetched
 //     from site's endpoint with its credential. Without an uplink (offline,
@@ -635,7 +635,7 @@ func isLoopback(host string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
-// pinnedFeedKey is the Vulnetix feed signing public key, set at release build
+// pinnedFeedKey is the Vulnesis feed signing public key, set at release build
 // with -ldflags "-X main.pinnedFeedKey=<base64>" from the repository variable
 // VULNESIS_FEED_PUBLIC_KEY. Empty in a build without it, where a key must be
 // given explicitly.

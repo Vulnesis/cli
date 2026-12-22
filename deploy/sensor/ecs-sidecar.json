@@ -1,5 +1,5 @@
 {
-  "_comment": "Container definitions for an ECS task (Fargate or EC2) with the Vulnetix sensor in front of the app. The load balancer targets the sensor on 8080; the sensor forwards to the app on 8081 and is the app's egress proxy on 3128. Credentials come from Secrets Manager via 'secrets'. Build the sensor image from deploy/sensor/Dockerfile and push it to your registry; replace the image, feed URL and key.",
+  "_comment": "Container definitions for an ECS task (Fargate or EC2) with the Vulnesis sensor in front of the app. The load balancer targets the sensor on 8080; the sensor forwards to the app on 8081 and is the app's egress proxy on 3128. Credentials come from Secrets Manager via 'secrets'. Build the sensor image from deploy/sensor/Dockerfile and push it to your registry; replace the image, feed URL and key.",
   "containerDefinitions": [
     {
       "name": "vulnesis-sensor",
@@ -12,7 +12,7 @@
         "--upstream", "http://127.0.0.1:8081",
         "--health-path", "/healthz",
         "--egress-listen", "127.0.0.1:3128",
-        "--feed", "https://vulnetix.com/feeds/<org>/<feed>",
+        "--feed", "https://vulnes.is/feeds/<org>/<feed>",
         "--feed-key", "<base64 Ed25519 public key>",
         "--state-dir", "/tmp/vulnesis-sensor"
       ],

@@ -1,5 +1,5 @@
 // Package siem forwards every DNS and egress decision the sensor makes to
-// Guardian, the Vulnetix SIEM, as dns_events and net_events rows.
+// Guardian, the Vulnesis SIEM, as dns_events and net_events rows.
 //
 // The sensor runs on a customer's machine, so it posts to the per-tenant
 // events route with the customer's own Guardian ingest token, never to the

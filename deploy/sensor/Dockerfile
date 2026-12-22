@@ -1,5 +1,5 @@
 # nosec TRIVY-DS-0031,TRIVY-DS-0026,KICS-DOCKER-MISSING-HEALTHCHECK,KICS-DOCKER-COPY-FROM-SELF,KICS-DOCKER-COPY-ARGS-SLASH -- FEED_PUBLIC_KEY is a public verification key, not a secret; distroless has no shell for a HEALTHCHECK, Kubernetes probes --health-path instead; COPY --from=build runs in the final stage and copies one file to a file path (KICS false positives)
-# The Vulnetix runtime sensor image. Build from the repository root:
+# The Vulnesis runtime sensor image. Build from the repository root:
 #
 #   docker build -f deploy/sensor/Dockerfile --build-arg VERSION=v3.130.0 -t vulnesis-sensor .
 #

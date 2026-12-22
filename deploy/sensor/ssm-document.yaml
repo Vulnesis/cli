@@ -1,7 +1,7 @@
-# SSM Command document: install the Vulnetix runtime sensor on managed EC2
+# SSM Command document: install the Vulnesis runtime sensor on managed EC2
 # instances and EMR nodes. Create it once per account and region:
 #
-#   aws ssm create-document --name Vulnetix-InstallSensor \
+#   aws ssm create-document --name Vulnesis-InstallSensor \
 #     --document-type Command --document-format YAML \
 #     --content file://ssm-document.yaml
 #
@@ -9,7 +9,7 @@
 # get the sensor. The credentials come from a Secrets Manager secret the
 # instance role can read, never from a document parameter.
 schemaVersion: '2.2'
-description: Install the Vulnetix runtime sensor as a systemd service.
+description: Install the Vulnesis runtime sensor as a systemd service.
 parameters:
   Version:
     type: String

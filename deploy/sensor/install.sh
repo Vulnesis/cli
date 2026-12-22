@@ -1,5 +1,5 @@
 #!/bin/sh
-# Install the Vulnetix runtime sensor as a systemd service on EC2 or an EMR
+# Install the Vulnesis runtime sensor as a systemd service on EC2 or an EMR
 # node. Run as root, from the SSM document or as an EMR bootstrap action.
 #
 #   install.sh <version> <feed-url> <feed-key> [mode] [listen] [upstream]

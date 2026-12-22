@@ -1,5 +1,5 @@
 # nosec TRIVY-KSV-0013,TRIVY-KSV-0032,TRIVY-KSV-0033,TRIVY-KSV-0034,TRIVY-KSV-0035,TRIVY-KSV-0110,TRIVY-KSV-0125,FUGUE-K8S-SEC-04,INT128-K8S-001 -- example manifest: images are <your registry>/<your app image> placeholders and the namespace is the operator's choice; seccompProfile RuntimeDefault is set on the pod securityContext
-# The Vulnetix sensor as a sidecar in front of an app on EKS (or any
+# The Vulnesis sensor as a sidecar in front of an app on EKS (or any
 # Kubernetes). The Service targets the sensor's port; the sensor forwards to
 # the app on localhost and is the app's egress proxy.
 #
@@ -35,7 +35,7 @@ spec:
             - --upstream=http://127.0.0.1:8081
             - --health-path=/healthz
             - --egress-listen=127.0.0.1:3128
-            - --feed=https://vulnetix.com/feeds/<org>/<feed>
+            - --feed=https://vulnes.is/feeds/<org>/<feed>
             - --feed-key=<base64 Ed25519 public key>
             - --state-dir=/state
           envFrom:

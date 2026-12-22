@@ -99,7 +99,7 @@ func RenderUnits(cfg Config, binPath string, opts ...UnitOptions) []File {
 
 	var svc strings.Builder
 	fmt.Fprintf(&svc, "# Written by vulnesis-sensor enroll (protection: %s). Edits are replaced by\n# the guard when the profile changes; change the profile in the console.\n", level)
-	svc.WriteString("[Unit]\nDescription=Vulnetix runtime sensor\nAfter=network-online.target\nWants=network-online.target\n")
+	svc.WriteString("[Unit]\nDescription=Vulnesis runtime sensor\nAfter=network-online.target\nWants=network-online.target\n")
 	if hardened {
 		svc.WriteString("StartLimitIntervalSec=0\n")
 	}
@@ -136,7 +136,7 @@ WantedBy=multi-user.target
 
 	guardSvc := fmt.Sprintf(`# Written by vulnesis-sensor enroll.
 [Unit]
-Description=Vulnetix sensor guard: keeps the sensor's units in step with its profile
+Description=Vulnesis sensor guard: keeps the sensor's units in step with its profile
 After=network-online.target
 
 [Service]
@@ -189,7 +189,7 @@ WantedBy=timers.target
 // on a hardened host, an administrator changes unit files with sudo.
 func PolkitRule(level string) string {
 	return fmt.Sprintf(`// Written by vulnesis-sensor enroll (protection: %s).
-// Only root may manage the Vulnetix sensor and its guard.
+// Only root may manage the Vulnesis sensor and its guard.
 polkit.addRule(function(action, subject) {
     if (subject.user == "root") {
         return polkit.Result.NOT_HANDLED;
