@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"testing"
 	"time"
 
 	"github.com/vulnesis/cli/pkg/auth"
@@ -37,7 +38,9 @@ var (
 )
 
 func defaultTokenStoreDir() string {
-	if os.Getenv("VULNESIS_NO_TOKEN_CACHE") != "" {
+	// A test in any package that exchanges a token must not write to the
+	// developer's real ~/.vulnesis.
+	if os.Getenv("VULNESIS_NO_TOKEN_CACHE") != "" || testing.Testing() {
 		return ""
 	}
 	home, err := os.UserHomeDir()

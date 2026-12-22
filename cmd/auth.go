@@ -209,6 +209,9 @@ var authVerifyCmd = &cobra.Command{
 This command does not save or modify any credentials. It's useful for CI/CD pipelines
 to validate authentication before running tasks.
 
+The credential is always checked with the server: a token cached by an earlier command
+is not enough to pass.
+
 Examples:
   # Verify stored credentials
   vulnesis auth verify
@@ -747,6 +750,22 @@ func testAuth(ctx *display.Context, creds *auth.Credentials, baseURL ...string) 
 	}
 }
 
+// verifySecretWithServer has the server check a SigV4 secret now. testAuth can
+// pass on a token cached by an earlier command, which stays valid for up to 15
+// minutes after the secret is revoked. The other methods send the credential
+// itself on every request, so testAuth has already checked them.
+func verifySecretWithServer(creds *auth.Credentials, baseURL string) error {
+	if creds.Method != auth.SigV4 {
+		return nil
+	}
+	client := vdb.NewClient(creds.OrgID, creds.Secret)
+	if baseURL != "" {
+		client.BaseURL = baseURL
+	}
+	_, err := client.ExchangeToken()
+	return err
+}
+
 var verifyBaseURL string
 
 func runAuthVerify(cmd *cobra.Command) error {
@@ -780,6 +799,12 @@ func runAuthVerify(cmd *cobra.Command) error {
 		return fmt.Errorf("verification failed: %w", err)
 	}
 	progress.Update(2, "Vulnetix API accepted credentials")
+
+	progress.SetStage("Checking the secret with the server")
+	if err := verifySecretWithServer(creds, baseURL); err != nil {
+		progress.Fail("verification failed")
+		return fmt.Errorf("verification failed: %w", err)
+	}
 	progress.Complete("authentication verified")
 
 	ctx.Logger.Info(display.CheckMark(t) + " Authentication verified successfully")
