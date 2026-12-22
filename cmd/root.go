@@ -489,7 +489,9 @@ func startupHooks() {
 			if n == 1 {
 				suffix = "y"
 			}
-			fmt.Fprintf(os.Stderr, "Cleaned %d old cache entr%s\n", n, suffix)
+			display.BesideProgress(func() {
+				fmt.Fprintf(os.Stderr, "Cleaned %d old cache entr%s\n", n, suffix)
+			})
 		}
 	}()
 

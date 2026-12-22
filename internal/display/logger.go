@@ -36,7 +36,7 @@ func (l *Logger) Info(msg string) {
 		return
 	}
 	msg = l.cleanMessage(msg)
-	fmt.Fprintln(os.Stderr, msg)
+	BesideProgress(func() { fmt.Fprintln(os.Stderr, msg) })
 }
 
 // Infof prints a formatted informational message to stderr.
@@ -50,7 +50,7 @@ func (l *Logger) Status(msg string) {
 		return
 	}
 	msg = l.cleanMessage(msg)
-	fmt.Fprintln(os.Stderr, msg)
+	BesideProgress(func() { fmt.Fprintln(os.Stderr, msg) })
 }
 
 // Statusf prints a formatted status message to stderr.
@@ -93,14 +93,16 @@ func (l *Logger) Errorf(format string, args ...interface{}) {
 
 // Result prints the final text result to stdout.
 func (l *Logger) Result(s string) {
-	fmt.Println(s)
+	BesideProgress(func() { fmt.Println(s) })
 }
 
 // ResultJSON encodes data as indented JSON to stdout.
 func (l *Logger) ResultJSON(data interface{}) error {
 	encoder := json.NewEncoder(os.Stdout)
 	encoder.SetIndent("", "  ")
-	return encoder.Encode(data)
+	var err error
+	BesideProgress(func() { err = encoder.Encode(data) })
+	return err
 }
 
 // cleanMessage strips emoji when not a TTY.

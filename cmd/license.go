@@ -396,7 +396,9 @@ func runLicense(cmd *cobra.Command, args []string) (retErr error) {
 
 	// ── Detect licenses ─────────────────────────────────────────────────
 	if verbose {
-		fmt.Fprintf(os.Stderr, "Resolving licenses for %d packages...\n", len(allPackages))
+		display.BesideProgress(func() {
+			fmt.Fprintf(os.Stderr, "Resolving licenses for %d packages...\n", len(allPackages))
+		})
 	}
 	progress.SetStage("Building dependency graph")
 	manifestGroups := buildLicenseManifestGroups(manifests, allPackages)
@@ -437,7 +439,9 @@ func runLicense(cmd *cobra.Command, args []string) (retErr error) {
 			resolved++
 		}
 	}
-	fmt.Fprintf(os.Stderr, "  %d/%d licenses resolved\n", resolved, len(licensedPackages))
+	display.BesideProgress(func() {
+		fmt.Fprintf(os.Stderr, "  %d/%d licenses resolved\n", resolved, len(licensedPackages))
+	})
 	progress.Update(4, fmt.Sprintf("Resolved %d/%d license(s)", resolved, len(licensedPackages)))
 
 	progress.SetStage("Persisting license results")

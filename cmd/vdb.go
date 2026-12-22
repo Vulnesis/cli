@@ -851,6 +851,10 @@ func printRateLimit(client *vdb.Client) {
 	if silent || !verbose {
 		return
 	}
+	display.BesideProgress(func() { writeRateLimit(client) })
+}
+
+func writeRateLimit(client *vdb.Client) {
 	if vdbCommunityMode {
 		fmt.Fprintln(os.Stderr, "Auth: Unauthenticated Community (run 'vulnesis auth login' for higher rate limits)")
 	} else if client.UsingFallback {
@@ -1034,7 +1038,12 @@ func isEmptyResult(m map[string]interface{}) bool {
 }
 
 // printOutput prints the output in the specified format
-func printOutput(data interface{}, format string) error {
+func printOutput(data interface{}, format string) (err error) {
+	display.BesideProgress(func() { err = formatOutput(data, format) })
+	return err
+}
+
+func formatOutput(data interface{}, format string) error {
 	switch format {
 	case "json":
 		indent := resolveIndent()
@@ -1051,7 +1060,7 @@ func printOutput(data interface{}, format string) error {
 				fmt.Println(output)
 				return nil
 			}
-			fmt.Print(highlighted)
+			fmt.Println(strings.TrimSuffix(highlighted, "\n"))
 		} else {
 			fmt.Println(output)
 		}

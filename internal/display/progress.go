@@ -6,9 +6,11 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/tui"
 )
 
@@ -38,6 +40,18 @@ type Progress struct {
 	writeMu sync.Mutex
 }
 
+// live is the progress activity drawing on the terminal now, if any.
+var live atomic.Pointer[Progress]
+
+// BesideProgress runs print with the live progress row cleared, then redraws
+// the row. Without it a message lands on the end of the row.
+func BesideProgress(print func()) {
+	defer live.Load().Suspend()()
+	print()
+}
+
+func init() { notice.Beside = BesideProgress }
+
 // Progress creates and starts a progress activity. When progress is disabled,
 // the returned object is a no-op and is safe to use unconditionally.
 func (c *Context) Progress(title string, total int) *Progress {
@@ -60,6 +74,7 @@ func (c *Context) Progress(title string, total int) *Progress {
 		p.title = "Working"
 	}
 	if p.interactive {
+		live.Store(p)
 		go p.animate()
 		p.render(false)
 		return p
@@ -172,6 +187,7 @@ func (p *Progress) finish(mark func(*Terminal) string, stage string, failed bool
 	if p.interactive {
 		close(p.stop)
 		<-p.donec
+		live.CompareAndSwap(p, nil)
 	}
 	p.renderWithMark(mark)
 }
@@ -283,6 +299,11 @@ func (p *Progress) write(line string, final bool) {
 	p.writeMu.Lock()
 	defer p.writeMu.Unlock()
 	if p.interactive {
+		// Checked under writeMu, so a frame that was already on its way when
+		// Suspend cleared the row cannot draw over what is printed next.
+		if !final && p.isSuspended() {
+			return
+		}
 		fmt.Fprint(os.Stderr, "\r\033[2K"+line)
 		if final {
 			fmt.Fprintln(os.Stderr)

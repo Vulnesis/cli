@@ -143,7 +143,8 @@ func (l defenceLaneCLI) emit(cmd *cobra.Command, resp map[string]interface{}) er
 		// -o pretty and -o table were listed in the help and printed JSON.
 		switch view, _ := l.flags.target(); view {
 		case "pretty", "table":
-			_, err := fmt.Fprint(cmd.OutOrStdout(), l.renderTable(resp))
+			var err error
+			display.BesideProgress(func() { _, err = fmt.Fprint(cmd.OutOrStdout(), l.renderTable(resp)) })
 			return err
 		case "yaml":
 			return printOutput(resp, "yaml")

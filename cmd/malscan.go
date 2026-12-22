@@ -1043,7 +1043,7 @@ func writeMalscanFileTo(path string, data []byte, w io.Writer) error {
 		if w == nil {
 			w = io.Discard
 		}
-		fmt.Fprintf(w, "Wrote malscan SARIF to %s\n", path)
+		display.BesideProgress(func() { fmt.Fprintf(w, "Wrote malscan SARIF to %s\n", path) })
 	}
 	return nil
 }
