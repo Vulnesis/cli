@@ -78,13 +78,22 @@ func NoteWith(w io.Writer, msg string, hints ...string) {
 	emit(w, KindNote, msg, hints...)
 }
 
+// Beside runs print clear of anything else drawing on the terminal. The display
+// package sets it, so a notice does not land on a live progress row.
+var Beside = func(print func()) { print() }
+
 func emit(w io.Writer, k Kind, msg string, hints ...string) {
 	width, tty := stderrTerminal()
 	if !tty {
 		fmt.Fprint(w, plain(k, msg, hints))
 		return
 	}
-	fmt.Fprint(w, styled(k, msg, hints, width, termenv.EnvNoColor() || lipgloss.ColorProfile() == termenv.Ascii))
+	out := styled(k, msg, hints, width, termenv.EnvNoColor() || lipgloss.ColorProfile() == termenv.Ascii)
+	if w == io.Writer(os.Stderr) {
+		Beside(func() { fmt.Fprint(w, out) })
+		return
+	}
+	fmt.Fprint(w, out)
 }
 
 func plain(k Kind, msg string, hints []string) string {

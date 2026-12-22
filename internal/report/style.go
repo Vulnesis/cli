@@ -252,3 +252,9 @@ func plural(n int, singular string) string {
 }
 
 func itoaPlural(n int) string { return display.FormatNumber(n) }
+
+// hang wraps text that starts at column col, so its other lines start there too.
+func (s *Style) hang(text string, col int) string {
+	indent := strings.Repeat(" ", col)
+	return strings.TrimSpace(s.Sentence(indent, text, func(t string) string { return t }))
+}

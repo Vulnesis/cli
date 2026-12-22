@@ -17,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/pkg/auth"
 	"github.com/vulnesis/cli/pkg/cache"
 	"github.com/vulnesis/cli/pkg/tty"
@@ -458,7 +459,9 @@ func (c *Client) doRequestWithRetry(req *http.Request) ([]byte, error) {
 				}
 				if Verbose {
 					curlHint := retryCurlHint(req)
-					fmt.Fprintf(os.Stderr, "[vdb] %s retry %d/%d: %v%s\n", orangeText("rate limited", " "), attempt, MaxRetries, lastErr, curlHint)
+					notice.Beside(func() {
+						fmt.Fprintf(os.Stderr, "[vdb] %s retry %d/%d: %v%s\n", orangeText("rate limited", " "), attempt, MaxRetries, lastErr, curlHint)
+					})
 				}
 				countdownSleep(backoff)
 			}
@@ -512,7 +515,9 @@ func (c *Client) doRequestWithRetry(req *http.Request) ([]byte, error) {
 				c.applyFallbackCreds()
 				if authErr := c.addAuthHeader(req); authErr == nil {
 					if Verbose {
-						fmt.Fprintf(os.Stderr, "[vdb] quota exhausted — retrying as community\n")
+						notice.Beside(func() {
+							fmt.Fprintf(os.Stderr, "[vdb] quota exhausted — retrying as community\n")
+						})
 					}
 					lastErr = fmt.Errorf("HTTP %d (quota exhausted)", resp.StatusCode)
 					skipBackoff = true
@@ -658,7 +663,9 @@ func (c *Client) doRequestWithRetryFull(req *http.Request) (body []byte, statusC
 				}
 				if Verbose {
 					curlHint := retryCurlHint(req)
-					fmt.Fprintf(os.Stderr, "[vdb] %s retry %d/%d: %v%s\n", orangeText("rate limited", " "), attempt, MaxRetries, lastErr, curlHint)
+					notice.Beside(func() {
+						fmt.Fprintf(os.Stderr, "[vdb] %s retry %d/%d: %v%s\n", orangeText("rate limited", " "), attempt, MaxRetries, lastErr, curlHint)
+					})
 				}
 				countdownSleep(backoff)
 			}
@@ -710,7 +717,9 @@ func (c *Client) doRequestWithRetryFull(req *http.Request) (body []byte, statusC
 				c.applyFallbackCreds()
 				if authErr := c.addAuthHeader(req); authErr == nil {
 					if Verbose {
-						fmt.Fprintf(os.Stderr, "[vdb] quota exhausted — retrying as community\n")
+						notice.Beside(func() {
+							fmt.Fprintf(os.Stderr, "[vdb] quota exhausted — retrying as community\n")
+						})
 					}
 					lastErr = fmt.Errorf("HTTP %d (quota exhausted)", resp.StatusCode)
 					skipBackoff = true
@@ -851,6 +860,10 @@ func orangeText(text, suffix string) string {
 // A single progress line is refreshed in-place via \r on terminals; for
 // non-TTY stderr a single message is printed at the start.
 func countdownSleep(d time.Duration) {
+	notice.Beside(func() { countdown(d) })
+}
+
+func countdown(d time.Duration) {
 	if !Verbose {
 		time.Sleep(d)
 		return

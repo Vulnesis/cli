@@ -797,7 +797,7 @@ func explainRule(hits []CodeFinding, o Options, s *Style) string {
 	if name == "" {
 		name = first.RuleID
 	}
-	fmt.Fprintf(&b, "\n %s  %s  %s\n", s.Bold(first.RuleID), s.Sev(first.Severity, s.SevGlyph(first.Severity)+" "+SevWord(first.Severity)), name)
+	b.WriteString("\n" + explainHead(s.Bold(first.RuleID)+"  "+s.Sev(first.Severity, s.SevGlyph(first.Severity)+" "+SevWord(first.Severity)), name, s))
 
 	var prod, tests []CodeFinding
 	for _, h := range hits {
@@ -912,6 +912,15 @@ func explainPlaces(places []CodeFinding, files []ruleFile, o Options, s *Style) 
 		b.WriteString("\n   " + s.Dim(fmt.Sprintf("+ %d more %s %s add -v to print every place", rest, pluralWord(rest, "file", "files"), s.G.Sep)) + "\n")
 	}
 	return b.String()
+}
+
+// explainHead is the first line of --explain: the rule, its severity and its
+// title. A title that does not fit goes on the line below.
+func explainHead(head, title string, s *Style) string {
+	if 1+vis(head)+2+display.Width(title) < s.Width {
+		return " " + head + "  " + title + "\n"
+	}
+	return " " + head + "\n" + s.Sentence(" ", title, func(t string) string { return t })
 }
 
 func explainNext(id, kind string, n int, o Options, s *Style) string {

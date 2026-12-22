@@ -422,7 +422,7 @@ func licensePackageTable(t *display.Terminal, packages []license.PackageLicense)
 			if p.Record != nil {
 				cat = string(p.Record.Category)
 			}
-			rows = append(rows, []string{cell, p.PackageName, p.PackageVersion, p.Ecosystem, p.LicenseSpdxID, cat, p.LicenseSource})
+			rows = append(rows, []string{display.ShortPath(cell), p.PackageName, p.PackageVersion, p.Ecosystem, p.LicenseSpdxID, cat, p.LicenseSource})
 		}
 	}
 	return display.Table(t, cols, rows) + "\n"

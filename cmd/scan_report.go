@@ -239,6 +239,10 @@ func printScanReport(rep report.Report, s scanopts.Surface) bool {
 	shown := report.Apply(rep, o)
 	out := report.Render(view, shown, o, t)
 	if out != "" {
+		// On a terminal the headline follows progress and notes: keep it apart.
+		if view != report.ViewPlain && t.IsTTY && !strings.HasPrefix(out, "\n") {
+			fmt.Fprintln(os.Stdout)
+		}
 		fmt.Fprint(os.Stdout, out)
 		if view != report.ViewPlain && !strings.HasSuffix(out, "\n\n") {
 			fmt.Fprintln(os.Stdout)

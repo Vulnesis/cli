@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+	"github.com/vulnesis/cli/internal/display"
 	"github.com/vulnesis/cli/pkg/vdb"
 )
 
@@ -128,9 +129,11 @@ var kevSourcesCmd = &cobra.Command{
   enisa      — ENISA EU KEV catalogue
   vulncheck  — VulnCheck KEV (separate vendor table; folded into the same surface)`,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		for _, s := range validKevSources {
-			fmt.Fprintln(cmd.OutOrStdout(), s)
-		}
+		display.BesideProgress(func() {
+			for _, s := range validKevSources {
+				fmt.Fprintln(cmd.OutOrStdout(), s)
+			}
+		})
 		return nil
 	},
 }
@@ -139,9 +142,11 @@ var kevReasonsCmd = &cobra.Command{
 	Use:   "reasons",
 	Short: "List valid Vulnesis KEV qualifying-reason enum values",
 	RunE: func(cmd *cobra.Command, args []string) error {
-		for _, r := range validKevReasons {
-			fmt.Fprintln(cmd.OutOrStdout(), r)
-		}
+		display.BesideProgress(func() {
+			for _, r := range validKevReasons {
+				fmt.Fprintln(cmd.OutOrStdout(), r)
+			}
+		})
 		return nil
 	},
 }
@@ -274,7 +279,12 @@ func validateReasons(rs []string) error {
 }
 
 // writeOutput — print to stdout, or save to the given file path if non-empty.
-func writeOutput(cmd *cobra.Command, body []byte, path string) error {
+func writeOutput(cmd *cobra.Command, body []byte, path string) (err error) {
+	display.BesideProgress(func() { err = writeBody(cmd, body, path) })
+	return err
+}
+
+func writeBody(cmd *cobra.Command, body []byte, path string) error {
 	// Every other vdb command reads -o as a format, so `-o json` here means
 	// "print it", not "create a file named json" (which is what happened, quietly,
 	// on sixteen subcommands that define their own -o <file>).

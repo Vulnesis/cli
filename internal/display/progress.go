@@ -6,9 +6,11 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/tui"
 )
 
@@ -38,6 +40,18 @@ type Progress struct {
 	writeMu sync.Mutex
 }
 
+// live is the progress activity drawing on the terminal now, if any.
+var live atomic.Pointer[Progress]
+
+// BesideProgress runs print with the live progress row cleared, then redraws
+// the row. Without it a message lands on the end of the row.
+func BesideProgress(print func()) {
+	defer live.Load().Suspend()()
+	print()
+}
+
+func init() { notice.Beside = BesideProgress }
+
 // Progress creates and starts a progress activity. When progress is disabled,
 // the returned object is a no-op and is safe to use unconditionally.
 func (c *Context) Progress(title string, total int) *Progress {
@@ -60,6 +74,7 @@ func (c *Context) Progress(title string, total int) *Progress {
 		p.title = "Working"
 	}
 	if p.interactive {
+		live.Store(p)
 		go p.animate()
 		p.render(false)
 		return p
@@ -172,6 +187,7 @@ func (p *Progress) finish(mark func(*Terminal) string, stage string, failed bool
 	if p.interactive {
 		close(p.stop)
 		<-p.donec
+		live.CompareAndSwap(p, nil)
 	}
 	p.renderWithMark(mark)
 }
@@ -263,17 +279,32 @@ func (p *Progress) line(prefix string) string {
 	}
 	line := "  " + prefix + " " + Bold(p.term, p.title)
 	used := 2 + 1 + 1 + Width(p.title)
+	// On a terminal the row is redrawn in place, so it must not wrap: a wrapped
+	// row leaves its first half behind on every redraw. The bar gives way first,
+	// then the stage.
+	fit := p.interactive && p.term.Width > 0
 	if p.total > 0 {
 		count := fmt.Sprintf("%d of %d", p.done, p.total)
-		line += "  " + ColorBar(p.term, p.done, p.total, progressBar, fill) + "  " + Bold(p.term, count)
-		used += 2 + progressBar + 2 + Width(count)
+		bar := progressBar
+		if fit {
+			bar = min(bar, p.term.Width-1-used-4-Width(count))
+		}
+		if bar >= 6 {
+			line += "  " + ColorBar(p.term, p.done, p.total, bar, fill)
+			used += 2 + bar
+		}
+		line += "  " + Bold(p.term, count)
+		used += 2 + Width(count)
+	}
+	if stage != "" && fit {
+		room := p.term.Width - 1 - used - 2
+		if room < 8 {
+			stage = ""
+		} else {
+			stage = Truncate(stage, room)
+		}
 	}
 	if stage != "" {
-		// The line is redrawn in place, so it must not wrap: a wrapped line
-		// leaves its first half behind on every redraw.
-		if p.interactive && !p.finished && p.term.Width > 0 {
-			stage = Truncate(stage, max(8, p.term.Width-used-3))
-		}
 		line += "  " + paintStage(stage)
 	}
 	return line
@@ -283,6 +314,11 @@ func (p *Progress) write(line string, final bool) {
 	p.writeMu.Lock()
 	defer p.writeMu.Unlock()
 	if p.interactive {
+		// Checked under writeMu, so a frame that was already on its way when
+		// Suspend cleared the row cannot draw over what is printed next.
+		if !final && p.isSuspended() {
+			return
+		}
 		fmt.Fprint(os.Stderr, "\r\033[2K"+line)
 		if final {
 			fmt.Fprintln(os.Stderr)

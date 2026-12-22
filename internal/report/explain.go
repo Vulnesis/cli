@@ -125,10 +125,10 @@ func explainAdvisory(p Package, a Advisory, o Options, s *Style) string {
 	if v.Verdict.Counts() {
 		kv("severity", s.Sev(a.Severity, SevWord(a.Severity)))
 		if ex := exploitLine(a); ex != "" {
-			kv("exploit", ex)
+			kv("exploit", s.hang(ex, 20))
 		}
 		if re := reachLine(a); re != "" {
-			kv("reach", re)
+			kv("reach", s.hang(re, 20))
 		}
 		switch {
 		case p.Fix.State == FixAvailable && p.Fix.Target != "":

@@ -30,6 +30,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
+	"github.com/vulnesis/cli/internal/display"
 	"github.com/vulnesis/cli/pkg/tty"
 	"github.com/vulnesis/cli/pkg/vdb"
 )
@@ -428,7 +429,12 @@ func captureFanoutStdout(cmd *cobra.Command, fn func() error) ([]byte, error) {
 
 // flush writes what run captured: one JSON document when every id that printed
 // something printed JSON, else everything as it was printed.
-func (d *fanoutDocs) flush() error {
+func (d *fanoutDocs) flush() (err error) {
+	display.BesideProgress(func() { err = d.write() })
+	return err
+}
+
+func (d *fanoutDocs) write() error {
 	if !d.capture {
 		return nil
 	}
@@ -490,7 +496,7 @@ func (d *fanoutDocs) flush() error {
 	// highlighted it; the envelope is highlighted here, as printOutput would.
 	if (vdbHighlight == "dark" || vdbHighlight == "light") && out == io.Writer(os.Stdout) && tty.StdoutIsTerminal() {
 		if h, herr := highlightJSON(string(body), vdbHighlight); herr == nil {
-			_, err = io.WriteString(out, h)
+			_, err = fmt.Fprintln(out, strings.TrimSuffix(h, "\n"))
 			return err
 		}
 	}

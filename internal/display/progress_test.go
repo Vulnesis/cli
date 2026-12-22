@@ -3,6 +3,8 @@ package display
 import (
 	"bytes"
 	"fmt"
+	"io"
+	"os"
 	"strings"
 	"testing"
 
@@ -105,4 +107,62 @@ func TestProgressSuspendIsANoOpWhenNotInteractive(t *testing.T) {
 	}
 	var nilP *Progress
 	nilP.Suspend()()
+}
+
+// captureStderr returns what fn writes to stderr.
+func captureStderr(t *testing.T, fn func()) string {
+	t.Helper()
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	orig := os.Stderr
+	os.Stderr = w
+	defer func() { os.Stderr = orig }()
+	fn()
+	os.Stderr = orig
+	_ = w.Close()
+	out, err := io.ReadAll(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(out)
+}
+
+// A log line printed while a progress row is live must start on a clear row,
+// and the row must come back after it. It used to print onto the row's end.
+func TestLogLineDoesNotLandOnTheLiveProgressRow(t *testing.T) {
+	p := &Progress{enabled: true, interactive: true, term: &Terminal{ColorProfile: termenv.Ascii}, title: "VDB vuln", total: 2}
+	live.Store(p)
+	defer live.Store(nil)
+	l := NewLogger(ModeText, false, &Terminal{StderrTTY: true})
+	got := captureStderr(t, func() {
+		p.render(false)
+		l.Info("Fetching information")
+	})
+	row := "\r\033[2K" + p.currentLine()
+	if want := row + "\r\033[2KFetching information\n" + row; got != want {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+}
+
+func TestSuspendedProgressDoesNotDraw(t *testing.T) {
+	p := &Progress{enabled: true, interactive: true, term: &Terminal{ColorProfile: termenv.Ascii}, title: "Scan"}
+	got := captureStderr(t, func() {
+		resume := p.Suspend()
+		p.render(false)
+		fmt.Fprint(os.Stderr, "question? ")
+		_ = resume
+	})
+	if want := "\r\033[2Kquestion? "; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestBesideProgressAddsNothingWithoutARow(t *testing.T) {
+	live.Store(nil)
+	got := captureStderr(t, func() { BesideProgress(func() { fmt.Fprint(os.Stderr, "x\n") }) })
+	if got != "x\n" {
+		t.Errorf("got %q", got)
+	}
 }
