@@ -12,7 +12,7 @@ import (
 )
 
 // errRefused is the answer the guard turns into EPERM.
-var errRefused = errors.New("refused by a Vulnetix rule")
+var errRefused = errors.New("refused by a Vulnesis rule")
 
 // runExecGuard runs the workload under the seccomp exec guard and sends its
 // exit code on done. Every exec the workload makes is checked with the same

@@ -1,4 +1,4 @@
-# Vulnetix runtime sensor
+# Vulnesis runtime sensor
 
 `vulnesis-sensor` runs in your workload and applies your organisation's virtual
 patches and countermeasures from its published detection rule feeds. It reports
@@ -120,7 +120,7 @@ The sensor does not use ptrace, and reports it as off.
 
 With `--forward siem`, the sensor also sends every DNS lookup the DNS guard
 answers and every connection the egress proxy carries or refuses to Guardian,
-the Vulnetix SIEM, matched or not. The Sensors page still gets only the
+the Vulnesis SIEM, matched or not. The Sensors page still gets only the
 matches; Guardian gets the whole stream, so a detection can look at the clean
 traffic around a hit.
 
@@ -137,7 +137,7 @@ token, or with neither `--dns-listen` nor `--egress-listen`.
 | Setting | Flag | Environment | Default |
 |---|---|---|---|
 | Ingest token | `--siem-token` | `VULNESIS_SIEM_TOKEN` | none; required |
-| Events route | `--siem-url` | `VULNESIS_SIEM_URL` | `https://ingest.vulnetix.com/v1/ingest/events` |
+| Events route | `--siem-url` | `VULNESIS_SIEM_URL` | `https://ingest.vulnes.is/v1/ingest/events` |
 
 Prefer the environment variable for the token: a flag shows in `ps`.
 
@@ -182,7 +182,7 @@ package is loaded, and where.
 
 | Reference | What the sensor loads |
 |---|---|
-| `https://vulnetix.com/feeds/<org>/<feed>` | A signed Vulnetix rule feed, fetched directly and verified against `--feed-key`. The only kind whose rules may hold or block. |
+| `https://vulnes.is/feeds/<org>/<feed>` | A signed Vulnesis rule feed, fetched directly and verified against `--feed-key`. The only kind whose rules may hold or block. |
 | `catalog:<id>` | A built-in indicator feed, from `<endpoint>/v1/runtime/feeds/catalog/<id>/indicators`. |
 | `org:<uuid>` | One of your org's own feeds (a URL feed or a connector stream), from `<endpoint>/v1/runtime/feeds/org/<uuid>/indicators`. |
 
@@ -217,7 +217,7 @@ Republish each feed after the secret is set, so its manifest is signed.
 The current key's PEM is in Bitwarden (`signing/VULNESIS_FEED_SIGNING_KEY_PEM`, with the
 public key in `signing/VULNESIS_FEED_PUBLIC_KEY_TXT`); its seed is in AWS Secrets Manager
 `prod/vdb-site-api/secrets:VULNESIS_FEED_SIGNING_KEY`, which vdb-site reads. No machine keeps
-a copy. To rotate it, follow BREAK-GLASS 6.1 in the private Vulnetix/ops repository.
+a copy. To rotate it, follow BREAK-GLASS 6.1 in the private Vulnesis/ops repository.
 
 ## Enroll with a provisioning profile
 
@@ -353,11 +353,11 @@ the event still lands in the hold queue for your decision on later ones.
 --feed <ref>                   repeatable; a feed URL, catalog:<id> or org:<uuid>
 --feed-key <base64>            Ed25519 public key the feeds are signed with
 --state-dir /var/lib/vulnesis-sensor
---endpoint https://www.vulnetix.com/api/site
+--endpoint https://www.vulnes.is/api/site
 --offline                      load rules, report nothing
 --forward siem                 copy every DNS and egress decision to Guardian
 --siem-token gdn_...           Guardian ingest token (default: VULNESIS_SIEM_TOKEN)
---siem-url <url>               Guardian events route (default: VULNESIS_SIEM_URL, else ingest.vulnetix.com)
+--siem-url <url>               Guardian events route (default: VULNESIS_SIEM_URL, else ingest.vulnes.is)
 --config-dir /etc/vulnesis-sensor   an enrolled sensor's credential and profile config
 ```
 

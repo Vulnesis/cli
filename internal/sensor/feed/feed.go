@@ -68,7 +68,7 @@ type Loaded struct {
 	ETag       string
 }
 
-// Fetcher is anything the sensor loads rules from: a signed Vulnetix rule
+// Fetcher is anything the sensor loads rules from: a signed Vulnesis rule
 // feed (Source) or an indicator list the site serves (Indicators).
 type Fetcher interface {
 	// Fetch returns the rules, or ErrNotModified when nothing changed since

@@ -259,7 +259,7 @@ func guardRescueCmd(args []string) error {
 	return nil
 }
 
-// serverReachable is whether this host can reach the Vulnetix server at all: any
+// serverReachable is whether this host can reach the Vulnesis server at all: any
 // HTTP answer counts, including a refusal, because it is the network being
 // tested and not the credential.
 func serverReachable(c commonFlags, store provision.Store) bool {

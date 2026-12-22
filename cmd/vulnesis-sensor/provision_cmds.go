@@ -56,7 +56,7 @@ func defineCommon(fs *flag.FlagSet) commonFlags {
 	return commonFlags{
 		configDir: fs.String("config-dir", provision.DefaultDir, "where the sensor credential and profile config are kept"),
 		stateDir:  fs.String("state-dir", "/var/lib/vulnesis-sensor", "where the sensor keeps its key"),
-		endpoint:  fs.String("endpoint", "", "Vulnetix site API (default: the endpoint the device enrolled with, else "+brand.URL(provision.DefaultEndpoint)+")"),
+		endpoint:  fs.String("endpoint", "", "Vulnesis site API (default: the endpoint the device enrolled with, else "+brand.URL(provision.DefaultEndpoint)+")"),
 	}
 }
 
@@ -170,7 +170,7 @@ func enrollCmd(args []string) error {
 		return err
 	}
 	if legacyEnvHasCredentials() {
-		fmt.Fprintf(os.Stderr, "warning: %s sets Vulnetix credentials, which win over the device credential; remove them to report as this device\n", provision.LegacyEnvFile)
+		fmt.Fprintf(os.Stderr, "warning: %s sets Vulnesis credentials, which win over the device credential; remove them to report as this device\n", provision.LegacyEnvFile)
 	}
 	if _, err := syncUnits(snap.Config, binPath, o.opts()); err != nil {
 		return err

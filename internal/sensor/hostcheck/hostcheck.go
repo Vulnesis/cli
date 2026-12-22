@@ -1,7 +1,7 @@
 // Package hostcheck reads a host's configuration and reports what fails the
 // hardening guidance in the CIS Linux and Kubernetes benchmarks.
 //
-// The ids are Vulnetix's own (VNX-HOST-...), not CIS section numbers: the
+// The ids are Vulnesis's own (VNX-HOST-...), not CIS section numbers: the
 // section numbers differ between benchmark editions and distributions, and a
 // number that is wrong for the reader's edition is worse than none. Each check
 // names the setting, which is how the benchmarks index them too.
