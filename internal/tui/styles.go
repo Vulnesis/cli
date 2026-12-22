@@ -16,6 +16,9 @@ var (
 	ColorAccent   = lipgloss.Color("#00CCFF")
 	ColorTeal     = lipgloss.Color("#00B4B4")
 	ColorWhite    = lipgloss.Color("#FFFFFF")
+
+	// ColorBrand is the Vulnesis gold, picked from the terminal background.
+	ColorBrand = lipgloss.AdaptiveColor{Light: "#8A5300", Dark: "#FFC400"}
 )
 
 var (
