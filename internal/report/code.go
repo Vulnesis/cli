@@ -598,8 +598,7 @@ func renderVendored(rules []*codeRule, s *Style) string {
 // codeNext is the NEXT block: the commands that take the reader from this
 // summary to the detail, one per thing they can do next.
 func codeNext(v codeView, o Options, s *Style) string {
-	type step struct{ cmd, why string }
-	var steps []step
+	var steps []nextStep
 
 	var top *codeRule
 	switch {
@@ -615,46 +614,29 @@ func codeNext(v codeView, o Options, s *Style) string {
 	if top != nil {
 		why := "why it matters, and the matched code"
 		if n := len(top.places); n > 1 {
-			why = fmt.Sprintf("the rule, and all %d places with the matched code", n)
+			why = fmt.Sprintf("the rule, and the code in %d places", n)
 		}
-		steps = append(steps, step{ruleExplainCommand(top, o), why})
+		steps = append(steps, nextStep{ruleExplainCommand(top, o), why})
 	}
 	if len(v.action) > 1 {
-		steps = append(steps, step{ruleExplainCommand(v.action[1], o), "the next rule to look at"})
+		steps = append(steps, nextStep{ruleExplainCommand(v.action[1], o), "the next rule to look at"})
 	}
 	if o.Verbosity == 0 {
-		why := "one snippet per rule, and every file it fired in"
+		why := "a snippet per rule, and every file"
 		if len(v.wait) > 7 {
-			why = "one snippet per rule, and every rule that can wait"
+			why = "every rule, with a snippet of each"
 		}
-		steps = append(steps, step{rerunCommand(o, "-v"), why})
+		steps = append(steps, nextStep{rerunCommand(o, "-v"), why})
 	}
 	if len(v.tests) > 0 {
-		steps = append(steps, step{rerunCommand(o, "--show", "tests"), "rank test code with the rest"})
+		steps = append(steps, nextStep{rerunCommand(o, "--show", "tests"), "rank test code with the rest"})
 	}
 	if len(v.vendored) > 0 {
 		if dirs := vendoredDirsOf(v.vendored); len(dirs) > 0 {
-			steps = append(steps, step{rerunCommand(o, "--exclude", dirs[0].dir), "stop scanning code you did not write"})
+			steps = append(steps, nextStep{rerunCommand(o, "--exclude", dirs[0].dir), "stop scanning code you did not write"})
 		}
 	}
-	if len(steps) == 0 {
-		return ""
-	}
-
-	var b strings.Builder
-	b.WriteString("\n" + s.Section(" "+s.Label("NEXT")))
-	w := 0
-	for _, st := range steps {
-		w = max(w, display.Width(st.cmd))
-	}
-	for _, st := range steps {
-		if s.Width < tierCompact || 3+w+2+display.Width(st.why) > s.Width-1 {
-			b.WriteString("   " + s.Cmd(st.cmd) + "\n")
-			continue
-		}
-		b.WriteString("   " + pad(s.Cmd(st.cmd), w) + "  " + s.Dim(st.why) + "\n")
-	}
-	return b.String()
+	return renderSteps(steps, s)
 }
 
 func codeHeadline(findings, files int) string {
@@ -933,30 +915,16 @@ func explainPlaces(places []CodeFinding, files []ruleFile, o Options, s *Style) 
 }
 
 func explainNext(id, kind string, n int, o Options, s *Style) string {
-	type step struct{ cmd, why string }
-	var steps []step
+	var steps []nextStep
 	if o.Verbosity == 0 && n > 1 {
 		why := "every place, with its code"
 		if kind == "secrets" {
 			why = "every place, with how it got there"
 		}
-		steps = append(steps, step{explainCommand(o, codeScanner(kind, o), id, id) + " -v", why})
+		steps = append(steps, nextStep{explainCommand(o, codeScanner(kind, o), id, id) + " -v", why})
 	}
-	steps = append(steps, step{rerunCommand(o), "back to every rule"})
-	var b strings.Builder
-	b.WriteString("\n" + s.Section(" "+s.Label("NEXT")))
-	w := 0
-	for _, st := range steps {
-		w = max(w, display.Width(st.cmd))
-	}
-	for _, st := range steps {
-		if s.Width < tierCompact || 3+w+2+display.Width(st.why) > s.Width-1 {
-			b.WriteString("   " + s.Cmd(st.cmd) + "\n")
-			continue
-		}
-		b.WriteString("   " + pad(s.Cmd(st.cmd), w) + "  " + s.Dim(st.why) + "\n")
-	}
-	return b.String()
+	steps = append(steps, nextStep{rerunCommand(o), "back to every rule"})
+	return renderSteps(steps, s)
 }
 
 // codeRowWidth is where right-hand columns end: the edge of the section rule,

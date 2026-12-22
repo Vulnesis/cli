@@ -301,13 +301,22 @@ func advisorySummary(p Package, o Options, s *Style, tier int, indent string) st
 		}
 		seg = append(seg, signalText(sg, s))
 	}
-	if top.ReachAt != "" && (tier != tierNarrow) {
-		seg = append(seg, s.Dim(display.ShortPath(top.ReachAt)))
-	}
 	if o.Show["scores"] && top.CVSS > 0 {
 		seg = append(seg, s.Dim(fmt.Sprintf("CVSS %.1f", top.CVSS)))
 	}
-	fmt.Fprintf(&b, "%s%s\n", indent, strings.Join(seg, " "+s.Dim(s.G.Sep)+" "))
+	sep := " " + s.Dim(s.G.Sep) + " "
+	line := indent + strings.Join(seg, sep)
+	if top.ReachAt != "" && tier != tierNarrow {
+		// The place it is reached from goes on the same line when it fits, and
+		// on its own line when it does not.
+		at := display.ShortPath(top.ReachAt)
+		if vis(line)+vis(sep)+display.Width(at) < s.Width {
+			line += sep + s.Dim(at)
+		} else {
+			line += "\n" + indent + s.Dim(s.clip(at, max(10, s.Width-1-len(indent))))
+		}
+	}
+	b.WriteString(line + "\n")
 
 	where := whereFor(p, tier)
 	tail := clearsPhrase(p, o)

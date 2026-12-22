@@ -482,9 +482,9 @@ func secretsNext(v secretView, o Options, s *Style) string {
 	}
 	if len(lead) > 0 {
 		c := lead[0]
-		why := "the credential, and the order to rotate it in"
+		why := "what it is, and how to rotate it"
 		if n := len(c.places); n > 1 {
-			why = fmt.Sprintf("the %d places it is written, and the order to rotate it in", n)
+			why = fmt.Sprintf("its %d places, and how to rotate it", n)
 		}
 		steps = append(steps, nextStep{explain(c.id), why})
 		for _, d := range lead[1:] {
@@ -508,7 +508,8 @@ func secretsNext(v secretView, o Options, s *Style) string {
 
 type nextStep struct{ cmd, why string }
 
-// renderSteps draws a NEXT block.
+// renderSteps draws a NEXT block. A reason that does not fit beside its command
+// goes on the line below it; only a narrow terminal leaves the reasons out.
 func renderSteps(steps []nextStep, s *Style) string {
 	if len(steps) == 0 {
 		return ""
@@ -522,6 +523,9 @@ func renderSteps(steps []nextStep, s *Style) string {
 	for _, st := range steps {
 		if s.Width < tierCompact || 3+w+2+display.Width(st.why) > s.Width-1 {
 			b.WriteString("   " + s.Cmd(st.cmd) + "\n")
+			if s.Width >= tierCompact {
+				b.WriteString(s.Sentence("     ", st.why, s.Dim))
+			}
 			continue
 		}
 		b.WriteString("   " + pad(s.Cmd(st.cmd), w) + "  " + s.Dim(st.why) + "\n")

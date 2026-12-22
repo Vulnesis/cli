@@ -610,18 +610,18 @@ func resourceNext(v resourceView, o Options, s *Style, containers bool, noun str
 				}
 			}
 		}
-		why := fmt.Sprintf("the %s on %s, with the lines", plural(n, "problem"), bl.name)
+		why := fmt.Sprintf("the %s on %s", plural(n, "problem"), bl.name)
 		if containers {
-			why = fmt.Sprintf("the %s on this image, with the lines", plural(n, "problem"))
+			why = fmt.Sprintf("the %s on this image", plural(n, "problem"))
 		}
 		steps = append(steps, nextStep{explainCommand(o, scanner, bl.path, ids...), why})
 	}
 	if !containers && len(blocks) > 0 && len(blocks[0].problems) > 0 {
 		p := blocks[0].problems[0]
-		steps = append(steps, nextStep{explainCommand(o, scanner, p.ids[0], p.ids[0]), "why it matters, and every place it fires"})
+		steps = append(steps, nextStep{explainCommand(o, scanner, p.ids[0], p.ids[0]), "why it matters, and where it fires"})
 	}
 	if o.Verbosity == 0 {
-		steps = append(steps, nextStep{rerunCommand(o, "-v"), "every finding with each rule id, nothing folded"})
+		steps = append(steps, nextStep{rerunCommand(o, "-v"), "every finding, with each rule id"})
 	}
 	if len(v.tests) > 0 {
 		steps = append(steps, nextStep{rerunCommand(o, "--show", "tests"), "rank test files with the rest"})
