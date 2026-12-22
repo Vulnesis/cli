@@ -171,3 +171,12 @@ func WarningMark(term *Terminal) string {
 	}
 	return lipgloss.NewStyle().Foreground(tui.ColorMedium).Render("⚠")
 }
+
+// Brand renders text in the Vulnesis brand gold: canary gold on a dark
+// terminal, and the darker gold that stays readable on a light one.
+func Brand(term *Terminal, text string) string {
+	if !term.HasColor() {
+		return text
+	}
+	return lipgloss.NewStyle().Foreground(tui.ColorBrand).Render(text)
+}
