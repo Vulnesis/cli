@@ -13,6 +13,6 @@
    reach            app/parse.py:18 (symbol match, lower confidence)
    upgrade to       no fix
 
-   ◆ block   ModSecurity · nginx     start in log only
-   ◆ detect  Sigma
+   ◇ block   ModSecurity · nginx     start in log only
+   ◇ detect  Sigma
    → vulnesis defend CVE-2025-11111

@@ -11,6 +11,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/vulnesis/cli/internal/display"
 	"github.com/vulnesis/cli/internal/license"
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/platformiac"
 )
 
@@ -622,7 +623,7 @@ func runLicenseExceptionsAdd(cmd *cobra.Command, args []string) error {
 // printExceptionWarnings writes ExceptionSet.Warnings to stderr.
 func printExceptionWarnings(set *license.ExceptionSet) {
 	for _, w := range set.Warnings() {
-		fmt.Fprintf(os.Stderr, "warning: %s\n", w)
+		notice.Warnf(os.Stderr, "%s", w)
 	}
 }
 

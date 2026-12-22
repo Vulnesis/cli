@@ -7,6 +7,9 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/charmbracelet/lipgloss"
+	"github.com/vulnesis/cli/internal/tui"
 )
 
 // Progress renders one transparent activity line on stderr. A progress activity
@@ -23,6 +26,7 @@ type Progress struct {
 	done     int
 	total    int
 	finished bool
+	failed   bool
 	tick     int
 	// suspended counts open Suspend calls. While it is non-zero the spinner
 	// does not redraw, so a prompt written to the terminal stays visible.
@@ -138,15 +142,15 @@ func (p *Progress) Advance(stage string) {
 
 // Complete finalizes the activity with a success line.
 func (p *Progress) Complete(stage string) {
-	p.finish(CheckMark, stage)
+	p.finish(CheckMark, stage, false)
 }
 
 // Fail finalizes the activity with a failure line.
 func (p *Progress) Fail(stage string) {
-	p.finish(CrossMark, stage)
+	p.finish(CrossMark, stage, true)
 }
 
-func (p *Progress) finish(mark func(*Terminal) string, stage string) {
+func (p *Progress) finish(mark func(*Terminal) string, stage string, failed bool) {
 	if !p.enabled {
 		return
 	}
@@ -156,7 +160,9 @@ func (p *Progress) finish(mark func(*Terminal) string, stage string) {
 		return
 	}
 	p.finished = true
-	if p.total > 0 {
+	p.failed = failed
+	// A failed activity keeps the bar where it got to.
+	if p.total > 0 && !failed {
 		p.done = p.total
 	}
 	if strings.TrimSpace(stage) != "" {
@@ -237,19 +243,40 @@ func (p *Progress) renderWithMark(mark func(*Terminal) string) {
 	p.write(line, true)
 }
 
+// progressBar is the bar's width in columns.
+const progressBar = 24
+
 func (p *Progress) line(prefix string) string {
-	parts := []string{prefix, p.title}
-	if p.total > 0 {
-		pct := 0
-		if p.done > 0 {
-			pct = p.done * 100 / p.total
+	fill := lipgloss.TerminalColor(tui.ColorBrand)
+	stage := p.stage
+	paintStage := func(s string) string { return Muted(p.term, s) }
+	switch {
+	case p.failed:
+		fill = tui.ColorError
+		paintStage = func(s string) string { return ErrorStyle(p.term, s) }
+	case p.finished:
+		fill = tui.ColorSuccess
+	default:
+		if p.term.HasColor() {
+			prefix = Brand(p.term, prefix)
 		}
-		parts = append(parts, fmt.Sprintf("%s %d/%d (%d%%)", Bar(p.term, p.done, p.total, 18), p.done, p.total, pct))
 	}
-	if p.stage != "" {
-		parts = append(parts, p.stage)
+	line := "  " + prefix + " " + Bold(p.term, p.title)
+	used := 2 + 1 + 1 + Width(p.title)
+	if p.total > 0 {
+		count := fmt.Sprintf("%d of %d", p.done, p.total)
+		line += "  " + ColorBar(p.term, p.done, p.total, progressBar, fill) + "  " + Bold(p.term, count)
+		used += 2 + progressBar + 2 + Width(count)
 	}
-	return strings.Join(parts, "  ")
+	if stage != "" {
+		// The line is redrawn in place, so it must not wrap: a wrapped line
+		// leaves its first half behind on every redraw.
+		if p.interactive && !p.finished && p.term.Width > 0 {
+			stage = Truncate(stage, max(8, p.term.Width-used-3))
+		}
+		line += "  " + paintStage(stage)
+	}
+	return line
 }
 
 func (p *Progress) write(line string, final bool) {
@@ -308,6 +335,10 @@ func (p *Progress) currentLine() string {
 }
 
 func spinnerFrame(i int) string {
-	frames := [...]string{"-", "\\", "|", "/"}
+	if os.Getenv("TERM") == "dumb" {
+		frames := [...]string{"-", "\\", "|", "/"}
+		return frames[i%len(frames)]
+	}
+	frames := [...]string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
 	return frames[i%len(frames)]
 }

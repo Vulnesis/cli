@@ -41,7 +41,7 @@ func fullSummary() map[string]any {
 func TestRenderSummaryFullRecord(t *testing.T) {
 	out := RenderSummary(fullSummary(), plainCtx())
 	for _, want := range []string{
-		"VDB Database Summary",
+		"VDB DATABASE SUMMARY",
 		"Database Coverage", "Total advisories", "1,234,567", "KEV entries", "1,200",
 		"Severity Distribution", "Critical", "10.0%", "Medium", "40.0%",
 		"Enrichment Coverage", "With CVSS", "Average EPSS", "0.123457", "High EPSS (≥0.7)",
@@ -63,7 +63,7 @@ func TestRenderSummaryFullRecord(t *testing.T) {
 
 func TestRenderSummaryMissingSectionsIsHeaderOnly(t *testing.T) {
 	out := RenderSummary(map[string]any{"topCWEs": []any{}, "topVendors": "nope"}, plainCtx())
-	if !strings.Contains(out, "VDB Database Summary") {
+	if !strings.Contains(out, "VDB DATABASE SUMMARY") {
 		t.Fatalf("the header is always drawn:\n%s", out)
 	}
 	for _, absent := range []string{"Database Coverage", "Severity Distribution", "Enrichment", "Top CWEs", "Top Vendors"} {
@@ -102,7 +102,7 @@ func TestRenderStatus(t *testing.T) {
 	}
 	out := RenderStatus(full, plainCtx())
 	for _, want := range []string{
-		"VDB Status", "CLI", "4.24.6", "abc123", "linux/amd64", "OpenAPI Spec", "https://api.example/openapi.json",
+		"VDB STATUS", "CLI", "4.24.6", "abc123", "linux/amd64", "OpenAPI Spec", "https://api.example/openapi.json",
 		"API Health", "ok", "region:", "ap-southeast-2",
 		"Authentication", "ApiKey", "Org ID", "org-1",
 	} {
@@ -123,7 +123,7 @@ func TestRenderStatus(t *testing.T) {
 	}
 
 	empty := RenderStatus(map[string]any{}, plainCtx())
-	if !strings.Contains(empty, "VDB Status") || strings.Contains(empty, "CLI") {
+	if !strings.Contains(empty, "VDB STATUS") || strings.Contains(empty, "CLI") {
 		t.Errorf("an empty status is the header alone:\n%s", empty)
 	}
 

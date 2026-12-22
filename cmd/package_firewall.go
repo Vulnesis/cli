@@ -54,14 +54,14 @@ var (
 
 var packageFirewallCmd = &cobra.Command{
 	Use:   "package-firewall",
-	Short: "Configure Vulnetix Package Firewall",
-	Long:  "Configure package managers to use the Vulnetix Package Firewall.",
+	Short: "Configure Vulnesis Package Firewall",
+	Long:  "Configure package managers to use the Vulnesis Package Firewall.",
 }
 
 var packageFirewallGoCmd = &cobra.Command{
 	Use:   "go",
-	Short: "Configure Go to use Vulnetix Package Firewall",
-	Long: `Configure Go to use the Vulnetix Package Firewall.
+	Short: "Configure Go to use Vulnesis Package Firewall",
+	Long: `Configure Go to use the Vulnesis Package Firewall.
 
 This writes Basic auth credentials to netrc, then persists GOPROXY and GOAUTH in
 your shell configuration. If project config files are detected at the git root,
@@ -76,8 +76,8 @@ firewall alone.`,
 
 var packageFirewallGoDevCmd = &cobra.Command{
 	Use:   "go-dev",
-	Short: "Configure pkgsite-cli to use Vulnetix Package Firewall",
-	Long: `Configure pkgsite-cli to use the Vulnetix pkg.go.dev API proxy.
+	Short: "Configure pkgsite-cli to use Vulnesis Package Firewall",
+	Long: `Configure pkgsite-cli to use the Vulnesis pkg.go.dev API proxy.
 
 This writes Basic auth credentials to netrc for ` + auth.PackageFirewallMachine() + ` and prints
 the shell alias or function needed to point pkgsite-cli at the firewall.`,
@@ -135,7 +135,7 @@ func runPackageFirewallGo(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	ctx.Logger.Info("Configuring Vulnetix Package Firewall for Go...")
+	ctx.Logger.Info("Configuring Vulnesis Package Firewall for Go...")
 	orgID, apiKey, credentialSource, err := packageFirewallAPIKey(packageFirewallBaseURL)
 	if err != nil {
 		return err
@@ -168,9 +168,9 @@ func runPackageFirewallGo(cmd *cobra.Command, args []string) error {
 
 	var b strings.Builder
 	if packageFirewallDryRun {
-		b.WriteString(display.Bold(t, "Vulnetix Package Firewall Go setup dry run") + "\n")
+		b.WriteString(display.Bold(t, "Vulnesis Package Firewall Go setup dry run") + "\n")
 	} else {
-		b.WriteString(display.Bold(t, "Vulnetix Package Firewall Go setup complete") + "\n")
+		b.WriteString(display.Bold(t, "Vulnesis Package Firewall Go setup complete") + "\n")
 	}
 	b.WriteString(display.KeyValue(t, []display.KVPair{
 		{Key: "Credential source", Value: credentialSource},
@@ -206,7 +206,7 @@ func runPackageFirewallGoDev(cmd *cobra.Command, args []string) error {
 	}
 	apiURL := strings.TrimRight(proxyURL, "/") + "/go-dev/v1beta"
 
-	ctx.Logger.Info("Configuring Vulnetix pkg.go.dev API proxy...")
+	ctx.Logger.Info("Configuring Vulnesis pkg.go.dev API proxy...")
 	orgID, apiKey, credentialSource, err := packageFirewallAPIKey(packageFirewallBaseURL)
 	if err != nil {
 		return err
@@ -225,9 +225,9 @@ func runPackageFirewallGoDev(cmd *cobra.Command, args []string) error {
 
 	var b strings.Builder
 	if packageFirewallDryRun {
-		b.WriteString(display.Bold(t, "Vulnetix pkg.go.dev API proxy dry run") + "\n")
+		b.WriteString(display.Bold(t, "Vulnesis pkg.go.dev API proxy dry run") + "\n")
 	} else {
-		b.WriteString(display.Bold(t, "Vulnetix pkg.go.dev API proxy configured") + "\n")
+		b.WriteString(display.Bold(t, "Vulnesis pkg.go.dev API proxy configured") + "\n")
 	}
 	b.WriteString(display.KeyValue(t, []display.KVPair{
 		{Key: "Credential source", Value: credentialSource},
@@ -267,7 +267,7 @@ func runPackageFirewallEcosystem(cmd *cobra.Command, eco pfw.Ecosystem) error {
 		return err
 	}
 
-	ctx.Logger.Info("Configuring Vulnetix Package Firewall for " + eco.DisplayName + "...")
+	ctx.Logger.Info("Configuring Vulnesis Package Firewall for " + eco.DisplayName + "...")
 	orgID, apiKey, credentialSource, err := packageFirewallAPIKey(packageFirewallBaseURL)
 	if err != nil {
 		return err
@@ -307,9 +307,9 @@ func runPackageFirewallEcosystem(cmd *cobra.Command, eco pfw.Ecosystem) error {
 
 	var b strings.Builder
 	if packageFirewallDryRun {
-		b.WriteString(display.Bold(t, "Vulnetix Package Firewall "+eco.DisplayName+" setup dry run") + "\n")
+		b.WriteString(display.Bold(t, "Vulnesis Package Firewall "+eco.DisplayName+" setup dry run") + "\n")
 	} else {
-		b.WriteString(display.Bold(t, "Vulnetix Package Firewall "+eco.DisplayName+" setup complete") + "\n")
+		b.WriteString(display.Bold(t, "Vulnesis Package Firewall "+eco.DisplayName+" setup complete") + "\n")
 	}
 	b.WriteString(display.KeyValue(t, []display.KVPair{
 		{Key: "Credential source", Value: credentialSource},
@@ -632,7 +632,7 @@ var (
 
 var packageFirewallUninstallCmd = &cobra.Command{
 	Use:   "uninstall [ecosystem...]",
-	Short: "Remove Vulnetix Package Firewall configuration",
+	Short: "Remove Vulnesis Package Firewall configuration",
 	Long: `Remove the configuration written by 'vulnesis package-firewall <ecosystem>'.
 
 Name one or more ecosystems to unconfigure exactly those, or use --all for every
@@ -672,7 +672,7 @@ func runPackageFirewallUninstall(cmd *cobra.Command, args []string) error {
 	}
 
 	dryRun := packageFirewallDryRun
-	ctx.Logger.Info("Removing Vulnetix Package Firewall configuration...")
+	ctx.Logger.Info("Removing Vulnesis Package Firewall configuration...")
 
 	var actions []packageFirewallAction
 	for _, eco := range targets {
@@ -706,9 +706,9 @@ func runPackageFirewallUninstall(cmd *cobra.Command, args []string) error {
 
 	var b strings.Builder
 	if dryRun {
-		b.WriteString(display.Bold(t, "Vulnetix Package Firewall uninstall dry run") + "\n")
+		b.WriteString(display.Bold(t, "Vulnesis Package Firewall uninstall dry run") + "\n")
 	} else {
-		b.WriteString(display.Bold(t, "Vulnetix Package Firewall uninstall complete") + "\n")
+		b.WriteString(display.Bold(t, "Vulnesis Package Firewall uninstall complete") + "\n")
 	}
 	b.WriteString(display.KeyValue(t, []display.KVPair{
 		{Key: "Ecosystems", Value: targetNames(targets)},
@@ -1058,7 +1058,7 @@ func init() {
 		eco := eco
 		c := &cobra.Command{
 			Use:   eco.Command,
-			Short: "Configure " + eco.DisplayName + " to use Vulnetix Package Firewall",
+			Short: "Configure " + eco.DisplayName + " to use Vulnesis Package Firewall",
 			RunE: func(cmd *cobra.Command, args []string) error {
 				return runPackageFirewallEcosystem(cmd, eco)
 			},

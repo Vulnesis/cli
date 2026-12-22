@@ -23,6 +23,7 @@ import (
 	"github.com/vulnesis/cli/internal/display"
 	"github.com/vulnesis/cli/internal/gitctx"
 	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/purl"
 	"github.com/vulnesis/cli/pkg/auth"
 	"github.com/vulnesis/cli/pkg/cache"
@@ -76,8 +77,8 @@ var (
 // vdbCmd represents the vdb command
 var vdbCmd = &cobra.Command{
 	Use:   "vdb",
-	Short: "Interact with the Vulnetix Vulnerability Database (VDB) API",
-	Long: `Access and query the Vulnetix Vulnerability Database (VDB) API.
+	Short: "Interact with the Vulnesis Vulnerability Database (VDB) API",
+	Long: `Access and query the Vulnesis Vulnerability Database (VDB) API.
 
 The VDB API provides comprehensive vulnerability intelligence from multiple authoritative sources
 including MITRE CVE, NIST NVD, CISA KEV, and many others.
@@ -166,7 +167,7 @@ Examples:
 		if !disableMemory && vdbMemory != nil && vdbVulnetixDir != "" {
 			vdbMemory.UpdateEnvironment(vdbEnvContext)
 			if err := memory.Save(vdbVulnetixDir, vdbMemory); err != nil {
-				fmt.Fprintf(os.Stderr, "warning: could not update memory: %v\n", err)
+				notice.Warnf(os.Stderr, "could not update memory: %v", err)
 			}
 		}
 
@@ -210,14 +211,14 @@ Examples:
 
 		client := newVDBClient()
 
-		ctx.Logger.Infof("🔍 Fetching information for %s...", cveID)
+		ctx.Logger.Infof("Fetching information for %s...", cveID)
 
 		cveInfo, err := client.GetCVE(cveID)
 		if err != nil {
 			var nfe *vdb.NotFoundError
 			if errors.As(err, &nfe) {
-				ctx.Logger.Warn(fmt.Sprintf("⚠ Vulnerability %q was not found in the database.", cveID))
-				ctx.Logger.Info("  This identifier has been flagged for review by Vulnetix admins.")
+				ctx.Logger.Warn(fmt.Sprintf("Vulnerability %q was not found in the database.", cveID))
+				ctx.Logger.Info("  This identifier has been flagged for review by Vulnesis admins.")
 				return nil
 			}
 			return fmt.Errorf("failed to get CVE: %w", err)
@@ -338,7 +339,7 @@ Examples:
 		ctx := display.FromCommand(cmd)
 		client := newVDBClient()
 
-		ctx.Logger.Info("🔍 Searching exploits...")
+		ctx.Logger.Info("Searching exploits...")
 
 		result, err := client.SearchExploits(params)
 		if err != nil {
@@ -486,7 +487,7 @@ Examples:
 
 		client := newVDBClient()
 
-		vdbLog(cmd).Infof("📦 Fetching versions for %s...", packageName)
+		vdbLog(cmd).Infof("Fetching versions for %s...", packageName)
 
 		result, err := client.GetPackageVersions(packageName)
 		if err != nil {
@@ -656,14 +657,14 @@ Examples:
 		if len(args) > 2 {
 			version := args[1]
 			ecosystem := args[2]
-			vdbLog(cmd).Infof("🔍 Fetching information for %s@%s (%s)...", productName, version, ecosystem)
+			vdbLog(cmd).Infof("Fetching information for %s@%s (%s)...", productName, version, ecosystem)
 
 			info, err := client.GetProductVersionEcosystem(productName, version, ecosystem)
 			if err != nil {
 				var nfe *vdb.NotFoundError
 				if errors.As(err, &nfe) {
-					vdbLog(cmd).Warn(fmt.Sprintf("⚠ Product %q (version %s, ecosystem %s) was not found in the database.", productName, version, ecosystem))
-					vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnetix admins.")
+					vdbLog(cmd).Warn(fmt.Sprintf("Product %q (version %s, ecosystem %s) was not found in the database.", productName, version, ecosystem))
+					vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnesis admins.")
 					return nil
 				}
 				return fmt.Errorf("failed to get product version ecosystem: %w", err)
@@ -672,8 +673,8 @@ Examples:
 			recordVDBQuery("product", productName+" "+version+" "+ecosystem)
 
 			if isEmptyResult(info) {
-				vdbLog(cmd).Warn(fmt.Sprintf("⚠ Product %q (version %s, ecosystem %s) was not found in the database.", productName, version, ecosystem))
-				vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnetix admins.")
+				vdbLog(cmd).Warn(fmt.Sprintf("Product %q (version %s, ecosystem %s) was not found in the database.", productName, version, ecosystem))
+				vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnesis admins.")
 				return nil
 			}
 
@@ -683,14 +684,14 @@ Examples:
 		// If version is provided, get specific version info
 		if len(args) > 1 {
 			version := args[1]
-			vdbLog(cmd).Infof("🔍 Fetching information for %s@%s...", productName, version)
+			vdbLog(cmd).Infof("Fetching information for %s@%s...", productName, version)
 
 			info, err := client.GetProductVersion(productName, version)
 			if err != nil {
 				var nfe *vdb.NotFoundError
 				if errors.As(err, &nfe) {
-					vdbLog(cmd).Warn(fmt.Sprintf("⚠ Product %q (version %s) was not found in the database.", productName, version))
-					vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnetix admins.")
+					vdbLog(cmd).Warn(fmt.Sprintf("Product %q (version %s) was not found in the database.", productName, version))
+					vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnesis admins.")
 					return nil
 				}
 				return fmt.Errorf("failed to get product version: %w", err)
@@ -699,8 +700,8 @@ Examples:
 			recordVDBQuery("product", productName+" "+version)
 
 			if isEmptyResult(info) {
-				vdbLog(cmd).Warn(fmt.Sprintf("⚠ Product %q (version %s) was not found in the database.", productName, version))
-				vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnetix admins.")
+				vdbLog(cmd).Warn(fmt.Sprintf("Product %q (version %s) was not found in the database.", productName, version))
+				vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnesis admins.")
 				return nil
 			}
 
@@ -708,14 +709,14 @@ Examples:
 		}
 
 		// Otherwise, list all versions
-		vdbLog(cmd).Infof("📦 Fetching versions for %s...", productName)
+		vdbLog(cmd).Infof("Fetching versions for %s...", productName)
 
 		resp, err := client.GetProductVersions(productName, limit, offset)
 		if err != nil {
 			var nfe *vdb.NotFoundError
 			if errors.As(err, &nfe) {
-				vdbLog(cmd).Warn(fmt.Sprintf("⚠ Product %q was not found in the database.", productName))
-				vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnetix admins.")
+				vdbLog(cmd).Warn(fmt.Sprintf("Product %q was not found in the database.", productName))
+				vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnesis admins.")
 				return nil
 			}
 			return fmt.Errorf("failed to get product versions: %w", err)
@@ -724,8 +725,8 @@ Examples:
 		recordVDBQuery("product", productName)
 
 		if resp.Total == 0 {
-			vdbLog(cmd).Warn(fmt.Sprintf("⚠ Product %q was not found in the database.", productName))
-			vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnetix admins.")
+			vdbLog(cmd).Warn(fmt.Sprintf("Product %q was not found in the database.", productName))
+			vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnesis admins.")
 			return nil
 		}
 
@@ -759,8 +760,8 @@ Examples:
 		if err != nil {
 			var nfe *vdb.NotFoundError
 			if errors.As(err, &nfe) {
-				vdbLog(cmd).Warn(fmt.Sprintf("⚠ Package %q was not found in the database.", packageName))
-				vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnetix admins.")
+				vdbLog(cmd).Warn(fmt.Sprintf("Package %q was not found in the database.", packageName))
+				vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnesis admins.")
 				return nil
 			}
 			return fmt.Errorf("failed to get vulnerabilities: %w", err)
@@ -769,8 +770,8 @@ Examples:
 		recordVDBQuery("vulns", packageName)
 
 		if resp.TotalCVEs == 0 && resp.Total == 0 {
-			vdbLog(cmd).Warn(fmt.Sprintf("⚠ Package %q was not found in the database.", packageName))
-			vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnetix admins.")
+			vdbLog(cmd).Warn(fmt.Sprintf("Package %q was not found in the database.", packageName))
+			vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnesis admins.")
 			return nil
 		}
 
@@ -1163,7 +1164,7 @@ func applyContextJSONOverrides(env *memory.EnvironmentContext, jsonStr string) {
 	}
 	var overrides map[string]string
 	if err := json.Unmarshal([]byte(jsonStr), &overrides); err != nil {
-		fmt.Fprintf(os.Stderr, "warning: invalid --context JSON: %v\n", err)
+		notice.Warnf(os.Stderr, "invalid --context JSON: %v", err)
 		return
 	}
 	if v, ok := overrides["platform"]; ok {
@@ -1465,7 +1466,7 @@ Examples:
 		if err != nil {
 			var nfe *vdb.NotFoundError
 			if errors.As(err, &nfe) {
-				ctx.Logger.Warn(fmt.Sprintf("⚠ Vulnerability %q was not found in the database.", identifier))
+				ctx.Logger.Warn(fmt.Sprintf("Vulnerability %q was not found in the database.", identifier))
 				return nil
 			}
 			return fmt.Errorf("failed to get traffic filters: %w", err)
@@ -1503,7 +1504,7 @@ Examples:
 
 		client := newVDBClient()
 
-		vdbLog(cmd).Infof("🔍 Fetching CVE identifiers for %d/%02d...", year, month)
+		vdbLog(cmd).Infof("Fetching CVE identifiers for %d/%02d...", year, month)
 
 		resp, err := client.GetIdentifiersByMonth(year, month, limit, offset)
 		if err != nil {
@@ -1543,7 +1544,7 @@ Examples:
 
 		client := newVDBClient()
 
-		vdbLog(cmd).Infof("🔍 Searching CVE identifiers with prefix %q...", prefix)
+		vdbLog(cmd).Infof("Searching CVE identifiers with prefix %q...", prefix)
 
 		resp, err := client.SearchIdentifiers(prefix, limit, offset)
 		if err != nil {
@@ -1592,13 +1593,13 @@ Examples:
 		if p.Version != "" {
 			ecosystem, knownEco := purl.EcosystemForType(p.Type)
 			if knownEco {
-				vdbLog(cmd).Infof("🔍 Fetching %s@%s (%s)...", packageName, p.Version, ecosystem)
+				vdbLog(cmd).Infof("Fetching %s@%s (%s)...", packageName, p.Version, ecosystem)
 				info, err := client.GetProductVersionEcosystem(packageName, p.Version, ecosystem)
 				if err != nil {
 					var nfe *vdb.NotFoundError
 					if errors.As(err, &nfe) {
-						vdbLog(cmd).Warn(fmt.Sprintf("⚠ Product %q (version %s, ecosystem %s) was not found in the database.", packageName, p.Version, ecosystem))
-						vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnetix admins.")
+						vdbLog(cmd).Warn(fmt.Sprintf("Product %q (version %s, ecosystem %s) was not found in the database.", packageName, p.Version, ecosystem))
+						vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnesis admins.")
 						return nil
 					}
 					return fmt.Errorf("failed to get product version ecosystem: %w", err)
@@ -1606,20 +1607,20 @@ Examples:
 				printRateLimit(client)
 				recordVDBQuery("purl", args[0])
 				if isEmptyResult(info) {
-					vdbLog(cmd).Warn(fmt.Sprintf("⚠ Product %q (version %s, ecosystem %s) was not found in the database.", packageName, p.Version, ecosystem))
-					vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnetix admins.")
+					vdbLog(cmd).Warn(fmt.Sprintf("Product %q (version %s, ecosystem %s) was not found in the database.", packageName, p.Version, ecosystem))
+					vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnesis admins.")
 					return nil
 				}
 				return vdbRender(cmd, info, display.RenderGenericMap)
 			}
 
-			vdbLog(cmd).Infof("🔍 Fetching %s@%s...", packageName, p.Version)
+			vdbLog(cmd).Infof("Fetching %s@%s...", packageName, p.Version)
 			info, err := client.GetProductVersion(packageName, p.Version)
 			if err != nil {
 				var nfe *vdb.NotFoundError
 				if errors.As(err, &nfe) {
-					vdbLog(cmd).Warn(fmt.Sprintf("⚠ Product %q (version %s) was not found in the database.", packageName, p.Version))
-					vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnetix admins.")
+					vdbLog(cmd).Warn(fmt.Sprintf("Product %q (version %s) was not found in the database.", packageName, p.Version))
+					vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnesis admins.")
 					return nil
 				}
 				return fmt.Errorf("failed to get product version: %w", err)
@@ -1627,8 +1628,8 @@ Examples:
 			printRateLimit(client)
 			recordVDBQuery("purl", args[0])
 			if isEmptyResult(info) {
-				vdbLog(cmd).Warn(fmt.Sprintf("⚠ Product %q (version %s) was not found in the database.", packageName, p.Version))
-				vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnetix admins.")
+				vdbLog(cmd).Warn(fmt.Sprintf("Product %q (version %s) was not found in the database.", packageName, p.Version))
+				vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnesis admins.")
 				return nil
 			}
 			return vdbRender(cmd, info, display.RenderGenericMap)
@@ -1645,8 +1646,8 @@ Examples:
 			if err != nil {
 				var nfe *vdb.NotFoundError
 				if errors.As(err, &nfe) {
-					vdbLog(cmd).Warn(fmt.Sprintf("⚠ Package %q was not found in the database.", packageName))
-					vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnetix admins.")
+					vdbLog(cmd).Warn(fmt.Sprintf("Package %q was not found in the database.", packageName))
+					vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnesis admins.")
 					return nil
 				}
 				return fmt.Errorf("failed to get vulnerabilities: %w", err)
@@ -1654,20 +1655,20 @@ Examples:
 			printRateLimit(client)
 			recordVDBQuery("purl", args[0])
 			if resp.TotalCVEs == 0 && resp.Total == 0 {
-				vdbLog(cmd).Warn(fmt.Sprintf("⚠ Package %q was not found in the database.", packageName))
-				vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnetix admins.")
+				vdbLog(cmd).Warn(fmt.Sprintf("Package %q was not found in the database.", packageName))
+				vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnesis admins.")
 				return nil
 			}
 			return vdbRender(cmd, display.ToMap(resp), display.RenderPackageVulns)
 		}
 
-		vdbLog(cmd).Infof("📦 Fetching versions for %s...", packageName)
+		vdbLog(cmd).Infof("Fetching versions for %s...", packageName)
 		resp, err := client.GetProductVersions(packageName, limit, offset)
 		if err != nil {
 			var nfe *vdb.NotFoundError
 			if errors.As(err, &nfe) {
-				vdbLog(cmd).Warn(fmt.Sprintf("⚠ Product %q was not found in the database.", packageName))
-				vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnetix admins.")
+				vdbLog(cmd).Warn(fmt.Sprintf("Product %q was not found in the database.", packageName))
+				vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnesis admins.")
 				return nil
 			}
 			return fmt.Errorf("failed to get product versions: %w", err)
@@ -1675,8 +1676,8 @@ Examples:
 		printRateLimit(client)
 		recordVDBQuery("purl", args[0])
 		if resp.Total == 0 {
-			vdbLog(cmd).Warn(fmt.Sprintf("⚠ Product %q was not found in the database.", packageName))
-			vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnetix admins.")
+			vdbLog(cmd).Warn(fmt.Sprintf("Product %q was not found in the database.", packageName))
+			vdbLog(cmd).Info("  This identifier has been flagged for review by Vulnesis admins.")
 			return nil
 		}
 		return vdbRender(cmd, display.ToMap(resp), display.RenderProductVersions)
@@ -1712,7 +1713,7 @@ Examples:
 		return nil
 	},
 	RunE: func(cmd *cobra.Command, args []string) error {
-		vdbLog(cmd).Info("🔍 Checking VDB API status...")
+		vdbLog(cmd).Info("Checking VDB API status...")
 
 		client := newVDBClient()
 
@@ -1885,14 +1886,14 @@ Examples:
 
 		client := newVDBClient()
 
-		vdbLog(cmd).Infof("🔍 Searching packages for %q...", query)
+		vdbLog(cmd).Infof("Searching packages for %q...", query)
 
 		result, err := client.SearchPackages(query, ecosystem, limit, offset)
 		if err != nil {
 			var nfe *vdb.NotFoundError
 			if errors.As(err, &nfe) {
-				vdbLog(cmd).Warn(fmt.Sprintf("⚠ No packages matching %q were found in the database.", query))
-				vdbLog(cmd).Info("  This query has been flagged for review by Vulnetix admins.")
+				vdbLog(cmd).Warn(fmt.Sprintf("No packages matching %q were found in the database.", query))
+				vdbLog(cmd).Info("  This query has been flagged for review by Vulnesis admins.")
 				return nil
 			}
 			return fmt.Errorf("failed to search packages: %w", err)
@@ -1901,8 +1902,8 @@ Examples:
 		recordVDBQuery("packages search", query)
 
 		if isEmptyResult(result) {
-			vdbLog(cmd).Warn(fmt.Sprintf("⚠ No packages matching %q were found in the database.", query))
-			vdbLog(cmd).Info("  This query has been flagged for review by Vulnetix admins.")
+			vdbLog(cmd).Warn(fmt.Sprintf("No packages matching %q were found in the database.", query))
+			vdbLog(cmd).Info("  This query has been flagged for review by Vulnesis admins.")
 			return nil
 		}
 
@@ -1959,7 +1960,7 @@ Examples:
 var summaryCmd = &cobra.Command{
 	Use:   "summary",
 	Short: "Get global VDB database statistics",
-	Long: `Retrieve all-time statistics for the entire Vulnetix Vulnerability Database.
+	Long: `Retrieve all-time statistics for the entire Vulnesis Vulnerability Database.
 
 Shows database coverage, severity distribution, enrichment rates, exploit and
 malware counts, and the top 10 CWEs and vendors by CVE volume.

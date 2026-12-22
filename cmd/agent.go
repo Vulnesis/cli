@@ -35,8 +35,8 @@ func AgentHookActive() bool { return agentHookActive }
 
 var agentCmd = &cobra.Command{
 	Use:   "agent",
-	Short: "Wire AI coding agents to Vulnetix",
-	Long: `Connect a coding agent to Vulnetix.
+	Short: "Wire AI coding agents to Vulnesis",
+	Long: `Connect a coding agent to Vulnesis.
 
 The agent surface answers at the moment a decision is made. When an agent is
 about to add a dependency, 'agent hook' checks it against this repository's
@@ -163,7 +163,7 @@ var (
 
 var agentInstallCmd = &cobra.Command{
 	Use:   "install",
-	Short: "Wire the coding agents on this machine to Vulnetix",
+	Short: "Wire the coding agents on this machine to Vulnesis",
 	Long: `Detect installed coding agents and configure them.
 
 Existing configuration is preserved: this CLI's entry is added or updated in

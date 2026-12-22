@@ -22,7 +22,7 @@ func newConfigGetAiFirewallCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "ai-firewall",
 		Short: "Show AI Firewall providers, model lists, and guardrails",
-		Long: brand.Text(`Display the org-wide Vulnetix AI Firewall policy: the provider catalog with
+		Long: brand.Text(`Display the org-wide Vulnesis AI Firewall policy: the provider catalog with
 this org's allow/deny association, the model allow/deny lists, and the content
 guardrails enforced inline by https://guardrails.vulnetix.com.`),
 		Args: cobra.NoArgs,
@@ -59,7 +59,7 @@ func newConfigSetAiFirewallCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "ai-firewall",
 		Short: "Configure AI Firewall providers, model lists, and guardrails",
-		Long: brand.Text(`Configure the org-wide Vulnetix AI Firewall (https://guardrails.vulnetix.com)
+		Long: brand.Text(`Configure the org-wide Vulnesis AI Firewall (https://guardrails.vulnetix.com)
 policy. Point OpenAI SDKs at
 https://guardrails.vulnetix.com/{providerSlug}/{orgUuid}/v1 as the base URL
 with your own provider API key — no custom headers needed; the gateway

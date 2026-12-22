@@ -56,7 +56,7 @@ func enrichDependencies(b *Builder, deps *depStats, enrich EnrichFunc, now time.
 		return
 	}
 	if enrich == nil {
-		unmeasured("Not authenticated to the Vulnetix API, so registry metadata (publish dates and release ordering) could not be fetched. Dependency staleness is unknown — it is not zero.")
+		unmeasured("Not authenticated to the Vulnesis API, so registry metadata (publish dates and release ordering) could not be fetched. Dependency staleness is unknown — it is not zero.")
 
 		return
 	}

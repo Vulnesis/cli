@@ -99,13 +99,13 @@ func (r Runner) repoRiskSummary() string {
 	if err != nil || mem == nil || mem.LastScan == nil {
 		// No scan on record is worth one line: an agent that does not know a
 		// scan is available will not suggest one.
-		return "Vulnetix: no scan on record for this repository. `vulnesis scan` writes one."
+		return "Vulnesis: no scan on record for this repository. `vulnesis scan` writes one."
 	}
 
 	last := mem.LastScan
 
 	var b strings.Builder
-	b.WriteString("Vulnetix: last scan of this repository")
+	b.WriteString("Vulnesis: last scan of this repository")
 	if last.Timestamp != "" {
 		fmt.Fprintf(&b, " (%s", last.Timestamp)
 		if last.GitBranch != "" {
@@ -232,7 +232,7 @@ func (r Runner) answerAdvisoryIDs(ids []string) string {
 		return ""
 	}
 
-	return "Vulnetix, from this repository's last scan:\n" + b.String() +
+	return "Vulnesis, from this repository's last scan:\n" + b.String() +
 		"\nFrom the recorded snapshot. `vulnesis scan` refreshes it."
 }
 

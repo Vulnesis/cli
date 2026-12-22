@@ -19,6 +19,7 @@ import (
 	"github.com/vulnesis/cli/internal/cdx"
 	"github.com/vulnesis/cli/internal/defences"
 	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/pipeline"
 	"github.com/vulnesis/cli/internal/report"
 	"github.com/vulnesis/cli/internal/sast"
@@ -67,7 +68,7 @@ type scanReportInput struct {
 func buildScanReport(ctx context.Context, in scanReportInput) report.Report {
 	controls, err := defences.LoadControls(in.Root)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "  warning: ignoring recorded controls: %v\n", err)
+		notice.Warnf(os.Stderr, "ignoring recorded controls: %v", err)
 	}
 	meta := report.Meta{
 		ScannedPackages: len(countUniqueMap(in.AllPackages)),
@@ -346,7 +347,7 @@ func printCodeReport(sr *sast.SASTReport, label, root string, s scanopts.Surface
 		fmt.Fprint(os.Stdout, "\n"+report.RenderCodePlain(cr, o, t))
 	default:
 		enrichCodeReport(&cr, root)
-		fmt.Fprint(os.Stdout, "\n"+report.RenderCode(cr, o, t))
+		fmt.Fprint(os.Stdout, "\n"+report.RenderCode(cr, o, t)+"\n")
 	}
 	if os.Getenv("GITHUB_ACTIONS") == "true" {
 		fmt.Fprint(os.Stdout, report.RenderCodeGitHub(cr))

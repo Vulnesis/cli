@@ -36,7 +36,7 @@ func TestProgressWriterClearsAndRedrawsInteractiveLine(t *testing.T) {
 	if !strings.Contains(got, "Imported 256 rules\n") {
 		t.Fatalf("expected log line in output, got %q", got)
 	}
-	if !strings.Contains(got, "-  Scan") || !strings.Contains(got, "4/7 (57%)") || !strings.Contains(got, "Loading SAST rules") {
+	if !strings.Contains(got, "⠋ Scan") || !strings.Contains(got, "4 of 7") || !strings.Contains(got, "Loading SAST rules") {
 		t.Fatalf("expected progress line to be redrawn, got %q", got)
 	}
 }

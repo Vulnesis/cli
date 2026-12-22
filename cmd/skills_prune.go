@@ -349,8 +349,8 @@ var skillsPruneYes bool
 
 var skillsPruneCmd = &cobra.Command{
 	Use:   "prune [skill...]",
-	Short: "Remove Vulnetix skills the current release no longer ships",
-	Long: `Remove Vulnetix skills that are installed on this machine but absent from
+	Short: "Remove Vulnesis skills the current release no longer ships",
+	Long: `Remove Vulnesis skills that are installed on this machine but absent from
 the latest release of ` + skillsUpstreamRepo + `.
 
 Neither 'npx skills update' nor 'gh skills update' deletes a skill that a
@@ -358,7 +358,7 @@ release removed, so a machine that has followed several releases accumulates
 skills upstream retired on purpose. This compares ~/.agents/.skill-lock.json
 against the release's skills directory and removes the leftovers: every host
 symlink that points into the skill's store directory, the store directory
-itself, and the lock entry. Only entries the lock attributes to a Vulnetix
+itself, and the lock entry. Only entries the lock attributes to a Vulnesis
 source are ever touched, and never a real directory in a host's skills folder.
 
 Without --yes this only prints what it would remove. Name skills explicitly to
@@ -378,7 +378,7 @@ prune those regardless of whether upstream still ships them.`,
 			return err
 		}
 
-		fmt.Fprintln(out, display.Subheader(t, "Pruning Vulnetix Skills"))
+		fmt.Fprintln(out, display.Subheader(t, "Pruning Vulnesis Skills"))
 		fmt.Fprintf(out, "  %s Release: %s (%d skills)\n", display.Muted(t, "•"), display.Bold(t, up.Tag), len(up.Names))
 
 		if len(plan.Targets) == 0 {
@@ -414,7 +414,7 @@ func printMissingSkills(out io.Writer, t *display.Terminal, missing []string) {
 	if len(missing) == 0 {
 		return
 	}
-	fmt.Fprintf(out, "  %s %s %s\n", display.Muted(t, "ℹ"),
+	fmt.Fprintf(out, "  %s %s %s\n", display.Accent(t, "›"),
 		display.Muted(t, "Shipped upstream but not installed here:"),
 		strings.Join(missing, ", "))
 	fmt.Fprintf(out, "    %s\n", display.Muted(t, "Run `vulnesis skills install` to add them."))

@@ -24,6 +24,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/vulnesis/cli/internal/github"
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/pkg/tea"
 )
 
@@ -222,7 +223,7 @@ func runTeaRelease(cmd *cobra.Command, args []string) error {
 		// Publishing a release with no evidence is legitimate — the release
 		// object still exists and is still resolvable — but it is almost never
 		// what a pipeline meant, so it is said out loud.
-		fmt.Fprintln(os.Stderr, "warning: no artifact files matched; publishing the release with an empty collection")
+		notice.Warnf(os.Stderr, "no artifact files matched; publishing the release with an empty collection")
 	}
 
 	// Resolved before the dry-run exit, so `--dry-run` reports the download
@@ -624,12 +625,12 @@ func resolveChecksumsManifest(cmd *cobra.Command) (string, error) {
 
 	rel, err := github.FetchReleaseByTag(ctx, os.Getenv("GITHUB_TOKEN"), apiURL, repository, tag)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "warning: could not read the GitHub release for %s: %v\n", tag, err)
+		notice.Warnf(os.Stderr, "could not read the GitHub release for %s: %v", tag, err)
 		return "", nil
 	}
 	asset := rel.AssetMatching("checksums")
 	if asset == nil {
-		fmt.Fprintf(os.Stderr, "warning: release %s publishes no checksums asset; no distributions will be published\n", tag)
+		notice.Warnf(os.Stderr, "release %s publishes no checksums asset; no distributions will be published", tag)
 		return "", nil
 	}
 
@@ -639,7 +640,7 @@ func resolveChecksumsManifest(cmd *cobra.Command) (string, error) {
 	}
 	path, err := github.DownloadAsset(ctx, os.Getenv("GITHUB_TOKEN"), *asset, dir)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "warning: could not download %s: %v\n", asset.Name, err)
+		notice.Warnf(os.Stderr, "could not download %s: %v", asset.Name, err)
 		return "", nil
 	}
 	return path, nil

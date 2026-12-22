@@ -68,8 +68,8 @@ NEEDS ACTION
   CRITICAL  requests 2.25.0 -> 2.33.0   CVE-2026-25645 +3   PoC-exploit   ./requirements.txt
 
 vulnesis scan: CLEAN  no sast findings
-  [OK] BOM:      ./.vulnesis/sbom.cdx.json
-  [OK] Memory:   ./.vulnesis/memory.yaml
+  [OK] wrote     .vulnesis/sbom.cdx.json  SBOM
+  [OK] wrote     .vulnesis/memory.yaml  memory
 ```
 
 Each row is one package: the version to move to clears every advisory on it. `vulnesis fix`

@@ -91,8 +91,8 @@ func (s *ghaSubmitter) publishVEX(res ghaFileResult, path string, data []byte) g
 func unsupportedFormatError(path, format string) error {
 	base := filepath.Base(path)
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s is not a format Vulnetix ingests (detected %q).\n", base, format)
-	b.WriteString("Vulnetix accepts SARIF, CycloneDX, SPDX, OpenVEX and CSAF VEX.")
+	fmt.Fprintf(&b, "%s is not a format Vulnesis ingests (detected %q).\n", base, format)
+	b.WriteString("Vulnesis accepts SARIF, CycloneDX, SPDX, OpenVEX and CSAF VEX.")
 	if hint := sarifExportHint(base); hint != "" {
 		b.WriteString("\n" + hint)
 	}

@@ -17,6 +17,7 @@ import (
 	"github.com/vulnesis/cli/internal/display"
 	"github.com/vulnesis/cli/internal/gitctx"
 	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/scanopts"
 	"github.com/vulnesis/cli/pkg/auth"
 	"github.com/vulnesis/cli/pkg/vdb"
@@ -86,7 +87,7 @@ func init() {
 	aibomCmd.Flags().Bool("no-commits", false, "Skip the git commit-history detection pass")
 	aibomCmd.Flags().Bool("no-iac", false, "Skip the IaC (Kubernetes/compose/Dockerfile) infrastructure detection pass")
 	aibomCmd.Flags().Int("commit-scan-max", 2000, "Maximum number of commits (from HEAD) the commit-history pass inspects")
-	aibomCmd.Flags().Bool("no-upload", false, "Do not submit the AIBOM to Vulnetix (it is submitted automatically when authenticated)")
+	aibomCmd.Flags().Bool("no-upload", false, "Do not submit the AIBOM to Vulnesis (it is submitted automatically when authenticated)")
 	aibomCmd.Flags().Bool("aibom-include-ignored", false, "Include files matched by .gitignore (default: gitignored paths are skipped)")
 	aibomCmd.Flags().Bool("sign", false, "Sign the AIBOM with this machine's own OIDC identity (CI runners); writes .sig, .pem and .intoto.jsonl beside it")
 	// The same identity, customisation and deployment flags as cdx: an AIBOM is
@@ -338,7 +339,7 @@ func reconcileAIBOMMemory(rootPath string, gitCtx *gitctx.GitContext, det cyclon
 			IDPrefixes:       aibomReconcileScope(passes),
 		})
 	if vexPath, err := writeToolOpenVEX(rootPath, memory.ToolAIBOM, changes); err != nil {
-		fmt.Fprintf(os.Stderr, "  warning: could not write AIBOM OpenVEX: %v\n", err)
+		notice.Warnf(os.Stderr, "could not write AIBOM OpenVEX: %v", err)
 	} else if vexPath != "" && !silent {
 		fmt.Fprintf(os.Stderr, "  VEX: %s\n", vexPath)
 	}
@@ -589,12 +590,13 @@ func renderAIBOMTable(cmd *cobra.Command, det cyclonedx.AIDetections) error {
 	var b strings.Builder
 	b.WriteString(display.Header(t, "AI Bill of Materials"))
 	b.WriteByte('\n')
-	fmt.Fprintf(&b, "  Catalog %s — %d tool(s), %d SDK(s), %d model(s), %d infrastructure, %d data\n\n",
+	fmt.Fprintf(&b, "  Catalog %s: %d tool(s), %d SDK(s), %d model(s), %d infrastructure, %d data\n\n",
 		det.CatalogVersion, len(det.Tools), len(det.Libraries), len(det.Models),
 		len(det.Infrastructure), len(det.Data))
 
 	if len(det.Tools) > 0 {
 		b.WriteString(display.Header(t, "AI Coding Agents & Services"))
+		b.WriteByte('\n')
 		b.WriteByte('\n')
 		rows := make([][]string, 0, len(det.Tools))
 		for _, x := range det.Tools {
@@ -610,6 +612,7 @@ func renderAIBOMTable(cmd *cobra.Command, det cyclonedx.AIDetections) error {
 	if len(det.Libraries) > 0 {
 		b.WriteString(display.Header(t, "AI SDKs / Frameworks"))
 		b.WriteByte('\n')
+		b.WriteByte('\n')
 		rows := make([][]string, 0, len(det.Libraries))
 		for _, x := range det.Libraries {
 			rows = append(rows, []string{x.Name, x.Provider, strings.Join(x.Languages, ", "), x.Confidence})
@@ -622,6 +625,7 @@ func renderAIBOMTable(cmd *cobra.Command, det cyclonedx.AIDetections) error {
 
 	if len(det.Models) > 0 {
 		b.WriteString(display.Header(t, "Models"))
+		b.WriteByte('\n')
 		b.WriteByte('\n')
 		rows := make([][]string, 0, len(det.Models))
 		for _, x := range det.Models {
@@ -637,11 +641,12 @@ func renderAIBOMTable(cmd *cobra.Command, det cyclonedx.AIDetections) error {
 	if len(det.Infrastructure) > 0 {
 		b.WriteString(display.Header(t, "AI Infrastructure"))
 		b.WriteByte('\n')
+		b.WriteByte('\n')
 		rows := make([][]string, 0, len(det.Infrastructure))
 		for _, x := range det.Infrastructure {
 			verified := "verified"
 			if x.ConfidenceGap {
-				verified = "⚠ " + x.GapReason
+				verified = "! " + x.GapReason
 			}
 			version := x.Version
 			if version == "" && x.RawTag != "" {
@@ -658,11 +663,12 @@ func renderAIBOMTable(cmd *cobra.Command, det cyclonedx.AIDetections) error {
 	if len(det.Data) > 0 {
 		b.WriteString(display.Header(t, "AI Data / Model Artifacts"))
 		b.WriteByte('\n')
+		b.WriteByte('\n')
 		rows := make([][]string, 0, len(det.Data))
 		for _, x := range det.Data {
 			verified := "verified"
 			if x.ConfidenceGap {
-				verified = "⚠ " + x.GapReason
+				verified = "! " + x.GapReason
 			}
 			rows = append(rows, []string{x.Name, x.Kind, x.Source, x.MountPath, verified})
 		}

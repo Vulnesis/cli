@@ -27,15 +27,15 @@ var (
 
 var uploadCmd = &cobra.Command{
 	Use:   "upload",
-	Short: "Publish a scanner's report to Vulnetix",
-	Long: `Publish a SARIF, CycloneDX or SPDX report to Vulnetix.
+	Short: "Publish a scanner's report to Vulnesis",
+	Long: `Publish a SARIF, CycloneDX or SPDX report to Vulnesis.
 
 The report is recorded under the name and version of the tool that produced it,
 in the scan category inferred from the report itself, with the same findings,
-triage and VEX records a first-party Vulnetix scan produces.
+triage and VEX records a first-party Vulnesis scan produces.
 
 The format is detected from the file's content, not its name: checkov and kics
-both write "results.sarif". Reports Vulnetix's own scanners wrote are refused,
+both write "results.sarif". Reports Vulnesis's own scanners wrote are refused,
 because the subcommand that produced one published it when it ran.
 
 In GitHub Actions prefer 'vulnesis gha upload', which publishes every report a
@@ -130,7 +130,7 @@ func runUpload(cmd *cobra.Command, args []string) error {
 	}
 
 	for _, w := range warnings {
-		ctx.Logger.Infof("warning: %s", w)
+		ctx.Logger.Warn(w)
 	}
 
 	if len(files) == 0 {
@@ -244,7 +244,7 @@ func init() {
 	// Kept for the scripts that pass it. It used to address the retired blob
 	// endpoint; it now overrides the API base the typed endpoints are called on,
 	// which is the same thing --api-url does.
-	uploadCmd.Flags().StringVar(&uploadBaseURL, "base-url", "", "Override the Vulnetix API base URL")
+	uploadCmd.Flags().StringVar(&uploadBaseURL, "base-url", "", "Override the Vulnesis API base URL")
 	uploadCmd.Flags().StringVar(&uploadFormat, "format", "", "Override auto-detected format (cyclonedx, spdx, sarif, openvex, csaf_vex)")
 	uploadCmd.Flags().BoolVar(&uploadOutputJSON, "json", false, "Output result as JSON")
 	scanopts.AddDeploymentFlags(uploadCmd.Flags())

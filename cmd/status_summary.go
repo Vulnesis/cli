@@ -6,7 +6,6 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/vulnesis/cli/internal/display"
 	pfw "github.com/vulnesis/cli/pkg/packagefirewall"
 )
 
@@ -53,31 +52,6 @@ func authSourceLabel(source string) string {
 		return "netrc"
 	default:
 		return source
-	}
-}
-
-// freeBadge marks an ecosystem as free, or as one that needs the Package Firewall add-on.
-func freeBadge(t *display.Terminal, eco pfw.Ecosystem) string {
-	if eco.Free {
-		return display.Success(t, "[FREE]")
-	}
-	return display.Accent(t, "[ADD-ON]")
-}
-
-func planBadge(t *display.Terminal, plan string) string {
-	label := strings.ToUpper(strings.TrimSpace(plan))
-	if label == "" {
-		label = "UNKNOWN"
-	}
-	switch label {
-	case "COMMUNITY":
-		return display.Success(t, "["+label+"]")
-	case "PRO", "TEAMS":
-		return display.Accent(t, "["+label+"]")
-	case "ENTERPRISE":
-		return display.Muted(t, "["+label+"]")
-	default:
-		return display.Muted(t, "["+label+"]")
 	}
 }
 

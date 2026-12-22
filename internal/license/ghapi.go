@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/vulnesis/cli/internal/ghquota"
+	"github.com/vulnesis/cli/internal/notice"
 )
 
 // The licence lookups asked GitHub through `gh api`, one process per request:
@@ -259,7 +260,7 @@ func reportGitHubLookups(repos, spent, notChecked int) {
 	}
 	if b.Exhausted() && notChecked > 0 {
 		ghNoticeOnce.Do(func() {
-			fmt.Fprintf(noticeOut, "warning: GitHub licence lookups: %d of %d repositories not checked. %s\n",
+			notice.Warnf(noticeOut, "GitHub licence lookups: %d of %d repositories not checked. %s",
 				notChecked, repos, b.Reason())
 		})
 	}

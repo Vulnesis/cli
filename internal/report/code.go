@@ -612,7 +612,7 @@ func codeNext(v codeView, o Options, s *Style) string {
 		top = v.vendored[0]
 	}
 	if top != nil {
-		why := "the rule, why it matters, and the matched code"
+		why := "why it matters, and the matched code"
 		if n := len(top.places); n > 1 {
 			why = fmt.Sprintf("the rule, and all %d places with the matched code", n)
 		}

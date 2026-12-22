@@ -31,12 +31,12 @@ type builtPackageFirewallRequest struct {
 
 var configCmd = &cobra.Command{
 	Use:   "config",
-	Short: "Manage Vulnetix configuration",
+	Short: "Manage Vulnesis configuration",
 }
 
 var configSetCmd = &cobra.Command{
 	Use:   "set",
-	Short: "Set Vulnetix configuration",
+	Short: "Set Vulnesis configuration",
 	Long: `Change one setting at a time from the command line.
 
 The declarative path is documents in .vulnesis/config/ with 'vulnesis config
@@ -85,7 +85,7 @@ func newConfigSetPackageFirewallCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "package-firewall [ecosystem] [url]",
 		Short: "Set Package Firewall policy and mirrors",
-		Long: `Set Vulnetix Package Firewall policy thresholds or ecosystem mirror records.
+		Long: `Set Vulnesis Package Firewall policy thresholds or ecosystem mirror records.
 
 Mirror form:
   vulnesis config set package-firewall <ecosystem> <url> [--priority N] [--enable | --disable]
@@ -653,7 +653,7 @@ func newConfigGetPackageFirewallCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "package-firewall",
 		Short: "Show Package Firewall policy and mirrors",
-		Long: `Display the org-wide Vulnetix Package Firewall policy and every configured
+		Long: `Display the org-wide Vulnesis Package Firewall policy and every configured
 mirror across all ecosystems.`,
 		Args: cobra.NoArgs,
 		RunE: runConfigGetPackageFirewall,
@@ -933,7 +933,7 @@ func isBoolLiteral(s string) bool {
 
 var configGetCmd = &cobra.Command{
 	Use:   "get",
-	Short: "Show Vulnetix configuration",
+	Short: "Show Vulnesis configuration",
 	Long: `Show one setting as the console renders it. These are read commands and
 stay as they are.
 

@@ -368,8 +368,8 @@ func oneLine(s string) string {
 
 // problemRow draws one problem: severity, what is wrong, the line that says so,
 // where it is and which rules raised it.
-func problemRow(p *problem, c problemCols, glyph string, o Options, s *Style) string {
-	sev := s.Sev(p.severity, glyph+" "+SevWord(p.severity))
+func problemRow(p *problem, c problemCols, o Options, s *Style) string {
+	sev := s.Sev(p.severity, s.SevGlyph(p.severity)+" "+SevWord(p.severity))
 	ids := strings.Join(p.ids, " "+s.G.Sep+" ")
 	loc := ""
 	if p.line > 0 {
@@ -433,7 +433,7 @@ func renderIaCGroups(v resourceView, o Options, s *Style) string {
 			}
 			b.WriteString(blockHead(bl, s.Dim(plural(len(bl.problems), "problem")), s))
 			for _, p := range bl.problems {
-				b.WriteString(problemRow(p, cols, s.G.Dot, o, s))
+				b.WriteString(problemRow(p, cols, o, s))
 			}
 		}
 	}
@@ -578,7 +578,7 @@ func renderCards(v resourceView, o Options, s *Style) string {
 		b.WriteString(rowLR(left, right, s))
 		b.WriteString(" " + s.Rule(s.Width-2) + "\n")
 		for _, p := range c.problems {
-			b.WriteString(problemRow(p, cols, s.G.Fail, o, s))
+			b.WriteString(problemRow(p, cols, o, s))
 			b.WriteString(fixRow(p, s))
 		}
 	}

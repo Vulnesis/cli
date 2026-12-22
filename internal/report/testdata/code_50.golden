@@ -1,19 +1,20 @@
  ✖ SAST 4 findings in 2 files
    2 need action · 2 can wait
 
- NEEDS ACTION · 2 rules · 2 places
- ────────────────────────────────────────────────
- ● CRITICAL  VNX-SEC-001        config/prod.env:7
+ NEEDS ACTION · 2 rules · 2 places ──────────────
+
+ ◆ CRITICAL  VNX-SEC-001        config/prod.env:7
    AWS access key ID found
 
- ● HIGH  VNX-PY-004                  src/app.py:5
+ ▲ HIGH  VNX-PY-004                  src/app.py:5
    yaml.load() without SafeLoader
 
- CAN WAIT · 1 rule · 2 places
- ────────────────────────────────────────────────
- ● LOW  VNX-1117                      2 in 1 file
+ CAN WAIT · 1 rule · 2 places ───────────────────
 
- NEXT
+ ○ LOW  VNX-1117                      2 in 1 file
+
+ NEXT ───────────────────────────────────────────
+
    vulnesis secrets --explain VNX-SEC-001
    vulnesis sast --explain VNX-PY-004
    vulnesis scan -v

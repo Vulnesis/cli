@@ -1,10 +1,10 @@
 package cmd
 
 import (
-	"fmt"
 	"os"
 
 	"github.com/vulnesis/cli/internal/dirmigrate"
+	"github.com/vulnesis/cli/internal/notice"
 )
 
 // migrateStateDirs moves ~/.vulnetix, the user cache's vulnetix directory and
@@ -18,9 +18,9 @@ func migrateStateDirs() {
 		Projects: dirmigrate.ProjectRoots(wd),
 	})
 	for _, n := range notes {
-		fmt.Fprintln(os.Stderr, "vulnesis: "+n)
+		notice.Notef(os.Stderr, "%s", n)
 	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "vulnesis: warning: state directory migration incomplete, it will retry on the next run:", err)
+		notice.Warnf(os.Stderr, "state directory migration incomplete, it will retry on the next run: %v", err)
 	}
 }

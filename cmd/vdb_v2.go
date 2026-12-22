@@ -232,7 +232,7 @@ Examples:
 		}
 
 		client := newVDBClient()
-		vdbLog(cmd).Infof("🔍 Searching scorecards for %q...", args[0])
+		vdbLog(cmd).Infof("Searching scorecards for %q...", args[0])
 
 		result, err := client.V2ScorecardSearch(args[0])
 		if err != nil {

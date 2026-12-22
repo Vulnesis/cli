@@ -25,6 +25,7 @@ import (
 	"github.com/vulnesis/cli/internal/gitctx"
 	"github.com/vulnesis/cli/internal/license"
 	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/pipeline"
 	"github.com/vulnesis/cli/internal/report"
 	"github.com/vulnesis/cli/internal/sast"
@@ -219,7 +220,7 @@ func applyScanDisplayFlags(cmd *cobra.Command) {
 var scanCmd = &cobra.Command{
 	Use:   "scan",
 	Short: "Scan local manifests for vulnerabilities (local analysis, no upload)",
-	Long: `Scan local manifest files for vulnerabilities using the Vulnetix VDB API.
+	Long: `Scan local manifest files for vulnerabilities using the Vulnesis VDB API.
 
 Manifests are discovered by walking the directory tree, parsed locally on your
 machine, and each package is looked up against the VDB vulnerability database.
@@ -367,6 +368,14 @@ The flags --severity, --block-malware, --block-eol, --block-unpinned, --exploits
 			noSecrets = noSecrets || !evaluateSecrets
 			noContainers = noContainers || !enableContainers
 			noIAC = noIAC || !evaluateIAC
+		}
+
+		// Checked here as well as in runScanWithFeatures: the inventories below run
+		// whatever the scan returned, and would try to write under the bad path.
+		if rootPath, _ := cmd.Flags().GetString("path"); !explainRequested(cmd) {
+			if err := requireScanPath(rootPath); err != nil {
+				return err
+			}
 		}
 
 		scanErr := runScanWithFeatures(cmd.Context(), cmd, noSAST, noSCA, noLicenses, noSecrets, noContainers, noIAC)
@@ -1479,7 +1488,7 @@ func runLocalScan(
 			if len(skippedNoFix) > 0 {
 				vexPath, vexErr := writeRiskAcceptedVEX(rootPath, skippedNoFix, enrichedVulns)
 				if vexErr != nil {
-					fmt.Fprintf(progressStderr, "  warning: could not write risk-accepted VEX: %v\n", vexErr)
+					notice.Warnf(progressStderr, "could not write risk-accepted VEX: %v", vexErr)
 				} else if vexPath != "" {
 					fmt.Fprintf(progressStderr, "  VEX (risk-accepted): %s\n", vexPath)
 				}
@@ -1495,7 +1504,7 @@ func runLocalScan(
 				if len(skippedNoFix) > 0 {
 					vexPath, vexErr := writeRiskAcceptedVEX(rootPath, skippedNoFix, enrichedVulns)
 					if vexErr != nil {
-						fmt.Fprintf(progressStderr, "  warning: could not write risk-accepted VEX: %v\n", vexErr)
+						notice.Warnf(progressStderr, "could not write risk-accepted VEX: %v", vexErr)
 					} else if vexPath != "" {
 						fmt.Fprintf(progressStderr, "  VEX (risk-accepted): %s\n", vexPath)
 					}
@@ -1513,13 +1522,13 @@ func runLocalScan(
 					if confirmErr != nil {
 						// Don't claim resolutions we couldn't verify — leave
 						// resolvedFindings empty so nothing is marked not_affected.
-						fmt.Fprintf(progressStderr, "  warning: autofix confirmation scan failed; not marking fixes as resolved: %v\n", confirmErr)
+						notice.Warnf(progressStderr, "autofix confirmation scan failed; not marking fixes as resolved: %v", confirmErr)
 					} else {
 						resolvedFindings = resolvedAutofixFindings(selected, afterEnriched)
 					}
 					vexPath, vexErr := writeAutofixVEX(rootPath, resolvedFindings)
 					if vexErr != nil {
-						fmt.Fprintf(progressStderr, "  warning: could not write autofix VEX: %v\n", vexErr)
+						notice.Warnf(progressStderr, "could not write autofix VEX: %v", vexErr)
 					}
 					postAutofixVEXToSnapshot(scaSnapshotUuid, scaPersistedFindings, resolvedFindings, selected, selectedCounts, gitCtx, sysInfo, rootPath, allPackages, progressStderr)
 					rep.Complete("autofix applied")
@@ -1724,7 +1733,7 @@ func runLocalScan(
 	if len(idsRules) > 0 && !explaining {
 		rulesPath = filepath.Join(vulnetixDir, "detection-rules.rules")
 		if err := writeIDSRulesFile(rulesPath, idsRules); err != nil {
-			fmt.Fprintf(os.Stderr, "  warning: could not write IDS rules: %v\n", err)
+			notice.Warnf(os.Stderr, "could not write IDS rules: %v", err)
 			rulesPath = ""
 		}
 	}
@@ -1772,7 +1781,7 @@ func runLocalScan(
 			var merr error
 			modules, merr = sast.LoadAllModules(sast.DefaultRulesFS, disableDefaultRules, ruleRefs, ruleRegistry, progressStderr)
 			if merr != nil {
-				fmt.Fprintf(progressStderr, "  warning: could not load SAST rules: %v\n", merr)
+				notice.Warnf(progressStderr, "could not load SAST rules: %v", merr)
 			}
 		}
 		// Which pack supplied each rule, before any filter drops one, so every
@@ -1824,7 +1833,7 @@ func runLocalScan(
 				CacheSalt: sastCacheSalt() + opts.ScopeSlug,
 			})
 			if eerr != nil {
-				fmt.Fprintf(progressStderr, "  warning: SAST evaluation failed: %v\n", eerr)
+				notice.Warnf(progressStderr, "SAST evaluation failed: %v", eerr)
 			}
 			if sastReport != nil {
 				sastReport.RulesTotal = totalLoaded
@@ -1992,7 +2001,7 @@ func runLocalScan(
 					sast.SetCategory(sarifLog, sast.ScopedKind("sast", opts.ScopeSlug))
 				}
 				if werr := sast.WriteSARIF(sarifLog, sarifPath); werr != nil {
-					fmt.Fprintf(progressStderr, "  warning: could not write %s: %v\n", sarifFileName, werr)
+					notice.Warnf(progressStderr, "could not write %s: %v", sarifFileName, werr)
 				} else {
 					rec.SARIFPath = ".vulnesis/" + sarifFileName
 				}
@@ -2100,7 +2109,7 @@ func runLocalScan(
 	// are worth more than the labels on them.
 	finishScanBOM := func(b *cdx.BOM) {
 		if err := cdx.ApplyDocumentOverrides(b, authoring); err != nil {
-			fmt.Fprintf(os.Stderr, "  warning: BOM customisation: %v\n", err)
+			notice.Warnf(os.Stderr, "BOM customisation: %v", err)
 		}
 	}
 	// Prefer vulnetix-sca seed (version-matched) over external CDX seed.
@@ -2180,7 +2189,7 @@ func runLocalScan(
 			// and says who ran this scan. A document another tool authored
 			// keeps its author and gains this run in metadata.tools.
 			if err := cdx.Reauthor(bom, authorship); err != nil {
-				fmt.Fprintf(os.Stderr, "  warning: BOM identity: %v\n", err)
+				notice.Warnf(os.Stderr, "BOM identity: %v", err)
 			}
 		}
 		if !noSCA {
@@ -2195,7 +2204,7 @@ func runLocalScan(
 		// previous run survive a re-tag. This run's labels must win.
 		cdx.ApplyDeploymentContext(bom, opts.Deployment)
 		if err := writeBOMToFile(bom, sbomPath); err != nil {
-			fmt.Fprintf(os.Stderr, "  warning: could not write BOM: %v\n", err)
+			notice.Warnf(os.Stderr, "could not write BOM: %v", err)
 		} else {
 			bomWritten = true
 		}
@@ -2223,7 +2232,7 @@ func runLocalScan(
 		recordAutofixMemoryEvents(mem, autofixResolved)
 		mem.RecordScan(rec)
 		if err := memory.Save(vulnetixDir, mem); err != nil {
-			fmt.Fprintf(os.Stderr, "  warning: could not update memory.yaml: %v\n", err)
+			notice.Warnf(os.Stderr, "could not update memory.yaml: %v", err)
 		}
 		rep.Update(6, "Wrote local scan state")
 	} else {
@@ -2272,7 +2281,7 @@ func runLocalScan(
 		if bomWritten {
 			// The annotations landed after the file was written, so rewrite it.
 			if err := writeBOMToFile(bom, sbomPath); err != nil {
-				fmt.Fprintf(os.Stderr, "  warning: could not rewrite BOM with VEX analysis: %v\n", err)
+				notice.Warnf(os.Stderr, "could not rewrite BOM with VEX analysis: %v", err)
 			}
 		}
 		if !resultsOnly {
@@ -2324,7 +2333,7 @@ func runLocalScan(
 			sast.SetCategory(scaLog, sast.ScopedKind("sca", opts.ScopeSlug))
 		}
 		if werr := sast.WriteSARIF(scaLog, filepath.Join(vulnetixDir, scaFile)); werr != nil {
-			fmt.Fprintf(progressStderr, "  warning: could not write %s: %v\n", scaFile, werr)
+			notice.Warnf(progressStderr, "could not write %s: %v", scaFile, werr)
 		}
 	}
 	// What the vulnerability gates read: findings the advisory rules out by
@@ -2768,7 +2777,7 @@ func runLocalScan(
 	if opts.Jail && !explaining {
 		jailBreaches, indeterminate, jerr := runJailPassForScan(ctx, rootPath, finalizedSnapshotList(scaSnapshotUuid, sarifSnapshotUuids))
 		if jerr != nil {
-			fmt.Fprintf(os.Stderr, "  warning: jail evaluation failed: %v\n", jerr)
+			notice.Warnf(os.Stderr, "jail evaluation failed: %v", jerr)
 		} else {
 			breaches = append(breaches, jailBreaches...)
 			jailIndeterminate = indeterminate
@@ -3265,16 +3274,15 @@ func reportDryRunRulePlan(t *display.Terminal, opts dryScanOptions) {
 		fmt.Fprintf(os.Stderr, "Rule kinds: %s\n", strings.Join(kinds, ", "))
 	}
 	if opts.DisableDefaultRules {
-		fmt.Fprintf(os.Stderr, "%s built-in rules disabled (--disable-default-rules)\n",
-			display.Muted(t, "ℹ"))
+		notice.Notef(os.Stderr, "built-in rules disabled (--disable-default-rules)")
 	}
 	for _, ref := range opts.RuleRefs {
 		registry := opts.RuleRegistry
 		if registry == "" {
 			registry = sast.DefaultRegistry
 		}
-		fmt.Fprintf(os.Stderr, "%s external rule pack %s/%s would be fetched from %s\n",
-			display.Muted(t, "ℹ"), ref.Org, ref.Repo, registry)
+		notice.Notef(os.Stderr, "external rule pack %s/%s would be fetched from %s",
+			ref.Org, ref.Repo, registry)
 	}
 	fmt.Fprintln(os.Stderr)
 }
@@ -3836,29 +3844,31 @@ func printScanSummaryFooter(totalPkgs, totalVulns int, enrichedVulns []scan.Enri
 // (SAST/Secrets/IaC/Containers) submitted this scan.
 func printScanArtifacts(sbomPath, sarifPath, vulnetixDir, rulesPath, scaSnapshotURL string, vexPaths []string, snapshots []snapshotLink) {
 	t := display.NewTerminal()
-	if sbomPath != "" {
-		fmt.Fprintf(os.Stdout, "  %s BOM:      %s\n", display.CheckMark(t), sbomPath)
+	wrote := func(path, what string) {
+		if path != "" {
+			fmt.Fprintln(os.Stdout, display.Wrote(t, path, what))
+		}
 	}
+	wrote(sbomPath, "SBOM")
 	if !disableMemory {
-		fmt.Fprintf(os.Stdout, "  %s Memory:   %s\n", display.CheckMark(t), filepath.Join(vulnetixDir, memory.FileName))
+		wrote(filepath.Join(vulnetixDir, memory.FileName), "memory")
 	}
-	if sarifPath != "" {
-		fmt.Fprintf(os.Stdout, "  %s SARIF:    %s\n", display.CheckMark(t), sarifPath)
-	}
+	wrote(sarifPath, "SARIF")
 	for _, vexPath := range vexPaths {
-		fmt.Fprintf(os.Stdout, "  %s VEX:      %s\n", display.CheckMark(t), vexPath)
+		wrote(vexPath, "VEX")
 	}
-	if rulesPath != "" {
-		fmt.Fprintf(os.Stdout, "  %s Rules:    %s\n", display.CheckMark(t), rulesPath)
+	wrote(rulesPath, "rules")
+	snapshot := func(url, label string) {
+		fmt.Fprintf(os.Stdout, "  %s %s  %s  %s\n", display.CheckMark(t), "snapshot", display.Link(t, url), display.Muted(t, label))
 	}
 	if scaSnapshotURL != "" {
-		fmt.Fprintf(os.Stdout, "  %s Snapshot: %s\n", display.CheckMark(t), scaSnapshotURL)
+		snapshot(scaSnapshotURL, "sca")
 	}
 	for _, s := range snapshots {
 		if s.URL == "" || s.URL == scaSnapshotURL {
 			continue
 		}
-		fmt.Fprintf(os.Stdout, "  %s %s Snapshot: %s\n", display.CheckMark(t), s.Label, s.URL)
+		snapshot(s.URL, s.Label)
 	}
 	fmt.Fprintln(os.Stdout)
 }
@@ -3876,9 +3886,9 @@ func isUnauthenticatedScan() bool {
 // produced and how to get one (a free Community Plan account with its own
 // dedicated quota, instead of the shared embedded credentials).
 func printCommunitySignupReminder() {
-	fmt.Fprintln(os.Stderr, "  ℹ Snapshots are skipped for unauthenticated scans.")
-	fmt.Fprintln(os.Stderr, "    Get a free Community Plan API key (your own dedicated quota) at")
-	fmt.Fprintln(os.Stderr, "    "+brand.URL("https://www.vulnetix.com/resolve/register")+", then run 'vulnesis auth login'.")
+	notice.NoteWith(os.Stderr, "Snapshots are skipped for unauthenticated scans.",
+		"Get a free Community Plan API key (your own dedicated quota), then run 'vulnesis auth login'.",
+		brand.URL("https://www.vulnetix.com/resolve/register"))
 	fmt.Fprintln(os.Stderr)
 }
 
@@ -4687,7 +4697,8 @@ func requireScanPath(p string) error {
 	}
 	if _, err := os.Stat(p); err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
-			return fmt.Errorf("--path %s: no such file or directory", p)
+			return notice.WithHint(fmt.Errorf("--path %s: no such file or directory", p),
+				"Check the path, or leave --path out to scan this directory.")
 		}
 		return fmt.Errorf("--path %s: %w", p, err)
 	}

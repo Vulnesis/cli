@@ -11,7 +11,7 @@ import (
 var pixCmd = &cobra.Command{
 	Use:   "pix",
 	Short: "Manage the Pix AI coding assistant plugin",
-	Long: "Manage the Pix AI coding assistant plugin and its Vulnetix skills.\n\n" +
+	Long: "Manage the Pix AI coding assistant plugin and its Vulnesis skills.\n\n" +
 		"This is a convenience alias for the 'vulnesis skills' commands that target " +
 		"Pix. 'vulnesis pix install' installs the plugin's skills using the same " +
 		"best-effort detection (npx, claude, gh) as 'vulnesis skills install'.",
@@ -19,8 +19,8 @@ var pixCmd = &cobra.Command{
 
 var pixInstallCmd = &cobra.Command{
 	Use:   "install",
-	Short: "Install Vulnetix skills into Pix",
-	Long: "Install Vulnetix skills into the Pix AI coding assistant.\n\n" +
+	Short: "Install Vulnesis skills into Pix",
+	Long: "Install Vulnesis skills into the Pix AI coding assistant.\n\n" +
 		"This delegates to the skills installer, so it supports the same --agent " +
 		"and --skill flags as 'vulnesis skills install'.",
 	RunE: func(cmd *cobra.Command, args []string) error {

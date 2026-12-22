@@ -404,7 +404,8 @@ func notCheckedRows(m MalscanReport, v malView, s *Style) string {
 		b.WriteString("   " + pad(k, 14) + why + "\n")
 	}
 	if !m.IncludeHome {
-		b.WriteString("   " + pad("home caches", 14) + "~/.npm, ~/go/pkg/mod and the other caches, which your tools install from next time\n")
+		line := s.Sentence(strings.Repeat(" ", 17), "~/.npm, ~/go/pkg/mod and the other caches, which your tools install from next time", func(t string) string { return t })
+		b.WriteString("   " + pad("home caches", 14) + strings.TrimLeft(line, " "))
 	}
 	return b.String()
 }

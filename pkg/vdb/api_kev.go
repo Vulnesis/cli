@@ -129,7 +129,7 @@ func kevGetFrom(page func(offset int) ([]byte, error), cveID string) (map[string
 		}
 	}
 	if found == nil {
-		return nil, &NotFoundError{Message: fmt.Sprintf("CVE %s is in none of the KEV catalogues checked (Vulnetix, CISA, ENISA)", cveID)}
+		return nil, &NotFoundError{Message: fmt.Sprintf("CVE %s is in none of the KEV catalogues checked (Vulnesis, CISA, ENISA)", cveID)}
 	}
 	out := make(map[string]any, len(found)+1)
 	for k, v := range found {

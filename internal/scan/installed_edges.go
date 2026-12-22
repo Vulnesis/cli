@@ -4,13 +4,14 @@ import (
 	"bufio"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
 	"strings"
+
+	"github.com/vulnesis/cli/internal/notice"
 )
 
 // PopulateInstalledEdges attempts to build dependency graph edges for each
@@ -45,7 +46,7 @@ func PopulateInstalledEdges(groups []ManifestGroup, rootPath string) {
 			if err := mg.Graph.PopulateGoModGraph(projectDir); err != nil {
 				// Non-fatal: without go tooling / go.sum the transitive tree is
 				// simply unavailable (go.mod is still scanned at exact versions).
-				fmt.Fprintf(os.Stderr, "  warning: go mod graph failed in %s: %v\n", mg.Dir, err)
+				notice.Warnf(os.Stderr, "go mod graph failed in %s: %v", mg.Dir, err)
 			}
 		}
 	}
@@ -309,7 +310,7 @@ func populateCargoInstalledEdges(g *DepGraph, projectDir, relDir string) {
 	cmd.Dir = projectDir
 	out, err := cmd.Output()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "  warning: cargo metadata failed in %s: %s; the crate's dependency tree is not shown (Cargo.toml and Cargo.lock are still scanned)\n",
+		notice.Warnf(os.Stderr, "cargo metadata failed in %s: %s; the crate's dependency tree is not shown (Cargo.toml and Cargo.lock are still scanned)",
 			relDir, toolFailureReason(err))
 		return
 	}

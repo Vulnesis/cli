@@ -31,6 +31,7 @@ import (
 	"github.com/vulnesis/cli/internal/ecosystems"
 	"github.com/vulnesis/cli/internal/gitctx"
 	"github.com/vulnesis/cli/internal/license"
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/scan"
 	"github.com/vulnesis/cli/internal/scanopts"
 	"github.com/vulnesis/cli/internal/sysinv"
@@ -51,7 +52,7 @@ of Materials (AIBOM), and Cryptography Bill of Materials (CBOM).
 The command is offline: it reads local manifests, installed package directories,
 container root filesystems/archives, CI/CD pipeline files, shell scripts,
 compiled binaries and signature sidecars, then writes a CycloneDX JSON file. It
-does not query the Vulnetix VDB, upload data, update memory.yaml, enforce quality
+does not query the Vulnesis VDB, upload data, update memory.yaml, enforce quality
 gates or contact a container daemon.
 
 Discovery sources:
@@ -75,7 +76,7 @@ graph.
 "vulnesis sbom" is an alias for this command: CycloneDX is the preferred output
 format, and a future SPDX generator will be its own command.
 
---sign signs the SBOM with THIS machine's OIDC identity, not a Vulnetix one. In
+--sign signs the SBOM with THIS machine's OIDC identity, not a Vulnesis one. In
 GitHub Actions (with "permissions: id-token: write") or anywhere exporting
 SIGSTORE_ID_TOKEN, public Fulcio issues a short-lived certificate for that
 identity and the signature is recorded in the public Rekor transparency log, so
@@ -1843,7 +1844,7 @@ func labelAndSign(cmd *cobra.Command, outFile string, bomData []byte, deployment
 	if !deployment.Empty() {
 		stamped, err := scanopts.StampDeploymentJSON(bomData, deployment)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "  warning: deployment context: %v\n", err)
+			notice.Warnf(os.Stderr, "deployment context: %v", err)
 		} else {
 			bomData = stamped
 		}
@@ -1853,7 +1854,7 @@ func labelAndSign(cmd *cobra.Command, outFile string, bomData []byte, deployment
 	}
 	res, err := cdxsign.SignDocument(cmd.Context(), outFile, bomData)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "  warning: signing: %v\n", err)
+		notice.Warnf(os.Stderr, "signing: %v", err)
 	}
 	if !res.Signed() && res.Skipped != "" && !silent {
 		fmt.Fprintf(os.Stderr, "  not signed: %s\n", res.Skipped)

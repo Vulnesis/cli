@@ -13,6 +13,7 @@ import (
 	"github.com/vulnesis/cli/internal/binpkg"
 	"github.com/vulnesis/cli/internal/cdx"
 	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/report"
 	"github.com/vulnesis/cli/internal/scan"
 	"github.com/vulnesis/cli/pkg/vdb"
@@ -117,7 +118,7 @@ func reportBinaryPackages(cmd *cobra.Command, root, labelRoot, sourceLabel, sbom
 
 	if binaryScanStdoutTaken(cmd) {
 		if err := mergeBinaryPackagesIntoBOM(tree, labelRoot, sourceLabel, sbomRoot); err != nil {
-			fmt.Fprintf(os.Stderr, "  warning: could not record binary packages in the SBOM: %v\n", err)
+			notice.Warnf(os.Stderr, "could not record binary packages in the SBOM: %v", err)
 		}
 		return
 	}
@@ -145,7 +146,7 @@ func reportBinaryPackages(cmd *cobra.Command, root, labelRoot, sourceLabel, sbom
 	}
 
 	if err := mergeBinaryPackagesIntoBOM(tree, labelRoot, sourceLabel, sbomRoot); err != nil {
-		fmt.Fprintf(os.Stderr, "  warning: could not record binary packages in the SBOM: %v\n", err)
+		notice.Warnf(os.Stderr, "could not record binary packages in the SBOM: %v", err)
 	}
 }
 

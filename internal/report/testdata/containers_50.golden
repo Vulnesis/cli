@@ -4,7 +4,7 @@
  docker-compose.yml
    1 needs action
  ────────────────────────────────────────────────
-  ✖ CRITICAL
+  ◆ CRITICAL
     Privileged container
     :18 VNX-DOCKER-005
     fix: remove privileged; add only the
@@ -13,26 +13,27 @@
  Dockerfile
    3 can wait
  ────────────────────────────────────────────────
-  ✖ MEDIUM
+  ● MEDIUM
     Final stage runs as root
     :1 VNX-DOCKER-001 · EMBARK-DOCKER-01
     fix: add USER 65532:65532 after the last RUN
-  ✖ MEDIUM
+  ● MEDIUM
     Base image not pinned
     :25 VNX-DOCKER-002
     fix: pin a version tag, and a digest for a
          reproducible build
-  ✖ LOW
+  ○ LOW
     OS packages not pinned
     :7 VNX-DOCKER-008
     fix: pin each package, for example apk add
          curl=8.5.0-r0
 
- IN TESTS
- ────────────────────────────────────────────────
+ IN TESTS ───────────────────────────────────────
+
    internal/sast/containerfile_te…  1 finding
 
- NEXT
+ NEXT ───────────────────────────────────────────
+
    vulnesis containers --explain docker-compose.yml
    vulnesis containers --explain Dockerfile
    vulnesis containers -v

@@ -20,6 +20,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/vulnesis/cli/internal/artifacts"
 	"github.com/vulnesis/cli/internal/github"
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/pipeline"
 	"github.com/vulnesis/cli/internal/sast"
 )
@@ -34,12 +35,12 @@ var ghaPublishCmd = &cobra.Command{
   dependency-graph  the CycloneDX SBOM as a dependency graph snapshot
   release-assets    files (or the artifact manifest) attached to a release
   advisories        draft repository security advisories for SAST findings
-  campaigns         Vulnetix remediation campaigns as GitHub security campaigns
+  campaigns         Vulnesis remediation campaigns as GitHub security campaigns
 
 The token is GITHUB_TOKEN, then GH_TOKEN, then 'gh auth token'. GITHUB_API_URL
-selects a GitHub Enterprise Server. Publishing to GitHub needs no Vulnetix
-credentials (campaigns reads Vulnetix campaigns with the stored or environment credentials), and
-sending to Vulnetix (gha upload) is unaffected by it.`,
+selects a GitHub Enterprise Server. Publishing to GitHub needs no Vulnesis
+credentials (campaigns reads Vulnesis campaigns with the stored or environment credentials), and
+sending to Vulnesis (gha upload) is unaffected by it.`,
 }
 
 // The publish targets a scan's --github-publish accepts.
@@ -209,7 +210,7 @@ func runCodeScanningPublish(ctx context.Context, o codeScanningPublishOptions, w
 		}
 		path := filepath.Join(o.OutDir, strings.ReplaceAll(k, "/", "-")+".sarif")
 		if err := sast.WriteSARIF(l, path); err != nil {
-			fmt.Fprintf(w, "  warning: could not write %s: %v\n", path, err)
+			notice.Warnf(w, "could not write %s: %v", path, err)
 		}
 		data, err := json.Marshal(l)
 		if err != nil {
@@ -346,7 +347,7 @@ func publishScanToGitHub(ctx context.Context, opts pipeline.Options, root string
 		if err := runCodeScanningPublish(ctx, codeScanningPublishOptions{
 			Root: root, Logs: logs, EnsureKinds: ensure, Wait: 2 * time.Minute, DryRun: opts.GitHubPublishDryRun,
 		}, w); err != nil {
-			fmt.Fprintf(w, "  warning: GitHub code scanning: %v\n", err)
+			notice.Warnf(w, "GitHub code scanning: %v", err)
 		}
 	}
 	if hasPublishTarget(opts.GitHubPublish, publishDependencyList) {
@@ -356,9 +357,9 @@ func publishScanToGitHub(ctx context.Context, opts pipeline.Options, root string
 			// the dependencies; the whole-repository sbom job submits instead.
 			fmt.Fprintln(w, "  GitHub dependency graph: skipped, a scoped scan is not the whole dependency list")
 		} else if _, err := os.Stat(sbom); err != nil {
-			fmt.Fprintln(w, "  warning: GitHub dependency graph: no SBOM was written by this scan")
+			notice.Warnf(w, "GitHub dependency graph: no SBOM was written by this scan")
 		} else if err := runDependencyGraphPublish(ctx, dependencyGraphPublishOptions{Root: root, SBOM: sbom, DryRun: opts.GitHubPublishDryRun}, w); err != nil {
-			fmt.Fprintf(w, "  warning: GitHub %v\n", err)
+			notice.Warnf(w, "GitHub %v", err)
 		}
 	}
 }

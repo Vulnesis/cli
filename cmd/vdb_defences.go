@@ -518,7 +518,7 @@ func init() {
 	vdbCmd.AddCommand(virtualPatchLane.newTree(
 		"Blocking defences derived from real exploits",
 		`Virtual patches: rules that stop the exploit at an edge or an inline sensor,
-derived from the proof-of-concept exploits Vulnetix ingests.
+derived from the proof-of-concept exploits Vulnesis ingests.
 
 Formats: Snort, Suricata, nginx ModSecurity, AWS WAF, Cloudflare WAF and
 layer-7 regex.
@@ -549,7 +549,7 @@ every plan; the rule bodies require Pro.`))
 	vdbCmd.AddCommand(countermeasureLane.newTree(
 		"Detection content derived from real exploits",
 		`Countermeasures: detection content for a SIEM, an EDR or a threat platform,
-derived from the proof-of-concept exploits Vulnetix ingests.
+derived from the proof-of-concept exploits Vulnesis ingests.
 
 Formats: Sigma, YARA, STIX 2.1 and OpenIOC.
 

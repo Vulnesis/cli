@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/suppress"
 	"github.com/vulnesis/cli/pkg/vdb"
 )
@@ -182,7 +183,7 @@ func ingestVEX(ctx context.Context, in vexIngestInput) []vdb.CliVexIngestResult 
 		resp, err := client.CliVexIngest(callCtx, env, req)
 		cancel()
 		if err != nil {
-			fmt.Fprintf(w, "  warning: could not send %d VEX document(s) to Vulnetix: %v\n", len(req.Documents), err)
+			notice.Warnf(w, "could not send %d VEX document(s) to Vulnesis: %v", len(req.Documents), err)
 			continue
 		}
 		results = append(results, resp.Data.Documents...)
@@ -199,7 +200,7 @@ func reportVEXIngest(w io.Writer, results []vdb.CliVexIngestResult) {
 	var created, pending, linked, applied int
 	for _, r := range results {
 		if r.Error != "" {
-			fmt.Fprintf(w, "  warning: Vulnetix did not ingest %s: %s\n", r.Path, r.Error)
+			notice.Warnf(w, "Vulnesis did not ingest %s: %s", r.Path, r.Error)
 			continue
 		}
 		created += len(r.Created)
@@ -210,6 +211,6 @@ func reportVEXIngest(w io.Writer, results []vdb.CliVexIngestResult) {
 	if silent {
 		return
 	}
-	fmt.Fprintf(w, "  VEX sent to Vulnetix: %d document(s), %d rule(s) created, %d waiting for review, %d linked, %d finding(s) suppressed\n",
+	fmt.Fprintf(w, "  VEX sent to Vulnesis: %d document(s), %d rule(s) created, %d waiting for review, %d linked, %d finding(s) suppressed\n",
 		len(results), created, pending, linked, applied)
 }
