@@ -278,7 +278,7 @@ func RenderCode(r CodeReport, o Options, t *display.Terminal) string {
 		sub = append(sub, rulesPhrase(r)+" ran")
 	}
 	if len(sub) > 0 && s.Width >= tierCompact {
-		fmt.Fprintf(&b, "   %s\n", s.Dim(strings.Join(sub, " "+s.G.Sep+" ")))
+		b.WriteString(s.Parts("   ", sub, s.Dim))
 	}
 
 	if len(v.action) > 0 {
@@ -350,19 +350,19 @@ func indentFor(s *Style) string {
 }
 
 func codeSection(s *Style, title string, rules, places int, note string) string {
-	head := " " + s.Bold(title) + s.Dim(" "+s.G.Sep+" "+plural(rules, "rule")+" "+s.G.Sep+" "+plural(places, "place"))
+	head := " " + s.Label(title) + s.Dim(" "+s.G.Sep+" "+plural(rules, "rule")+" "+s.G.Sep+" "+plural(places, "place"))
 	if note != "" && s.Width >= tierCompact {
 		head += s.Dim(" " + s.G.Sep + " " + note)
 	}
-	return head + "\n " + s.Rule(s.Width-2) + "\n"
+	return s.Section(head)
 }
 
 func codeSectionNote(s *Style, title, note string) string {
-	head := " " + s.Bold(title)
+	head := " " + s.Label(title)
 	if s.Width >= tierCompact {
 		head += s.Dim(" " + s.G.Sep + " " + note)
 	}
-	return head + "\n " + s.Rule(s.Width-2) + "\n"
+	return s.Section(head)
 }
 
 // placesPhrase is "69 in 20 files", or the one place itself.
@@ -382,7 +382,7 @@ func placeLoc(f CodeFinding) string {
 
 // ruleHead draws " ● HIGH      VNX-GO-014    title ...    69 in 20 files".
 func ruleHead(cr *codeRule, right string, s *Style) string {
-	dot := s.Sev(cr.severity, s.G.Dot)
+	dot := s.SevDot(cr.severity)
 	sev := SevWord(cr.severity)
 	if s.Width < tierCompact {
 		left := " " + dot + " " + s.Sev(cr.severity, sev) + "  " + s.Bold(cr.id)
@@ -641,7 +641,7 @@ func codeNext(v codeView, o Options, s *Style) string {
 	}
 
 	var b strings.Builder
-	b.WriteString("\n " + s.Bold("NEXT") + "\n")
+	b.WriteString("\n" + s.Section(" "+s.Label("NEXT")))
 	w := 0
 	for _, st := range steps {
 		w = max(w, display.Width(st.cmd))
@@ -814,7 +814,7 @@ func explainRule(hits []CodeFinding, o Options, s *Style) string {
 	if name == "" {
 		name = first.RuleID
 	}
-	fmt.Fprintf(&b, "\n %s  %s  %s\n", s.Bold(first.RuleID), s.Sev(first.Severity, s.G.Dot+" "+SevWord(first.Severity)), name)
+	fmt.Fprintf(&b, "\n %s  %s  %s\n", s.Bold(first.RuleID), s.Sev(first.Severity, s.SevGlyph(first.Severity)+" "+SevWord(first.Severity)), name)
 
 	var prod, tests []CodeFinding
 	for _, h := range hits {
@@ -943,7 +943,7 @@ func explainNext(id, kind string, n int, o Options, s *Style) string {
 	}
 	steps = append(steps, step{rerunCommand(o), "back to every rule"})
 	var b strings.Builder
-	b.WriteString("\n " + s.Bold("NEXT") + "\n")
+	b.WriteString("\n" + s.Section(" "+s.Label("NEXT")))
 	w := 0
 	for _, st := range steps {
 		w = max(w, display.Width(st.cmd))

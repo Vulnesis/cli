@@ -130,13 +130,13 @@ func renderHeader(r Report, c Counts, s *Style) string {
 		meta = append(meta, fmt.Sprintf("%d hidden as VEX not affected", r.Meta.VEXSuppressed))
 	}
 	if len(meta) > 0 && s.Width >= tierCompact {
-		b.WriteString(s.Dim("   "+strings.Join(meta, " "+s.G.Sep+" ")) + "\n")
+		b.WriteString(s.Parts("   ", meta, s.Dim))
 	}
 	if n := len(r.Meta.Unchecked); n > 0 {
-		b.WriteString(s.Warn("   "+plural(n, "package")+" could not be checked (the advisory lookup failed after retries); the list above may be incomplete") + "\n")
+		b.WriteString(s.Sentence("   ", plural(n, "package")+" could not be checked (the advisory lookup failed after retries); the list above may be incomplete", s.Warn))
 	}
 	if n := len(r.Meta.Unresolved); n > 0 {
-		b.WriteString(s.Warn("   "+plural(n, "package")+" not checked: no resolved version (generate a lock file or pin exact versions)") + "\n")
+		b.WriteString(s.Sentence("   ", plural(n, "package")+" not checked: no resolved version (generate a lock file or pin exact versions)", s.Warn))
 	}
 	return b.String()
 }
@@ -173,11 +173,11 @@ func renderGroupHeader(g Group, pkgs []Package, s *Style) string {
 	case GroupNotAffected:
 		note = "matched by name, ruled out by version"
 	}
-	head := " " + s.Bold(g.Title()) + s.Dim(" "+s.G.Sep+" "+plural(len(pkgs), "package"))
+	head := " " + s.Label(g.Title()) + s.Dim(" "+s.G.Sep+" "+plural(len(pkgs), "package"))
 	if note != "" && s.Width >= tierCompact {
 		head += s.Dim(" " + s.G.Sep + " " + note)
 	}
-	return head + "\n " + s.Rule(s.Width-2) + "\n"
+	return s.Section(head)
 }
 
 // allReachAssessed reports whether reachability actually ran for every advisory.
@@ -236,7 +236,7 @@ func renderFinding(p Package, o Options, s *Style) string {
 	_, fixPaint := fixCell(p, s, o)
 	meta := metaFor(p, tier, s)
 
-	dot := s.Sev(p.Severity, s.G.Dot)
+	dot := s.SevDot(p.Severity)
 	if p.Malicious {
 		dot = s.Bad(s.G.Dot)
 		sev = "MALWARE"
@@ -315,7 +315,7 @@ func advisorySummary(p Package, o Options, s *Style, tier int, indent string) st
 	if o.Show["scores"] && top.CVSS > 0 {
 		seg = append(seg, s.Dim(fmt.Sprintf("CVSS %.1f", top.CVSS)))
 	}
-	fmt.Fprintf(&b, "%s%s\n", indent, strings.Join(seg, "  "))
+	fmt.Fprintf(&b, "%s%s\n", indent, strings.Join(seg, " "+s.Dim(s.G.Sep)+" "))
 
 	if n := len(p.Advisories) - 1; n > 0 && o.Verbosity == 0 {
 		tail := fmt.Sprintf("+ %d more %s", n, pluralWord(n, "advisory", "advisories"))
@@ -347,7 +347,7 @@ func verdictTag(a Advisory, s *Style) string {
 }
 
 func signalText(sg Signal, s *Style) string {
-	txt := s.G.Signal + " " + sg.Label
+	txt := sg.Label
 	if sg.Strong {
 		return s.Hot(txt)
 	}
@@ -522,7 +522,7 @@ func renderNext(r Report, c Counts, o Options, s *Style) string {
 		return ""
 	}
 	var b strings.Builder
-	b.WriteString(" " + s.Bold("NEXT") + "\n")
+	b.WriteString(s.Section(" " + s.Label("NEXT")))
 	w := 0
 	for _, r := range rows {
 		if len(r[0]) > w {

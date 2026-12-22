@@ -213,7 +213,7 @@ func RenderFindings(r Report, o Options, t *display.Terminal) string {
 				if tag := verdictTag(a, s); tag != "" && g != GroupNotAffected {
 					sig = append([]string{tag}, sig...)
 				}
-				line := fmt.Sprintf(" %s %s  %s  %s  %s", s.Sev(a.Severity, s.G.Dot), pad(s.Sev(a.Severity, SevWord(a.Severity)), 8),
+				line := fmt.Sprintf(" %s %s  %s  %s  %s", s.SevDot(a.Severity), pad(s.Sev(a.Severity, SevWord(a.Severity)), 8),
 					pad(s.Bold(a.ID), 18), pad(p.Label(), 26), pad(fix, 12))
 				if len(sig) > 0 {
 					line += " " + strings.Join(sig, " ")

@@ -310,7 +310,7 @@ func RenderVulnDetail(data any, ctx *Context) string {
 			}
 			styledSSVC := ssvcStr
 			if t.HasColor() {
-				var ssvcColor lipgloss.Color
+				var ssvcColor lipgloss.TerminalColor
 				switch strings.ToLower(ssvcDecision) {
 				case "act":
 					ssvcColor = tui.ColorCritical
@@ -329,7 +329,7 @@ func RenderVulnDetail(data any, ctx *Context) string {
 		if exploitLevel != "" {
 			styledExploit := exploitLevel
 			if t.HasColor() {
-				var exColor lipgloss.Color
+				var exColor lipgloss.TerminalColor
 				switch strings.ToUpper(exploitLevel) {
 				case "ACTIVE":
 					exColor = tui.ColorCritical
@@ -1429,7 +1429,7 @@ func RenderRemediationPlan(data any, ctx *Context) string {
 			}
 			styledSSVC := ssvcStr
 			if t.HasColor() {
-				var ssvcColor lipgloss.Color
+				var ssvcColor lipgloss.TerminalColor
 				switch strings.ToLower(decision) {
 				case "act":
 					ssvcColor = tui.ColorCritical
