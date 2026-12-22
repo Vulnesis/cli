@@ -81,6 +81,17 @@ func RenderVulnDetail(data any, ctx *Context) string {
 
 	// CVE 5.0 format: extract from containers
 	if containers, ok := m["containers"].(map[string]any); ok {
+		scored := []any{containers["cna"]}
+		for _, key := range []string{"adp", otherCNAs} {
+			list, _ := containers[key].([]any)
+			scored = append(scored, list...)
+		}
+		c := pickCVSS(scored)
+		baseScore, vector, cvssVersion = c.score, c.vector, c.version
+		if severity == "" {
+			severity = c.severity
+		}
+
 		// --- CNA container: description, metrics, CWEs, references ---
 		if cna, ok := containers["cna"].(map[string]any); ok {
 			if description == "" {
@@ -90,7 +101,6 @@ func RenderVulnDetail(data any, ctx *Context) string {
 					}
 				}
 			}
-			extractCVSS(cna, &baseScore, &severity, &vector, &cvssVersion)
 			cwes = extractCWEs(cna)
 			refs = extractRefs(cna)
 		}
@@ -101,11 +111,6 @@ func RenderVulnDetail(data any, ctx *Context) string {
 				adp, ok := adpItem.(map[string]any)
 				if !ok {
 					continue
-				}
-
-				// Also extract CVSS from ADP if CNA didn't have it
-				if baseScore == 0 {
-					extractCVSS(adp, &baseScore, &severity, &vector, &cvssVersion)
 				}
 
 				// EPSS
@@ -657,46 +662,62 @@ func toInt(v any) int {
 	return 0
 }
 
-// extractCVSS extracts CVSS score, severity, vector from a container (cna or adp).
-func extractCVSS(container map[string]any, baseScore *float64, severity *string, vector *string, version *string) {
-	metrics, ok := container["metrics"].([]any)
-	if !ok {
-		return
-	}
+// cvssMetric is one score with the severity, vector and version it came with.
+type cvssMetric struct {
+	score                     float64
+	severity, vector, version string
+}
+
+// current reports whether the metric is a usable CVSS 3 or 4 score. CVSS 2.0
+// has no critical level and carries no severity word, so it is a last resort.
+func (c cvssMetric) current() bool {
+	return c.score > 0 && c.version != "" && c.version != "CVSS 2.0"
+}
+
+// extractCVSS returns a container's first CVSS 3 or 4 metric, or its CVSS 2.0
+// one when it has nothing newer. The fields always come from the same metric.
+func extractCVSS(container map[string]any) cvssMetric {
+	metrics, _ := container["metrics"].([]any)
+	var fallback cvssMetric
 	for _, metric := range metrics {
-		mm, ok := metric.(map[string]any)
-		if !ok {
-			continue
-		}
-		for _, key := range []string{"cvssV4_0", "cvssV3_1", "cvssV3_0", "cvssV2_0"} {
-			cvss, ok := mm[key].(map[string]any)
+		mm, _ := metric.(map[string]any)
+		for _, v := range [...]struct{ key, name string }{
+			{"cvssV4_0", "CVSS 4.0"}, {"cvssV3_1", "CVSS 3.1"}, {"cvssV3_0", "CVSS 3.0"}, {"cvssV2_0", "CVSS 2.0"},
+		} {
+			cvss, ok := mm[v.key].(map[string]any)
 			if !ok {
 				continue
 			}
-			if bs := ToFloat64(cvss["baseScore"]); bs > 0 && *baseScore == 0 {
-				*baseScore = bs
+			c := cvssMetric{ToFloat64(cvss["baseScore"]), ToStringVal(cvss["baseSeverity"]), ToStringVal(cvss["vectorString"]), v.name}
+			if c.current() {
+				return c
 			}
-			if s := ToStringVal(cvss["baseSeverity"]); s != "" && *severity == "" {
-				*severity = s
+			if fallback.version == "" || (fallback.score == 0 && c.score > 0) {
+				fallback = c
 			}
-			if v := ToStringVal(cvss["vectorString"]); v != "" && *vector == "" {
-				*vector = v
-			}
-			if *version == "" {
-				switch key {
-				case "cvssV4_0":
-					*version = "CVSS 4.0"
-				case "cvssV3_1":
-					*version = "CVSS 3.1"
-				case "cvssV3_0":
-					*version = "CVSS 3.0"
-				case "cvssV2_0":
-					*version = "CVSS 2.0"
-				}
-			}
-			return
 		}
 	}
+	return fallback
+}
+
+// pickCVSS takes the score to show from containers in order of authority: the
+// first with a CVSS 3 or 4 score, else the first with any.
+func pickCVSS(containers []any) cvssMetric {
+	var best cvssMetric
+	for _, item := range containers {
+		container, ok := item.(map[string]any)
+		if !ok {
+			continue
+		}
+		c := extractCVSS(container)
+		if c.current() {
+			return c
+		}
+		if best.version == "" || (best.score == 0 && c.score > 0) {
+			best = c
+		}
+	}
+	return best
 }
 
 // extractCWEs extracts CWE IDs from a container's problemTypes.
@@ -741,13 +762,32 @@ func extractRefs(container map[string]any) []map[string]any {
 	return refs
 }
 
+// otherCNAs holds the other records' CNA containers in a merged record. They
+// only supply a score when the CVE's own record has none.
+const otherCNAs = "x_otherCna"
+
+// ownRecordFirst moves the CVE's own record, the one that names its assigner,
+// ahead of the advisories about it. The API does not promise an order.
+func ownRecordFirst(arr []any) []any {
+	for i, item := range arr {
+		m, _ := item.(map[string]any)
+		meta, _ := m["cveMetadata"].(map[string]any)
+		if ToStringVal(meta["assignerShortName"]) != "" {
+			out := append([]any{item}, arr[:i]...)
+			return append(out, arr[i+1:]...)
+		}
+	}
+	return arr
+}
+
 // mergeVulnRecords combines multiple CVE 5.0 records into a single map
-// by using the first record as base and merging in containers from all others.
+// by using the CVE's own record as base and merging in containers from all others.
 // This ensures we get CVSS from one ADP, EPSS from another, KEV from a third, etc.
 func mergeVulnRecords(arr []any) map[string]any {
 	if len(arr) == 0 {
 		return nil
 	}
+	arr = ownRecordFirst(arr)
 	first, ok := arr[0].(map[string]any)
 	if !ok {
 		return nil
@@ -762,6 +802,7 @@ func mergeVulnRecords(arr []any) map[string]any {
 	// Collect all ADP and CNA containers from all records
 	allADP, _ := containers["adp"].([]any)
 	allCNA, _ := containers["cna"].(map[string]any)
+	var others []any
 
 	for _, item := range arr[1:] {
 		m, ok := item.(map[string]any)
@@ -775,6 +816,9 @@ func mergeVulnRecords(arr []any) map[string]any {
 		// Merge ADP entries
 		if adpList, ok := c["adp"].([]any); ok {
 			allADP = append(allADP, adpList...)
+		}
+		if cna, ok := c["cna"]; ok {
+			others = append(others, cna)
 		}
 		// Use first CNA that has metrics if ours doesn't
 		if allCNA != nil {
@@ -801,6 +845,9 @@ func mergeVulnRecords(arr []any) map[string]any {
 	}
 	if len(allADP) > 0 {
 		mergedContainers["adp"] = allADP
+	}
+	if len(others) > 0 {
+		mergedContainers[otherCNAs] = others
 	}
 	merged["containers"] = mergedContainers
 	return merged
