@@ -10,4 +10,4 @@
  NEXT ──────────────────────────────────────────────────────────────────────────────────────────
 
    vulnesis malscan --fetch-definitions  download the indicator feeds once; later scans reuse them
-   vulnesis malscan --include-home       also check ~/.npm, ~/go/pkg/mod and the other caches
+   vulnesis malscan --include-home       also check the package caches in your home

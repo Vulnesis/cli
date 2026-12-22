@@ -12,4 +12,4 @@
 
  NEXT ──────────────────────────────────────────────────────────────────────────────────────────
 
-   vulnesis malscan --include-home  also check ~/.npm, ~/go/pkg/mod and the other caches
+   vulnesis malscan --include-home  also check the package caches in your home

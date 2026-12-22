@@ -27,4 +27,4 @@
 
    vulnesis malscan -o sarif        every finding with its evidence (also in .vulnesis/malscan.sarif)
    vulnesis sca --block-malware     fail the build when a dependency is known malware
-   vulnesis malscan --include-home  also check ~/.npm, ~/go/pkg/mod and the other caches
+   vulnesis malscan --include-home  also check the package caches in your home

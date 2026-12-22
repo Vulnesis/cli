@@ -15,4 +15,4 @@
 
    vulnesis secrets --explain VNX-SEC-001  why it matters, and the matched code
    vulnesis sast --explain VNX-PY-004      the next rule to look at
-   vulnesis scan -v                        one snippet per rule, and every file it fired in
+   vulnesis scan -v                        a snippet per rule, and every file

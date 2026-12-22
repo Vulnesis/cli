@@ -420,7 +420,7 @@ func malNext(m MalscanReport, v malView, s *Style) []nextStep {
 		steps = append(steps, nextStep{"vulnesis malscan --fetch-definitions", "download the indicator feeds once; later scans reuse them"})
 	}
 	if !m.IncludeHome {
-		steps = append(steps, nextStep{"vulnesis malscan --include-home", "also check ~/.npm, ~/go/pkg/mod and the other caches"})
+		steps = append(steps, nextStep{"vulnesis malscan --include-home", "also check the package caches in your home"})
 	}
 	return steps
 }
