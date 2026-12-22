@@ -15,6 +15,7 @@ import (
 	"github.com/vulnesis/cli/internal/cdx"
 	"github.com/vulnesis/cli/internal/display"
 	"github.com/vulnesis/cli/internal/imagesrc"
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/sysinv"
 	"github.com/vulnesis/cli/pkg/vdb"
 )
@@ -34,7 +35,7 @@ The image is read from a local docker or podman image store when one holds it,
 otherwise from its registry, or from an archive made by docker save or podman
 save. A registry is read with your own docker credentials (docker login and
 credential helpers). When you are signed in, a private registry that your
-organisation has connected (Registries in Resolve) is tried first: Vulnetix
+organisation has connected (Registries in Resolve) is tried first: Vulnesis
 issues a short-lived read-only token for that one repository and the stored
 login never reaches this machine; a registry with no token service, or one that
 is not connected, uses your docker credentials as before. That request names the
@@ -124,7 +125,7 @@ func runImage(cmd *cobra.Command, args []string) error {
 	}
 	pkgs = dedupeCDXPackages(pkgs)
 	for _, w := range warns {
-		fmt.Fprintln(os.Stderr, "warning: "+w)
+		notice.Warnf(os.Stderr, "%s", w)
 	}
 
 	traits := readImageTraits(root, img, pkgs)
@@ -161,7 +162,7 @@ func runImage(cmd *cobra.Command, args []string) error {
 	case d.BaseRef != "":
 		fmt.Fprintf(os.Stderr, "Recorded. Built FROM %s (matched by %s). See Container curation in Resolve.\n", d.BaseRef, d.BaseResolution)
 	default:
-		fmt.Fprintln(os.Stderr, "Recorded. Its base image is not one Vulnetix has crawled yet.")
+		fmt.Fprintln(os.Stderr, "Recorded. Its base image is not one Vulnesis has crawled yet.")
 	}
 	if d.WorkloadsLinked > 0 {
 		fmt.Fprintf(os.Stderr, "Running in %d place(s) found by your cloud scans.\n", d.WorkloadsLinked)

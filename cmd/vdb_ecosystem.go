@@ -46,7 +46,7 @@ Examples:
 		}
 
 		if showVersions {
-			vdbLog(cmd).Infof("📦 Fetching versions for %s/%s...\n", ecosystem, pkg)
+			vdbLog(cmd).Infof("Fetching versions for %s/%s...\n", ecosystem, pkg)
 
 			result, err := client.GetEcosystemPackageVersions(ecosystem, pkg)
 			if err != nil {
@@ -57,7 +57,7 @@ Examples:
 			return vdbRender(cmd, result, display.RenderGenericMap)
 		}
 
-		vdbLog(cmd).Infof("📦 Fetching package info for %s/%s...\n", ecosystem, pkg)
+		vdbLog(cmd).Infof("Fetching package info for %s/%s...\n", ecosystem, pkg)
 
 		result, err := client.GetEcosystemPackage(ecosystem, pkg)
 		if err != nil {
@@ -91,7 +91,7 @@ Examples:
 			return err
 		}
 
-		vdbLog(cmd).Infof("📦 Fetching %s/%s/%s...\n", ecosystem, group, artifact)
+		vdbLog(cmd).Infof("Fetching %s/%s/%s...\n", ecosystem, group, artifact)
 
 		result, err := client.GetEcosystemGroupPackage(ecosystem, group, artifact)
 		if err != nil {

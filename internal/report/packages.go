@@ -130,13 +130,13 @@ func renderHeader(r Report, c Counts, s *Style) string {
 		meta = append(meta, fmt.Sprintf("%d hidden as VEX not affected", r.Meta.VEXSuppressed))
 	}
 	if len(meta) > 0 && s.Width >= tierCompact {
-		b.WriteString(s.Dim("   "+strings.Join(meta, " "+s.G.Sep+" ")) + "\n")
+		b.WriteString(s.Parts("   ", meta, s.Dim))
 	}
 	if n := len(r.Meta.Unchecked); n > 0 {
-		b.WriteString(s.Warn("   "+plural(n, "package")+" could not be checked (the advisory lookup failed after retries); the list above may be incomplete") + "\n")
+		b.WriteString(s.Sentence("   ", plural(n, "package")+" could not be checked (the advisory lookup failed after retries); the list above may be incomplete", s.Warn))
 	}
 	if n := len(r.Meta.Unresolved); n > 0 {
-		b.WriteString(s.Warn("   "+plural(n, "package")+" not checked: no resolved version (generate a lock file or pin exact versions)") + "\n")
+		b.WriteString(s.Sentence("   ", plural(n, "package")+" not checked: no resolved version (generate a lock file or pin exact versions)", s.Warn))
 	}
 	return b.String()
 }
@@ -173,11 +173,11 @@ func renderGroupHeader(g Group, pkgs []Package, s *Style) string {
 	case GroupNotAffected:
 		note = "matched by name, ruled out by version"
 	}
-	head := " " + s.Bold(g.Title()) + s.Dim(" "+s.G.Sep+" "+plural(len(pkgs), "package"))
+	head := " " + s.Label(g.Title()) + s.Dim(" "+s.G.Sep+" "+plural(len(pkgs), "package"))
 	if note != "" && s.Width >= tierCompact {
 		head += s.Dim(" " + s.G.Sep + " " + note)
 	}
-	return head + "\n " + s.Rule(s.Width-2) + "\n"
+	return s.Section(head)
 }
 
 // allReachAssessed reports whether reachability actually ran for every advisory.
@@ -218,7 +218,7 @@ func fixCell(p Package, s *Style, o Options) (plain string, painted string) {
 		txt := s.G.Arrow + " " + p.Fix.Target
 		return txt, s.Good(txt)
 	case FixPartial:
-		txt := fmt.Sprintf("%s %s (%d of %d)", s.G.Arrow, p.Fix.Target, p.Fix.Clears, p.Fix.Of)
+		txt := s.G.Arrow + " " + p.Fix.Target
 		return txt, s.Warn(txt)
 	case FixNone:
 		return "no fix", s.Hot("no fix")
@@ -234,9 +234,8 @@ func renderFinding(p Package, o Options, s *Style) string {
 
 	label := p.Label()
 	_, fixPaint := fixCell(p, s, o)
-	meta := metaFor(p, tier, s)
 
-	dot := s.Sev(p.Severity, s.G.Dot)
+	dot := s.SevDot(p.Severity)
 	if p.Malicious {
 		dot = s.Bad(s.G.Dot)
 		sev = "MALWARE"
@@ -250,20 +249,13 @@ func renderFinding(p Package, o Options, s *Style) string {
 			fmt.Fprintf(&b, "%s%s\n", indent, fixPaint)
 		}
 	default:
-		labelW := 22
-		if tier == tierWideLayout {
-			labelW = 28
+		line := fmt.Sprintf(" %s %s  %s", dot, pad(s.Sev(p.Severity, sev), 8), s.Bold(label))
+		if fixPaint != "" {
+			line += "  " + fixPaint
 		}
-		if w := display.Width(label); w+2 > labelW {
-			labelW = w + 2
-		}
-		line := fmt.Sprintf(" %s %s  %s", dot, pad(s.Sev(p.Severity, sev), 8), pad(s.Bold(label), labelW))
-		line += "  " + pad(fixPaint, max(14, s.fixW))
-		if meta != "" {
-			room := s.Width - vis(line) - 2
-			if room > 4 {
-				line += "  " + s.Dim(s.clip(meta, room))
-			}
+		// The ecosystem sits at the right edge, where it can be scanned down.
+		if gap := codeRowWidth(s) - 1 - vis(line) - display.Width(p.Ecosystem); p.Ecosystem != "" && gap >= 2 {
+			line += strings.Repeat(" ", gap) + s.Dim(p.Ecosystem)
 		}
 		b.WriteString(strings.TrimRight(line, " ") + "\n")
 	}
@@ -310,19 +302,25 @@ func advisorySummary(p Package, o Options, s *Style, tier int, indent string) st
 		seg = append(seg, signalText(sg, s))
 	}
 	if top.ReachAt != "" && (tier != tierNarrow) {
-		seg = append(seg, s.Dim(top.ReachAt))
+		seg = append(seg, s.Dim(display.ShortPath(top.ReachAt)))
 	}
 	if o.Show["scores"] && top.CVSS > 0 {
 		seg = append(seg, s.Dim(fmt.Sprintf("CVSS %.1f", top.CVSS)))
 	}
-	fmt.Fprintf(&b, "%s%s\n", indent, strings.Join(seg, "  "))
+	fmt.Fprintf(&b, "%s%s\n", indent, strings.Join(seg, " "+s.Dim(s.G.Sep)+" "))
 
-	if n := len(p.Advisories) - 1; n > 0 && o.Verbosity == 0 {
-		tail := fmt.Sprintf("+ %d more %s", n, pluralWord(n, "advisory", "advisories"))
-		if p.Fix.State == FixAvailable && p.Fix.Clears == p.Fix.Of && p.Fix.Target != "" && !o.Hide["fixes"] {
-			tail += ", the same upgrade clears " + pluralWord(n, "it", "them")
+	where := whereFor(p, tier)
+	tail := clearsPhrase(p, o)
+	switch {
+	case where != "" && tail != "" && len(indent)+display.Width(where)+3+display.Width(tail) < s.Width:
+		fmt.Fprintf(&b, "%s%s%s\n", indent, s.Path(where), s.Dim(" "+s.G.Sep+" "+tail))
+	default:
+		if where != "" {
+			fmt.Fprintf(&b, "%s%s\n", indent, s.Path(where))
 		}
-		fmt.Fprintf(&b, "%s%s\n", indent, s.Dim(tail))
+		if tail != "" {
+			b.WriteString(s.Sentence(indent, tail, s.Dim))
+		}
 	}
 	return b.String()
 }
@@ -347,7 +345,7 @@ func verdictTag(a Advisory, s *Style) string {
 }
 
 func signalText(sg Signal, s *Style) string {
-	txt := s.G.Signal + " " + sg.Label
+	txt := sg.Label
 	if sg.Strong {
 		return s.Hot(txt)
 	}
@@ -370,28 +368,36 @@ func tierOf(width int) int {
 	return tierNarrow
 }
 
-func metaFor(p Package, tier int, s *Style) string {
-	if tier != tierWideLayout {
-		if !p.Direct && len(p.Via) > 0 {
-			return "via " + p.Via[len(p.Via)-1]
-		}
+// whereFor is the file that names the package, or what pulled it in.
+func whereFor(p Package, tier int) string {
+	if !p.Direct && len(p.Via) > 0 {
+		return "via " + p.Via[len(p.Via)-1]
+	}
+	if tier == tierNarrow || p.Source == "" {
 		return ""
 	}
-	var parts []string
-	if p.Ecosystem != "" {
-		parts = append(parts, pad(p.Ecosystem, 6))
+	if p.MoreSources > 0 {
+		return fmt.Sprintf("%s +%d", display.ShortPath(p.Source), p.MoreSources)
 	}
-	switch {
-	case !p.Direct && len(p.Via) > 0:
-		parts = append(parts, "via "+p.Via[len(p.Via)-1])
-	case p.Source != "":
-		src := p.Source
-		if p.MoreSources > 0 {
-			src += fmt.Sprintf(" +%d", p.MoreSources)
+	return display.ShortPath(p.Source)
+}
+
+// clearsPhrase says how many advisories the package stands for, and how many
+// of them its upgrade clears.
+func clearsPhrase(p Package, o Options) string {
+	n := len(p.Advisories)
+	if n <= 1 {
+		return ""
+	}
+	if p.Fix.Target != "" && !o.Hide["fixes"] {
+		switch {
+		case p.Fix.State == FixAvailable && p.Fix.Clears == p.Fix.Of:
+			return fmt.Sprintf("one upgrade clears %d advisories", n)
+		case p.Fix.State == FixPartial:
+			return fmt.Sprintf("the upgrade clears %d of %d advisories", p.Fix.Clears, p.Fix.Of)
 		}
-		parts = append(parts, src)
 	}
-	return strings.TrimRight(strings.Join(parts, " "), " ")
+	return fmt.Sprintf("+ %d more %s", n-1, pluralWord(n-1, "advisory", "advisories"))
 }
 
 func renderRuledOut(p Package, s *Style) string {
@@ -522,7 +528,7 @@ func renderNext(r Report, c Counts, o Options, s *Style) string {
 		return ""
 	}
 	var b strings.Builder
-	b.WriteString(" " + s.Bold("NEXT") + "\n")
+	b.WriteString(s.Section(" " + s.Label("NEXT")))
 	w := 0
 	for _, r := range rows {
 		if len(r[0]) > w {

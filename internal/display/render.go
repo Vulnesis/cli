@@ -1,8 +1,10 @@
 package display
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 	"time"
@@ -232,75 +234,60 @@ func RenderVulnDetail(data any, ctx *Context) string {
 	// --- Render ---
 
 	// Header: CVE ID + severity badge
-	header := Bold(t, id)
+	header := "  " + Bold(t, id)
 	if severity != "" {
-		header += "  " + SeverityBadge(t, strings.ToLower(severity))
+		header += "  " + Severity(t, severity)
 	}
 	b.WriteString("\n" + header + "\n")
 
 	// Title from KEV if available
 	if kevName != "" {
-		b.WriteString(Muted(t, kevName) + "\n")
+		b.WriteString("  " + kevName + "\n")
 	}
 
 	// Description
 	if description != "" {
-		b.WriteString("\n" + wordWrap(description, t.Width-2) + "\n")
+		b.WriteString("\n" + indentLines(wordWrap(description, min(t.Width, 80)-4), "  ") + "\n")
 	}
 
 	// Scores section
 	hasScores := baseScore > 0 || epss > 0 || ssvcDecision != "" || exploitLevel != ""
 	if hasScores {
-		b.WriteString("\n" + Subheader(t, "Scores") + "\n")
+		b.WriteString("\n" + SectionHead(t, "Scores", "") + "\n\n")
 
 		barWidth := 20
 		if t.Width < 60 {
 			barWidth = 12
 		}
 
-		if baseScore > 0 {
-			scoreLabel := fmt.Sprintf("%.1f/10", baseScore)
-			if cvssVersion != "" {
-				scoreLabel += " (" + cvssVersion + ")"
+		const keys = 11
+		score := func(label, value string, paint lipgloss.TerminalColor, pct int, note string) {
+			cell := PadRight(value, 10)
+			if t.HasColor() {
+				cell = lipgloss.NewStyle().Bold(true).Foreground(paint).Render(cell)
 			}
-			// Colorize score label by severity
-			styled := scoreLabel
-			if severity != "" && t.HasColor() {
-				color := tui.SeverityColor(strings.ToLower(severity))
-				styled = lipgloss.NewStyle().Foreground(color).Render(scoreLabel)
+			row := cell + "  " + ColorBar(t, pct, 100, barWidth, paint)
+			if note != "" {
+				row += "  " + Muted(t, note)
 			}
-			b.WriteString(fmt.Sprintf("  %s %s  %s\n",
-				Label(t, PadRight("CVSS:", 12)),
-				Bar(t, int(baseScore*10), 100, barWidth),
-				styled))
+			b.WriteString(Field(t, label, row, keys) + "\n")
 		}
 
+		if baseScore > 0 {
+			score(cmp.Or(cvssVersion, "CVSS"), fmt.Sprintf("%.1f of 10", baseScore),
+				tui.SeverityColor(strings.ToLower(severity)), int(math.Round(baseScore*10)), "")
+		}
 		if epss > 0 {
-			pctLabel := fmt.Sprintf("%.4f", epss)
+			note := ""
 			if epssPercentile > 0 {
-				pctLabel += fmt.Sprintf("  (%.1f%% percentile)", epssPercentile*100)
+				note = percentile(epssPercentile)
 			}
-			// Color EPSS: red if ≥0.7, orange if ≥0.3
-			styledEpss := pctLabel
-			if t.HasColor() {
-				if epss >= 0.7 {
-					styledEpss = lipgloss.NewStyle().Foreground(tui.ColorError).Render(pctLabel)
-				} else if epss >= 0.3 {
-					styledEpss = lipgloss.NewStyle().Foreground(tui.ColorHigh).Render(pctLabel)
-				}
-			}
-			b.WriteString(fmt.Sprintf("  %s %s  %s\n",
-				Label(t, PadRight("EPSS:", 12)),
-				Bar(t, int(epss*100), 100, barWidth),
-				styledEpss))
+			score("EPSS", fmt.Sprintf("%.4f", epss), epssColor(epss), int(math.Round(epss*100)), note)
 		}
 
 		if v, ok := m["cessScore"]; ok && ToFloat64(v) > 0 {
 			cess := ToFloat64(v)
-			b.WriteString(fmt.Sprintf("  %s %s  %s\n",
-				Label(t, PadRight("CESS:", 12)),
-				Bar(t, int(cess*100), 100, barWidth),
-				fmt.Sprintf("%.4f", cess)))
+			score("CESS", fmt.Sprintf("%.4f", cess), tui.ColorInfo, int(math.Round(cess*100)), "")
 		}
 
 		if ssvcDecision != "" {
@@ -310,7 +297,7 @@ func RenderVulnDetail(data any, ctx *Context) string {
 			}
 			styledSSVC := ssvcStr
 			if t.HasColor() {
-				var ssvcColor lipgloss.Color
+				var ssvcColor lipgloss.TerminalColor
 				switch strings.ToLower(ssvcDecision) {
 				case "act":
 					ssvcColor = tui.ColorCritical
@@ -323,15 +310,16 @@ func RenderVulnDetail(data any, ctx *Context) string {
 				}
 				styledSSVC = lipgloss.NewStyle().Foreground(ssvcColor).Render(ssvcStr)
 			}
-			b.WriteString(fmt.Sprintf("  %s %s\n", Label(t, PadRight("SSVC:", 12)), styledSSVC))
+			b.WriteString(Field(t, "SSVC", styledSSVC, keys) + "\n")
 		}
 
 		if exploitLevel != "" {
-			styledExploit := exploitLevel
+			word := strings.ToLower(exploitLevel)
+			styledExploit := word
 			if t.HasColor() {
-				var exColor lipgloss.Color
+				var exColor lipgloss.TerminalColor
 				switch strings.ToUpper(exploitLevel) {
-				case "ACTIVE":
+				case "ACTIVE", "WIDESPREAD":
 					exColor = tui.ColorCritical
 				case "HIGH":
 					exColor = tui.ColorHigh
@@ -340,39 +328,37 @@ func RenderVulnDetail(data any, ctx *Context) string {
 				default:
 					exColor = tui.ColorInfo
 				}
-				styledExploit = lipgloss.NewStyle().Foreground(exColor).Render(exploitLevel)
+				styledExploit = lipgloss.NewStyle().Foreground(exColor).Render(word)
 			}
-			b.WriteString(fmt.Sprintf("  %s %s\n", Label(t, PadRight("Exploitation:", 12)), styledExploit))
+			if kevPresent {
+				styledExploit += Muted(t, " · on the CISA KEV list")
+			}
+			b.WriteString(Field(t, "Exploited", styledExploit, keys) + "\n")
 		}
 	}
 
-	// Dates & vector
-	var datePairs []KVPair
-	if published != "" {
-		datePairs = append(datePairs, KVPair{Key: "Published", Value: published})
-	}
-	if modified != "" {
-		datePairs = append(datePairs, KVPair{Key: "Modified", Value: modified})
-	}
-	if vector != "" {
-		datePairs = append(datePairs, KVPair{Key: "Vector", Value: Muted(t, vector)})
-	}
-	if len(datePairs) > 0 {
-		b.WriteString("\n" + KeyValue(t, datePairs) + "\n")
+	// Dates and vector sit under the scores they belong to.
+	if published != "" || modified != "" || vector != "" {
+		if !hasScores {
+			b.WriteString("\n")
+		}
+		for _, row := range [][2]string{{"Published", day(published)}, {"Modified", day(modified)}, {"Vector", Muted(t, vector)}} {
+			if row[1] != "" {
+				b.WriteString(Field(t, row[0], row[1], 11) + "\n")
+			}
+		}
 	}
 
 	// KEV section
 	if kevPresent {
-		b.WriteString("\n" + Subheader(t, "CISA KEV") + "  " + ErrorStyle(t, "KNOWN EXPLOITED") + "\n")
-		var kevPairs []KVPair
+		b.WriteString("\n" + SectionHead(t, "CISA KEV", "known exploited") + "\n\n")
 		if kevDueDate != "" {
-			kevPairs = append(kevPairs, KVPair{Key: "Due Date", Value: kevDueDate, ValueStyle: func(s string) string { return ErrorStyle(t, s) }})
+			b.WriteString(Field(t, "Due", ErrorStyle(t, day(kevDueDate)), 11) + "\n")
 		}
 		if kevAction != "" {
-			kevPairs = append(kevPairs, KVPair{Key: "Required Action", Value: wordWrap(kevAction, t.Width-20)})
-		}
-		if len(kevPairs) > 0 {
-			b.WriteString(KeyValue(t, kevPairs) + "\n")
+			const indent = 17
+			action := wordWrap(strings.Join(strings.Fields(kevAction), " "), ContentWidth(t)-indent-2)
+			b.WriteString(Field(t, "Required", strings.TrimLeft(indentLines(action, strings.Repeat(" ", indent)), " "), 11) + "\n")
 		}
 	}
 
@@ -394,13 +380,13 @@ func RenderVulnDetail(data any, ctx *Context) string {
 				unique = append(unique, c)
 			}
 		}
-		b.WriteString("\n" + Subheader(t, "CWEs") + "\n")
-		b.WriteString(BulletList(t, unique) + "\n")
+		b.WriteString("\n" + SectionHead(t, "Weaknesses", "") + "\n\n")
+		b.WriteString(indentLines(wordWrap(strings.Join(unique, " · "), min(t.Width, 80)-6), "    ") + "\n")
 	}
 
 	// Affected Routines (aggregated programRoutines/programFiles + AI affected_functions)
 	if len(affectedRoutines) > 0 {
-		b.WriteString("\n" + Subheader(t, "Affected Routines") + "\n")
+		b.WriteString("\n" + SectionHead(t, "Affected Routines", "") + "\n\n")
 		maxR := 20
 		if len(affectedRoutines) < maxR {
 			maxR = len(affectedRoutines)
@@ -411,38 +397,13 @@ func RenderVulnDetail(data any, ctx *Context) string {
 		}
 		b.WriteString(BulletList(t, items) + "\n")
 		if len(affectedRoutines) > maxR {
-			b.WriteString(Muted(t, fmt.Sprintf("  ... and %d more", len(affectedRoutines)-maxR)) + "\n")
+			b.WriteString(Muted(t, fmt.Sprintf("    + %d more", len(affectedRoutines)-maxR)) + "\n")
 		}
 	}
 
 	// Attack Paths (ATT&CK techniques grouped by tactic, in kill-chain order)
 	if len(attackPaths) > 0 {
-		b.WriteString("\n" + Subheader(t, "Attack Paths") + "\n")
-		for _, path := range attackPaths {
-			tactic := ToStringVal(path["tactic"])
-			if tactic == "" {
-				tactic = "Unknown"
-			}
-			b.WriteString("  " + Bold(t, tactic) + "\n")
-			techs, _ := path["techniques"].([]any)
-			for _, tItem := range techs {
-				tm, ok := tItem.(map[string]any)
-				if !ok {
-					continue
-				}
-				id := ToStringVal(tm["id"])
-				name := ToStringVal(tm["name"])
-				relation := ToStringVal(tm["relation"])
-				line := "    • " + id
-				if name != "" {
-					line += "  " + name
-				}
-				if relation != "" {
-					line += "  " + Muted(t, "("+strings.ToLower(relation)+")")
-				}
-				b.WriteString(line + "\n")
-			}
-		}
+		b.WriteString("\n" + SectionHead(t, "Attack paths", "what it exploits") + "\n\n" + renderAttackPaths(t, attackPaths))
 	}
 
 	// References
@@ -456,19 +417,17 @@ func RenderVulnDetail(data any, ctx *Context) string {
 		}
 	}
 	if len(refs) > 0 {
-		b.WriteString("\n" + Subheader(t, "References") + "\n")
-		maxRefs := 10
+		b.WriteString("\n" + SectionHead(t, "References", FormatNumber(len(refs))) + "\n\n")
+		maxRefs := 5
 		if len(refs) < maxRefs {
 			maxRefs = len(refs)
 		}
-		items := make([]string, 0, maxRefs)
 		for i := 0; i < maxRefs; i++ {
-			url := ToStringVal(refs[i]["url"])
-			items = append(items, Truncate(url, t.Width-6))
+			// Never cut a URL: half a link opens nothing.
+			b.WriteString("    " + Link(t, ToStringVal(refs[i]["url"])) + "\n")
 		}
-		b.WriteString(BulletList(t, items) + "\n")
 		if len(refs) > maxRefs {
-			b.WriteString(Muted(t, fmt.Sprintf("  ... and %d more", len(refs)-maxRefs)) + "\n")
+			b.WriteString(Muted(t, fmt.Sprintf("    + %d more", len(refs)-maxRefs)) + "\n")
 		}
 	}
 
@@ -477,6 +436,92 @@ func RenderVulnDetail(data any, ctx *Context) string {
 	}
 
 	return b.String()
+}
+
+// day is the date part of a timestamp.
+func day(s string) string {
+	if i := strings.IndexByte(s, 'T'); i == len("2006-01-02") {
+		return s[:i]
+	}
+	return s
+}
+
+// percentile says where an EPSS score sits: "97th percentile".
+func percentile(p float64) string {
+	n := int(math.Round(p * 100))
+	suffix := "th"
+	if n%100 < 11 || n%100 > 13 {
+		switch n % 10 {
+		case 1:
+			suffix = "st"
+		case 2:
+			suffix = "nd"
+		case 3:
+			suffix = "rd"
+		}
+	}
+	return fmt.Sprintf("%d%s percentile", n, suffix)
+}
+
+// renderAttackPaths lists the ATT&CK techniques the vulnerability itself uses,
+// by tactic in kill-chain order. The ones it only makes possible are counted:
+// listed together, they bury the few that describe the attack. When it has no
+// technique of the first kind, all of them are listed.
+func renderAttackPaths(t *Terminal, paths []map[string]any) string {
+	type technique struct{ tactic, id, name string }
+	var uses, enables []technique
+	for _, path := range paths {
+		tactic := ToStringVal(path["tactic"])
+		if tactic == "" {
+			tactic = "Unknown"
+		}
+		techs, _ := path["techniques"].([]any)
+		for _, item := range techs {
+			tm, ok := item.(map[string]any)
+			if !ok {
+				continue
+			}
+			x := technique{tactic, ToStringVal(tm["id"]), ToStringVal(tm["name"])}
+			if strings.EqualFold(ToStringVal(tm["relation"]), "enables") {
+				enables = append(enables, x)
+			} else {
+				uses = append(uses, x)
+			}
+		}
+	}
+	counted := len(enables)
+	if len(uses) == 0 {
+		uses, counted = enables, 0
+	}
+	var b strings.Builder
+	last := ""
+	for _, x := range uses {
+		cell := x.tactic
+		if cell == last {
+			cell = ""
+		}
+		last = x.tactic
+		b.WriteString("    " + Muted(t, PadRight(cell, 20)) + "  " + PadRight(x.id, 9) + "  " + x.name + "\n")
+	}
+	if counted > 0 {
+		b.WriteString("    " + Muted(t, "+ "+fmt.Sprint(counted)+" it enables") + "\n")
+	}
+	return b.String()
+}
+
+func epssColor(epss float64) lipgloss.TerminalColor {
+	switch {
+	case epss >= 0.7:
+		return tui.ColorError
+	case epss >= 0.3:
+		return tui.ColorHigh
+	}
+	return tui.ColorInfo
+}
+
+// indentLines starts every line of s with indent.
+func indentLines(s, indent string) string {
+	return indent + strings.ReplaceAll(s, "\n", "\n"+indent)
 }
 
 // renderReachability renders the tree-sitter reachability analysis block
@@ -1429,7 +1474,7 @@ func RenderRemediationPlan(data any, ctx *Context) string {
 			}
 			styledSSVC := ssvcStr
 			if t.HasColor() {
-				var ssvcColor lipgloss.Color
+				var ssvcColor lipgloss.TerminalColor
 				switch strings.ToLower(decision) {
 				case "act":
 					ssvcColor = tui.ColorCritical
@@ -1934,7 +1979,7 @@ func RenderTrafficFilters(data any, ctx *Context) string {
 		}
 
 		if disabled, ok := rm["disabled"].(bool); ok && disabled {
-			pairs = append(pairs, KVPair{Key: "Status", Value: "⚠ DISABLED", ValueStyle: func(s string) string { return ErrorStyle(t, s) }})
+			pairs = append(pairs, KVPair{Key: "Status", Value: "! DISABLED", ValueStyle: func(s string) string { return ErrorStyle(t, s) }})
 		}
 
 		b.WriteString(KeyValue(t, pairs))

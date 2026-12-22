@@ -2,9 +2,12 @@ package display
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/vulnesis/cli/internal/notice"
 )
 
 // OutputMode determines how output is routed.
@@ -61,10 +64,11 @@ func (l *Logger) Warn(msg string) {
 		return
 	}
 	msg = l.cleanMessage(msg)
-	if !l.term.StderrTTY {
-		msg = "[WARN] " + msg
+	if l.term.StderrTTY {
+		notice.Warnf(os.Stderr, "%s", msg)
+		return
 	}
-	fmt.Fprintln(os.Stderr, msg)
+	fmt.Fprintln(os.Stderr, "[WARN] "+msg)
 }
 
 // Warnf prints a formatted warning to stderr.
@@ -75,10 +79,11 @@ func (l *Logger) Warnf(format string, args ...interface{}) {
 // Error prints an error to stderr. Never suppressed.
 func (l *Logger) Error(msg string) {
 	msg = l.cleanMessage(msg)
-	if !l.term.StderrTTY {
-		msg = "[ERR] " + msg
+	if l.term.StderrTTY {
+		notice.Error(os.Stderr, errors.New(msg))
+		return
 	}
-	fmt.Fprintln(os.Stderr, msg)
+	fmt.Fprintln(os.Stderr, "[ERR] "+msg)
 }
 
 // Errorf prints a formatted error to stderr.

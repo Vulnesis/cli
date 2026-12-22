@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/platformiac"
 )
 
@@ -55,7 +56,7 @@ type vexSourceDecl struct {
 func vexSourceDecls(root string, notes io.Writer) []vexSourceDecl {
 	docs, err := platformiac.Discover(platformiac.Options{Root: root})
 	if err != nil {
-		fmt.Fprintf(notes, "  warning: VexSource documents not read: %v\n", err)
+		notice.Warnf(notes, "VexSource documents not read: %v", err)
 		return nil
 	}
 	var out []vexSourceDecl
@@ -302,7 +303,7 @@ func resolveVEXInputs(ctx context.Context, o vexInputsOptions) ([]string, func()
 				}
 				files, err := expandVEXPaths(full)
 				if err != nil {
-					fmt.Fprintf(o.Notes, "  warning: VexSource/%s: %v\n", d.Name, err)
+					notice.Warnf(o.Notes, "VexSource/%s: %v", d.Name, err)
 					continue
 				}
 				candidates = append(candidates, files...)
@@ -310,12 +311,12 @@ func resolveVEXInputs(ctx context.Context, o vexInputsOptions) ([]string, func()
 			for _, u := range d.URLs {
 				dir, err := tmpDir()
 				if err != nil {
-					fmt.Fprintf(o.Notes, "  warning: VexSource/%s: %v\n", d.Name, err)
+					notice.Warnf(o.Notes, "VexSource/%s: %v", d.Name, err)
 					continue
 				}
 				f, err := fetchVEX(ctx, u, dir, client)
 				if err != nil {
-					fmt.Fprintf(o.Notes, "  warning: VexSource/%s: %v\n", d.Name, err)
+					notice.Warnf(o.Notes, "VexSource/%s: %v", d.Name, err)
 					continue
 				}
 				candidates = append(candidates, f)

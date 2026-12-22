@@ -39,6 +39,7 @@ import (
 	"github.com/vulnesis/cli/internal/ecosystems"
 	"github.com/vulnesis/cli/internal/gitctx"
 	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/notice"
 )
 
 const (
@@ -77,7 +78,7 @@ account's home, and the system binary directories (/usr/bin, /usr/local/bin,
 /proc/<pid>/root instead of the running system.
 
 Evidence is SARIF, always written to .vulnesis/malscan.sarif (override with
---output-file) and uploaded to Vulnetix when authenticated. The terminal output
+--output-file) and uploaded to Vulnesis when authenticated. The terminal output
 format is set by -o (pretty by default). Exit status is non-zero when malware is
 found.
 
@@ -126,7 +127,7 @@ func init() {
 	malscanCmd.Flags().Bool("no-ioc-feeds", false, "Skip the STIX IOC filesystem scan (no network); run only detect + badhash")
 	malscanCmd.Flags().String("catalog", "", "Directory of malscan capability config overrides (sets MALSCAN_CONFIG_DIR)")
 	malscanCmd.Flags().String("feeds", "", "Path to a badnet feeds.json source/parser mapping for --fetch-definitions")
-	malscanCmd.Flags().Bool("no-upload", false, "Do not submit findings to Vulnetix (submitted automatically when authenticated)")
+	malscanCmd.Flags().Bool("no-upload", false, "Do not submit findings to Vulnesis (submitted automatically when authenticated)")
 	malscanCmd.Flags().Bool("fetch-definitions", false, "Fetch ALL threat-intel feeds fresh (badnet blocklists + vulnetix STIX index + TweetFeed) and rebuild local malscan definitions (no scan); subsequent scans use them")
 	rootCmd.AddCommand(malscanCmd)
 }
@@ -723,7 +724,7 @@ func reconcileMalscanMemory(rootPath string, gitCtx *gitctx.GitContext, res *mal
 	changes := reconcileStandalone(rootPath, gitCtx, memory.ToolMalscan,
 		malscanFindingRecords(res), reconcileOptions{Mode: memory.ResolveOnAbsence})
 	if vexPath, err := writeToolOpenVEX(rootPath, memory.ToolMalscan, changes); err != nil {
-		fmt.Fprintf(os.Stderr, "  warning: could not write malscan OpenVEX: %v\n", err)
+		notice.Warnf(os.Stderr, "could not write malscan OpenVEX: %v", err)
 	} else if vexPath != "" && !silent {
 		fmt.Fprintf(os.Stderr, "  VEX: %s\n", vexPath)
 	}

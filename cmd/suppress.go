@@ -14,6 +14,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/vulnesis/cli/internal/gitctx"
 	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/suppress"
 	"github.com/vulnesis/cli/pkg/vdb"
 )
@@ -53,7 +54,7 @@ the server applies it only on that branch; local matching ignores the branch.
 
 Beyond the scanner families, --category crypto and --category ai skip matching
 components during 'vulnesis cbom' and 'vulnesis aibom'; an ignored AI component
-is also never shown in the Vulnetix console.`,
+is also never shown in the Vulnesis console.`,
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 		// Credentials optional: local memory.yaml still works offline.
 		return resolveVDBCredentials(false)
@@ -194,7 +195,7 @@ func runSuppressAdd(cmd *cobra.Command, _ []string) error {
 		resp, err := client.CliSuppressionsSetWithContext(ctx, envForCliWithGit(git), toSetRequest(rec, expiresIn))
 		cancel()
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "warning: could not save the rule to your organisation (%v); saved to .vulnesis/memory.yaml only\n", err)
+			notice.Warnf(os.Stderr, "could not save the rule to your organisation (%v); saved to .vulnesis/memory.yaml only", err)
 		} else {
 			shared = true
 			if resp != nil {
@@ -381,7 +382,7 @@ func runSuppressList(cmd *cobra.Command, _ []string) error {
 					origin, s.IsActive, s.SuppressionType, suppressCategoryLabel(s.Category), anchor, s.FilePath, suppTruncate(s.Reason, 40), s.UUID)
 			}
 		} else if err != nil {
-			fmt.Fprintf(os.Stderr, "warning: could not fetch remote rules (%v)\n", err)
+			notice.Warnf(os.Stderr, "could not fetch remote rules (%v)", err)
 		}
 	}
 	return tw.Flush()
@@ -476,7 +477,7 @@ func runSuppressRemove(cmd *cobra.Command, _ []string) error {
 			})
 			cancel()
 			if err != nil {
-				fmt.Fprintf(os.Stderr, "warning: could not deactivate remotely (%v)\n", err)
+				notice.Warnf(os.Stderr, "could not deactivate remotely (%v)", err)
 			}
 		}
 	}
@@ -537,7 +538,7 @@ func runSuppressSync(cmd *cobra.Command, _ []string) error {
 	}
 	fmt.Printf("Synced %d remote rule(s) into %s.\n", len(remote)-skippedVex, filepath.Join(vulnetixDir, "memory.yaml"))
 	if skippedVex > 0 {
-		fmt.Printf("Left %d rule(s) owned by a VexSource where they are; a scan reads them from Vulnetix.\n", skippedVex)
+		fmt.Printf("Left %d rule(s) owned by a VexSource where they are; a scan reads them from Vulnesis.\n", skippedVex)
 	}
 	return nil
 }

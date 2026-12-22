@@ -87,7 +87,7 @@ func RenderDefend(v DefendView, o Options, t *display.Terminal) string {
 		fmt.Fprintf(&b, " %s\n", s.Dim("Detection is not prevention. It does not stop the exploit."))
 	}
 
-	b.WriteString("\n " + s.Bold("NEXT") + "\n")
+	b.WriteString("\n" + s.Section(" "+s.Label("NEXT")))
 	if k, ok := firstFit(d, v.Fits); ok {
 		fmt.Fprintf(&b, "   %s\n", s.Cmd(fmt.Sprintf("vulnesis defend %s --for %s -o defences/", v.ID, defences.Flag(k))))
 		if len(v.Fits) > 1 {

@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
 	"strings"
 
 	"io"
@@ -17,6 +16,7 @@ import (
 	"github.com/vulnesis/cli/internal/gitctx"
 	"github.com/vulnesis/cli/internal/license"
 	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/sast"
 	"github.com/vulnesis/cli/internal/scan"
 	"github.com/vulnesis/cli/internal/scanopts"
@@ -227,9 +227,9 @@ var licenseCmd = &cobra.Command{
 Manifests are discovered by walking the directory tree, parsed locally,
 and each package's license is resolved from manifest fields or an embedded
 SPDX license database. When authenticated, license findings are submitted to
-Vulnetix so the scan is recorded; unauthenticated scans submit nothing.
+Vulnesis so the scan is recorded; unauthenticated scans submit nothing.
 
-A license those cannot name is looked up in the Vulnetix store (when
+A license those cannot name is looked up in the Vulnesis store (when
 authenticated), the package's registry and deps.dev, and then, with a GitHub
 token (GITHUB_TOKEN, GH_TOKEN or the gh CLI's), on GitHub. The GitHub lookups
 stop while part of the token's hourly rate limit is left: half, or 80% inside
@@ -443,7 +443,7 @@ func runLicense(cmd *cobra.Command, args []string) (retErr error) {
 	progress.SetStage("Persisting license results")
 	if mem != nil {
 		if err := memory.Save(vulnetixDir, mem); err != nil {
-			fmt.Fprintf(os.Stderr, "  warning: could not update memory.yaml: %v\n", err)
+			notice.Warnf(os.Stderr, "could not update memory.yaml: %v", err)
 		}
 	}
 
@@ -451,7 +451,7 @@ func runLicense(cmd *cobra.Command, args []string) (retErr error) {
 	sbomPath := filepath.Join(vulnetixDir, "sbom.cdx.json")
 	cdxVulns := run.CDXVulnerabilities()
 	if err := license.MergeBOM(sbomPath, cdxVulns, license.CDXSourceName); err != nil {
-		fmt.Fprintf(os.Stderr, "  warning: could not merge license findings into BOM: %v\n", err)
+		notice.Warnf(os.Stderr, "could not merge license findings into BOM: %v", err)
 	}
 
 	// Populate license data on BOM components and dependency tree.
@@ -462,7 +462,7 @@ func runLicense(cmd *cobra.Command, args []string) (retErr error) {
 	// written even when clean so a publish closes alerts that are fixed.
 	licenseSARIF := filepath.Join(vulnetixDir, "license.sarif")
 	if err := sast.WriteSARIF(license.BuildLog(result, rootPath, version), licenseSARIF); err != nil {
-		fmt.Fprintf(os.Stderr, "  warning: could not write %s: %v\n", licenseSARIF, err)
+		notice.Warnf(os.Stderr, "could not write %s: %v", licenseSARIF, err)
 	}
 
 	// ── Phase-2: persist license SARIF to /v2/cli.license ──────────────
@@ -525,7 +525,7 @@ func parseLicenseManifests(manifests []scan.DetectedFile, progress *display.Prog
 		progress.SetStage(fmt.Sprintf("Parsing manifests %d/%d: %s", i+1, len(manifests), m.RelPath))
 		pkgs, err := scan.ParseManifestWithScope(m.Path, m.ManifestInfo.Type)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "  warning: failed to parse %s: %v\n", m.RelPath, err)
+			notice.Warnf(os.Stderr, "failed to parse %s: %v", m.RelPath, err)
 			continue
 		}
 		for i := range pkgs {
@@ -574,7 +574,7 @@ func populateGoModGraphs(manifestGroups []scan.ManifestGroup, rootPath string) {
 				graphDir = filepath.Join(rootPath, graphDir)
 			}
 			if err := mg.Graph.PopulateGoModGraph(graphDir); err != nil {
-				fmt.Fprintf(os.Stderr, "  warning: go mod graph failed in %s: %v\n", mg.Dir, err)
+				notice.Warnf(os.Stderr, "go mod graph failed in %s: %v", mg.Dir, err)
 			}
 		}
 	}
@@ -617,270 +617,6 @@ func renderLicenseOutput(outputFmt string, result *license.AnalysisResult, rootP
 	return nil
 }
 
-// printPrettyLicenseSummary renders a scan-consistent pretty output for license analysis.
-func printPrettyLicenseSummary(result *license.AnalysisResult, sbomPath, vulnetixDir string, resultsOnly ...bool) {
-	compact := len(resultsOnly) > 0 && resultsOnly[0]
-
-	// In results-only mode, suppress all output when there are no issues.
-	if compact && len(result.Findings) == 0 && len(result.Conflicts) == 0 {
-		return
-	}
-
-	t := display.NewTerminal()
-	fmt.Fprintln(os.Stdout)
-	fmt.Fprintln(os.Stdout, display.Divider(t))
-
-	// ── Summary header ──────────────────────────────────────────────────
-	fmt.Fprintln(os.Stdout, display.Header(t, "License Analysis"))
-
-	fmt.Fprintf(os.Stdout, "  Packages:   %d\n", result.Summary.TotalPackages)
-	fmt.Fprintf(os.Stdout, "  Licenses:   %d distinct\n", len(result.Summary.LicenseCounts))
-	fmt.Fprintf(os.Stdout, "  Conflicts:  %d\n", result.Summary.ConflictCount)
-	fmt.Fprintf(os.Stdout, "  Findings:   %d\n", len(result.Findings))
-	fmt.Fprintln(os.Stdout)
-
-	// Category breakdown.
-	categoryOrder := []license.Category{
-		license.CategoryPermissive,
-		license.CategoryWeakCopyleft,
-		license.CategoryStrongCopyleft,
-		license.CategoryProprietary,
-		license.CategoryPublicDomain,
-		license.CategoryUnknown,
-	}
-	for _, cat := range categoryOrder {
-		if count, ok := result.Summary.CategoryCounts[cat]; ok && count > 0 {
-			fmt.Fprintf(os.Stdout, "  %s %s: %d\n", categoryIcon(cat), cat, count)
-		}
-	}
-	fmt.Fprintln(os.Stdout)
-
-	fmt.Fprint(os.Stdout, licenseStatusBadges(t, result.Summary))
-	fmt.Fprintln(os.Stdout)
-
-	// ── Package table (skipped in results-only mode) ────────────────────
-	if len(result.Packages) > 0 && !compact {
-		cols := []display.Column{
-			{Header: "File", MinWidth: 15, MaxWidth: 40, Color: func(s string) string {
-				if strings.TrimSpace(s) == "" {
-					return s
-				}
-				return display.Teal(t, s)
-			}},
-			{Header: "Package", MinWidth: 14, MaxWidth: 36},
-			{Header: "Version", MinWidth: 8, MaxWidth: 16},
-			{Header: "Ecosystem", MinWidth: 6, MaxWidth: 12},
-			{Header: "License", MinWidth: 8, MaxWidth: 24},
-			{Header: "Category", MinWidth: 10, MaxWidth: 18, Color: func(s string) string {
-				return categoryColor(t, s)
-			}},
-			{Header: "Source", MinWidth: 6, MaxWidth: 14},
-		}
-
-		// Group packages by source file.
-		byFile := map[string][]license.PackageLicense{}
-		var fileOrder []string
-		for _, pkg := range result.Packages {
-			if _, seen := byFile[pkg.SourceFile]; !seen {
-				fileOrder = append(fileOrder, pkg.SourceFile)
-			}
-			byFile[pkg.SourceFile] = append(byFile[pkg.SourceFile], pkg)
-		}
-
-		var rows [][]string
-		for _, file := range fileOrder {
-			pkgs := byFile[file]
-			sort.Slice(pkgs, func(i, j int) bool {
-				return pkgs[i].PackageName < pkgs[j].PackageName
-			})
-			for i, pkg := range pkgs {
-				fileCell := ""
-				if i == 0 {
-					fileCell = file
-				}
-				cat := string(license.CategoryUnknown)
-				if pkg.Record != nil {
-					cat = string(pkg.Record.Category)
-				}
-				rows = append(rows, []string{
-					fileCell,
-					pkg.PackageName,
-					pkg.PackageVersion,
-					pkg.Ecosystem,
-					pkg.LicenseSpdxID,
-					cat,
-					pkg.LicenseSource,
-				})
-			}
-		}
-
-		fmt.Fprintln(os.Stdout, display.Table(t, cols, rows))
-	}
-
-	// ── Conflicts table ─────────────────────────────────────────────────
-	if len(result.Conflicts) > 0 {
-		fmt.Fprintln(os.Stdout, display.Header(t, "License Conflicts"))
-
-		conflictCols := []display.Column{
-			{Header: "Severity", MinWidth: 8, MaxWidth: 10, Color: func(s string) string {
-				return display.SeverityText(t, s)
-			}},
-			{Header: "License 1", MinWidth: 12, MaxWidth: 24},
-			{Header: "Package 1", MinWidth: 12, MaxWidth: 30},
-			{Header: "License 2", MinWidth: 12, MaxWidth: 24},
-			{Header: "Package 2", MinWidth: 12, MaxWidth: 30},
-			{Header: "Description", MinWidth: 20, MaxWidth: 50},
-		}
-
-		var conflictRows [][]string
-		for _, c := range result.Conflicts {
-			conflictRows = append(conflictRows, []string{
-				c.Severity,
-				c.License1,
-				c.Package1,
-				c.License2,
-				c.Package2,
-				c.Description,
-			})
-		}
-
-		fmt.Fprintln(os.Stdout, display.Table(t, conflictCols, conflictRows))
-
-		// Show introduced paths for conflicts.
-		for _, c := range result.Conflicts {
-			if len(c.Package1Paths) > 0 {
-				for _, chain := range c.Package1Paths {
-					fmt.Fprintf(os.Stdout, "    %s %s (%s): %s\n",
-						display.Muted(t, "via"),
-						c.Package1, c.License1,
-						display.Muted(t, strings.Join(chain, " → ")))
-				}
-			}
-			if len(c.Package2Paths) > 0 {
-				for _, chain := range c.Package2Paths {
-					fmt.Fprintf(os.Stdout, "    %s %s (%s): %s\n",
-						display.Muted(t, "via"),
-						c.Package2, c.License2,
-						display.Muted(t, strings.Join(chain, " → ")))
-				}
-			}
-		}
-	}
-
-	// ── Findings by severity ────────────────────────────────────────────
-	if len(result.Findings) > 0 {
-		fmt.Fprintln(os.Stdout, display.Header(t, "License Findings"))
-
-		findingCols := []display.Column{
-			{Header: "Severity", MinWidth: 8, MaxWidth: 10, Color: func(s string) string {
-				return display.SeverityText(t, s)
-			}},
-			{Header: "ID", MinWidth: 16, MaxWidth: 28},
-			{Header: "Package", MinWidth: 14, MaxWidth: 36},
-			{Header: "Title", MinWidth: 20, MaxWidth: 48},
-			{Header: "Status", MinWidth: 10},
-		}
-
-		// Sort findings by severity, exempted last: they are recorded rather
-		// than actionable, and mixing them through the list buries the ones a
-		// reviewer has to do something about.
-		sorted := make([]license.Finding, len(result.Findings))
-		copy(sorted, result.Findings)
-		sort.SliceStable(sorted, func(i, j int) bool {
-			if sorted[i].Exempted != sorted[j].Exempted {
-				return !sorted[i].Exempted
-			}
-			return severityOrd(sorted[i].Severity) < severityOrd(sorted[j].Severity)
-		})
-
-		var findingRows [][]string
-		for _, f := range sorted {
-			findingRows = append(findingRows, []string{
-				f.Severity,
-				f.ID,
-				f.Package.PackageName,
-				f.Title,
-				licenseFindingStatus(f),
-			})
-		}
-
-		fmt.Fprintln(os.Stdout, display.Table(t, findingCols, findingRows))
-
-		// The attribution belongs next to the finding it exempts: a suppressed
-		// violation whose approver and expiry are not visible is not an audit
-		// trail, it is a smaller number.
-		for _, f := range sorted {
-			if f.Exempted || f.ExemptionExpired {
-				fmt.Fprintf(os.Stdout, "    %s %s: %s — %s\n",
-					display.Muted(t, "exception"),
-					f.Package.PackageName,
-					display.Muted(t, f.ExemptionLabel),
-					display.Muted(t, f.ExemptionReason))
-			}
-		}
-
-		// Show introduced paths for findings that have them.
-		for _, f := range sorted {
-			if len(f.IntroducedPaths) > 0 {
-				for _, chain := range f.IntroducedPaths {
-					fmt.Fprintf(os.Stdout, "    %s %s: %s\n",
-						display.Muted(t, "via"),
-						f.Package.PackageName,
-						display.Muted(t, strings.Join(chain, " → ")))
-				}
-			}
-		}
-	}
-
-	fmt.Fprintln(os.Stdout, display.Divider(t))
-
-	// Summary line (scan-consistent).
-	summary := fmt.Sprintf("  %d packages | %d licenses | %s | %s",
-		result.Summary.TotalPackages,
-		len(result.Summary.LicenseCounts),
-		pluralise("conflict", result.Summary.ConflictCount),
-		pluralise("finding", len(result.Findings)))
-	// The exempted count belongs on the same line as the finding count. Without
-	// it, a number that fell because somebody wrote an exception is
-	// indistinguishable from one that fell because the dependency was removed.
-	if result.Summary.Exempted > 0 {
-		summary += fmt.Sprintf(" (%d exempted)", result.Summary.Exempted)
-	}
-	fmt.Fprintln(os.Stdout, display.Bold(t, summary))
-	// An expired exception is why a finding came back. Saying so is the whole
-	// reason the expiry was worth writing down.
-	if result.Summary.ExpiredExceptions > 0 {
-		fmt.Fprintf(os.Stdout, "  %s %s expired and no longer apply — run 'vulnesis license exceptions check'\n",
-			display.WarningMark(t),
-			pluralise("licence exception", result.Summary.ExpiredExceptions))
-	}
-	fmt.Fprintln(os.Stdout)
-
-	// Artefact paths.
-	fmt.Fprintf(os.Stdout, "  %s BOM:    %s\n", display.CheckMark(t), sbomPath)
-	if !disableMemory {
-		fmt.Fprintf(os.Stdout, "  %s Memory: %s\n", display.CheckMark(t), filepath.Join(vulnetixDir, memory.FileName))
-	}
-	fmt.Fprintln(os.Stdout)
-}
-
-func categoryIcon(cat license.Category) string {
-	switch cat {
-	case license.CategoryPermissive:
-		return "🟢"
-	case license.CategoryWeakCopyleft:
-		return "🟡"
-	case license.CategoryStrongCopyleft:
-		return "🟠"
-	case license.CategoryProprietary:
-		return "🔴"
-	case license.CategoryPublicDomain:
-		return "🔵"
-	default:
-		return "⚪"
-	}
-}
-
 func categoryColor(t *display.Terminal, cat string) string {
 	switch license.Category(cat) {
 	case license.CategoryPermissive:
@@ -896,33 +632,6 @@ func categoryColor(t *display.Terminal, cat string) string {
 	default:
 		return display.Muted(t, cat)
 	}
-}
-
-// licenseStatusBadges renders the OSI/FSF/deprecated/unresolved counts. The
-// unresolved count is packages for which no source named a licence; the
-// "unknown" category above also holds packages whose licence was found but
-// could not be classified (an unrecognised id or expression), so the two
-// numbers differ. Both used to be labelled "Unknown" (42 vs 41 in the UAT).
-func licenseStatusBadges(t *display.Terminal, s license.AnalysisSummary) string {
-	var b strings.Builder
-	if s.OsiApproved > 0 {
-		fmt.Fprintf(&b, "  %s OSI Approved: %d\n", display.CheckMark(t), s.OsiApproved)
-	}
-	if s.FsfLibre > 0 {
-		fmt.Fprintf(&b, "  %s FSF Libre: %d\n", display.CheckMark(t), s.FsfLibre)
-	}
-	if s.Deprecated > 0 {
-		fmt.Fprintf(&b, "  %s Deprecated: %d\n", display.WarningMark(t), s.Deprecated)
-	}
-	// A licence nobody could look up (the GitHub quota ran out, say) is a gap
-	// in this run, not a licence nobody names, so it is counted apart.
-	if n := s.Unknown - s.Unchecked; n > 0 {
-		fmt.Fprintf(&b, "  %s No licence found: %d\n", display.CrossMark(t), n)
-	}
-	if s.Unchecked > 0 {
-		fmt.Fprintf(&b, "  %s Licence not checked: %d (lookup could not run or finish; run again)\n", display.WarningMark(t), s.Unchecked)
-	}
-	return b.String()
 }
 
 func severityOrd(s string) int {

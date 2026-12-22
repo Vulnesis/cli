@@ -30,7 +30,7 @@ func newConfigSetJailCommand() *cobra.Command {
 		Short: "Manage jail exemptions for this repository",
 		Long: `Manage the organisation's jail policy from the CLI.
 
-Rules and thresholds are authored in the Vulnetix console, where they can be
+Rules and thresholds are authored in the Vulnesis console, where they can be
 reviewed and versioned. What the CLI offers here is the part a pipeline needs at
 the moment it goes red: a time-boxed exemption, with a reason recorded against
 whoever approved it.`,

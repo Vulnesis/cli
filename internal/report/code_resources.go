@@ -262,7 +262,7 @@ func renderResources(r CodeReport, o Options, t *display.Terminal, containers bo
 		sub = append(sub, rulesPhrase(r)+" ran")
 	}
 	if len(sub) > 0 && s.Width >= tierCompact {
-		fmt.Fprintf(&b, "   %s\n", s.Dim(strings.Join(sub, " "+s.G.Sep+" ")))
+		b.WriteString(s.Parts("   ", sub, s.Dim))
 	}
 
 	if containers {
@@ -368,8 +368,8 @@ func oneLine(s string) string {
 
 // problemRow draws one problem: severity, what is wrong, the line that says so,
 // where it is and which rules raised it.
-func problemRow(p *problem, c problemCols, glyph string, o Options, s *Style) string {
-	sev := s.Sev(p.severity, glyph+" "+SevWord(p.severity))
+func problemRow(p *problem, c problemCols, o Options, s *Style) string {
+	sev := s.Sev(p.severity, s.SevGlyph(p.severity)+" "+SevWord(p.severity))
 	ids := strings.Join(p.ids, " "+s.G.Sep+" ")
 	loc := ""
 	if p.line > 0 {
@@ -433,7 +433,7 @@ func renderIaCGroups(v resourceView, o Options, s *Style) string {
 			}
 			b.WriteString(blockHead(bl, s.Dim(plural(len(bl.problems), "problem")), s))
 			for _, p := range bl.problems {
-				b.WriteString(problemRow(p, cols, s.G.Dot, o, s))
+				b.WriteString(problemRow(p, cols, o, s))
 			}
 		}
 	}
@@ -469,11 +469,11 @@ func renderIaCGroups(v resourceView, o Options, s *Style) string {
 }
 
 func resourceSection(s *Style, title, note string) string {
-	head := " " + s.Bold(title)
+	head := " " + s.Label(title)
 	if s.Width >= tierCompact {
 		head += s.Dim(" " + s.G.Sep + " " + note)
 	}
-	return head + "\n " + s.Rule(s.Width-2) + "\n"
+	return s.Section(head)
 }
 
 // waitItem is one low-urgency problem seen on one or more resources.
@@ -531,9 +531,9 @@ func waitRow(it *waitItem, titleW, whereW int, s *Style) string {
 	}
 	ids := strings.Join(it.ids, " "+s.G.Sep+" ")
 	if s.Width < tierCompact {
-		return " " + s.Sev(it.severity, s.G.Dot+" "+SevWord(it.severity)) + "\n   " + s.clip(it.title, s.Width-4) + "\n   " + s.Dim(s.clip(where, s.Width-4)) + "\n"
+		return " " + s.Sev(it.severity, s.SevGlyph(it.severity)+" "+SevWord(it.severity)) + "\n   " + s.clip(it.title, s.Width-4) + "\n   " + s.Dim(s.clip(where, s.Width-4)) + "\n"
 	}
-	left := " " + s.Sev(it.severity, s.G.Dot) + " " + pad(s.Sev(it.severity, SevWord(it.severity)), 9) + pad(s.clip(it.title, titleW), titleW+2)
+	left := " " + s.SevDot(it.severity) + " " + pad(s.Sev(it.severity, SevWord(it.severity)), 9) + pad(s.clip(it.title, titleW), titleW+2)
 	left += pad(s.clip(where, whereW), whereW+2)
 	room := codeRowWidth(s) - 1 - vis(left)
 	return left + s.Dim(s.clip(ids, max(8, room))) + "\n"
@@ -578,7 +578,7 @@ func renderCards(v resourceView, o Options, s *Style) string {
 		b.WriteString(rowLR(left, right, s))
 		b.WriteString(" " + s.Rule(s.Width-2) + "\n")
 		for _, p := range c.problems {
-			b.WriteString(problemRow(p, cols, s.G.Fail, o, s))
+			b.WriteString(problemRow(p, cols, o, s))
 			b.WriteString(fixRow(p, s))
 		}
 	}

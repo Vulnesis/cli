@@ -128,7 +128,7 @@ func applyHookConfig(doc map[string]any, dialect HookDialect) (map[string]any, b
 
 	if dialect == DialectCodex {
 		if _, ok := doc["description"]; !ok {
-			doc["description"] = "Vulnetix dependency guard"
+			doc["description"] = "Vulnesis dependency guard"
 		}
 	}
 

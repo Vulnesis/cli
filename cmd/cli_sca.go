@@ -30,6 +30,7 @@ import (
 	"github.com/vulnesis/cli/internal/gitctx"
 	"github.com/vulnesis/cli/internal/license"
 	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/reachability"
 	"github.com/vulnesis/cli/internal/scan"
 	"github.com/vulnesis/cli/pkg/brand"
@@ -338,7 +339,7 @@ func tryCliSCA(allPackages []scan.ScopedPackage, manifestGroups []scan.ManifestG
 	// across every batch. A single Pro response is enough to suppress it —
 	// guards against transient replica/cache flaps on the server.
 	if anyTierGated && tierObserved != "pro" && !silent {
-		fmt.Fprintln(w, "Note: reachability requires Pro / Team / Business / Enterprise — upgrade at "+brand.URL("https://www.vulnetix.com/pricing"))
+		notice.NoteWith(w, "Reachability needs a Pro, Team, Business or Enterprise plan", brand.URL("https://www.vulnetix.com/pricing"))
 	}
 
 	merged := map[string]any{

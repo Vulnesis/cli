@@ -49,8 +49,8 @@ var (
 	kevNoRefs       bool
 	kevOutput       string
 	kevSources      []string // CISA | vulnetix | enisa | vulncheck (repeat)
-	kevIncludeCisa  bool     // fold CISA KEV into the Vulnetix export
-	kevIncludeEnisa bool     // fold ENISA EU KEV into the Vulnetix export
+	kevIncludeCisa  bool     // fold CISA KEV into the Vulnesis export
+	kevIncludeEnisa bool     // fold ENISA EU KEV into the Vulnesis export
 )
 
 // kevIncludes is the authority catalogues to fold into a Vulnetix export.
@@ -70,8 +70,8 @@ var validKevSources = []string{"CISA", "vulnetix", "enisa", "vulncheck"}
 
 var kevCmd = &cobra.Command{
 	Use:   "kev",
-	Short: "Access the Vulnetix KEV (Known Exploited Vulnerabilities) catalogue",
-	Long: `The Vulnetix KEV catalogue is an independent, evidence-driven list of
+	Short: "Access the Vulnesis KEV (Known Exploited Vulnerabilities) catalogue",
+	Long: `The Vulnesis KEV catalogue is an independent, evidence-driven list of
 Known-Exploited-Vulnerabilities for CVEs that are *not* already in CISA KEV
 or ENISA's EU KEV (VulnCheck is a vendor catalogue that carries all of CISA,
 not an authority, so it does not exclude). A CVE is listed on a direct assertion of
@@ -89,8 +89,8 @@ required action, due date).`,
 
 var kevListCmd = &cobra.Command{
 	Use:   "list",
-	Short: "List the full Vulnetix KEV catalogue (JSON or CSV)",
-	Long: `List every CVE in the Vulnetix KEV catalogue.
+	Short: "List the full Vulnesis KEV catalogue (JSON or CSV)",
+	Long: `List every CVE in the Vulnesis KEV catalogue.
 
 Filter by qualifying reason:
 
@@ -113,7 +113,7 @@ Use ` + "`vulnesis vdb kev reasons`" + ` to see the full list of qualifying reas
 
 var kevGetCmd = &cobra.Command{
 	Use:   "get <CVE-ID>",
-	Short: "Get a single Vulnetix KEV entry by CVE ID",
+	Short: "Get a single Vulnesis KEV entry by CVE ID",
 	Args:  cobra.ExactArgs(1),
 	RunE:  runKevGet,
 }
@@ -137,7 +137,7 @@ var kevSourcesCmd = &cobra.Command{
 
 var kevReasonsCmd = &cobra.Command{
 	Use:   "reasons",
-	Short: "List valid Vulnetix KEV qualifying-reason enum values",
+	Short: "List valid Vulnesis KEV qualifying-reason enum values",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		for _, r := range validKevReasons {
 			fmt.Fprintln(cmd.OutOrStdout(), r)
@@ -148,7 +148,7 @@ var kevReasonsCmd = &cobra.Command{
 
 var kevDownloadCmd = &cobra.Command{
 	Use:   "download",
-	Short: "Download the Vulnetix KEV catalogue as CSV (alias for `list --format csv`)",
+	Short: "Download the Vulnesis KEV catalogue as CSV (alias for `list --format csv`)",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		kevFormat = "csv"
 		if kevOutput == "" {
@@ -215,7 +215,7 @@ func runKevList(cmd *cobra.Command, args []string) error {
 	}
 	body, err := client.VulnetixKevList(params)
 	if err != nil {
-		return fmt.Errorf("fetch Vulnetix KEV: %w", err)
+		return fmt.Errorf("fetch Vulnesis KEV: %w", err)
 	}
 	printRateLimit(client)
 	recordVDBQuery("kev-list", fmt.Sprintf("format=%s reasons=%s include=%s",
@@ -313,9 +313,9 @@ func init() {
 			"KEV source to include (repeatable; one of CISA, vulnetix, enisa, vulncheck). "+
 				"When omitted with --format json, the unified /v2/kev surface returns all four.")
 		c.Flags().BoolVar(&kevIncludeCisa, "include-cisa", false,
-			"Fold the CISA KEV catalogue into the Vulnetix export (rows carry source=cisa)")
+			"Fold the CISA KEV catalogue into the Vulnesis export (rows carry source=cisa)")
 		c.Flags().BoolVar(&kevIncludeEnisa, "include-enisa", false,
-			"Fold ENISA's EU KEV catalogue into the Vulnetix export (rows carry source=enisa)")
+			"Fold ENISA's EU KEV catalogue into the Vulnesis export (rows carry source=enisa)")
 	}
 	kevGetCmd.Flags().StringVarP(&kevOutput, "output", "o", "",
 		"Write the entry JSON to this file instead of stdout")

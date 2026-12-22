@@ -1,18 +1,19 @@
  ✖ SAST 4 findings in 2 files          2 need action · 2 can wait
    2 rules need action · 1427 of 1899 rules ran
 
- NEEDS ACTION · 2 rules · 2 places · production code
- ────────────────────────────────────────────────────────────────────────────────────────────────
- ● CRITICAL  VNX-SEC-001   AWS access key ID found                              config/prod.env:7
+ NEEDS ACTION · 2 rules · 2 places · production code ───────────────────────────────────────────
+
+ ◆ CRITICAL  VNX-SEC-001     AWS access key ID found                            config/prod.env:7
              the matched value is not shown
 
- ● HIGH      VNX-PY-004    yaml.load() without SafeLoader                            src/app.py:5
+ ▲ HIGH      VNX-PY-004      yaml.load() without SafeLoader                          src/app.py:5
                 5 │     data = yaml.load(doc)
 
- CAN WAIT · 1 rule · 2 places · medium and low
- ────────────────────────────────────────────────────────────────────────────────────────────────
- ● LOW       VNX-1117      Function without docstring summary                         2 in 1 file
+ CAN WAIT · 1 rule · 2 places · medium and low ─────────────────────────────────────────────────
 
- NEXT
-   vulnesis secrets --explain VNX-SEC-001  the rule, why it matters, and the matched code
+ ○ LOW       VNX-1117        Function without docstring summary                       2 in 1 file
+
+ NEXT ──────────────────────────────────────────────────────────────────────────────────────────
+
+   vulnesis secrets --explain VNX-SEC-001  why it matters, and the matched code
    vulnesis sast --explain VNX-PY-004      the next rule to look at

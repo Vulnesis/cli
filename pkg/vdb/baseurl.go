@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/pkg/auth"
 	"github.com/vulnesis/cli/pkg/brand"
 )
@@ -104,7 +105,7 @@ func validBaseURL(raw, from string) string {
 	u, err := ValidateBaseURL(raw)
 	if err != nil {
 		if _, seen := warnOnce.LoadOrStore(from+"\x00"+raw, true); !seen {
-			fmt.Fprintf(os.Stderr, "warning: ignoring %s: %v\n", from, err)
+			notice.Warnf(os.Stderr, "ignoring %s: %v", from, err)
 		}
 		return ""
 	}

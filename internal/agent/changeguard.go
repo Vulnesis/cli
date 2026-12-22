@@ -106,7 +106,7 @@ func (r Runner) changeGuard(ctx context.Context, p Payload) Response {
 			Event:    p.HookEventName,
 			Decision: Inform,
 			Message: fmt.Sprintf(
-				"Vulnetix read %d files of this %s for credentials and stopped at its cap "+
+				"Vulnesis read %d files of this %s for credentials and stopped at its cap "+
 					"(%d files or %d MB). Nothing was found in what it read; the rest was not checked.",
 				len(docs), changeVerb(kind), changeGuardMaxFiles, changeGuardMaxBytes>>20),
 		}
@@ -445,7 +445,7 @@ func renderSecretFindings(kind changeKind, findings []sast.Finding, truncated bo
 	if len(findings) != 1 {
 		noun = "credentials"
 	}
-	fmt.Fprintf(&b, "Vulnetix: %d %s in the change this %s would record.\n\n",
+	fmt.Fprintf(&b, "Vulnesis: %d %s in the change this %s would record.\n\n",
 		len(findings), noun, verb)
 
 	shown := findings

@@ -65,7 +65,7 @@ Three passes, each independently skippable:
   licences  resolve components whose licence is absent or NOASSERTION, through
             deps.dev, the ecosystem registries and GitHub — the same resolvers
             'vulnesis license' uses
-  vulns     attach known vulnerabilities from the Vulnetix VDB as CycloneDX
+  vulns     attach known vulnerabilities from the Vulnesis VDB as CycloneDX
             vulnerability entries, with ratings, EPSS and KEV context
   vex       apply VEX statements from --vex, so the document carries the
             analysis as well as the findings

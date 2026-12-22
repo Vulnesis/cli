@@ -18,6 +18,7 @@ import (
 	"github.com/vulnesis/cli/internal/display"
 	"github.com/vulnesis/cli/internal/gitctx"
 	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/scanopts"
 	"github.com/vulnesis/cli/pkg/auth"
 	"github.com/vulnesis/cli/pkg/vdb"
@@ -82,7 +83,7 @@ func init() {
 	cbomCmd.Flags().Bool("no-certs", false, "Skip the certificate / key detection pass")
 	cbomCmd.Flags().Bool("no-deps", false, "Skip the crypto-library detection pass")
 	cbomCmd.Flags().String("fail-on", "none", "Exit non-zero when crypto of these PQC statuses is found: none, quantum-vulnerable, deprecated (comma-separated)")
-	cbomCmd.Flags().Bool("no-upload", false, "Do not submit the CBOM to Vulnetix (it is submitted automatically when authenticated)")
+	cbomCmd.Flags().Bool("no-upload", false, "Do not submit the CBOM to Vulnesis (it is submitted automatically when authenticated)")
 	cbomCmd.Flags().Bool("cbom-include-ignored", false, "Include files matched by .gitignore (default: gitignored paths are skipped)")
 	cbomCmd.Flags().Bool("sign", false, "Sign the CBOM with this machine's own OIDC identity (CI runners); writes .sig, .pem and .intoto.jsonl beside it")
 	// The same identity, customisation and deployment flags as cdx: a CBOM is
@@ -328,7 +329,7 @@ func reconcileCBOMMemory(rootPath string, gitCtx *gitctx.GitContext, det cyclone
 			IDPrefixes:       cbomReconcileScope(passes),
 		})
 	if vexPath, err := writeToolOpenVEX(rootPath, memory.ToolCBOM, changes); err != nil {
-		fmt.Fprintf(os.Stderr, "  warning: could not write CBOM OpenVEX: %v\n", err)
+		notice.Warnf(os.Stderr, "could not write CBOM OpenVEX: %v", err)
 	} else if vexPath != "" && !silent {
 		fmt.Fprintf(os.Stderr, "  VEX: %s\n", vexPath)
 	}
@@ -571,9 +572,9 @@ func renderCBOMTable(cmd *cobra.Command, det cyclonedx.CryptoDetections) error {
 	b.WriteString(display.Header(t, "Cryptography Bill of Materials"))
 	b.WriteByte('\n')
 	s := det.Summary
-	fmt.Fprintf(&b, "  Catalog %s — %d algorithm(s), %d certificate(s), %d library(ies)\n",
+	fmt.Fprintf(&b, "  Catalog %s: %d algorithm(s), %d certificate(s), %d library(ies)\n",
 		det.CatalogVersion, len(det.Assets), len(det.Certificates), len(det.Libraries))
-	fmt.Fprintf(&b, "  PQC posture: %d quantum-vulnerable, %d deprecated, %d hybrid, %d quantum-safe\n\n",
+	fmt.Fprintf(&b, "  PQC posture: %d quantum-vulnerable, %d deprecated, %d hybrid, %d quantum-safe\n",
 		s.QuantumVulnerable, s.Deprecated, s.Hybrid, s.QuantumSafe)
 
 	if len(det.Assets) > 0 {

@@ -1,24 +1,27 @@
 package tui
 
-import "github.com/charmbracelet/lipgloss"
+import (
+	"github.com/charmbracelet/lipgloss"
+	"github.com/vulnesis/cli/internal/palette"
+)
 
-// Exported color constants for use by other packages (e.g., internal/display).
+// Exported for use by other packages (e.g., internal/display). The values, and
+// what each colour means, are in internal/palette.
 var (
-	ColorCritical = lipgloss.Color("#FF0000")
-	ColorHigh     = lipgloss.Color("#FF8800")
-	ColorMedium   = lipgloss.Color("#FFCC00")
-	ColorLow      = lipgloss.Color("#0088FF")
-	ColorInfo     = lipgloss.Color("#888888")
-	ColorSuccess  = lipgloss.Color("#00CC00")
-	ColorError    = lipgloss.Color("#FF4444")
-	ColorMalware  = lipgloss.Color("#FF00FF")
-	ColorMuted    = lipgloss.Color("#666666")
-	ColorAccent   = lipgloss.Color("#00CCFF")
-	ColorTeal     = lipgloss.Color("#00B4B4")
+	ColorCritical = palette.Critical
+	ColorHigh     = palette.High
+	ColorMedium   = palette.Medium
+	ColorLow      = palette.Low
+	ColorInfo     = palette.Info
+	ColorSuccess  = palette.Success
+	ColorError    = palette.Error
+	ColorMalware  = palette.Malware
+	ColorMuted    = palette.Muted
+	ColorAccent   = palette.Accent
+	ColorTeal     = palette.Teal
+	ColorBrand    = palette.Brand
+	ColorOnFill   = palette.OnFill
 	ColorWhite    = lipgloss.Color("#FFFFFF")
-
-	// ColorBrand is the Vulnesis gold, picked from the terminal background.
-	ColorBrand = lipgloss.AdaptiveColor{Light: "#8A5300", Dark: "#FFC400"}
 )
 
 var (
@@ -31,17 +34,16 @@ var (
 	colorError    = ColorError
 	colorMuted    = ColorMuted
 	colorAccent   = ColorAccent
-	colorWhite    = ColorWhite
 
 	// Selected-row highlight (used by triage + resolve views)
-	lipglossSelectedStyle = lipgloss.NewStyle().Bold(true).Background(lipgloss.Color("#333333"))
+	lipglossSelectedStyle = lipgloss.NewStyle().Bold(true).Background(lipgloss.AdaptiveColor{Light: "#EAEEF4", Dark: "#101824"})
 
 	// Severity badge styles
-	styleCritical = lipgloss.NewStyle().Foreground(colorWhite).Background(colorCritical).Bold(true).Padding(0, 1)
-	styleHigh     = lipgloss.NewStyle().Foreground(colorWhite).Background(colorHigh).Bold(true).Padding(0, 1)
-	styleMedium   = lipgloss.NewStyle().Foreground(lipgloss.Color("#000000")).Background(colorMedium).Bold(true).Padding(0, 1)
-	styleLow      = lipgloss.NewStyle().Foreground(colorWhite).Background(colorLow).Padding(0, 1)
-	styleUnknown  = lipgloss.NewStyle().Foreground(colorWhite).Background(colorInfo).Padding(0, 1)
+	styleCritical = lipgloss.NewStyle().Foreground(ColorOnFill).Background(colorCritical).Bold(true).Padding(0, 1)
+	styleHigh     = lipgloss.NewStyle().Foreground(ColorOnFill).Background(colorHigh).Bold(true).Padding(0, 1)
+	styleMedium   = lipgloss.NewStyle().Foreground(ColorOnFill).Background(colorMedium).Bold(true).Padding(0, 1)
+	styleLow      = lipgloss.NewStyle().Foreground(ColorOnFill).Background(colorLow).Padding(0, 1)
+	styleUnknown  = lipgloss.NewStyle().Foreground(ColorOnFill).Background(colorInfo).Padding(0, 1)
 
 	// Layout
 	styleSummaryBar = lipgloss.NewStyle().
@@ -91,7 +93,7 @@ func SeverityStyle(severity string) lipgloss.Style {
 }
 
 // SeverityColor returns the color for a severity level.
-func SeverityColor(severity string) lipgloss.Color {
+func SeverityColor(severity string) lipgloss.TerminalColor {
 	switch severity {
 	case "critical":
 		return colorCritical

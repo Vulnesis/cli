@@ -20,13 +20,13 @@ func TestSeverityStyle_Unknown(t *testing.T) {
 func TestSeverityColor_KnownSeverities(t *testing.T) {
 	for _, sev := range []string{"critical", "high", "medium", "low"} {
 		c := SeverityColor(sev)
-		if c == "" {
+		if c == nil {
 			t.Errorf("expected non-empty color for %q", sev)
 		}
 	}
 
 	c := SeverityColor("unknown")
-	if c == "" {
+	if c == nil {
 		t.Error("expected non-empty color for unknown")
 	}
 	if c != colorInfo {
@@ -35,7 +35,7 @@ func TestSeverityColor_KnownSeverities(t *testing.T) {
 }
 
 func TestColors_Exported(t *testing.T) {
-	colors := []lipgloss.Color{
+	colors := []lipgloss.AdaptiveColor{
 		ColorCritical,
 		ColorHigh,
 		ColorMedium,
@@ -47,11 +47,12 @@ func TestColors_Exported(t *testing.T) {
 		ColorMuted,
 		ColorAccent,
 		ColorTeal,
-		ColorWhite,
+		ColorBrand,
+		ColorOnFill,
 	}
 	for _, c := range colors {
-		if c == "" {
-			t.Error("expected non-empty exported color")
+		if c.Light == "" || c.Dark == "" {
+			t.Error("expected a light and a dark value for every exported color")
 		}
 	}
 }

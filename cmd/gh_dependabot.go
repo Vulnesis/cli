@@ -60,8 +60,8 @@ var vulnetixToolKinds = []string{
 // 2. Vulnetix provider mode (vulnetix): triages vulnerability IDs and generates VEX
 var triageCmd = &cobra.Command{
 	Use:   "triage [vuln-id...]",
-	Short: "Triage vulnerabilities using GitHub alerts or Vulnetix VDB",
-	Long: `Triage vulnerabilities using either GitHub security alerts or the Vulnetix VDB.
+	Short: "Triage vulnerabilities using GitHub alerts or Vulnesis VDB",
+	Long: `Triage vulnerabilities using either GitHub security alerts or the Vulnesis VDB.
 
 Providers (-p / --provider) are: github or vulnetix (default: vulnetix).
 Sub-tools (--tool, comma-separated, or "all") select what to triage:
@@ -72,7 +72,7 @@ Sub-tools (--tool, comma-separated, or "all") select what to triage:
 When --provider=github, alerts are fetched from the GitHub API and enriched
 with VDB data. When --provider=vulnetix, vulnerability IDs are read from
 arguments / STDIN / .vulnesis memory (filtered by --tool) and triaged
-against the Vulnetix VDB with VEX output.
+against the Vulnesis VDB with VEX output.
 
 Examples:
   # GitHub Dependabot alerts only

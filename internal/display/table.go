@@ -27,10 +27,17 @@ type Column struct {
 
 // Table renders a responsive table without borders.
 // Uses spacing and alignment for visual separation, with bold headers and a thin separator.
+// The table is indented by two columns, like the section heading above it.
 func Table(term *Terminal, cols []Column, rows [][]string) string {
 	if len(rows) == 0 || len(cols) == 0 {
 		return ""
 	}
+	inner := *term
+	inner.Width = max(20, term.Width-2)
+	return indentLines(table(&inner, cols, rows), "  ")
+}
+
+func table(term *Terminal, cols []Column, rows [][]string) string {
 
 	colWidths := calculateColumnWidths(term, cols, rows)
 
@@ -86,7 +93,7 @@ func renderRow(term *Terminal, cols []Column, widths []int, cells []string, isHe
 
 		// Apply styling
 		if isHeader && term.HasColor() {
-			cell = lipgloss.NewStyle().Bold(true).Foreground(tui.ColorAccent).Render(PadRight(cell, w))
+			cell = lipgloss.NewStyle().Bold(true).Foreground(tui.ColorMuted).Render(PadRight(cell, w))
 		} else if !isHeader && col.Color != nil {
 			cell = col.Color(PadRight(cell, w))
 		} else if col.Align == AlignRight {

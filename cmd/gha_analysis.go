@@ -73,7 +73,7 @@ with required reviewers lowers it; a public repository raises it.`,
 whose version comment points elsewhere, commits that exist only in a fork of the
 action (impostor commits), archived, renamed or deleted action repositories
 (repo-jacking), action versions with a published advisory (looked up in
-Vulnetix, the community tier when not logged in), retired runtimes,
+Vulnesis, the community tier when not logged in), retired runtimes,
 typosquatted owners, actions outside the allowed-actions policy, unpinned
 container images and remote scripts piped into a shell. Resolving references
 needs a GitHub token.`,
@@ -97,7 +97,7 @@ groups open to public repositories, and webhooks. Needs an owner's token.`,
 	{"audit [path]", "Run every GitHub posture check: workflows, actions, settings and org",
 		`Run workflows, actions, settings and (with --org, or for an organisation-owned
 repository) org together, and report one result. With --upload the SARIF is
-published to Vulnetix as an IAC snapshot, where it sits next to the findings the
+published to Vulnesis as an IAC snapshot, where it sits next to the findings the
 Software Factory files from GitHub App events.`,
 		ghaudit.AllTasks},
 }
@@ -139,7 +139,7 @@ func newGHATaskCmd(spec ghaTaskSpec) *cobra.Command {
 	f.StringVar(&ghaTaskOpts.minSeverity, "min-severity", "", "Drop findings below this severity: critical, high, medium, low")
 	f.StringVar(&ghaTaskOpts.failOn, "fail-on", "", "Exit 1 when a finding is at or above this severity")
 	f.BoolVar(&ghaTaskOpts.offline, "offline", false, "Do not call the GitHub API: analyse local files only")
-	f.BoolVar(&ghaTaskOpts.upload, "upload", false, "Publish the SARIF to Vulnetix as a snapshot (needs Vulnetix credentials)")
+	f.BoolVar(&ghaTaskOpts.upload, "upload", false, "Publish the SARIF to Vulnesis as a snapshot (needs Vulnesis credentials)")
 	f.StringSliceVar(&ghaTaskOpts.rules, "rule", nil, "Only run these rule ids (repeatable)")
 	f.IntVar(&ghaTaskOpts.maxActionRefs, "max-action-refs", 40, "Most distinct uses: references to resolve through the API")
 	return c
@@ -253,7 +253,7 @@ func runGHATask(ctx context.Context, stdout, stderr io.Writer, tasks []ghaudit.T
 				if lookup := ghaAdvisoryLookup(); lookup != nil {
 					advisories = &ghtasks.Advisories{Lookup: lookup}
 				} else {
-					notes = append(notes, "no Vulnetix client: action versions were not checked for published advisories (VNX-GH-105)")
+					notes = append(notes, "no Vulnesis client: action versions were not checked for published advisories (VNX-GH-105)")
 				}
 			}
 			copts := ghaudit.CollectOptions{Repo: repo, Org: org, Ref: opt.ref, Files: files, MaxActionRefs: opt.maxActionRefs}
@@ -421,7 +421,7 @@ func countAtLeast(rep *ghaudit.Report, sev ghaudit.Severity) int {
 func ghaTaskUpload(ctx context.Context, stderr io.Writer, log *sarif.Log, root string) error {
 	client := newCliClient()
 	if client == nil {
-		return fmt.Errorf("no Vulnetix client: run 'vulnesis auth login' or set VULNESIS_ORG_ID and VULNESIS_API_KEY")
+		return fmt.Errorf("no Vulnesis client: run 'vulnesis auth login' or set VULNESIS_ORG_ID and VULNESIS_API_KEY")
 	}
 	var git *gitctx.GitContext
 	if root != "" {
@@ -436,12 +436,12 @@ func ghaTaskUpload(ctx context.Context, stderr io.Writer, log *sarif.Log, root s
 		if snapshot != "" {
 			req.IngestionSnapshotUuid = snapshot
 		} else if i > 0 {
-			return fmt.Errorf("chunk 0 returned no snapshot to append to (check your Vulnetix credentials)")
+			return fmt.Errorf("chunk 0 returned no snapshot to append to (check your Vulnesis credentials)")
 		}
 		resp, err := client.CliGitHub(ctx, env, req)
 		if err != nil {
 			if isCli404(err) {
-				return fmt.Errorf("the Vulnetix API does not accept /v2/cli.github yet: %w", err)
+				return fmt.Errorf("the Vulnesis API does not accept /v2/cli.github yet: %w", err)
 			}
 			return fmt.Errorf("upload chunk %d/%d: %w", i+1, len(chunks), err)
 		}
@@ -453,7 +453,7 @@ func ghaTaskUpload(ctx context.Context, stderr io.Writer, log *sarif.Log, root s
 		fmt.Fprintln(stderr, notPersistedReason)
 		return nil
 	}
-	fmt.Fprintf(stderr, "Published to Vulnetix: %s\n", firstNonEmptyStr(url, snapshot))
+	fmt.Fprintf(stderr, "Published to Vulnesis: %s\n", firstNonEmptyStr(url, snapshot))
 	return nil
 }
 

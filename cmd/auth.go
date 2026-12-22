@@ -37,8 +37,8 @@ var (
 // authCmd represents the auth command
 var authCmd = &cobra.Command{
 	Use:   "auth",
-	Short: "Manage Vulnetix authentication",
-	Long: `Manage authentication credentials for the Vulnetix API.
+	Short: "Manage Vulnesis authentication",
+	Long: `Manage authentication credentials for the Vulnesis API.
 
 Examples:
   # Browser Device Flow login
@@ -64,8 +64,8 @@ Examples:
 
 var authLoginCmd = &cobra.Command{
 	Use:   "login",
-	Short: "Authenticate with Vulnetix",
-	Long: `Log in to the Vulnetix API. Browser Device Flow is used by default.
+	Short: "Authenticate with Vulnesis",
+	Long: `Log in to the Vulnesis API. Browser Device Flow is used by default.
 
 Credential flags (org-scoped methods require --org-id):
   --api-key KEY        ApiKey credential from your VDB account (requires --org-id)
@@ -105,98 +105,22 @@ var authStatusCmd = &cobra.Command{
 			plan = fetchLivePlan(creds, authStatusBaseURL)
 		}
 
-		ctx.Logger.Result(display.Header(t, "Auth state"))
-		if creds != nil {
-			var secretLabel, secretValue string
-			switch creds.Method {
-			case auth.Token:
-				secretLabel = "Bearer token"
-				secretValue = maskSecret(creds.Token)
-			case auth.DirectAPIKey:
-				secretLabel = "ApiKey"
-				secretValue = maskSecret(creds.APIKey)
-			default:
-				secretLabel = "Secret"
-				secretValue = maskSecret(creds.Secret)
-			}
-			ctx.Logger.Result(display.CheckMark(t) + " " + display.Success(t, "Authenticated"))
-			ctx.Logger.Result(display.KeyValue(t, []display.KVPair{
-				{Key: "Organization", Value: creds.OrgID},
-				{Key: "Method", Value: string(creds.Method)},
-				{Key: "Source", Value: authSourceLabel(source)},
-				{Key: "Plan", Value: plan, ValueStyle: func(_ string) string { return planBadge(t, plan) }},
-				{Key: secretLabel, Value: secretValue},
-			}))
-		} else {
-			ctx.Logger.Result(display.WarningMark(t) + " " + display.Accent(t, "Community - unauthenticated (VDB only)"))
-			ctx.Logger.Result(display.KeyValue(t, []display.KVPair{
-				{Key: "Plan", Value: plan, ValueStyle: func(_ string) string { return planBadge(t, plan) }},
-			}))
+		view := authStatusView{
+			creds: creds, source: source, plan: plan,
+			apiBase: vdb.BaseURL(), apiSource: vdb.BaseURLSource(),
+			sources: auth.AllSourceStatusDetailed(),
+			addons:  liveAddonStatus(creds),
 		}
-
-		apiBase, apiSource := vdb.BaseURL(), vdb.BaseURLSource()
 		if authStatusBaseURL != "" {
-			apiBase, apiSource = trimAPIVersion(authStatusBaseURL), "--base-url"
+			view.apiBase, view.apiSource = trimAPIVersion(authStatusBaseURL), "--base-url"
 		}
-		ctx.Logger.Result(display.KeyValue(t, []display.KVPair{
-			{Key: "API", Value: apiBase + " (" + apiSource + ")"},
-		}))
-
-		ctx.Logger.Result(display.Header(t, "Credential sources"))
-		for _, s := range auth.AllSourceStatusDetailed() {
-			mark := display.Muted(t, display.CrossMark(t))
-			state := display.Muted(t, s.State)
-			switch s.State {
-			case "set":
-				mark = display.CheckMark(t)
-				state = display.Success(t, s.State)
-			case "unusable":
-				mark = display.WarningMark(t)
-				state = display.Muted(t, s.State)
-			}
-			if s.Active {
-				state = display.Success(t, "active")
-			}
-			line := fmt.Sprintf("  %s %s %s", mark, display.Bold(t, s.Label), state)
-			if s.Detail != "" {
-				line += " " + display.Muted(t, s.Detail)
-			}
-			ctx.Logger.Result(line)
-		}
-
-		ctx.Logger.Result(display.Header(t, "Package Firewall"))
-		addons := liveAddonStatus(creds)
 		if home, err := os.UserHomeDir(); err == nil {
-			groups := groupEcosystems(home, auth.PackageFirewallMachine())
-			if len(groups.Configured) > 0 {
-				ctx.Logger.Result(display.Subheader(t, "Configured"))
-				for _, eco := range groups.Configured {
-					ctx.Logger.Result(fmt.Sprintf("  %s %s %s %s",
-						display.CheckMark(t),
-						display.Success(t, eco.Ecosystem.DisplayName),
-						freeBadge(t, eco.Ecosystem),
-						display.Teal(t, eco.Path),
-					))
-				}
-			}
-			if len(groups.Available) > 0 {
-				ctx.Logger.Result(display.Subheader(t, "Available to configure"))
-				for _, eco := range groups.Available {
-					hint := addonRequires(eco.Ecosystem, plan, addons)
-					line := fmt.Sprintf("  %s %s %s",
-						display.Muted(t, "o"),
-						eco.Ecosystem.DisplayName,
-						freeBadge(t, eco.Ecosystem),
-					)
-					if hint != "" {
-						line += " " + display.Muted(t, hint)
-					}
-					ctx.Logger.Result(line)
-				}
-			}
+			view.home = home
+			view.groups = groupEcosystems(home, auth.PackageFirewallMachine())
 		} else {
-			ctx.Logger.Result("  " + display.WarningMark(t) + " " + display.Muted(t, err.Error()))
+			view.groupsErr = err
 		}
+		ctx.Logger.Result(renderAuthStatus(t, view))
 		return nil
 	},
 }
@@ -204,7 +128,7 @@ var authStatusCmd = &cobra.Command{
 var authVerifyCmd = &cobra.Command{
 	Use:   "verify",
 	Short: "Verify stored credentials are valid",
-	Long: `Verify that the stored (or provided) credentials can authenticate with the Vulnetix API.
+	Long: `Verify that the stored (or provided) credentials can authenticate with the Vulnesis API.
 
 This command does not save or modify any credentials. It's useful for CI/CD pipelines
 to validate authentication before running tasks.
@@ -795,14 +719,14 @@ func runAuthVerify(cmd *cobra.Command) error {
 	}
 	progress.Update(1, fmt.Sprintf("Loaded credentials for org %s", creds.OrgID))
 
-	progress.SetStage("Verifying credentials with Vulnetix API")
+	progress.SetStage("Verifying credentials with Vulnesis API")
 	// Validate against an authenticated VDB endpoint (same path as login), not
 	// the /uploads/* service.
 	if err := testAuth(ctx, creds, baseURL); err != nil {
 		progress.Fail("verification failed")
 		return fmt.Errorf("verification failed: %w", err)
 	}
-	progress.Update(2, "Vulnetix API accepted credentials")
+	progress.Update(2, "Vulnesis API accepted credentials")
 
 	progress.SetStage("Checking the secret with the server")
 	if err := verifySecretWithServer(creds, baseURL); err != nil {

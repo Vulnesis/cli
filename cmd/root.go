@@ -15,6 +15,7 @@ import (
 	"github.com/vulnesis/cli/internal/buildinfo"
 	"github.com/vulnesis/cli/internal/config"
 	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/update"
 	"github.com/vulnesis/cli/pkg/auth"
 	"github.com/vulnesis/cli/pkg/brand"
@@ -133,7 +134,7 @@ var rootCmd = &cobra.Command{
 	Long: `Vulnesis scans a repository for vulnerable dependencies (sca), code flaws (sast),
 secrets, IaC and container misconfigurations, licences and malware, and tells you
 which findings affect the version you run and what to change. It queries the
-Vulnetix Vulnerability Database (vdb). With an account, upload sends reports to the
+Vulnesis Vulnerability Database (vdb). With an account, upload sends reports to the
 Resolve Platform and gha publishes them to GitHub.
 
 Start with:
@@ -182,26 +183,22 @@ func runInfoTask(cmd *cobra.Command) error {
 	t := ctx.Term
 	progress := ctx.Progress("Authentication healthcheck", 6)
 
-	var b strings.Builder
-	b.WriteString(display.Bold(t, "Vulnesis CLI "+displayVersion()) + "\n")
-	b.WriteString(display.Muted(t, fmt.Sprintf("Platform: %s", config.DetectPlatform())) + "\n")
-	b.WriteString("\n" + display.Subheader(t, "Authentication Sources") + "\n")
-
+	home, _ := os.UserHomeDir()
 	anyFound := false
-
-	formatSource := func(name, dots string, status string, ok bool) {
-		mark := display.CheckMark(t)
-		if !ok {
-			mark = display.CrossMark(t)
+	verified := 0
+	var rows strings.Builder
+	add := func(label, state, detail string) {
+		rows.WriteString(authSourceRow(t, auth.SourceStatus{Label: label, State: state, Detail: detail}, home) + "\n")
+	}
+	formatSource := func(label, detail string, ok bool) {
+		if ok {
+			verified++
+			add(label, "verified", detail)
+			return
 		}
-		b.WriteString(fmt.Sprintf("  %s %s %s %s\n", name, display.Muted(t, dots), mark, status))
+		add(label, "unusable", detail)
 	}
-	formatNotSet := func(name, dots string) {
-		b.WriteString(fmt.Sprintf("  %s %s %s\n", name, display.Muted(t, dots), display.Muted(t, "not set")))
-	}
-	formatNotFound := func(name, dots string) {
-		b.WriteString(fmt.Sprintf("  %s %s %s\n", name, display.Muted(t, dots), display.Muted(t, "not found")))
-	}
+	formatNotSet := func(label string) { add(label, "not set", "") }
 
 	// 1. Check Direct API Key env vars
 	progress.SetStage("Checking Direct API Key environment credentials")
@@ -215,12 +212,12 @@ func runInfoTask(cmd *cobra.Command) error {
 			Method: auth.DirectAPIKey,
 		}
 		if err := verifyDirectAPIKey(creds); err != nil {
-			formatSource("VULNESIS_API_KEY + VULNESIS_ORG_ID (env)", "···", fmt.Sprintf("(%s)", err), false)
+			formatSource("env VULNESIS_API_KEY + VULNESIS_ORG_ID", err.Error(), false)
 		} else {
-			formatSource("VULNESIS_API_KEY + VULNESIS_ORG_ID (env)", "···", display.Muted(t, fmt.Sprintf("org: %s", envOrgID)), true)
+			formatSource("env VULNESIS_API_KEY + VULNESIS_ORG_ID", fmt.Sprintf("org: %s", envOrgID), true)
 		}
 	} else {
-		formatNotSet("VULNESIS_API_KEY + VULNESIS_ORG_ID (env)", "···")
+		formatNotSet("env VULNESIS_API_KEY + VULNESIS_ORG_ID")
 	}
 	progress.Update(1, "Checked Direct API Key environment credentials")
 
@@ -231,12 +228,12 @@ func runInfoTask(cmd *cobra.Command) error {
 	if vvdOrg != "" && vvdSecret != "" {
 		anyFound = true
 		if err := verifySigV4(vvdOrg, vvdSecret); err != nil {
-			formatSource("VVD_ORG + VVD_SECRET (env)", "···············", fmt.Sprintf("(%s)", err), false)
+			formatSource("env VVD_ORG + VVD_SECRET", err.Error(), false)
 		} else {
-			formatSource("VVD_ORG + VVD_SECRET (env)", "···············", display.Muted(t, fmt.Sprintf("org: %s", vvdOrg)), true)
+			formatSource("env VVD_ORG + VVD_SECRET", fmt.Sprintf("org: %s", vvdOrg), true)
 		}
 	} else {
-		formatNotSet("VVD_ORG + VVD_SECRET (env)", "···············")
+		formatNotSet("env VVD_ORG + VVD_SECRET")
 	}
 	progress.Update(2, "Checked SigV4 environment credentials")
 
@@ -245,40 +242,38 @@ func runInfoTask(cmd *cobra.Command) error {
 	if creds, err := loadCredentialFile(auth.StoreProject); err == nil {
 		anyFound = true
 		if verr := verifyCredentials(creds); verr != nil {
-			formatSource(".vulnesis/credentials.json (project)", "······", fmt.Sprintf("(%s)", verr), false)
+			formatSource("project .vulnesis/credentials.json", verr.Error(), false)
 		} else {
-			formatSource(".vulnesis/credentials.json (project)", "······", display.Muted(t, fmt.Sprintf("%s, org: %s", creds.Method, creds.OrgID)), true)
+			formatSource("project .vulnesis/credentials.json", fmt.Sprintf("%s, org: %s", creds.Method, creds.OrgID), true)
 		}
 	} else {
-		formatNotFound(".vulnesis/credentials.json (project)", "······")
+		formatNotSet("project .vulnesis/credentials.json")
 	}
 	progress.Update(3, "Checked project credential file")
 
 	// 4. Check home directory
 	progress.SetStage("Checking home credential file")
-	homeDir, _ := os.UserHomeDir()
-	homePath := filepath.Join(homeDir, ".vulnesis", "credentials.json")
-	homeLabel := homePath + " (home)"
+	homeLabel := "home " + filepath.Join(home, ".vulnesis", "credentials.json")
 	if creds, err := loadCredentialFile(auth.StoreHome); err == nil {
 		anyFound = true
 		if verr := verifyCredentials(creds); verr != nil {
-			formatSource(homeLabel, "···", fmt.Sprintf("(%s)", verr), false)
+			formatSource(homeLabel, verr.Error(), false)
 		} else {
-			formatSource(homeLabel, "···", display.Muted(t, fmt.Sprintf("%s, org: %s", creds.Method, creds.OrgID)), true)
+			formatSource(homeLabel, fmt.Sprintf("%s, org: %s", creds.Method, creds.OrgID), true)
 		}
 	} else {
-		formatNotFound(homeLabel, "···")
+		formatNotSet(homeLabel)
 	}
 	progress.Update(4, "Checked home credential file")
 
 	// 5. Check Package Firewall netrc
 	progress.SetStage("Checking Package Firewall netrc credentials")
 	netrc := auth.NetrcStatus()
-	netrcLabel := fmt.Sprintf("%s machine %s (netrc)", netrc.Path, auth.PackageFirewallMachine())
+	netrcLabel := fmt.Sprintf("netrc %s machine %s", netrc.Path, auth.PackageFirewallMachine())
 	switch {
 	case netrc.Found && netrc.Err != nil:
 		anyFound = true
-		formatSource(netrcLabel, "······", fmt.Sprintf("(%s)", netrc.Err), false)
+		formatSource(netrcLabel, netrc.Err.Error(), false)
 	case netrc.Found && netrc.MachineFound:
 		anyFound = true
 		creds := &auth.Credentials{
@@ -287,26 +282,32 @@ func runInfoTask(cmd *cobra.Command) error {
 			Method: auth.DirectAPIKey,
 		}
 		if verr := verifyCredentials(creds); verr != nil {
-			formatSource(netrcLabel, "······", fmt.Sprintf("(%s)", verr), false)
+			formatSource(netrcLabel, verr.Error(), false)
 		} else {
-			formatSource(netrcLabel, "······", display.Muted(t, fmt.Sprintf("%s, org: %s", creds.Method, creds.OrgID)), true)
+			formatSource(netrcLabel, fmt.Sprintf("%s, org: %s", creds.Method, creds.OrgID), true)
 		}
-	case netrc.Found:
-		formatNotFound(netrcLabel, "······")
 	default:
-		formatNotFound(netrcLabel, "······")
+		formatNotSet(netrcLabel)
 	}
 	progress.Update(5, "Checked Package Firewall netrc credentials")
 
 	// 6. Community fallback (VDB only)
 	progress.SetStage("Checking community fallback availability")
-	formatSource("Unauthenticated Community (VDB only)", "······", display.Muted(t, "available"), true)
+	add("community VDB lookups, no sign-in needed", "available", "")
 	progress.Complete("authentication healthcheck complete")
 
-	if !anyFound {
-		b.WriteString("\n" + display.Muted(t, "No credentials configured. Run 'vulnesis auth login' to get started.") + "\n")
+	var b strings.Builder
+	if bannerHidden() {
+		b.WriteString("\n  " + display.Bold(t, "Vulnesis CLI "+displayVersion()) + "  " + display.Muted(t, string(config.DetectPlatform())) + "\n")
 	}
-
+	b.WriteString("\n" + display.SectionHead(t, "Credential sources", fmt.Sprintf("%d verified", verified)) + "\n\n" + rows.String() + "\n")
+	next := []display.CommandRow{{Command: "vulnesis scan", Why: "scan this directory"}}
+	if !anyFound {
+		next = append(next, display.CommandRow{Command: "vulnesis auth login", Why: "sign in for your own quota and snapshots"})
+	}
+	next = append(next, display.CommandRow{Command: "vulnesis --help", Why: "what else it does"})
+	b.WriteString(display.Next(t, next))
+	b.WriteString("\n    " + display.Muted(t, "Docs") + "  " + display.Link(t, brand.URL("https://docs.vulnetix.com/cli/")) + "\n")
 	ctx.Logger.Result(b.String())
 	return nil
 }
@@ -415,6 +416,7 @@ func assignCommandGroups() {
 
 func Execute() error {
 	assignCommandGroups()
+	installHelp()
 	// Suppress cobra's default error printing — we handle it in main.
 	rootCmd.SilenceErrors = true
 	rootCmd.SilenceUsage = true
@@ -422,7 +424,7 @@ func Execute() error {
 	// Cobra's default template prefixes "vulnesis version ".
 	rootCmd.SetVersionTemplate("{{.Version}}\n")
 	if err := checkUnknownSubcommand(rootCmd, os.Args[1:]); err != nil {
-		fmt.Fprintln(os.Stderr, "Error:", err)
+		notice.Error(os.Stderr, err)
 		return err
 	}
 	migrateStateDirs()
@@ -452,7 +454,7 @@ func Execute() error {
 		return err
 	}
 	// For all other errors, restore normal error reporting.
-	fmt.Fprintln(os.Stderr, "Error:", err)
+	notice.Error(os.Stderr, err)
 	return err
 }
 
@@ -468,7 +470,7 @@ func startupHooks() {
 	// client. Set on every run so an in-process rerun without it clears it.
 	if strings.TrimSpace(apiURL) != "" {
 		if _, err := vdb.ValidateBaseURL(apiURL); err != nil {
-			fmt.Fprintln(os.Stderr, "Error: --api-url:", err)
+			notice.Error(os.Stderr, fmt.Errorf("--api-url: %w", err))
 			os.Exit(2)
 		}
 	}
@@ -516,7 +518,7 @@ func startupHooks() {
 }
 
 func init() {
-	rootCmd.PersistentFlags().StringVar(&orgID, "org-id", "", "Organization ID (UUID) for Vulnetix operations")
+	rootCmd.PersistentFlags().StringVar(&orgID, "org-id", "", "Organization ID (UUID) for Vulnesis operations")
 	rootCmd.PersistentFlags().StringVar(&artifacts.FlagPath, "artifact-manifest", "", "Record every file this command writes in this JSON Lines manifest (also VULNESIS_ARTIFACT_MANIFEST)")
 	rootCmd.PersistentFlags().BoolVar(&silent, "silent", false, "Suppress all log output, only print final result")
 	rootCmd.PersistentFlags().CountVarP(&verboseLevel, "verbose", "v", "Show more detail: -v adds diagnostics (rate limits, cache status, auth notes) and per-advisory version checks; -vv adds the raw evidence")

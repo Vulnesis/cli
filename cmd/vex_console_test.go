@@ -214,7 +214,7 @@ func TestRunVEXPassAppliesConsoleStatements(t *testing.T) {
 	var out bytes.Buffer
 	captureReport := captureStderr(t, func() { reportVEXPass(pass) })
 	out.WriteString(captureReport)
-	if !strings.Contains(out.String(), "from Vulnetix") || !strings.Contains(out.String(), "Vulnetix VexSource/vendor-tea") {
+	if !strings.Contains(out.String(), "from Vulnesis") || !strings.Contains(out.String(), "Vulnesis VexSource/vendor-tea") {
 		t.Errorf("report does not say where the statements came from:\n%s", out.String())
 	}
 

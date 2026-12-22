@@ -18,6 +18,7 @@ import (
 
 	"github.com/vulnesis/cli/internal/ghactx"
 	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/pkg/vdb"
 )
 
@@ -376,7 +377,7 @@ func warnOutputExtension(path, wantSuffix string) {
 	if wantSuffix == ".cdx.json" && strings.HasSuffix(lower, ".cdx") {
 		return
 	}
-	fmt.Fprintf(os.Stderr, "warning: %s does not end in %s, but this command always writes %s content\n",
+	notice.Warnf(os.Stderr, "%s does not end in %s, but this command always writes %s content",
 		path, wantSuffix, strings.TrimPrefix(wantSuffix, "."))
 }
 

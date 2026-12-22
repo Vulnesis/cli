@@ -57,7 +57,7 @@ func newAiFirewallKeyCommand() *cobra.Command {
 
 The key is encrypted server-side under a context bound to this org and provider,
 and is never returned by any API — it can only be replaced or removed. Clients
-never see it: they authenticate to the gateway with the Vulnetix API key, and the
+never see it: they authenticate to the gateway with the Vulnesis API key, and the
 gateway swaps in the provider key on the way out.
 
 A provider with no stored key refuses every request with 403 provider_key_missing.`,

@@ -271,7 +271,7 @@ func reportVEXPass(pass *VEXPassResult) {
 	// publisher's assertion about this product, not an ignore rule anyone here
 	// wrote, and it is not reported to the server as a rule application.
 	if pass.ConsoleStatements > 0 {
-		fmt.Fprintf(os.Stderr, "\nVEX: %d statement(s) from %d document(s) and %d from Vulnetix, %d hidden as VEX not affected, %d effective\n",
+		fmt.Fprintf(os.Stderr, "\nVEX: %d statement(s) from %d document(s) and %d from Vulnesis, %d hidden as VEX not affected, %d effective\n",
 			pass.Statements-pass.ConsoleStatements, pass.Documents, pass.ConsoleStatements, r.Suppressed, r.Effective)
 	} else {
 		fmt.Fprintf(os.Stderr, "\nVEX: %d statement(s) from %d document(s), %d hidden as VEX not affected, %d effective\n",
@@ -770,7 +770,7 @@ func init() {
 	vexApplyCmd.Flags().Int("fail-on-effective", -1,
 		"Exit non-zero when more than this many vulnerabilities survive VEX (-1 disables)")
 	vexApplyCmd.Flags().Bool("upload", false,
-		"Send the VEX documents to Vulnetix, which turns their false positive and won't fix statements into suppression rules")
+		"Send the VEX documents to Vulnesis, which turns their false positive and won't fix statements into suppression rules")
 
 	vexLsCmd.Flags().String("status", "",
 		"Only list statements with this status: not_affected, affected, fixed, under_investigation")
@@ -802,7 +802,7 @@ func sourceName(path string) string {
 		return "—"
 	}
 	if rest, ok := strings.CutPrefix(path, vex.ConsolePathPrefix); ok {
-		return "Vulnetix " + rest
+		return "Vulnesis " + rest
 	}
 	return filepath.Base(path)
 }
@@ -873,7 +873,7 @@ func scanConsoleVEX(enabled bool, git *gitctx.GitContext, notes io.Writer) []vex
 		repo, branch = suppress.RepoFullName(git.RemoteURLs), git.CurrentBranch
 	}
 	if data.VEXTruncated && notes != nil {
-		fmt.Fprintln(notes, "  note: Vulnetix holds more VEX statements for this repository than one reply carries; some are not applied here")
+		fmt.Fprintln(notes, "  note: Vulnesis holds more VEX statements for this repository than one reply carries; some are not applied here")
 	}
 	return consoleVEXRules(data.VEX, repo, branch)
 }
@@ -956,7 +956,7 @@ func readOrgVEX(fetch orgVEXFetch, ids []string, notes io.Writer) []vex.OrgState
 			}
 		}
 		if replied >= orgVEXReplyCap && notes != nil {
-			fmt.Fprintln(notes, "  note: Vulnetix holds more VEX statements for these findings than one reply carries; some were not checked")
+			fmt.Fprintln(notes, "  note: Vulnesis holds more VEX statements for these findings than one reply carries; some were not checked")
 		}
 	}
 	return out

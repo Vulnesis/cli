@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/notice"
 )
 
 // TerminalReporter drives the existing display.Progress activity: one live
@@ -58,9 +59,9 @@ func (r *TerminalReporter) Logf(level Level, format string, args ...any) {
 	switch level {
 	case LevelInfo:
 		fmt.Fprintf(r.out, "%s\n", msg)
+	case LevelWarn:
+		notice.Warnf(r.out, "%s", msg)
 	default:
-		// Matches the "  warning: ..." shape the scan output already used, so
-		// the extraction is not visible in the terminal.
 		fmt.Fprintf(r.out, "  %s: %s\n", level, msg)
 	}
 }

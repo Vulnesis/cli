@@ -119,10 +119,10 @@ func (a *tenantAuth) AuthorizationContext(ctx context.Context) (*authn.AuthConfi
 		case errors.Is(err, ErrNoConnection):
 			// Nothing connected for this repository: the common case, silent.
 		case errors.Is(err, ErrNoEphemeral):
-			a.say("Vulnetix holds a login for " + a.registry + " but the registry has no token service, so it cannot be used from here; using your own docker credentials")
+			a.say("Vulnesis holds a login for " + a.registry + " but the registry has no token service, so it cannot be used from here; using your own docker credentials")
 		case err != nil:
 			// err is built from the HTTP status and a code, never a credential.
-			a.say(fmt.Sprintf("could not get a registry token for %s from Vulnetix (%v); using your own docker credentials", a.registry, err))
+			a.say(fmt.Sprintf("could not get a registry token for %s from Vulnesis (%v); using your own docker credentials", a.registry, err))
 		}
 		a.tok, a.asked = nil, true
 	}

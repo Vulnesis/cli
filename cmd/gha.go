@@ -41,9 +41,9 @@ var ghaCmd = &cobra.Command{
 	Short: "GitHub Actions: publish scanner reports and analyse GitHub posture",
 	Long: `Work with GitHub and GitHub Actions.
 
-Publish a workflow run's scanner reports to Vulnetix and check what landed
+Publish a workflow run's scanner reports to Vulnesis and check what landed
 (upload, status), generate a scanner workflow (setup), and analyse GitHub
-posture with the same rules the Vulnetix Software Factory evaluates on GitHub
+posture with the same rules the Vulnesis Software Factory evaluates on GitHub
 App events:
 
   workflows   injection, privilege and trust flaws in workflow files
@@ -56,7 +56,7 @@ App events:
 // ghaUploadCmd handles uploading artifacts from GitHub Actions
 var ghaUploadCmd = &cobra.Command{
 	Use:   "upload",
-	Short: "Publish third-party scanner reports from a workflow run to Vulnetix",
+	Short: "Publish third-party scanner reports from a workflow run to Vulnesis",
 	Long: `Publish every scanner report produced by the current GitHub Actions workflow run.
 
 This command:
@@ -64,7 +64,7 @@ This command:
 2. Downloads and extracts each artifact
 3. Classifies each file as SARIF, CycloneDX or SPDX, validates it, and reports
    what it found — including exactly why a broken report was rejected
-4. Publishes each one to the Vulnetix endpoint for its scan category, attributed
+4. Publishes each one to the Vulnesis endpoint for its scan category, attributed
    to the tool that actually produced it (gosec, grype, checkov, …)
 5. Reports the ingestion snapshot for each published file
 
@@ -89,7 +89,7 @@ Example:
 // ghaStatusCmd handles checking status of uploads
 var ghaStatusCmd = &cobra.Command{
 	Use:   "status",
-	Short: "Report what a workflow run published to Vulnetix",
+	Short: "Report what a workflow run published to Vulnesis",
 	Long: `Report the scan results a ` + "`vulnesis gha upload`" + ` recorded.
 
 One publish job fans out into a separate scanner run per third-party tool, so
@@ -189,7 +189,7 @@ func runGHAUpload(cmd *cobra.Command, args []string) error {
 	}
 	env.CI = ghactx.Collect(ctx, ciOpts)
 
-	dctx.Logger.Info(display.Bold(t, "Publishing GitHub Actions scanner artifacts to Vulnetix"))
+	dctx.Logger.Info(display.Bold(t, "Publishing GitHub Actions scanner artifacts to Vulnesis"))
 	kv := []display.KVPair{{Key: "Organization", Value: orgID}}
 	if env.CI != nil {
 		kv = append(kv,
@@ -294,7 +294,7 @@ func runGHAUpload(cmd *cobra.Command, args []string) error {
 	// check. It now fails the build, which is the only way a broken pipeline
 	// gets noticed.
 	if failed > 0 {
-		return fmt.Errorf("%d of %d artifact file(s) failed to publish to Vulnetix", failed, len(results))
+		return fmt.Errorf("%d of %d artifact file(s) failed to publish to Vulnesis", failed, len(results))
 	}
 	if uploaded == 0 && ghaFailOnEmpty {
 		return fmt.Errorf("no artifact file was published (--fail-on-empty)")
@@ -486,7 +486,7 @@ func runGHAStatus(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		progress.Fail("status lookup failed")
 		if isCli404(err) {
-			return fmt.Errorf("this Vulnetix API does not support gha status (upgrade the backend): %w", err)
+			return fmt.Errorf("this Vulnesis API does not support gha status (upgrade the backend): %w", err)
 		}
 		return fmt.Errorf("failed to get status: %w", err)
 	}

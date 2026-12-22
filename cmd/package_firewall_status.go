@@ -54,7 +54,7 @@ var packageFirewallStatusCmd = &cobra.Command{
 	Use:   "status",
 	Short: "Show which package managers use the Package Firewall",
 	Long: `Show, for every supported ecosystem, whether its package manager is configured
-to use the Vulnetix Package Firewall, and whether the org holds the add-on.
+to use the Vulnesis Package Firewall, and whether the org holds the add-on.
 
 No credential, token or file content is printed. --offline skips the add-on
 lookup (entitlement "unknown").

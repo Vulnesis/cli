@@ -34,5 +34,5 @@ func noninteractiveCredentials(flagKey, flagOrg string, getenv func(string) stri
 		}
 		return &auth.Credentials{OrgID: org, Secret: secret, Method: auth.SigV4}, nil
 	}
-	return nil, fmt.Errorf("missing credentials for noninteractive login. Get your ApiKey and Org ID from your Vulnetix VDB account, then pass --api-key and --org-id (or set VULNESIS_API_KEY and VULNESIS_ORG_ID), or set VVD_ORG and VVD_SECRET for a SigV4 secret")
+	return nil, fmt.Errorf("missing credentials for noninteractive login. Get your ApiKey and Org ID from your Vulnesis VDB account, then pass --api-key and --org-id (or set VULNESIS_API_KEY and VULNESIS_ORG_ID), or set VVD_ORG and VVD_SECRET for a SigV4 secret")
 }

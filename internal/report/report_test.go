@@ -362,7 +362,7 @@ func TestDefenceStates(t *testing.T) {
 func TestHideDefencesAndFixes(t *testing.T) {
 	rep := fullReport()
 	out := RenderPackages(rep, Options{Hide: map[string]bool{"defences": true, "fixes": true}}, plainTerm(110, true))
-	if strings.Contains(out, "◆") || strings.Contains(out, "no fix") || strings.Contains(out, "→ 2.17.1") {
+	if strings.Contains(out, "◇") || strings.Contains(out, "no fix") || strings.Contains(out, "→ 2.17.1") {
 		t.Errorf("hidden parts leaked:\n%s", out)
 	}
 }

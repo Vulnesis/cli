@@ -13,16 +13,18 @@ import (
 // the output survives TERM=dumb, --ascii and a log viewer that mangles unicode.
 type glyphs struct {
 	Dot, Signal, OK, Fail, Unknown, Arrow, Defence, Sep, Rule, Ellipsis, Bar string
+	// One shape per severity, so a level reads without its colour.
+	Critical, High, Medium, Low, Info string
 }
 
 var (
-	unicodeGlyphs = glyphs{"●", "▲", "✔", "✖", "?", "→", "◆", "·", "─", "…", "│"}
-	asciiGlyphs   = glyphs{"*", "^", "+", "x", "?", "->", "#", "|", "-", "...", "|"}
+	unicodeGlyphs = glyphs{"●", "▲", "✔", "✖", "?", "→", "◇", "·", "─", "…", "│", "◆", "▲", "●", "○", "·"}
+	asciiGlyphs   = glyphs{"*", "^", "+", "x", "?", "->", "#", "|", "-", "...", "|", "!", "^", "*", "-", "."}
 )
 
 // purple marks defences. It is deliberately not one of the severity colours: a
 // defence is a different kind of thing from a finding.
-var purple = lipgloss.Color("#AF87FF")
+var purple = tui.ColorMalware
 
 // Style draws text for one terminal. With colour off every method returns its
 // input unchanged, so tests and pipes see exactly the characters, no escapes.
@@ -89,8 +91,87 @@ func (s *Style) Warn(t string) string { return s.paint(tui.ColorMedium, false, t
 // Hot is the orange used for "no fix" and strong signals.
 func (s *Style) Hot(t string) string { return s.paint(tui.ColorHigh, true, t) }
 
-// Cmd is a command the reader can run.
-func (s *Style) Cmd(t string) string { return s.paint(tui.ColorAccent, false, t) }
+// Cmd is a command the reader can run: bold, in the terminal's own colour.
+func (s *Style) Cmd(t string) string { return s.Bold(t) }
+
+// Label is a section label, in the brand gold.
+func (s *Style) Label(t string) string { return s.paint(tui.ColorBrand, true, t) }
+
+// Section closes a section head: a rule runs from the head to the right
+// edge, and a blank line follows.
+func (s *Style) Section(head string) string {
+	width := s.Width
+	if width > 97 {
+		width = 97
+	}
+	if room := width - 1 - vis(head) - 1; room >= 4 {
+		head += " " + s.Dim(strings.Repeat(s.G.Rule, room))
+	}
+	return head + "\n\n"
+}
+
+// Parts joins short phrases with the separator and breaks the line before a
+// phrase that would run past the terminal's edge, so a head never wraps
+// mid-phrase. Every line starts with indent.
+func (s *Style) Parts(indent string, parts []string, paint func(string) string) string {
+	sep := " " + s.G.Sep + " "
+	var b strings.Builder
+	line := ""
+	for _, p := range parts {
+		switch {
+		case line == "":
+			line = p
+		case len(indent)+display.Width(line)+display.Width(sep)+display.Width(p) > s.Width-1:
+			b.WriteString(indent + paint(line) + "\n")
+			line = p
+		default:
+			line += sep + p
+		}
+	}
+	if line != "" {
+		b.WriteString(indent + paint(line) + "\n")
+	}
+	return b.String()
+}
+
+// Sentence wraps running text at word boundaries to the terminal's width.
+func (s *Style) Sentence(indent, text string, paint func(string) string) string {
+	var b strings.Builder
+	line := ""
+	for _, w := range strings.Fields(text) {
+		if line != "" && len(indent)+display.Width(line)+1+display.Width(w) > s.Width-1 {
+			b.WriteString(indent + paint(line) + "\n")
+			line = w
+			continue
+		}
+		if line != "" {
+			line += " "
+		}
+		line += w
+	}
+	if line != "" {
+		b.WriteString(indent + paint(line) + "\n")
+	}
+	return b.String()
+}
+
+// SevGlyph is the shape that stands for a severity.
+func (s *Style) SevGlyph(level string) string {
+	switch scaview.NormaliseSeverity(level) {
+	case "critical":
+		return s.G.Critical
+	case "high":
+		return s.G.High
+	case "medium":
+		return s.G.Medium
+	case "low":
+		return s.G.Low
+	}
+	return s.G.Info
+}
+
+// SevDot is the severity's shape in its colour.
+func (s *Style) SevDot(level string) string { return s.Sev(level, s.SevGlyph(level)) }
 
 // Path is a file path.
 func (s *Style) Path(t string) string { return s.paint(tui.ColorTeal, false, t) }

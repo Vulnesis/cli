@@ -21,7 +21,7 @@ var rawCmd = &cobra.Command{
 
 Use cases (forensic / chain-of-custody):
   - Reproduce a vendor's published advisory exactly as it was at ingest time.
-  - Audit how Vulnetix derived a particular CVE record.
+  - Audit how Vulnesis derived a particular CVE record.
   - Re-verify CVSS / SSVC scoring from raw inputs.
 
   vulnesis vdb raw sources                                # enumerate available sources

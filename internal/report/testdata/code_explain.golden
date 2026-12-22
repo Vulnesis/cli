@@ -1,5 +1,5 @@
 
- VNX-PY-004  ● HIGH  yaml.load() without SafeLoader
+ VNX-PY-004  ▲ HIGH  yaml.load() without SafeLoader
  sast · 1 place · CWE-502
 
  WHY IT MATTERS
@@ -11,5 +11,6 @@
    src/app.py                                                                                   1
          5 │     data = yaml.load(doc)
 
- NEXT
+ NEXT ──────────────────────────────────────────────────────────────────────────────────────────
+
    vulnesis scan  back to every rule

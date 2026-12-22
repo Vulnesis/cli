@@ -118,8 +118,13 @@ func bannerLines(t *display.Terminal, width int, unicode bool, s bannerStatus) [
 	return lines
 }
 
+// bannerHidden reports whether this run prints no banner.
+func bannerHidden() bool {
+	return noBanner || silent || AgentHookActive() || os.Getenv("CI") == "true" || os.Getenv("DO_NOT_TRACK") == "1"
+}
+
 func printBanner(cmd *cobra.Command) {
-	if noBanner || silent || AgentHookActive() || os.Getenv("CI") == "true" || os.Getenv("DO_NOT_TRACK") == "1" {
+	if bannerHidden() {
 		return
 	}
 

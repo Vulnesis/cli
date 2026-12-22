@@ -77,7 +77,7 @@ func annotationMessage(p Package) string {
 func StepSummary(r Report) string {
 	c := r.Counts()
 	var b strings.Builder
-	b.WriteString("## Vulnetix scan\n\n")
+	b.WriteString("## Vulnesis scan\n\n")
 	// Nothing found is not "clean" when part of the answer is missing, here as
 	// in every other view: the step summary is what a reviewer reads.
 	unresolved := len(r.Meta.Unresolved)

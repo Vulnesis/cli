@@ -29,7 +29,7 @@ import (
 var apiCmd = &cobra.Command{
 	Use:   "api",
 	Short: "Find and upload OpenAPI and Swagger descriptions",
-	Long:  "Discover the OpenAPI and Swagger descriptions in a repository and upload them so Vulnetix can inventory your API surface and correlate it with findings.",
+	Long:  "Discover the OpenAPI and Swagger descriptions in a repository and upload them so Vulnesis can inventory your API surface and correlate it with findings.",
 }
 
 var apiDiscoverCmd = &cobra.Command{

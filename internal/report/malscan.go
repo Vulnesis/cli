@@ -275,11 +275,11 @@ func RenderMalscan(m MalscanReport, o Options, t *display.Terminal) string {
 }
 
 func malSection(s *Style, title, note string) string {
-	head := " " + s.Bold(title)
+	head := " " + s.Label(title)
 	if note != "" && s.Width >= tierCompact {
 		head += s.Dim(" " + s.G.Sep + " " + note)
 	}
-	return head + "\n " + s.Rule(s.Width-2) + "\n"
+	return s.Section(head)
 }
 
 func commas(n int) string {
@@ -313,7 +313,7 @@ func ecosystemTally(ts []MalscanTarget) []string {
 
 func renderMalPackage(p *malPackage, o Options, s *Style) string {
 	var b strings.Builder
-	dot := s.Sev(p.severity, s.G.Dot)
+	dot := s.SevDot(p.severity)
 	sev := s.Sev(p.severity, SevWord(p.severity))
 	name := p.eco + "  " + p.name
 	if s.Width < tierCompact {
@@ -404,7 +404,8 @@ func notCheckedRows(m MalscanReport, v malView, s *Style) string {
 		b.WriteString("   " + pad(k, 14) + why + "\n")
 	}
 	if !m.IncludeHome {
-		b.WriteString("   " + pad("home caches", 14) + "~/.npm, ~/go/pkg/mod and the other caches, which your tools install from next time\n")
+		line := s.Sentence(strings.Repeat(" ", 17), "~/.npm, ~/go/pkg/mod and the other caches, which your tools install from next time", func(t string) string { return t })
+		b.WriteString("   " + pad("home caches", 14) + strings.TrimLeft(line, " "))
 	}
 	return b.String()
 }

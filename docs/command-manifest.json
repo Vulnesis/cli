@@ -1,7 +1,7 @@
 {
   "commands": {
     "agent": {
-      "short": "Wire AI coding agents to Vulnetix",
+      "short": "Wire AI coding agents to Vulnesis",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -68,7 +68,7 @@
       ]
     },
     "agent install": {
-      "short": "Wire the coding agents on this machine to Vulnetix",
+      "short": "Wire the coding agents on this machine to Vulnesis",
       "flags": [
         "agent",
         "api-url",
@@ -85,7 +85,7 @@
       ]
     },
     "ai-firewall": {
-      "short": "Wire AI clients to the Vulnetix AI Firewall and manage its policy",
+      "short": "Wire AI clients to the Vulnesis AI Firewall and manage its policy",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -663,7 +663,7 @@
       ]
     },
     "auth": {
-      "short": "Manage Vulnetix authentication",
+      "short": "Manage Vulnesis authentication",
       "flags": [
         "api-key",
         "api-url",
@@ -690,7 +690,7 @@
       ]
     },
     "auth login": {
-      "short": "Authenticate with Vulnetix",
+      "short": "Authenticate with Vulnesis",
       "flags": [
         "api-key",
         "api-url",
@@ -1090,7 +1090,7 @@
       ]
     },
     "config": {
-      "short": "Manage Vulnetix configuration",
+      "short": "Manage Vulnesis configuration",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -1153,7 +1153,7 @@
       ]
     },
     "config get": {
-      "short": "Show Vulnetix configuration",
+      "short": "Show Vulnesis configuration",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -1306,7 +1306,7 @@
       ]
     },
     "config set": {
-      "short": "Set Vulnetix configuration",
+      "short": "Set Vulnesis configuration",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -1974,7 +1974,7 @@
       ]
     },
     "gha publish campaigns": {
-      "short": "Mirror Vulnetix remediation campaigns as GitHub security campaigns",
+      "short": "Mirror Vulnesis remediation campaigns as GitHub security campaigns",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -2104,7 +2104,7 @@
       ]
     },
     "gha status": {
-      "short": "Report what a workflow run published to Vulnetix",
+      "short": "Report what a workflow run published to Vulnesis",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -2122,7 +2122,7 @@
       ]
     },
     "gha upload": {
-      "short": "Publish third-party scanner reports from a workflow run to Vulnetix",
+      "short": "Publish third-party scanner reports from a workflow run to Vulnesis",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -2686,7 +2686,7 @@
       ]
     },
     "lsp": {
-      "short": "Run the Vulnetix language server (LSP over stdio)",
+      "short": "Run the Vulnesis language server (LSP over stdio)",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -2732,7 +2732,7 @@
       ]
     },
     "package-firewall": {
-      "short": "Configure Vulnetix Package Firewall",
+      "short": "Configure Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -2774,7 +2774,7 @@
       ]
     },
     "package-firewall alpine": {
-      "short": "Configure Alpine to use Vulnetix Package Firewall",
+      "short": "Configure Alpine to use Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -2791,7 +2791,7 @@
       ]
     },
     "package-firewall aur": {
-      "short": "Configure Arch Linux to use Vulnetix Package Firewall",
+      "short": "Configure Arch Linux to use Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -2808,7 +2808,7 @@
       ]
     },
     "package-firewall cargo": {
-      "short": "Configure Cargo to use Vulnetix Package Firewall",
+      "short": "Configure Cargo to use Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -2825,7 +2825,7 @@
       ]
     },
     "package-firewall chef": {
-      "short": "Configure Chef to use Vulnetix Package Firewall",
+      "short": "Configure Chef to use Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -2842,7 +2842,7 @@
       ]
     },
     "package-firewall composer": {
-      "short": "Configure Composer to use Vulnetix Package Firewall",
+      "short": "Configure Composer to use Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -2859,7 +2859,7 @@
       ]
     },
     "package-firewall conan": {
-      "short": "Configure Conan to use Vulnetix Package Firewall",
+      "short": "Configure Conan to use Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -2876,7 +2876,7 @@
       ]
     },
     "package-firewall conda": {
-      "short": "Configure Conda to use Vulnetix Package Firewall",
+      "short": "Configure Conda to use Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -2893,7 +2893,7 @@
       ]
     },
     "package-firewall cran": {
-      "short": "Configure CRAN to use Vulnetix Package Firewall",
+      "short": "Configure CRAN to use Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -2910,7 +2910,7 @@
       ]
     },
     "package-firewall debian": {
-      "short": "Configure Debian / Ubuntu to use Vulnetix Package Firewall",
+      "short": "Configure Debian / Ubuntu to use Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -2927,7 +2927,7 @@
       ]
     },
     "package-firewall docker": {
-      "short": "Configure Docker / OCI to use Vulnetix Package Firewall",
+      "short": "Configure Docker / OCI to use Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -2944,7 +2944,7 @@
       ]
     },
     "package-firewall gem": {
-      "short": "Configure RubyGems to use Vulnetix Package Firewall",
+      "short": "Configure RubyGems to use Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -2961,7 +2961,7 @@
       ]
     },
     "package-firewall go": {
-      "short": "Configure Go to use Vulnetix Package Firewall",
+      "short": "Configure Go to use Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -2979,7 +2979,7 @@
       ]
     },
     "package-firewall go-dev": {
-      "short": "Configure pkgsite-cli to use Vulnetix Package Firewall",
+      "short": "Configure pkgsite-cli to use Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -2996,7 +2996,7 @@
       ]
     },
     "package-firewall helm": {
-      "short": "Configure Helm to use Vulnetix Package Firewall",
+      "short": "Configure Helm to use Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -3013,7 +3013,7 @@
       ]
     },
     "package-firewall hex": {
-      "short": "Configure Hex to use Vulnetix Package Firewall",
+      "short": "Configure Hex to use Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -3030,7 +3030,7 @@
       ]
     },
     "package-firewall homebrew": {
-      "short": "Configure Homebrew to use Vulnetix Package Firewall",
+      "short": "Configure Homebrew to use Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -3047,7 +3047,7 @@
       ]
     },
     "package-firewall julia": {
-      "short": "Configure Julia to use Vulnetix Package Firewall",
+      "short": "Configure Julia to use Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -3064,7 +3064,7 @@
       ]
     },
     "package-firewall maven": {
-      "short": "Configure Maven to use Vulnetix Package Firewall",
+      "short": "Configure Maven to use Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -3081,7 +3081,7 @@
       ]
     },
     "package-firewall npm": {
-      "short": "Configure npm to use Vulnetix Package Firewall",
+      "short": "Configure npm to use Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -3098,7 +3098,7 @@
       ]
     },
     "package-firewall nuget": {
-      "short": "Configure NuGet to use Vulnetix Package Firewall",
+      "short": "Configure NuGet to use Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -3115,7 +3115,7 @@
       ]
     },
     "package-firewall pub": {
-      "short": "Configure pub.dev to use Vulnetix Package Firewall",
+      "short": "Configure pub.dev to use Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -3132,7 +3132,7 @@
       ]
     },
     "package-firewall pypi": {
-      "short": "Configure PyPI to use Vulnetix Package Firewall",
+      "short": "Configure PyPI to use Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -3149,7 +3149,7 @@
       ]
     },
     "package-firewall rpm": {
-      "short": "Configure RPM to use Vulnetix Package Firewall",
+      "short": "Configure RPM to use Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -3183,7 +3183,7 @@
       ]
     },
     "package-firewall terraform": {
-      "short": "Configure Terraform to use Vulnetix Package Firewall",
+      "short": "Configure Terraform to use Vulnesis Package Firewall",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -3200,7 +3200,7 @@
       ]
     },
     "package-firewall uninstall": {
-      "short": "Remove Vulnetix Package Firewall configuration",
+      "short": "Remove Vulnesis Package Firewall configuration",
       "flags": [
         "all",
         "api-url",
@@ -3237,7 +3237,7 @@
       ]
     },
     "pix install": {
-      "short": "Install Vulnetix skills into Pix",
+      "short": "Install Vulnesis skills into Pix",
       "flags": [
         "agent",
         "api-url",
@@ -3732,7 +3732,7 @@
       ]
     },
     "skills": {
-      "short": "Manage Vulnetix agent skills",
+      "short": "Manage Vulnesis agent skills",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -3753,7 +3753,7 @@
       ]
     },
     "skills check": {
-      "short": "Check installed Vulnetix skills",
+      "short": "Check installed Vulnesis skills",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -3767,7 +3767,7 @@
       ]
     },
     "skills install": {
-      "short": "Install Vulnetix skills for supported agents",
+      "short": "Install Vulnesis skills for supported agents",
       "flags": [
         "agent",
         "api-url",
@@ -3783,7 +3783,7 @@
       ]
     },
     "skills prune": {
-      "short": "Remove Vulnetix skills the current release no longer ships",
+      "short": "Remove Vulnesis skills the current release no longer ships",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -3798,7 +3798,7 @@
       ]
     },
     "skills uninstall": {
-      "short": "Uninstall Vulnetix skills",
+      "short": "Uninstall Vulnesis skills",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -3812,7 +3812,7 @@
       ]
     },
     "skills update": {
-      "short": "Update installed Vulnetix skills",
+      "short": "Update installed Vulnesis skills",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -4273,7 +4273,7 @@
       ]
     },
     "triage": {
-      "short": "Triage vulnerabilities using GitHub alerts or Vulnetix VDB",
+      "short": "Triage vulnerabilities using GitHub alerts or Vulnesis VDB",
       "flags": [
         "all",
         "api-url",
@@ -4335,7 +4335,7 @@
       ]
     },
     "upload": {
-      "short": "Publish a scanner's report to Vulnetix",
+      "short": "Publish a scanner's report to Vulnesis",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -4359,7 +4359,7 @@
       ]
     },
     "vdb": {
-      "short": "Interact with the Vulnetix Vulnerability Database (VDB) API",
+      "short": "Interact with the Vulnesis Vulnerability Database (VDB) API",
       "flags": [
         "api-key",
         "api-url",
@@ -6427,7 +6427,7 @@
       ]
     },
     "vdb kev": {
-      "short": "Access the Vulnetix KEV (Known Exploited Vulnerabilities) catalogue",
+      "short": "Access the Vulnesis KEV (Known Exploited Vulnerabilities) catalogue",
       "flags": [
         "api-key",
         "api-url",
@@ -6475,7 +6475,7 @@
       ]
     },
     "vdb kev download": {
-      "short": "Download the Vulnetix KEV catalogue as CSV (alias for `list --format csv`)",
+      "short": "Download the Vulnesis KEV catalogue as CSV (alias for `list --format csv`)",
       "flags": [
         "all",
         "api-key",
@@ -6525,7 +6525,7 @@
       ]
     },
     "vdb kev get": {
-      "short": "Get a single Vulnetix KEV entry by CVE ID",
+      "short": "Get a single Vulnesis KEV entry by CVE ID",
       "flags": [
         "api-key",
         "api-url",
@@ -6577,7 +6577,7 @@
       ]
     },
     "vdb kev list": {
-      "short": "List the full Vulnetix KEV catalogue (JSON or CSV)",
+      "short": "List the full Vulnesis KEV catalogue (JSON or CSV)",
       "flags": [
         "all",
         "api-key",
@@ -6627,7 +6627,7 @@
       ]
     },
     "vdb kev reasons": {
-      "short": "List valid Vulnetix KEV qualifying-reason enum values",
+      "short": "List valid Vulnesis KEV qualifying-reason enum values",
       "flags": [
         "api-key",
         "api-url",

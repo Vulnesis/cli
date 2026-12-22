@@ -47,26 +47,26 @@ var (
 
 var ghaPublishCampaignsCmd = &cobra.Command{
 	Use:   "campaigns",
-	Short: "Mirror Vulnetix remediation campaigns as GitHub security campaigns",
-	Long: `Mirror Vulnetix remediation campaigns (Pro) as GitHub security campaigns
+	Short: "Mirror Vulnesis remediation campaigns as GitHub security campaigns",
+	Long: `Mirror Vulnesis remediation campaigns (Pro) as GitHub security campaigns
 (POST /orgs/{org}/campaigns).
 
-Each active Vulnetix campaign becomes "[Vulnetix] <name>". Its open items are
+Each active Vulnesis campaign becomes "[Vulnetix] <name>". Its open items are
 matched to the organization's open code scanning alerts: an alert belongs to an
 item when its rule id is the item's finding id (and, for a package, the alert
 names it). Publish code scanning first so the alerts exist. The campaign ends
-at the Vulnetix deadline, or --default-days days from creation, and its contact
-link is the Vulnetix campaign.
+at the Vulnesis deadline, or --default-days days from creation, and its contact
+link is the Vulnesis campaign.
 
-A description marker ties the GitHub campaign to the Vulnetix one, so a later
-run updates it instead of adding another, and closes it once the Vulnetix
+A description marker ties the GitHub campaign to the Vulnesis one, so a later
+run updates it instead of adding another, and closes it once the Vulnesis
 campaign is completed or archived. GitHub cannot change a campaign's alerts
 after it is created; --recreate-on-scope-change closes the campaign and creates
-a new one when the Vulnetix cohort has changed.
+a new one when the Vulnesis cohort has changed.
 
 Two credentials are needed:
 
-  Vulnetix  the same credentials as the other commands: 'vulnesis auth login',
+  Vulnesis  the same credentials as the other commands: 'vulnesis auth login',
             or VULNESIS_API_KEY and VULNESIS_ORG_ID (an owner or admin, or an
             admin service account), or VULNESIS_API_TOKEN (an Authentik access
             token). Only reads happen here.
@@ -357,7 +357,7 @@ func runCampaignsPublish(ctx context.Context, o campaignsOptions, w io.Writer) e
 		cur, dupes := current(byUUID[c.UUID])
 		if c.Closed() {
 			if cur != nil && cur.State == github.CampaignOpen {
-				if err := patch(*cur, github.CampaignPatch{State: github.CampaignClosed}, "closed (Vulnetix campaign "+strings.ToLower(c.Status)+")"); err != nil {
+				if err := patch(*cur, github.CampaignPatch{State: github.CampaignClosed}, "closed (Vulnesis campaign "+strings.ToLower(c.Status)+")"); err != nil {
 					failed = append(failed, c.Name)
 					fmt.Fprintf(w, "  campaigns: close %q: %v\n", c.Name, err)
 				}
@@ -429,7 +429,7 @@ func runCampaignsPublish(ctx context.Context, o campaignsOptions, w io.Writer) e
 			}
 			if prev != "" && prev != hash {
 				if !o.Recreate {
-					fmt.Fprintf(w, "  campaigns: #%d (%s): the Vulnetix cohort changed and GitHub cannot change a campaign's alerts; pass --recreate-on-scope-change to replace it\n", cur.Number, cur.Name)
+					fmt.Fprintf(w, "  campaigns: #%d (%s): the Vulnesis cohort changed and GitHub cannot change a campaign's alerts; pass --recreate-on-scope-change to replace it\n", cur.Number, cur.Name)
 				} else {
 					// Create the replacement first, so a failure leaves the old
 					// campaign running rather than none.
@@ -494,9 +494,9 @@ func sameInstant(s string, t time.Time) bool {
 func init() {
 	f := ghaPublishCampaignsCmd.Flags()
 	f.StringVar(&campOrg, "org", "", "GitHub organization (default: GITHUB_REPOSITORY_OWNER)")
-	f.BoolVar(&campRecreate, "recreate-on-scope-change", false, "Close and recreate a GitHub campaign whose Vulnetix cohort changed (GitHub cannot change a campaign's alerts)")
-	f.BoolVar(&campDryRun, "dry-run", false, "Read from Vulnetix and GitHub and print what would change; write nothing")
-	f.IntVar(&campDefaultDays, "default-days", 90, "Days until a campaign with no Vulnetix deadline ends")
+	f.BoolVar(&campRecreate, "recreate-on-scope-change", false, "Close and recreate a GitHub campaign whose Vulnesis cohort changed (GitHub cannot change a campaign's alerts)")
+	f.BoolVar(&campDryRun, "dry-run", false, "Read from Vulnesis and GitHub and print what would change; write nothing")
+	f.IntVar(&campDefaultDays, "default-days", 90, "Days until a campaign with no Vulnesis deadline ends")
 	ghaPublishCmd.AddCommand(ghaPublishCampaignsCmd)
 }
 

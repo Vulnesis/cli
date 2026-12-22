@@ -21,6 +21,7 @@ import (
 	autofix "github.com/vulnesis/cli/internal/fix"
 	"github.com/vulnesis/cli/internal/gitctx"
 	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/scan"
 	"github.com/vulnesis/cli/internal/triage"
 	"github.com/vulnesis/cli/pkg/vdb"
@@ -709,7 +710,7 @@ func postAutofixVEXToSnapshot(snapshotUuid string, persisted []vdb.CliFindingRes
 		Results:               rows,
 	})
 	if err != nil {
-		fmt.Fprintf(w, "  warning: autofix VEX publish failed: %v\n", err)
+		notice.Warnf(w, "autofix VEX publish failed: %v", err)
 		return
 	}
 	if resp != nil && resp.Data.VEXUrl != "" {
@@ -901,7 +902,7 @@ func postRiskAcceptedVEXToSnapshot(snapshotUuid string, persisted []vdb.CliFindi
 		Results:               rows,
 	})
 	if err != nil {
-		fmt.Fprintf(w, "  warning: risk-accepted VEX publish failed: %v\n", err)
+		notice.Warnf(w, "risk-accepted VEX publish failed: %v", err)
 		return
 	}
 	if resp != nil && resp.Data.VEXUrl != "" {

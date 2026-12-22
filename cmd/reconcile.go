@@ -1,7 +1,6 @@
 package cmd
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -9,6 +8,7 @@ import (
 	"github.com/vulnesis/cli/internal/cdx"
 	"github.com/vulnesis/cli/internal/gitctx"
 	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/triage"
 )
 
@@ -110,7 +110,7 @@ func reconcileStandalone(
 	changes := reconcileInto(mem, rootPath, gitCtx, tool, current, opts)
 
 	if err := memory.Save(vulnetixDir, mem); err != nil {
-		fmt.Fprintf(os.Stderr, "  warning: could not update memory.yaml: %v\n", err)
+		notice.Warnf(os.Stderr, "could not update memory.yaml: %v", err)
 	}
 	return changes
 }
@@ -270,7 +270,7 @@ func writeOpenVEXForPartition(rootPath string, byTool map[string][]memory.StateC
 	for fileName, changes := range byFile {
 		path, err := writeOpenVEXFile(rootPath, fileName, changes)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "  warning: could not write %s: %v\n", fileName, err)
+			notice.Warnf(os.Stderr, "could not write %s: %v", fileName, err)
 			continue
 		}
 		if path != "" {

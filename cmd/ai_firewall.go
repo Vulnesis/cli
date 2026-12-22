@@ -29,14 +29,14 @@ type aiFirewallAction struct {
 func newAiFirewallCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "ai-firewall",
-		Short: "Wire AI clients to the Vulnetix AI Firewall and manage its policy",
-		Long: brand.Text(`Manage the Vulnetix AI Firewall for the authenticated organisation.
+		Short: "Wire AI clients to the Vulnesis AI Firewall and manage its policy",
+		Long: brand.Text(`Manage the Vulnesis AI Firewall for the authenticated organisation.
 
 The firewall is a hosted OpenAI-compatible gateway:
 
     https://guardrails.vulnetix.com/{providerSlug}/{orgUuid}/v1
 
-A client points its base URL there and authenticates with the Vulnetix API key.
+A client points its base URL there and authenticates with the Vulnesis API key.
 The org's own provider key never leaves the server: the gateway applies the
 provider, model, and guardrail policy, then swaps in the provider key and
 forwards the request upstream.
@@ -302,7 +302,7 @@ func renderAiFirewallStatus(ctx *display.Context, fwctx *aiFirewallContext, dete
 	t := ctx.Term
 	var b strings.Builder
 
-	b.WriteString(display.Bold(t, "Vulnetix AI Firewall") + "\n")
+	b.WriteString(display.Bold(t, "Vulnesis AI Firewall") + "\n")
 	b.WriteString(display.KeyValue(t, []display.KVPair{
 		{Key: "Gateway", Value: fwctx.Options.Gateway},
 		{Key: "Organization", Value: fwctx.Options.OrgUUID},
@@ -409,7 +409,7 @@ Only providers the org holds a key for are wired — without one the gateway
 refuses every request with provider_key_missing, so a config pointing at it would
 only fail later.
 
-The Vulnetix API key is referenced ($` + aifw.VulnetixKeyEnv + `), never written
+The Vulnesis API key is referenced ($` + aifw.VulnetixKeyEnv + `), never written
 into a config file, unless you pass --embed-key.`,
 		RunE: runAiFirewallInstall,
 	}
@@ -726,9 +726,9 @@ func renderAiFirewallInstall(ctx *display.Context, o aifw.Options, fwctx *aiFire
 	var b strings.Builder
 
 	if dryRun {
-		b.WriteString(display.Bold(t, "Vulnetix AI Firewall install dry run") + "\n")
+		b.WriteString(display.Bold(t, "Vulnesis AI Firewall install dry run") + "\n")
 	} else {
-		b.WriteString(display.Bold(t, "Vulnetix AI Firewall install complete") + "\n")
+		b.WriteString(display.Bold(t, "Vulnesis AI Firewall install complete") + "\n")
 	}
 	b.WriteString(display.KeyValue(t, []display.KVPair{
 		{Key: "Credential source", Value: fwctx.Source},
@@ -917,9 +917,9 @@ func runAiFirewallUninstall(cmd *cobra.Command, args []string) error {
 	t := ctx.Term
 	var b strings.Builder
 	if dryRun {
-		b.WriteString(display.Bold(t, "Vulnetix AI Firewall uninstall dry run") + "\n")
+		b.WriteString(display.Bold(t, "Vulnesis AI Firewall uninstall dry run") + "\n")
 	} else {
-		b.WriteString(display.Bold(t, "Vulnetix AI Firewall uninstall complete") + "\n")
+		b.WriteString(display.Bold(t, "Vulnesis AI Firewall uninstall complete") + "\n")
 	}
 	b.WriteString(display.KeyValue(t, []display.KVPair{
 		{Key: "Clients", Value: strings.Join(clientNames(targets), ", ")},

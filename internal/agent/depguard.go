@@ -292,7 +292,7 @@ func publishedWithin(in *vdb.CliPackageInsight, days int) bool {
 // suspicious. A report about a package is neither.
 func joinSections(sections []string) string {
 	var b strings.Builder
-	b.WriteString("Vulnetix checked the dependencies this command would add.\n\n")
+	b.WriteString("Vulnesis checked the dependencies this command would add.\n\n")
 	b.WriteString(strings.Join(sections, "\n\n---\n\n"))
 	return b.String()
 }

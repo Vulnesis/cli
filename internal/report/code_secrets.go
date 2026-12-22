@@ -303,7 +303,7 @@ func renderSecrets(r CodeReport, o Options, t *display.Terminal) string {
 	}
 	sub = append(sub, "one value in several files counts once", "values are never printed")
 	if s.Width >= tierCompact {
-		fmt.Fprintf(&b, "   %s\n", s.Dim(strings.Join(sub, " "+s.G.Sep+" ")))
+		b.WriteString(s.Parts("   ", sub, s.Dim))
 	}
 
 	if len(v.rotate) > 0 {
@@ -358,11 +358,11 @@ func headLine(head, counts string, s *Style) string {
 }
 
 func secretSection(s *Style, title string, n int, note string) string {
-	head := " " + s.Bold(title) + s.Dim(" "+s.G.Sep+" "+plural(n, "credential"))
+	head := " " + s.Label(title) + s.Dim(" "+s.G.Sep+" "+plural(n, "credential"))
 	if note != "" && s.Width >= tierCompact {
 		head += s.Dim(" " + s.G.Sep + " " + note)
 	}
-	return head + "\n " + s.Rule(s.Width-2) + "\n"
+	return s.Section(head)
 }
 
 // alsoIn names the other places a credential is written.
@@ -400,7 +400,7 @@ func alsoIn(c *credential, o Options, s *Style, room int) []string {
 // other places it is written.
 func renderCredential(c *credential, group []*credential, o Options, s *Style) string {
 	var b strings.Builder
-	dot := s.Sev(c.severity, s.G.Dot)
+	dot := s.SevDot(c.severity)
 	first := credLoc(c.places[0])
 	note := c.exposure(o)
 	if s.Width < tierCompact {
@@ -420,8 +420,14 @@ func renderCredential(c *credential, group []*credential, o Options, s *Style) s
 		titleW = max(titleW, display.Width(g.title))
 		idW = max(idW, len(g.id))
 	}
-	titleW = min(titleW, 34) + 2
+	// The place is what the reader acts on, so it is never the cell that gets
+	// cut: the title gives way first.
+	locW := 0
+	for _, g := range group {
+		locW = max(locW, display.Width(credLoc(g.places[0])))
+	}
 	idW += 2
+	titleW = min(titleW, 34, max(16, codeRowWidth(s)-1-13-idW-locW-2)) + 2
 	left := " " + dot + " " + pad(s.Sev(c.severity, SevWord(c.severity)), 10) + pad(s.clip(c.title, titleW-2), titleW) + pad(s.Dim(c.id), idW)
 	b.WriteString(left + s.Path(s.clip(first, max(10, codeRowWidth(s)-1-vis(left)))) + "\n")
 	ind := indentFor(s)
@@ -508,7 +514,7 @@ func renderSteps(steps []nextStep, s *Style) string {
 		return ""
 	}
 	var b strings.Builder
-	b.WriteString("\n " + s.Bold("NEXT") + "\n")
+	b.WriteString("\n" + s.Section(" "+s.Label("NEXT")))
 	w := 0
 	for _, st := range steps {
 		w = max(w, display.Width(st.cmd))
@@ -536,7 +542,7 @@ func explainSecret(hits []CodeFinding, o Options, s *Style) string {
 		hits = append(hits, c.places...)
 	}
 	name := ruleTitle(first)
-	fmt.Fprintf(&b, "\n %s  %s  %s\n", s.Bold(first.RuleID), s.Sev(first.Severity, s.G.Dot+" "+SevWord(first.Severity)), name)
+	fmt.Fprintf(&b, "\n %s  %s  %s\n", s.Bold(first.RuleID), s.Sev(first.Severity, s.SevGlyph(first.Severity)+" "+SevWord(first.Severity)), name)
 	meta := []string{"secrets", fmt.Sprintf("%s in %s", plural(len(creds), "credential"), plural(len(hits), "place"))}
 	var oldest *credential
 	for _, c := range creds {

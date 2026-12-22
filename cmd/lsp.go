@@ -37,11 +37,11 @@ func LSPActive() bool { return lspActive }
 
 var lspCmd = &cobra.Command{
 	Use:   "lsp",
-	Short: "Run the Vulnetix language server (LSP over stdio)",
-	Long: `Run Vulnetix as a Language Server Protocol server, speaking JSON-RPC over
+	Short: "Run the Vulnesis language server (LSP over stdio)",
+	Long: `Run Vulnesis as a Language Server Protocol server, speaking JSON-RPC over
 standard input and output.
 
-Intended to be started by an editor rather than by hand. The Vulnetix VS Code
+Intended to be started by an editor rather than by hand. The Vulnesis VS Code
 extension does this automatically; other editors can point their LSP client at
 this command.
 

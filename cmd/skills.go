@@ -21,14 +21,14 @@ var (
 
 var skillsCmd = &cobra.Command{
 	Use:   "skills",
-	Short: "Manage Vulnetix agent skills",
-	Long:  `Manage the installation, checking, updating, and removal of Vulnetix skills for various AI coding assistants.`,
+	Short: "Manage Vulnesis agent skills",
+	Long:  `Manage the installation, checking, updating, and removal of Vulnesis skills for various AI coding assistants.`,
 }
 
 var skillsInstallCmd = &cobra.Command{
 	Use:   "install",
-	Short: "Install Vulnetix skills for supported agents",
-	Long: `Install Vulnetix skills into your AI coding assistant.
+	Short: "Install Vulnesis skills for supported agents",
+	Long: `Install Vulnesis skills into your AI coding assistant.
 
 By default, it auto-detects available tools and installs best effort:
   1. If 'npx' is available, runs: npx skills add --all -y Vulnetix/pix-ai-coding-assistant
@@ -49,13 +49,13 @@ You can explicitly target an agent and/or skill using --agent and --skill flags.
 
 var skillsCheckCmd = &cobra.Command{
 	Use:   "check",
-	Short: "Check installed Vulnetix skills",
-	Long:  `Check which Vulnetix skills are currently installed for supported agents.`,
+	Short: "Check installed Vulnesis skills",
+	Long:  `Check which Vulnesis skills are currently installed for supported agents.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		dc := display.FromCommand(cmd)
 		t := dc.Term
 
-		fmt.Println(display.Subheader(t, "Checking Installed Vulnetix Skills"))
+		fmt.Println(display.Subheader(t, "Checking Installed Vulnesis Skills"))
 
 		installedAgents := detectInstalledAgents()
 		if len(installedAgents) == 0 {
@@ -105,7 +105,7 @@ var skillsCheckCmd = &cobra.Command{
 		}
 
 		if !foundAny {
-			fmt.Println(display.Muted(t, "No Vulnetix skills detected in any supported agent directories."))
+			fmt.Println(display.Muted(t, "No Vulnesis skills detected in any supported agent directories."))
 		}
 
 		// What the release no longer ships, and what it ships that is not here.
@@ -138,13 +138,13 @@ func sortedSkillNames(set map[string]bool) []string {
 
 var skillsUninstallCmd = &cobra.Command{
 	Use:   "uninstall",
-	Short: "Uninstall Vulnetix skills",
-	Long:  `Uninstall Vulnetix skills from supported agents.`,
+	Short: "Uninstall Vulnesis skills",
+	Long:  `Uninstall Vulnesis skills from supported agents.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		dc := display.FromCommand(cmd)
 		t := dc.Term
 
-		fmt.Println(display.Subheader(t, "Uninstalling Vulnetix Skills"))
+		fmt.Println(display.Subheader(t, "Uninstalling Vulnesis Skills"))
 
 		if commandExists("npx") {
 			fmt.Printf("  %s Running %s...\n", display.Muted(t, "•"), display.Bold(t, "npx skills remove --all"))
@@ -175,13 +175,13 @@ var skillsUninstallCmd = &cobra.Command{
 
 var skillsUpdateCmd = &cobra.Command{
 	Use:   "update",
-	Short: "Update installed Vulnetix skills",
-	Long:  `Update installed Vulnetix skills for supported agents.`,
+	Short: "Update installed Vulnesis skills",
+	Long:  `Update installed Vulnesis skills for supported agents.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		dc := display.FromCommand(cmd)
 		t := dc.Term
 
-		fmt.Println(display.Subheader(t, "Updating Vulnetix Skills"))
+		fmt.Println(display.Subheader(t, "Updating Vulnesis Skills"))
 
 		if commandExists("npx") {
 			fmt.Printf("  %s Running %s...\n", display.Muted(t, "•"), display.Bold(t, "npx skills update"))
@@ -333,7 +333,7 @@ func runSkillsInstall(cmd *cobra.Command, _ []string) error {
 	dc := display.FromCommand(cmd)
 	t := dc.Term
 
-	fmt.Println(display.Subheader(t, "Installing Vulnetix Skills"))
+	fmt.Println(display.Subheader(t, "Installing Vulnesis Skills"))
 
 	// The release's skill list is a network lookup; validation and the
 	// installers each asked for it, so one run fetched it twice.

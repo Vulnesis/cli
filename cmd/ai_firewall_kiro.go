@@ -29,7 +29,7 @@ func newAiFirewallKiroCommand() *cobra.Command {
 		Long: `Kiro has no API key. The gateway signs in to Kiro on your organisation's
 behalf with an AWS Builder ID or IAM Identity Center sign-in kept in the
 secrets vault, and mints a short-lived Kiro access token from it for every
-request. Clients only ever send their Vulnetix API key.`,
+request. Clients only ever send their Vulnesis API key.`,
 	}
 	cmd.AddCommand(newAiFirewallKiroLoginCommand())
 	return cmd
@@ -194,8 +194,8 @@ func runAiFirewallKiroLogin(cmd *cobra.Command, _ []string) error {
 		pairs = append(pairs, display.KVPair{Key: "Profile", Value: login.ProfileARN})
 	}
 	ctx.Logger.Result(display.KeyValue(t, pairs))
-	ctx.Logger.Result("Point belai's kiro provider at the Vulnetix AI Firewall, or call " +
-		brand.URL(aifw.DefaultGatewayURL) + "/kiro/" + creds.OrgID + "/v1 with your Vulnetix API key.")
+	ctx.Logger.Result("Point belai's kiro provider at the Vulnesis AI Firewall, or call " +
+		brand.URL(aifw.DefaultGatewayURL) + "/kiro/" + creds.OrgID + "/v1 with your Vulnesis API key.")
 	return nil
 }
 

@@ -1,5 +1,5 @@
 
- VNX-GO-014  ● HIGH  Lock() without a deferred Unlock()
+ VNX-GO-014  ▲ HIGH  Lock() without a deferred Unlock()
  sast · 17 places · 15 in production code, 2 in tests
 
  WHY IT MATTERS
@@ -28,6 +28,7 @@
  ────────────────────────────────────────────────────────────────────────────────────────────────
    cmd/other_test.go 1 · cmd/root_test.go 1
 
- NEXT
+ NEXT ──────────────────────────────────────────────────────────────────────────────────────────
+
    vulnesis sast --explain VNX-GO-014 -v  every place, with its code
    vulnesis sast                          back to every rule

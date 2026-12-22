@@ -51,7 +51,7 @@ and walk a standard object graph to the exact artifact they need.
     share         control who may read a published object
     release       publish everything about a release in one command
 
-Two catalogues are built in. The default, first-party, is Vulnetix's own
+Two catalogues are built in. The default, first-party, is Vulnesis's own
 server: it lists the public records without any login. The public catalogue
 (--catalogue public) is the open source one, the most starred GitHub projects.
 It needs a credential, and when you are not logged in the CLI uses the shared

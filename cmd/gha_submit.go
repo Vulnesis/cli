@@ -125,7 +125,7 @@ func (s *ghaSubmitter) publishSARIF(res ghaFileResult, artifactName string, data
 	if tool := sarifDriver(data); isVulnetixOwnTool(tool) {
 		res.Tool = tool
 		res.Status = "skipped"
-		res.Reason = "produced by Vulnetix's own scanner; already published by the scan itself"
+		res.Reason = "produced by Vulnesis's own scanner; already published by the scan itself"
 		s.logf("  %s/%s skipped: %s", artifactName, res.File, res.Reason)
 		return res
 	}
@@ -167,7 +167,7 @@ func (s *ghaSubmitter) publishSARIF(res ghaFileResult, artifactName string, data
 	// first-party scan and double every finding count.
 	if isVulnetixOwnTool(sum.Tool.Name) {
 		res.Status = "skipped"
-		res.Reason = "produced by Vulnetix's own scanner; already published by the scan itself"
+		res.Reason = "produced by Vulnesis's own scanner; already published by the scan itself"
 		s.logf("  %s/%s skipped: %s", artifactName, res.File, res.Reason)
 		return res
 	}
@@ -407,7 +407,7 @@ func (s *ghaSubmitter) publishCycloneDX(res ghaFileResult, artifactName string, 
 	// inventory to /v2/cli.sca before writing .vulnesis/sbom.cdx.json.
 	if isVulnetixOwnTool(meta.ToolName) {
 		res.Status = "skipped"
-		res.Reason = "produced by Vulnetix's own scanner; already published by the scan itself"
+		res.Reason = "produced by Vulnesis's own scanner; already published by the scan itself"
 		s.logf("  %s/%s skipped: %s", artifactName, res.File, res.Reason)
 		return res
 	}
