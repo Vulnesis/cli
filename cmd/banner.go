@@ -12,8 +12,21 @@ import (
 
 var noBanner bool
 
+// bannerArt spells "Vulnesis". Every row has the same width, and with the
+// one-space indent it fits an 80-column terminal.
+var bannerArt = []string{
+	`$$\    $$\           $$\                               $$\           `,
+	`$$ |   $$ |          $$ |                              \__|          `,
+	`$$ |   $$ |$$\   $$\ $$ |$$$$$$$\   $$$$$$\   $$$$$$$\ $$\  $$$$$$$\ `,
+	`\$$\  $$  |$$ |  $$ |$$ |$$  __$$\ $$  __$$\ $$  _____|$$ |$$  _____|`,
+	` \$$\$$  / $$ |  $$ |$$ |$$ |  $$ |$$$$$$$$ |\$$$$$$\  $$ |\$$$$$$\  `,
+	`  \$$$  /  $$ |  $$ |$$ |$$ |  $$ |$$   ____| \____$$\ $$ | \____$$\ `,
+	`   \$  /   \$$$$$$  |$$ |$$ |  $$ |\$$$$$$$\ $$$$$$$  |$$ |$$$$$$$  |`,
+	`    \_/     \______/ \__|\__|  \__| \_______|\_______/ \__|\_______/ `,
+}
+
 func init() {
-	rootCmd.PersistentFlags().BoolVar(&noBanner, "no-banner", false, "Suppress the Vulnetix startup banner")
+	rootCmd.PersistentFlags().BoolVar(&noBanner, "no-banner", false, "Suppress the Vulnesis startup banner")
 }
 
 func printBanner(cmd *cobra.Command) {
@@ -27,19 +40,8 @@ func printBanner(cmd *cobra.Command) {
 	}
 	t := dc.Term
 
-	banner := []string{
-		display.Teal(t, `$$\    $$\           $$\                      $$\     $$\           `),
-		display.Teal(t, `$$ |   $$ |          $$ |                     $$ |    \__|          `),
-		display.Teal(t, `$$ |   $$ |$$\   $$\ $$ |$$$$$$$\   $$$$$\ $$$$$$\   $$\ $$\   $$\ `),
-		display.Teal(t, `\$$\  $$  |$$ |  $$ |$$ |$$  __$$\ $$  __$$\\_$$  _|  $$ |\$$\ $$  |`),
-		display.Teal(t, ` \$$\$$  / $$ |  $$ |$$ |$$ |  $$ |$$$$$$$$ | $$ |    $$ | \$$$$  / `),
-		display.Teal(t, `  \$$$  /  $$ |  $$ |$$ |$$ |  $$ |$$   ____| $$ |$$\ $$ | $$  $$<  `),
-		display.Teal(t, `   \$  /   \$$$$$$  |$$ |$$ |  $$ |\$$$$$$$\  \$$$$  |$$ |$$  /\$$\ `),
-		display.Teal(t, `    \_/     \______/ \__|\__|  \__| \_______|  \____/ \__|\__/  \__|`),
-	}
-
-	for _, line := range banner {
-		fmt.Fprintln(os.Stderr, " "+line)
+	for _, line := range bannerArt {
+		fmt.Fprintln(os.Stderr, " "+display.Teal(t, line))
 	}
 	fmt.Fprintln(os.Stderr)
 
