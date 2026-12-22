@@ -391,7 +391,8 @@ func ruleHead(cr *codeRule, right string, s *Style) string {
 		}
 		return left + "\n   " + right + "\n"
 	}
-	idW := max(14, len(cr.id)+2)
+	// Wide enough for VNX-DOCKER-003, so titles line up down the list.
+	idW := max(16, len(cr.id)+2)
 	left := " " + dot + " " + pad(s.Sev(cr.severity, sev), 10) + pad(s.Bold(cr.id), idW)
 	room := codeRowWidth(s) - 1 - vis(left) - vis(right) - 2
 	title := s.clip(cr.title, room)

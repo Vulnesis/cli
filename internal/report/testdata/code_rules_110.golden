@@ -3,7 +3,7 @@
 
  NEEDS ACTION · 1 rule · 15 places · production code ───────────────────────────────────────────
 
- ▲ HIGH      VNX-GO-014    Lock() without a deferred Unlock()                       15 in 4 files
+ ▲ HIGH      VNX-GO-014      Lock() without a deferred Unlock()                     15 in 4 files
              internal/lsp/server.go   10   172 184 251 268 287 322 351 378 518 601
              internal/lsp/sca.go       3   231 247 252
              cmd/root.go               1   66
@@ -11,7 +11,7 @@
 
  CAN WAIT · 1 rule · 1 place · medium and low ──────────────────────────────────────────────────
 
- ● MEDIUM    VNX-1325      make() sized from len()                                cmd/scan.go:103
+ ● MEDIUM    VNX-1325        make() sized from len()                              cmd/scan.go:103
 
  IN TESTS · 2 high-severity places · listed, not ranked ────────────────────────────────────────
 

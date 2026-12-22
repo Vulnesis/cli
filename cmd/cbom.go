@@ -574,12 +574,11 @@ func renderCBOMTable(cmd *cobra.Command, det cyclonedx.CryptoDetections) error {
 	s := det.Summary
 	fmt.Fprintf(&b, "  Catalog %s: %d algorithm(s), %d certificate(s), %d library(ies)\n",
 		det.CatalogVersion, len(det.Assets), len(det.Certificates), len(det.Libraries))
-	fmt.Fprintf(&b, "  PQC posture: %d quantum-vulnerable, %d deprecated, %d hybrid, %d quantum-safe\n\n",
+	fmt.Fprintf(&b, "  PQC posture: %d quantum-vulnerable, %d deprecated, %d hybrid, %d quantum-safe\n",
 		s.QuantumVulnerable, s.Deprecated, s.Hybrid, s.QuantumSafe)
 
 	if len(det.Assets) > 0 {
 		b.WriteString(display.Header(t, "Algorithms"))
-		b.WriteByte('\n')
 		b.WriteByte('\n')
 		rows := make([][]string, 0, len(det.Assets))
 		for _, a := range det.Assets {
@@ -599,7 +598,6 @@ func renderCBOMTable(cmd *cobra.Command, det cyclonedx.CryptoDetections) error {
 	if len(det.Certificates) > 0 {
 		b.WriteString(display.Header(t, "Certificates"))
 		b.WriteByte('\n')
-		b.WriteByte('\n')
 		rows := make([][]string, 0, len(det.Certificates))
 		for _, c := range det.Certificates {
 			rows = append(rows, []string{c.Name, c.PublicKeyAlgorithm, keySize(c.KeySize), c.PQCStatus, c.NotAfter})
@@ -613,7 +611,6 @@ func renderCBOMTable(cmd *cobra.Command, det cyclonedx.CryptoDetections) error {
 
 	if len(det.Libraries) > 0 {
 		b.WriteString(display.Header(t, "Crypto Libraries"))
-		b.WriteByte('\n')
 		b.WriteByte('\n')
 		rows := make([][]string, 0, len(det.Libraries))
 		for _, l := range det.Libraries {

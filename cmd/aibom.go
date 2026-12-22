@@ -590,13 +590,12 @@ func renderAIBOMTable(cmd *cobra.Command, det cyclonedx.AIDetections) error {
 	var b strings.Builder
 	b.WriteString(display.Header(t, "AI Bill of Materials"))
 	b.WriteByte('\n')
-	fmt.Fprintf(&b, "  Catalog %s: %d tool(s), %d SDK(s), %d model(s), %d infrastructure, %d data\n\n",
+	fmt.Fprintf(&b, "  Catalog %s: %d tool(s), %d SDK(s), %d model(s), %d infrastructure, %d data\n",
 		det.CatalogVersion, len(det.Tools), len(det.Libraries), len(det.Models),
 		len(det.Infrastructure), len(det.Data))
 
 	if len(det.Tools) > 0 {
 		b.WriteString(display.Header(t, "AI Coding Agents & Services"))
-		b.WriteByte('\n')
 		b.WriteByte('\n')
 		rows := make([][]string, 0, len(det.Tools))
 		for _, x := range det.Tools {
@@ -612,7 +611,6 @@ func renderAIBOMTable(cmd *cobra.Command, det cyclonedx.AIDetections) error {
 	if len(det.Libraries) > 0 {
 		b.WriteString(display.Header(t, "AI SDKs / Frameworks"))
 		b.WriteByte('\n')
-		b.WriteByte('\n')
 		rows := make([][]string, 0, len(det.Libraries))
 		for _, x := range det.Libraries {
 			rows = append(rows, []string{x.Name, x.Provider, strings.Join(x.Languages, ", "), x.Confidence})
@@ -625,7 +623,6 @@ func renderAIBOMTable(cmd *cobra.Command, det cyclonedx.AIDetections) error {
 
 	if len(det.Models) > 0 {
 		b.WriteString(display.Header(t, "Models"))
-		b.WriteByte('\n')
 		b.WriteByte('\n')
 		rows := make([][]string, 0, len(det.Models))
 		for _, x := range det.Models {
@@ -640,7 +637,6 @@ func renderAIBOMTable(cmd *cobra.Command, det cyclonedx.AIDetections) error {
 
 	if len(det.Infrastructure) > 0 {
 		b.WriteString(display.Header(t, "AI Infrastructure"))
-		b.WriteByte('\n')
 		b.WriteByte('\n')
 		rows := make([][]string, 0, len(det.Infrastructure))
 		for _, x := range det.Infrastructure {
@@ -662,7 +658,6 @@ func renderAIBOMTable(cmd *cobra.Command, det cyclonedx.AIDetections) error {
 
 	if len(det.Data) > 0 {
 		b.WriteString(display.Header(t, "AI Data / Model Artifacts"))
-		b.WriteByte('\n')
 		b.WriteByte('\n')
 		rows := make([][]string, 0, len(det.Data))
 		for _, x := range det.Data {

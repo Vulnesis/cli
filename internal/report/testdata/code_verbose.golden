@@ -3,15 +3,15 @@
 
  NEEDS ACTION · 2 rules · 2 places · production code ───────────────────────────────────────────
 
- ◆ CRITICAL  VNX-SEC-001   AWS access key ID found                              config/prod.env:7
+ ◆ CRITICAL  VNX-SEC-001     AWS access key ID found                            config/prod.env:7
              the matched value is not shown
 
- ▲ HIGH      VNX-PY-004    yaml.load() without SafeLoader                            src/app.py:5
+ ▲ HIGH      VNX-PY-004      yaml.load() without SafeLoader                          src/app.py:5
                 5 │     data = yaml.load(doc)
 
  CAN WAIT · 1 rule · 2 places · medium and low ─────────────────────────────────────────────────
 
- ○ LOW       VNX-1117      Function without docstring summary                         2 in 1 file
+ ○ LOW       VNX-1117        Function without docstring summary                       2 in 1 file
 
  NEXT ──────────────────────────────────────────────────────────────────────────────────────────
 
