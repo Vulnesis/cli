@@ -241,6 +241,23 @@ func (c *Client) GetToken() (string, error) {
 	return token, err
 }
 
+// ExchangeToken trades the credentials for a new token, never a cached one, so an
+// error means the server did not accept them now. GetToken can answer from the
+// memory or disk store for the rest of a token's lifetime. The new token
+// replaces the stored one; a failed exchange leaves the store as it was.
+func (c *Client) ExchangeToken() (string, error) {
+	key := c.tokenKey()
+	c.tokenMutex.Lock()
+	defer c.tokenMutex.Unlock()
+	token, err := c.requestNewTokenLocked()
+	if err != nil {
+		return "", err
+	}
+	c.tokenFor = key
+	storeSharedToken(key, c.token)
+	return token, nil
+}
+
 // requestNewTokenLocked requests a new JWT token using AWS SigV4 authentication
 // Caller must hold tokenMutex write lock
 func (c *Client) requestNewTokenLocked() (string, error) {

@@ -189,3 +189,25 @@ func TestAffectedCacheIsScopedToTheCredential(t *testing.T) {
 		t.Fatal("another credential was served the first credential's cached answer")
 	}
 }
+
+func TestExchangeTokenNeverAnswersFromTheCache(t *testing.T) {
+	ts := newTokenServer(t)
+	if tok, err := sigv4Client(ts.URL, "s3cret").GetToken(); err != nil || tok != "tok-1" {
+		t.Fatalf("GetToken = %q, %v", tok, err)
+	}
+	if tok, err := sigv4Client(ts.URL, "s3cret").ExchangeToken(); err != nil || tok != "tok-2" {
+		t.Fatalf("ExchangeToken = %q, %v, want a new token", tok, err)
+	}
+	// Later commands use the new token.
+	resetMemoryTokens()
+	if tok, err := sigv4Client(ts.URL, "s3cret").GetToken(); err != nil || tok != "tok-2" {
+		t.Fatalf("GetToken after an exchange = %q, %v, want tok-2", tok, err)
+	}
+	ts.Close()
+	if _, err := sigv4Client(ts.URL, "s3cret").ExchangeToken(); err == nil {
+		t.Fatal("ExchangeToken succeeded with no server")
+	}
+	if tok, err := sigv4Client(ts.URL, "s3cret").GetToken(); err != nil || tok != "tok-2" {
+		t.Fatalf("a failed exchange lost the stored token: %q, %v", tok, err)
+	}
+}
