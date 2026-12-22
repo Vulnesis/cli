@@ -274,26 +274,18 @@ func BuildFromLocalScan(results []LocalScanResult, specVersion string, scanCtx *
 					if metricType == "" {
 						metricType = "cvssv3.1"
 					}
-					method := scoreTypeToMethod[strings.ToLower(metricType)]
-					if method == "" {
-						method = "other"
-					}
 					vuln.Ratings = append(vuln.Ratings, Rating{
 						Score:    Score(ev.CVSSScore),
 						Severity: strings.ToLower(ev.CVSSSeverity),
-						Method:   method,
+						Method:   ratingMethod(metricType, v.VectorString),
 						Source:   &Source{Name: "NVD"},
 					})
 				} else if v.Score > 0 {
 					// Fall back to raw score when enriched CVSS isn't available.
-					method := scoreTypeToMethod[strings.ToLower(v.MetricType)]
-					if method == "" {
-						method = "other"
-					}
 					vuln.Ratings = append(vuln.Ratings, Rating{
 						Score:    Score(v.Score),
 						Severity: strings.ToLower(v.Severity),
-						Method:   method,
+						Method:   ratingMethod(v.MetricType, v.VectorString),
 					})
 				}
 
@@ -389,14 +381,10 @@ func BuildFromLocalScan(results []LocalScanResult, specVersion string, scanCtx *
 			} else {
 				// No enrichment — emit the single raw CVSS-style rating.
 				if v.Score > 0 {
-					method := scoreTypeToMethod[strings.ToLower(v.MetricType)]
-					if method == "" {
-						method = "other"
-					}
 					vuln.Ratings = append(vuln.Ratings, Rating{
 						Score:    Score(v.Score),
 						Severity: strings.ToLower(v.Severity),
-						Method:   method,
+						Method:   ratingMethod(v.MetricType, v.VectorString),
 					})
 				}
 			}

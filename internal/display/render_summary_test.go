@@ -168,15 +168,18 @@ func TestExtractCVSSPicksTheFirstMetricInPriorityOrder(t *testing.T) {
 			metric("cvssV3_1", 6.1, "MEDIUM", "CVSS:3.1/X"),
 			metric("cvssV4_0", 9.9, "CRITICAL", "CVSS:4.0/Y"),
 		}}, 6.1, "MEDIUM", "CVSS:3.1/X", "CVSS 3.1"},
+		{"v3 wins over an earlier v2", map[string]any{"metrics": []any{
+			metric("cvssV2_0", 9.3, "", "AV:N/AC:M"),
+			metric("cvssV3_1", 10, "CRITICAL", "CVSS:3.1/X"),
+		}}, 10, "CRITICAL", "CVSS:3.1/X", "CVSS 3.1"},
 		{"no metrics", map[string]any{}, 0, "", "", ""},
 		{"metrics not a list", map[string]any{"metrics": map[string]any{"cvssV4_0": map[string]any{}}}, 0, "", "", ""},
 		{"no cvss key in any metric", map[string]any{"metrics": []any{map[string]any{"other": 1}}}, 0, "", "", ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var score float64
-			var severity, vector, version string
-			extractCVSS(tt.container, &score, &severity, &vector, &version)
+			c := extractCVSS(tt.container)
+			score, severity, vector, version := c.score, c.severity, c.vector, c.version
 			if score != tt.score || severity != tt.severity || vector != tt.vector || version != tt.version {
 				t.Errorf("got (%v, %q, %q, %q), want (%v, %q, %q, %q)",
 					score, severity, vector, version, tt.score, tt.severity, tt.vector, tt.version)
@@ -185,14 +188,34 @@ func TestExtractCVSSPicksTheFirstMetricInPriorityOrder(t *testing.T) {
 	}
 }
 
-// Values already found (from an earlier container) are kept.
-func TestExtractCVSSKeepsValuesAlreadySet(t *testing.T) {
-	score, severity, vector, version := 5.5, "MEDIUM", "", "CVSS 3.1"
-	extractCVSS(map[string]any{"metrics": []any{map[string]any{
-		"cvssV4_0": map[string]any{"baseScore": 9.0, "baseSeverity": "CRITICAL", "vectorString": "CVSS:4.0/Z"},
-	}}}, &score, &severity, &vector, &version)
-	if score != 5.5 || severity != "MEDIUM" || vector != "CVSS:4.0/Z" || version != "CVSS 3.1" {
-		t.Errorf("got (%v, %q, %q, %q)", score, severity, vector, version)
+// Log4Shell as the API sends it: an advisory about the CVE can come first, the
+// CVE's own record scores only CVSS 2.0, and CISA's 10.0 is beside it.
+func TestVulnDetailShowsTheCVEsOwnRecordAndScore(t *testing.T) {
+	record := func(assigner, text string, cna, adp []any) any {
+		containers := map[string]any{"cna": map[string]any{"metrics": cna,
+			"descriptions": []any{map[string]any{"value": text}}}}
+		if adp != nil {
+			containers["adp"] = []any{map[string]any{"metrics": adp}}
+		}
+		return map[string]any{"cveMetadata": map[string]any{"cveId": "CVE-2021-44228", "assignerShortName": assigner}, "containers": containers}
+	}
+	cvss := func(key string, score float64, sev string) any {
+		return map[string]any{key: map[string]any{"baseScore": score, "baseSeverity": sev}}
+	}
+	advisory := record("", "ein Framework", []any{cvss("cvssV4_0", 8.7, "HIGH")}, nil)
+	own := record("apache", "JNDI features", []any{cvss("cvssV2_0", 9.3, "")}, []any{cvss("cvssV3_1", 10, "CRITICAL")})
+	for name, arr := range map[string][]any{"advisory first": {advisory, own}, "own first": {own, advisory}} {
+		out := RenderVulnDetail(arr, plainCtx())
+		for _, want := range []string{"CRITICAL", "CVSS 3.1", "10.0 of 10", "JNDI features"} {
+			if !strings.Contains(out, want) {
+				t.Errorf("%s: missing %q in\n%s", name, want, out)
+			}
+		}
+	}
+	// With no newer score of its own, the CVE takes an advisory's over CVSS 2.0.
+	noADP := record("apache", "JNDI features", []any{cvss("cvssV2_0", 9.3, "")}, nil)
+	if out := RenderVulnDetail([]any{noADP, advisory}, plainCtx()); !strings.Contains(out, "8.7 of 10") {
+		t.Errorf("want the advisory's CVSS 4.0 score in\n%s", out)
 	}
 }
 

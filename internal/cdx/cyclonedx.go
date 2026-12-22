@@ -113,6 +113,26 @@ var scoreTypeToMethod = map[string]string{
 	"cvssv2.0":      "CVSSv2",
 }
 
+// ratingMethod names the scoring method of a rating. The vector states its own
+// CVSS version, so it wins over the metric type, which the scan API sends as
+// CVSSv3 for every version.
+func ratingMethod(metricType, vector string) string {
+	switch {
+	case strings.HasPrefix(vector, "CVSS:4.0/"):
+		return "CVSSv4"
+	case strings.HasPrefix(vector, "CVSS:3.1/"):
+		return "CVSSv31"
+	case strings.HasPrefix(vector, "CVSS:3.0/"):
+		return "CVSSv3"
+	case strings.HasPrefix(strings.TrimPrefix(vector, "("), "AV:"):
+		return "CVSSv2"
+	}
+	if method := scoreTypeToMethod[strings.ToLower(metricType)]; method != "" {
+		return method
+	}
+	return "other"
+}
+
 // vulnSourceForFind determines the vulnerability source name for the local scan path
 // (VulnFinding). When the finding's Source field is set, it is used as the name.
 // The URL is always https://www.vulnetix.com/vdb.
