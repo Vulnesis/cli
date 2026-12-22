@@ -279,17 +279,32 @@ func (p *Progress) line(prefix string) string {
 	}
 	line := "  " + prefix + " " + Bold(p.term, p.title)
 	used := 2 + 1 + 1 + Width(p.title)
+	// On a terminal the row is redrawn in place, so it must not wrap: a wrapped
+	// row leaves its first half behind on every redraw. The bar gives way first,
+	// then the stage.
+	fit := p.interactive && p.term.Width > 0
 	if p.total > 0 {
 		count := fmt.Sprintf("%d of %d", p.done, p.total)
-		line += "  " + ColorBar(p.term, p.done, p.total, progressBar, fill) + "  " + Bold(p.term, count)
-		used += 2 + progressBar + 2 + Width(count)
+		bar := progressBar
+		if fit {
+			bar = min(bar, p.term.Width-1-used-4-Width(count))
+		}
+		if bar >= 6 {
+			line += "  " + ColorBar(p.term, p.done, p.total, bar, fill)
+			used += 2 + bar
+		}
+		line += "  " + Bold(p.term, count)
+		used += 2 + Width(count)
+	}
+	if stage != "" && fit {
+		room := p.term.Width - 1 - used - 2
+		if room < 8 {
+			stage = ""
+		} else {
+			stage = Truncate(stage, room)
+		}
 	}
 	if stage != "" {
-		// The line is redrawn in place, so it must not wrap: a wrapped line
-		// leaves its first half behind on every redraw.
-		if p.interactive && !p.finished && p.term.Width > 0 {
-			stage = Truncate(stage, max(8, p.term.Width-used-3))
-		}
 		line += "  " + paintStage(stage)
 	}
 	return line

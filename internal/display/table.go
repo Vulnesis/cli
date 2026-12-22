@@ -148,33 +148,33 @@ func calculateColumnWidths(term *Terminal, cols []Column, rows [][]string) []int
 	}
 
 	if totalWidth > term.Width {
-		// Shrink auto columns proportionally
-		excess := totalWidth - term.Width
-		autoIndices := []int{}
-		for i, col := range cols {
-			if col.Width == 0 {
-				autoIndices = append(autoIndices, i)
-			}
-		}
-		if len(autoIndices) > 0 {
-			shrinkPer := excess / len(autoIndices)
-			remainder := excess % len(autoIndices)
-			for j, idx := range autoIndices {
-				shrink := shrinkPer
-				if j < remainder {
-					shrink++
-				}
-				widths[idx] -= shrink
-				minW := cols[idx].MinWidth
-				if minW == 0 {
-					minW = 8
-				}
-				if widths[idx] < minW {
-					widths[idx] = minW
-				}
-			}
-		}
+		shrinkColumns(cols, widths, totalWidth-term.Width)
 	}
 
 	return widths
+}
+
+// shrinkColumns takes excess columns of text out of the auto-sized columns, one
+// at a time from the widest, so a narrow column is not cut to spare a wide one.
+// Minimum widths hold until every column is at its own; past that the row has to
+// fit the terminal, or it wraps and the table cannot be read.
+func shrinkColumns(cols []Column, widths []int, excess int) {
+	for _, floor := range []int{8, 4} {
+		for ; excess > 0; excess-- {
+			widest := -1
+			for i, col := range cols {
+				limit := floor
+				if floor == 8 && col.MinWidth > 0 {
+					limit = col.MinWidth
+				}
+				if col.Width == 0 && widths[i] > limit && (widest < 0 || widths[i] > widths[widest]) {
+					widest = i
+				}
+			}
+			if widest < 0 {
+				break
+			}
+			widths[widest]--
+		}
+	}
 }

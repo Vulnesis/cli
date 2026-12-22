@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/vulnesis/cli/internal/display"
 	"github.com/vulnesis/cli/internal/scaview"
 	"github.com/vulnesis/cli/internal/versions"
 )
@@ -29,14 +30,26 @@ func renderAdvisoryDetail(p Package, o Options, s *Style, indent string) string 
 		if i >= len(p.Advisories) {
 			head += "  " + s.Good(s.G.OK+" "+a.Verdict.Verdict.Label())
 		}
+		// The signals go on their own line when the scores leave no room.
+		lineW := len(indent) + vis(head)
 		for _, sg := range a.Signals {
+			if a.Ev.SSVCDecision != "" && strings.HasPrefix(sg.Label, "SSVC ") {
+				continue // the decision is already among the scores
+			}
+			w := display.Width(sg.Label)
+			if lineW+2+w >= s.Width {
+				head += "\n" + indent + "  " + signalText(sg, s)
+				lineW = len(indent) + 2 + w
+				continue
+			}
 			head += "  " + signalText(sg, s)
+			lineW += 2 + w
 		}
 		fmt.Fprintf(&b, "%s%s\n", indent, head)
 
 		kv := func(k, v string) { fmt.Fprintf(&b, "%s  %s %s\n", indent, s.Dim(pad(k, 9)), v) }
 
-		kv("version", a.Verdict.Detail)
+		kv("version", s.hang(a.Verdict.Detail, len(indent)+12))
 		kv("verdict", verdictLine(a, s))
 		if a.Verdict.FixedIn != "" {
 			src := "advisory"
@@ -48,10 +61,10 @@ func renderAdvisoryDetail(p Package, o Options, s *Style, indent string) string 
 			kv("fixed in", a.Fix+"  "+s.Dim("recommended"))
 		}
 		if ex := exploitLine(a); ex != "" {
-			kv("exploit", ex)
+			kv("exploit", s.hang(ex, len(indent)+12))
 		}
 		if reach := reachLine(a); reach != "" {
-			kv("reach", reach)
+			kv("reach", s.hang(reach, len(indent)+12))
 		}
 		if o.Verbosity >= 2 {
 			kv("matched", a.Verdict.MatchedBy)
@@ -133,7 +146,7 @@ func reachLine(a Advisory) string {
 		return "your code calls into the affected package"
 	case "semantic":
 		if a.ReachAt != "" {
-			return a.ReachAt + " (symbol match, lower confidence)"
+			return display.ShortPath(a.ReachAt) + " (symbol match, lower confidence)"
 		}
 		return "symbol match in your source (lower confidence)"
 	case "unreachable":

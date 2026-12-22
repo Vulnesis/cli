@@ -546,7 +546,7 @@ func explainSecret(hits []CodeFinding, o Options, s *Style) string {
 		hits = append(hits, c.places...)
 	}
 	name := ruleTitle(first)
-	fmt.Fprintf(&b, "\n %s  %s  %s\n", s.Bold(first.RuleID), s.Sev(first.Severity, s.SevGlyph(first.Severity)+" "+SevWord(first.Severity)), name)
+	b.WriteString("\n" + explainHead(s.Bold(first.RuleID)+"  "+s.Sev(first.Severity, s.SevGlyph(first.Severity)+" "+SevWord(first.Severity)), name, s))
 	meta := []string{"secrets", fmt.Sprintf("%s in %s", plural(len(creds), "credential"), plural(len(hits), "place"))}
 	var oldest *credential
 	for _, c := range creds {

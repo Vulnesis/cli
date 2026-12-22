@@ -1218,51 +1218,92 @@ func RenderTimeline(data any, ctx *Context) string {
 		descWidth = 20
 	}
 
-	for _, evt := range events {
-		if em, ok := evt.(map[string]any); ok {
-			evtDate := ""
-			if ts, ok := em["date"].(string); ok {
-				evtDate = ts
-			} else if ts, ok := em["timestamp"].(float64); ok && ts > 0 {
-				evtDate = time.Unix(int64(ts), 0).Format("2006-01-02")
-			}
-			evtType := ToStringVal(em["type"])
-			desc := ToStringVal(em["description"])
-			if desc == "" {
-				desc = ToStringVal(em["title"])
-			}
-
-			// Color the event type
-			typeStr := PadRight(evtType, typeWidth)
-			switch evtType {
-			case "exploit":
-				typeStr = ErrorStyle(t, typeStr)
-			case "patch", "fix":
-				typeStr = Success(t, typeStr)
-			case "source":
-				typeStr = Accent(t, typeStr)
-			case "score-change":
-				typeStr = Muted(t, typeStr)
-			default:
-				typeStr = Label(t, typeStr)
-			}
-
-			b.WriteString(fmt.Sprintf("  %s  %s  %s\n",
-				Muted(t, PadRight(evtDate, dateWidth)),
-				typeStr,
-				Truncate(desc, descWidth)))
+	for _, e := range groupTimeline(events) {
+		typeStr := PadRight(e.kind, typeWidth)
+		switch e.kind {
+		case "exploit":
+			typeStr = ErrorStyle(t, typeStr)
+		case "patch", "fix":
+			typeStr = Success(t, typeStr)
+		case "source":
+			typeStr = Accent(t, typeStr)
+		case "score-change":
+			typeStr = Muted(t, typeStr)
+		default:
+			typeStr = Label(t, typeStr)
 		}
+		times := ""
+		if e.n > 1 {
+			times = fmt.Sprintf(" ×%d", e.n)
+		}
+		b.WriteString(fmt.Sprintf("  %s  %s  %s%s\n",
+			Muted(t, PadRight(e.date, dateWidth)),
+			typeStr,
+			Truncate(e.desc, max(12, descWidth-Width(times))), Muted(t, times)))
 	}
 
-	// Sources section (V2)
-	if sources, ok := m["sources"].(map[string]any); ok && len(sources) > 0 {
-		b.WriteString("\n" + Subheader(t, "Sources") + "\n")
+	// Sources section (V2): what each source holds. The records themselves are in
+	// the events above and in -o json.
+	if sources, ok := m["sources"].(map[string]any); ok {
+		keys := make([]string, 0, len(sources))
 		for k, v := range sources {
-			b.WriteString(fmt.Sprintf("  %s %s\n", Label(t, k+":"), ToStringVal(v)))
+			if v != nil {
+				keys = append(keys, k)
+			}
+		}
+		sort.Strings(keys)
+		if len(keys) > 0 {
+			b.WriteString("\n" + Subheader(t, "Sources") + "\n  " + strings.Join(keys, " · ") + "\n")
 		}
 	}
 
 	return b.String()
+}
+
+type timelineRow struct {
+	date, kind, desc string
+	n                int
+}
+
+// groupTimeline folds events that read the same (same day, kind and
+// description) into one row with a count, in the order they first appear.
+func groupTimeline(events []any) []timelineRow {
+	var rows []timelineRow
+	at := map[timelineRow]int{}
+	for _, evt := range events {
+		em, ok := evt.(map[string]any)
+		if !ok {
+			continue
+		}
+		desc := ToStringVal(em["description"])
+		if desc == "" {
+			desc = ToStringVal(em["title"])
+		}
+		row := timelineRow{date: eventDate(em), kind: ToStringVal(em["type"]), desc: desc}
+		if i, seen := at[row]; seen {
+			rows[i].n++
+			continue
+		}
+		at[row] = len(rows)
+		row.n = 1
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+// eventDate is an event's day. v2 sends "time" in milliseconds, and zero or less
+// when the date is not known; v1 sends "date", or "timestamp" in seconds.
+func eventDate(em map[string]any) string {
+	if s, ok := em["date"].(string); ok && s != "" {
+		return s
+	}
+	if ms, ok := em["time"].(float64); ok && ms > 0 {
+		return time.UnixMilli(int64(ms)).UTC().Format("2006-01-02")
+	}
+	if ts, ok := em["timestamp"].(float64); ok && ts > 0 {
+		return time.Unix(int64(ts), 0).UTC().Format("2006-01-02")
+	}
+	return "no date"
 }
 
 // RenderFixes renders fix data for a vulnerability.
@@ -2461,7 +2502,7 @@ func renderMapEntries(t *Terminal, b *strings.Builder, m map[string]any) {
 				for i, s := range val {
 					strs[i] = ToStringVal(s)
 				}
-				b.WriteString(strings.Join(strs, ", ") + "\n")
+				b.WriteString(hangValue(t, k, strings.Join(strs, ", ")) + "\n")
 			} else {
 				b.WriteString(fmt.Sprintf("%d items\n", len(val)))
 				for _, item := range val {
@@ -2475,9 +2516,31 @@ func renderMapEntries(t *Terminal, b *strings.Builder, m map[string]any) {
 		case nil:
 			// skip
 		default:
-			b.WriteString(fmt.Sprintf("  %s %s\n", Label(t, k+":"), ToStringVal(v)))
+			b.WriteString(fmt.Sprintf("  %s %s\n", Label(t, k+":"), hangValue(t, k, ToStringVal(v))))
 		}
 	}
+}
+
+// hangValue wraps the value printed after "  key: " on a terminal, indented under
+// the key. Anywhere else it stays on one line.
+func hangValue(t *Terminal, key, v string) string {
+	if !t.IsTTY || 4+Width(key)+Width(v) < t.Width {
+		return v
+	}
+	var lines []string
+	line, room := "", t.Width-1-(4+Width(key))
+	for _, w := range strings.Fields(v) {
+		if line != "" && Width(line)+1+Width(w) > room {
+			lines = append(lines, line)
+			line, room = w, t.Width-1-4
+			continue
+		}
+		if line != "" {
+			line += " "
+		}
+		line += w
+	}
+	return strings.Join(append(lines, line), "\n    ")
 }
 
 // wordWrap wraps text at word boundaries to fit within maxWidth.
