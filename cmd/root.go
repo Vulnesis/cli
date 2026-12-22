@@ -360,10 +360,11 @@ func verifyDirectAPIKey(creds *auth.Credentials) error {
 	return vdbClient.VerifyAuth()
 }
 
-// verifySigV4 tests SigV4 authentication via token exchange
+// verifySigV4 tests SigV4 authentication via token exchange, never a cached
+// token: `info` and `vdb status` report whether the secret works now.
 func verifySigV4(orgID, secret string) error {
 	vdbClient := vdb.NewClient(orgID, secret)
-	_, err := vdbClient.GetToken()
+	_, err := vdbClient.ExchangeToken()
 	if err != nil {
 		return fmt.Errorf("token exchange failed")
 	}
