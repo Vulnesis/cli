@@ -449,6 +449,7 @@ func translateUpstreamVuln(obj map[string]any, refMap map[string]string) *Vulner
 			rating := Rating{
 				Method:   stringField(rObj, "method"),
 				Severity: stringField(rObj, "severity"),
+				Vector:   stringField(rObj, "vector"),
 			}
 			if s, ok := rObj["score"].(float64); ok {
 				rating.Score = Score(s)
