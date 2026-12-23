@@ -343,8 +343,7 @@ func stripQualifiers(p string) string {
 // a statement about one scoped package match all of them.
 func purlWithoutVersion(p string) string {
 	p = stripQualifiers(p)
-	at := strings.LastIndex(p, "@")
-	if at > strings.LastIndex(p, "/") {
+	if at := versionAt(p); at >= 0 {
 		return p[:at]
 	}
 	return p
@@ -353,11 +352,20 @@ func purlWithoutVersion(p string) string {
 // purlVersion returns the version segment of a purl, or "".
 func purlVersion(p string) string {
 	p = stripQualifiers(p)
-	at := strings.LastIndex(p, "@")
-	if at > strings.LastIndex(p, "/") && at+1 < len(p) {
+	if at := versionAt(p); at >= 0 {
 		return p[at+1:]
 	}
 	return ""
+}
+
+// versionAt is where the version separator of a purl is, or -1: the last '@'
+// after the final '/'. One that follows the '/' directly opens an npm scope
+// whose slash is escaped (pkg:npm/@scope%2Fname) and separates nothing.
+func versionAt(p string) int {
+	if at := strings.LastIndex(p, "@"); at > strings.LastIndex(p, "/")+1 {
+		return at
+	}
+	return -1
 }
 
 // explain renders the human sentence attached to a match.

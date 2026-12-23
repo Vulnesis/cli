@@ -1,6 +1,7 @@
 package vex
 
 import (
+	"fmt"
 	"testing"
 	"time"
 )
@@ -222,6 +223,51 @@ func TestLooksLikeRange(t *testing.T) {
 	for _, s := range []string{"1.2.3", "v1.2.3", "4.17.21"} {
 		if looksLikeRange(s) {
 			t.Errorf("looksLikeRange(%q) = true", s)
+		}
+	}
+}
+
+// TestScopedPackagesAreKeptApart: a statement about one scoped npm package says
+// nothing about another, however the scope is written and with or without a
+// version on either side. With an escaped slash and no version, both names were
+// once cut to "pkg:npm/" and the statement covered the other package's finding.
+func TestScopedPackagesAreKeptApart(t *testing.T) {
+	for _, form := range []string{"pkg:npm/@%s%%2Fname", "pkg:npm/%%40%s%%2Fname", "pkg:npm/@%s/name", "pkg:npm/%%40%s/name"} {
+		for _, stated := range []string{"", "@1.0.0"} {
+			for _, found := range []string{"", "@1.0.0"} {
+				statement := Product{Purl: fmt.Sprintf(form, "a") + stated}
+				finding := func(scope string) Finding {
+					purl := fmt.Sprintf(form, scope) + found
+					return Finding{Purl: purl, Version: purlVersion(purl)}
+				}
+				if basis, ok := matchOneProduct(statement, finding("b")); ok {
+					t.Errorf("%s covers %s (%s)", statement.Purl, finding("b").Purl, basis)
+				}
+				sub := Product{Subcomponents: []string{statement.Purl}}
+				if basis, ok := matchOneProduct(sub, finding("b")); ok {
+					t.Errorf("subcomponent %s covers %s (%s)", statement.Purl, finding("b").Purl, basis)
+				}
+				if stated != "" && stated != found {
+					continue
+				}
+				if _, ok := matchOneProduct(statement, finding("a")); !ok {
+					t.Errorf("%s does not cover %s", statement.Purl, finding("a").Purl)
+				}
+			}
+		}
+	}
+}
+
+func TestPurlVersionKeepsAScope(t *testing.T) {
+	for in, want := range map[string][2]string{
+		"pkg:npm/@scope%2Fname":         {"pkg:npm/@scope%2Fname", ""},
+		"pkg:npm/@scope%2Fname@1.0.0":   {"pkg:npm/@scope%2Fname", "1.0.0"},
+		"pkg:npm/%40scope%2Fname":       {"pkg:npm/%40scope%2Fname", ""},
+		"pkg:npm/%40scope%2Fname@1.0.0": {"pkg:npm/%40scope%2Fname", "1.0.0"},
+		"pkg:npm/lodash@4":              {"pkg:npm/lodash", "4"},
+	} {
+		if got := [2]string{purlWithoutVersion(in), purlVersion(in)}; got != want {
+			t.Errorf("%q: got %q, want %q", in, got, want)
 		}
 	}
 }
