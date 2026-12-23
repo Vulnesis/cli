@@ -21,6 +21,7 @@ workflows:
     '.github/workflows/lsp-contract.yml':
         - 'actions/checkout@v7'
         - 'actions/setup-go@v7'
+    '.github/workflows/release-retry.yml': []
     '.github/workflows/release.yml':
         - 'actions/checkout@v7'
         - 'actions/download-artifact@v8'
