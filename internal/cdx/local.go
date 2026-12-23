@@ -278,6 +278,7 @@ func BuildFromLocalScan(results []LocalScanResult, specVersion string, scanCtx *
 						Score:    Score(ev.CVSSScore),
 						Severity: strings.ToLower(ev.CVSSSeverity),
 						Method:   ratingMethod(metricType, v.VectorString),
+						Vector:   v.VectorString,
 						Source:   &Source{Name: "NVD"},
 					})
 				} else if v.Score > 0 {
@@ -286,6 +287,7 @@ func BuildFromLocalScan(results []LocalScanResult, specVersion string, scanCtx *
 						Score:    Score(v.Score),
 						Severity: strings.ToLower(v.Severity),
 						Method:   ratingMethod(v.MetricType, v.VectorString),
+						Vector:   v.VectorString,
 					})
 				}
 
@@ -385,6 +387,7 @@ func BuildFromLocalScan(results []LocalScanResult, specVersion string, scanCtx *
 						Score:    Score(v.Score),
 						Severity: strings.ToLower(v.Severity),
 						Method:   ratingMethod(v.MetricType, v.VectorString),
+						Vector:   v.VectorString,
 					})
 				}
 			}

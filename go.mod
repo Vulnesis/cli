@@ -7,7 +7,7 @@ require (
 	github.com/Masterminds/semver/v3 v3.5.0
 	github.com/Vulnesis/vdb-manifest v0.3.1
 	github.com/Vulnesis/vdb-sca-match v0.11.5
-	github.com/Vulnetix/vdb-cyclonedx v0.19.13
+	github.com/Vulnetix/vdb-cyclonedx v0.20.0
 	github.com/Vulnetix/vdb-openapi v0.1.0
 	github.com/alecthomas/chroma/v2 v2.27.0
 	github.com/charmbracelet/bubbles v1.0.0

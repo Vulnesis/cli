@@ -23,7 +23,7 @@ func TestRatingMethodFollowsTheVector(t *testing.T) {
 	assert.Equal(t, "other", ratingMethod("unknown", ""))
 }
 
-func TestLocalSBOMNamesTheRealCVSSVersion(t *testing.T) {
+func TestLocalSBOMKeepsTheVectorAndItsVersion(t *testing.T) {
 	const vector = "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N"
 	finding := scan.VulnFinding{
 		CveID: "CVE-2020-14343", PackageName: "PyYAML", PackageVer: "5.3.1", Ecosystem: "pypi",
@@ -36,5 +36,6 @@ func TestLocalSBOMNamesTheRealCVSSVersion(t *testing.T) {
 		require.NotEmpty(t, bom.Vulnerabilities[0].Ratings, name)
 		r := bom.Vulnerabilities[0].Ratings[0]
 		assert.Equal(t, "CVSSv4", r.Method, name)
+		assert.Equal(t, vector, r.Vector, name)
 	}
 }
