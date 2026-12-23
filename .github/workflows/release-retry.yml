@@ -1,0 +1,45 @@
+name: Release retry
+
+# GitHub cancels a hosted job no machine has picked up after 15 minutes. When
+# macOS capacity is short that fails build-darwin and skips every job after it,
+# so the tag has no release (v0.5.2 to v0.6.0 on 2026-12-22 and 23). This
+# reruns the failed jobs of such a run, up to MAX_ATTEMPTS. A job that got a
+# machine and failed is a real failure and is left alone.
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: [self-hosted, vulnesis-cf-small]
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+      MAX_ATTEMPTS: "8"
+    steps:
+      - name: Rerun when no machine picked the job up
+        run: |
+          set -euo pipefail
+          jobs=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100")
+          # runner_id is 0 (or null) for a job that never got a machine.
+          unassigned=$(jq '[.jobs[] | select(.conclusion == "cancelled" and (.runner_id // 0) == 0)] | length' <<< "$jobs")
+          failed=$(jq '[.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out")] | length' <<< "$jobs")
+          echo "attempt $ATTEMPT: $unassigned job(s) never got a machine, $failed failed on one"
+          if [ "$unassigned" -eq 0 ] || [ "$failed" -ne 0 ]; then
+            echo "Not a capacity failure; leaving it."
+            exit 0
+          fi
+          if [ "$ATTEMPT" -ge "$MAX_ATTEMPTS" ]; then
+            echo "::error::Release run $RUN_ID got no machine in $ATTEMPT attempts; rerun it by hand."
+            exit 1
+          fi
+          gh run rerun "$RUN_ID" --failed
+          echo "Restarted run $RUN_ID (attempt $((ATTEMPT + 1)) of $MAX_ATTEMPTS)."
