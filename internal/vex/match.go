@@ -2,6 +2,7 @@ package vex
 
 import (
 	"fmt"
+	"net/url"
 	"sort"
 	"strings"
 
@@ -217,9 +218,13 @@ func matchOneProduct(p Product, f Finding) (MatchBasis, bool) {
 		if versionlessEqual(p.Purl, f.Purl) {
 			// Same package, different version scope. What the statement says
 			// about versions decides whether it reaches this one.
-			if v := purlVersion(p.Purl); v != "" && v != f.Version {
+			if v := unescaped(purlVersion(p.Purl)); v != "" && !versionMatches(v, f.Version) {
 				// The purl pins a version that is not this one; only an
 				// explicit version list or range can still bring it in.
+				// An empty list says nothing, and matchVersions reads it as every version.
+				if len(p.Versions) == 0 {
+					return "", false
+				}
 				if basis, ok := matchVersions(p.Versions, f.Version); ok {
 					return basis, true
 				}
@@ -358,6 +363,14 @@ func purlVersion(p string) string {
 		return p[at+1:]
 	}
 	return ""
+}
+
+// unescaped decodes the version of a purl, which the finding states as plain text.
+func unescaped(version string) string {
+	if v, err := url.PathUnescape(version); err == nil {
+		return v
+	}
+	return version
 }
 
 // explain renders the human sentence attached to a match.
