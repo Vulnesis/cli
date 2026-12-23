@@ -732,34 +732,44 @@ func (c *Client) V2RawSources() (map[string]interface{}, error) {
 	return doV2Get(c, "/raw/sources")
 }
 
-// V2RawArchive — GET /v2/raw/{source}/{cveId}. Returns raw bytes +
-// content-type + sha256.
-func (c *Client) V2RawArchive(source, cveID string) (body []byte, contentType, sha256, r2Path string, err error) {
+// RawRecord is one advisory as its publisher wrote it.
+type RawRecord struct {
+	Body        []byte
+	ContentType string
+	SHA256      string // of Body, as the server computed it
+	SourceURL   string // the publisher's address; empty when a stored copy was sent
+	StoredPath  string // the stored copy's path; empty when the publisher answered
+}
+
+// V2RawArchive — GET /v2/raw/{source}/{cveId}.
+func (c *Client) V2RawArchive(source, cveID string) (*RawRecord, error) {
 	path := fmt.Sprintf("/raw/%s/%s", url.PathEscape(source), url.PathEscape(cveID))
-	urlStr := c.BaseURL + c.APIVersion + path
-	req, err := http.NewRequest("GET", urlStr, nil)
+	req, err := http.NewRequest("GET", c.BaseURL+c.APIVersion+path, nil)
 	if err != nil {
-		return nil, "", "", "", fmt.Errorf("new request: %w", err)
+		return nil, fmt.Errorf("new request: %w", err)
 	}
 	if err := c.addAuthHeader(req); err != nil {
-		return nil, "", "", "", err
+		return nil, err
 	}
 	resp, err := c.HTTPClient.Do(req)
 	if err != nil {
-		return nil, "", "", "", err
+		return nil, err
 	}
 	defer resp.Body.Close()
-	body, err = io.ReadAll(resp.Body)
+	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return nil, "", "", "", err
+		return nil, err
 	}
-	if resp.StatusCode != 200 {
-		return nil, "", "", "", fmt.Errorf("API error (%d): %s", resp.StatusCode, string(body))
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("API error (%d): %s", resp.StatusCode, string(body))
 	}
-	contentType = resp.Header.Get("Content-Type")
-	sha256 = resp.Header.Get("X-Vulnetix-Sha256")
-	r2Path = resp.Header.Get("X-Vulnetix-R2-Path")
-	return body, contentType, sha256, r2Path, nil
+	return &RawRecord{
+		Body:        body,
+		ContentType: resp.Header.Get("Content-Type"),
+		SHA256:      resp.Header.Get("X-Vulnetix-Sha256"),
+		SourceURL:   resp.Header.Get("X-Vulnetix-Source-Url"),
+		StoredPath:  resp.Header.Get("X-Vulnetix-R2-Path"),
+	}, nil
 }
 
 // V2VulnNuclei — GET /v2/vuln/{id}/nuclei. The CLI calls without format for
