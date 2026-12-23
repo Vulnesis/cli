@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 var (
@@ -16,21 +18,24 @@ var (
 
 var rawCmd = &cobra.Command{
 	Use:   "raw",
-	Short: "Replay raw archived advisory bytes from object storage",
-	Long: `Stream the original upstream advisory payload (JSON / XML) for a CVE.
+	Short: "Fetch a CVE's advisory as its publisher wrote it",
+	Long: `Fetch the unmodified advisory (JSON) that a publisher holds for a CVE.
 
-Use cases (forensic / chain-of-custody):
-  - Reproduce a vendor's published advisory exactly as it was at ingest time.
-  - Audit how Vulnesis derived a particular CVE record.
-  - Re-verify CVSS / SSVC scoring from raw inputs.
+The answer is the publisher's current text. When the publisher cannot be reached
+or no longer has the record, the copy that Vulnesis stored is sent instead, if
+there is one. That copy can be older. The "source:" line says which of the two
+you got, and sha256 is the hash of the bytes you got.
 
-  vulnesis vdb raw sources                                # enumerate available sources
-  vulnesis vdb raw get --source mitre-cve CVE-2021-44228  # per-CVE retrieval`,
+The current text can differ from the text Vulnesis first read, so it does not
+prove what an advisory said on an earlier day.
+
+  vulnesis vdb raw sources                                # list the sources
+  vulnesis vdb raw get --source mitre-cve CVE-2021-44228  # one record`,
 }
 
 var rawSourcesCmd = &cobra.Command{
 	Use:   "sources",
-	Short: "List sources whose raw archives are retrievable",
+	Short: "List the sources of raw advisories",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		client := newVDBClient()
 		client.APIVersion = "/v2"
@@ -50,7 +55,7 @@ var rawSourcesCmd = &cobra.Command{
 
 var rawGetCmd = &cobra.Command{
 	Use:   "get <CVE-ID>",
-	Short: "Fetch a CVE's raw upstream advisory bytes from S3",
+	Short: "Fetch one CVE's advisory from its publisher",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if rawSource == "" {
@@ -59,7 +64,7 @@ var rawGetCmd = &cobra.Command{
 		cveID := strings.ToUpper(strings.TrimSpace(args[0]))
 		client := newVDBClient()
 		client.APIVersion = "/v2"
-		body, ct, sha, r2Path, err := client.V2RawArchive(rawSource, cveID)
+		rec, err := client.V2RawArchive(rawSource, cveID)
 		if err != nil {
 			return fmt.Errorf("raw get: %w", err)
 		}
@@ -69,13 +74,27 @@ var rawGetCmd = &cobra.Command{
 		if out == "" {
 			out = fmt.Sprintf("%s-%s.bin", rawSource, cveID)
 		}
-		if err := os.WriteFile(out, body, 0o644); err != nil {
+		if err := os.WriteFile(out, rec.Body, 0o644); err != nil {
 			return fmt.Errorf("write: %w", err)
 		}
-		fmt.Fprintf(cmd.ErrOrStderr(), "wrote %d bytes to %s (content-type=%s, sha256=%s)\n", len(body), out, ct, sha)
-		fmt.Fprintf(cmd.ErrOrStderr(), "r2-path: %s\n", r2Path)
+		fmt.Fprintf(cmd.ErrOrStderr(), "wrote %d bytes to %s (content-type=%s, sha256=%s)\n", len(rec.Body), out, rec.ContentType, rec.SHA256)
+		if from := rawRecordOrigin(rec); from != "" {
+			fmt.Fprintf(cmd.ErrOrStderr(), "source: %s\n", from)
+		}
 		return nil
 	},
+}
+
+// rawRecordOrigin says where the bytes came from: the publisher's address, or our
+// stored copy. It is empty when the server names neither.
+func rawRecordOrigin(rec *vdb.RawRecord) string {
+	if rec.SourceURL != "" {
+		return rec.SourceURL
+	}
+	if rec.StoredPath != "" {
+		return "copy stored by Vulnesis (" + rec.StoredPath + ")"
+	}
+	return ""
 }
 
 func init() {

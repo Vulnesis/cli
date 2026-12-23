@@ -7196,7 +7196,7 @@
       ]
     },
     "vdb raw": {
-      "short": "Replay raw archived advisory bytes from object storage",
+      "short": "Fetch a CVE's advisory as its publisher wrote it",
       "flags": [
         "api-key",
         "api-url",
@@ -7241,7 +7241,7 @@
       ]
     },
     "vdb raw get": {
-      "short": "Fetch a CVE's raw upstream advisory bytes from S3",
+      "short": "Fetch one CVE's advisory from its publisher",
       "flags": [
         "api-key",
         "api-url",
@@ -7294,7 +7294,7 @@
       ]
     },
     "vdb raw sources": {
-      "short": "List sources whose raw archives are retrievable",
+      "short": "List the sources of raw advisories",
       "flags": [
         "api-key",
         "api-url",
