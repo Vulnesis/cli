@@ -2709,28 +2709,11 @@ func runLocalScan(
 	//
 	// controlFlags records EVERY control flag the user set — not just the gates
 	// that breached — so the GUI can reconstruct the full invocation.
-	controlFlags := []vdb.CliControlFlag{}
-	if severityThreshold != "" {
-		controlFlags = append(controlFlags, vdb.CliControlFlag{Flag: "--severity", Value: severityThreshold})
-	}
-	if exploitThreshold != "" {
-		controlFlags = append(controlFlags, vdb.CliControlFlag{Flag: "--exploits", Value: exploitThreshold})
-	}
-	if versionLag > 0 {
-		controlFlags = append(controlFlags, vdb.CliControlFlag{Flag: "--version-lag", Value: fmt.Sprintf("%d", versionLag)})
-	}
-	if cooldownDays > 0 {
-		controlFlags = append(controlFlags, vdb.CliControlFlag{Flag: "--cooldown", Value: fmt.Sprintf("%d", cooldownDays)})
-	}
-	if blockMalware {
-		controlFlags = append(controlFlags, vdb.CliControlFlag{Flag: "--block-malware", Value: "true"})
-	}
-	if blockEOL {
-		controlFlags = append(controlFlags, vdb.CliControlFlag{Flag: "--block-eol", Value: "true"})
-	}
-	if blockUnpinned {
-		controlFlags = append(controlFlags, vdb.CliControlFlag{Flag: "--block-unpinned", Value: "true"})
-	}
+	gates := opts
+	gates.SeverityThreshold, gates.ExploitThreshold = severityThreshold, exploitThreshold
+	gates.VersionLag, gates.CooldownDays = versionLag, cooldownDays
+	gates.BlockMalware, gates.BlockEOL, gates.BlockUnpinned = blockMalware, blockEOL, blockUnpinned
+	controlFlags := gateControlFlags(gates, eolBlockSeverity)
 	if scaAutofix {
 		controlFlags = append(controlFlags, vdb.CliControlFlag{Flag: "--sca-autofix", Value: "true"})
 		controlFlags = append(controlFlags, vdb.CliControlFlag{Flag: "--sca-autofix-strategy", Value: string(scaAutofixOpts.Strategy)})
