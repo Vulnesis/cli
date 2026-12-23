@@ -379,7 +379,7 @@ func tryCliSCA(allPackages []scan.ScopedPackage, manifestGroups []scan.ManifestG
 	if snapshot != nil {
 		postReachabilityToSnapshot(client, env, snapshot, persistedFindings, enriched, gitCtx, w)
 		if !silent {
-			fmt.Fprintf(w, "Snapshot: %s\n", snapshot.URL)
+			fmt.Fprintln(w, snapshotLine(snapshot))
 		}
 	} else if !isUnauthenticatedScan() && !gateOpts.Ephemeral {
 		// Explicit (non-community) credentials were configured, but the server
@@ -1878,4 +1878,13 @@ func fromContainerFile(p scan.ScopedPackage) bool {
 		return true
 	}
 	return p.SourceFile != "" && isContainerfile(filepath.Base(p.SourceFile))
+}
+
+// snapshotLine tells where the saved scan is. A self-hosted API without a web console
+// sends no link, so the id is all there is to show.
+func snapshotLine(s *vdb.CliIngestionSnapshot) string {
+	if s.URL == "" {
+		return "Snapshot saved: " + s.Uuid
+	}
+	return "Snapshot: " + s.URL
 }
