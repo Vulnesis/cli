@@ -71,8 +71,12 @@ inputs:
     required: false
     default: 'false'
   tea-visibility:
-    description: 'Visibility once published: private, shared or public. Public cannot be undone'
+    description: 'Visibility once published: internal, shared, private or public. Private means any signed-in user and needs tea-confirm-authenticated. Public cannot be undone'
     required: false
+  tea-confirm-authenticated:
+    description: 'With tea-visibility private, open the release to any signed-in user; without it private is stored as internal: true or false'
+    required: false
+    default: 'false'
   tea-dry-run:
     description: 'Print what would be published and exit: true or false'
     required: false
@@ -146,6 +150,7 @@ runs:
         VX_IN_TEA_DATE: ${{ inputs.tea-date }}
         VX_IN_TEA_PRE_RELEASE: ${{ inputs.tea-pre-release }}
         VX_IN_TEA_VISIBILITY: ${{ inputs.tea-visibility }}
+        VX_IN_TEA_CONFIRM_AUTHENTICATED: ${{ inputs.tea-confirm-authenticated }}
         VX_IN_TEA_DRY_RUN: ${{ inputs.tea-dry-run }}
         VX_IN_TEA_CHANNELS: ${{ inputs.tea-channels }}
         VX_IN_TEA_AUTO_VERSION: ${{ inputs.tea-auto-version }}

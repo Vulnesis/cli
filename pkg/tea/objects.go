@@ -167,15 +167,22 @@ type Page[T any] struct {
 type ShareGrant struct {
 	OrganizationUUID string `json:"organizationUuid"`
 	OrganizationName string `json:"organizationName,omitempty"`
-	ExpiresAt        int64  `json:"expiresAt,omitempty"`
+	// ExpiresAt is RFC 3339, as every TEA timestamp is.
+	ExpiresAt string `json:"expiresAt,omitempty"`
 }
 
-// AccessPolicy is who may read an object.
+// AccessPolicy is who may read an object: internal (the organisation), shared
+// (and the organisations named), private (any signed-in user) or public.
 type AccessPolicy struct {
 	ObjectKind string       `json:"objectKind,omitempty"`
 	ObjectUUID string       `json:"objectUuid,omitempty"`
 	Visibility string       `json:"visibility"`
 	SharedWith []ShareGrant `json:"sharedWith,omitempty"`
+
+	// Authenticated confirms that a private object opens to every signed-in
+	// user. Without it the server stores internal, which is what private meant
+	// to the pipelines that send it.
+	Authenticated bool `json:"-"`
 }
 
 // AccessStatus reports what an object declares against what is enforced.
@@ -184,6 +191,9 @@ type AccessStatus struct {
 	Declared      *AccessPolicy `json:"declared,omitempty"`
 	Effective     AccessPolicy  `json:"effective"`
 	InheritedFrom string        `json:"inheritedFrom,omitempty"`
+
+	// Notice says when the server stored something other than what was asked.
+	Notice string `json:"notice,omitempty"`
 }
 
 // ── Consumption ─────────────────────────────────────────────────────────────
@@ -502,26 +512,52 @@ func (c *Client) AccessPolicy(ctx context.Context, uuid string) (*AccessStatus, 
 //
 // Going public requires the server's confirmation parameter. That is not
 // ceremony: no later request undoes it, because whatever was fetched while an
-// object was public stays fetched.
+// object was public stays fetched. Private is confirmed by the caller, through
+// AccessPolicy.Authenticated, because its meaning became wider.
 func (c *Client) SetAccessPolicy(ctx context.Context, uuid string, policy AccessPolicy) (*AccessStatus, error) {
 	path := "/accessPolicy/" + url.PathEscape(uuid)
-	if policy.Visibility == "public" {
+	switch {
+	case policy.Visibility == "public":
 		path += "?confirm=public"
+	case policy.Visibility == "private" && policy.Authenticated:
+		path += "?confirm=authenticated"
 	}
 	var out AccessStatus
 	err := c.DoPublish(ctx, "PUT", path, policy, &out, nil)
 	return &out, err
 }
 
+// Publication is a product this organisation published, and who can read it.
+type Publication struct {
+	Product      Product      `json:"product"`
+	AccessPolicy AccessStatus `json:"accessPolicy"`
+	ReleaseCount int          `json:"releaseCount"`
+}
+
 // Publications lists what this organisation has published, with the visibility
 // of each — the half a publisher cannot see through the consumption API,
 // because that API will not show anyone anything private.
-func (c *Client) Publications(ctx context.Context) ([]map[string]any, error) {
-	var out struct {
-		Products []map[string]any `json:"products"`
+func (c *Client) Publications(ctx context.Context) ([]Publication, error) {
+	out := []Publication{}
+	for token := ""; ; {
+		var page struct {
+			HasNext       bool          `json:"hasNext"`
+			NextPageToken string        `json:"nextPageToken"`
+			Results       []Publication `json:"results"`
+		}
+		path := "/publications?pageSize=100"
+		if token != "" {
+			path += "&pageToken=" + url.QueryEscape(token)
+		}
+		if err := c.DoPublish(ctx, "GET", path, nil, &page, nil); err != nil {
+			return out, err
+		}
+		out = append(out, page.Results...)
+		if !page.HasNext || page.NextPageToken == "" || page.NextPageToken == token {
+			return out, nil
+		}
+		token = page.NextPageToken
 	}
-	err := c.DoPublish(ctx, "GET", "/publications", nil, &out, nil)
-	return out.Products, err
 }
 
 func idempotencyHeader(key string) map[string]string {

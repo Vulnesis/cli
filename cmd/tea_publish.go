@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -113,7 +114,7 @@ func newTeaPublishProductCommand() *cobra.Command {
 				return teaPrintJSON(p)
 			}
 			fmt.Printf("%s  %s\n", p.UUID, p.Name)
-			fmt.Fprintln(os.Stderr, "\nPrivate until you say otherwise: vulnesis tea share "+p.UUID+" --visibility public")
+			fmt.Fprintln(os.Stderr, "\nInternal until you say otherwise: vulnesis tea share "+p.UUID+" --visibility public")
 			return nil
 		},
 	}
@@ -255,8 +256,8 @@ func newTeaPublicationsCommand() *cobra.Command {
 				return teaPrintJSON(products)
 			}
 			for _, p := range products {
-				fmt.Printf("%-38v %-10v %v releases  %v\n",
-					p["uuid"], p["visibility"], p["releases"], p["name"])
+				fmt.Printf("%-38s %-10s %d releases  %s\n",
+					p.Product.UUID, p.AccessPolicy.Effective.Visibility, p.ReleaseCount, p.Product.Name)
 			}
 			return nil
 		},
@@ -275,11 +276,15 @@ With no flags this reports the policy in force, including what the object
 inherits and from where — the difference between what an object declares and
 what it effectively has is where accidental disclosure hides.
 
-  --visibility private   only your organisation
+  --visibility internal  only your organisation (the default)
   --visibility shared    plus the organisations named with --org
+  --visibility private   any signed-in user, with --confirm-authenticated
   --visibility public    anyone, unauthenticated
 
-Public cannot be undone. Setting an object back to private later stops new
+Private used to mean what internal means now. Without --confirm-authenticated it
+is stored as internal, so a pipeline written before the change opens nothing.
+
+Public cannot be undone. Setting an object back to internal later stops new
 readers; it does not recall anything already fetched.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -313,20 +318,11 @@ readers; it does not recall anything already fetched.`,
 				return nil
 			}
 
-			orgs, _ := cmd.Flags().GetStringSlice("org")
-			if visibility == "shared" && len(orgs) == 0 {
-				return fmt.Errorf("--visibility shared needs at least one --org: " +
-					"a shared policy with nobody named says one thing and does another")
+			policy, err := teaPolicyFlags(cmd, visibility)
+			if err != nil {
+				return err
 			}
-			grants := make([]tea.ShareGrant, 0, len(orgs))
-			for _, o := range orgs {
-				grants = append(grants, tea.ShareGrant{OrganizationUUID: strings.TrimSpace(o)})
-			}
-
-			status, err := c.SetAccessPolicy(ctx, args[0], tea.AccessPolicy{
-				Visibility: visibility,
-				SharedWith: grants,
-			})
+			status, err := c.SetAccessPolicy(ctx, args[0], policy)
 			if err != nil {
 				return teaFail(err)
 			}
@@ -334,10 +330,51 @@ readers; it does not recall anything already fetched.`,
 				return teaPrintJSON(status)
 			}
 			fmt.Printf("effective  %s\n", status.Effective.Visibility)
+			teaPrivateNotice(policy)
 			return nil
 		},
 	}
-	cmd.Flags().String("visibility", "", "private, shared or public; omit to read the current policy")
+	cmd.Flags().String("visibility", "", "internal, shared, private or public; omit to read the current policy")
 	cmd.Flags().StringSlice("org", nil, "organisation UUID to share with (repeatable)")
+	teaConfirmFlag(cmd)
 	return cmd
+}
+
+// teaVisibilities are the access levels, narrowest first.
+var teaVisibilities = []string{"internal", "shared", "private", "public"}
+
+func teaConfirmFlag(cmd *cobra.Command) {
+	cmd.Flags().Bool("confirm-authenticated", false,
+		"with --visibility private, open it to any signed-in user; without this it is stored as internal")
+}
+
+// teaPolicyFlags reads the policy that --visibility, --org and
+// --confirm-authenticated describe, and refuses one that says one thing and
+// does another.
+func teaPolicyFlags(cmd *cobra.Command, visibility string) (tea.AccessPolicy, error) {
+	policy := tea.AccessPolicy{Visibility: visibility}
+	if !slices.Contains(teaVisibilities, visibility) {
+		return policy, fmt.Errorf("--visibility must be internal, shared, private or public, not %q", visibility)
+	}
+	policy.Authenticated, _ = cmd.Flags().GetBool("confirm-authenticated")
+	if policy.Authenticated && visibility != "private" {
+		return policy, fmt.Errorf("--confirm-authenticated only applies to --visibility private")
+	}
+	orgs, _ := cmd.Flags().GetStringSlice("org")
+	if visibility == "shared" && len(orgs) == 0 {
+		return policy, fmt.Errorf("--visibility shared needs at least one --org: " +
+			"a shared policy with nobody named says one thing and does another")
+	}
+	for _, o := range orgs {
+		policy.SharedWith = append(policy.SharedWith, tea.ShareGrant{OrganizationUUID: strings.TrimSpace(o)})
+	}
+	return policy, nil
+}
+
+// teaPrivateNotice says that an unconfirmed private was stored as internal.
+func teaPrivateNotice(policy tea.AccessPolicy) {
+	if policy.Visibility == "private" && !policy.Authenticated {
+		fmt.Fprintln(os.Stderr, "\nStored as internal: only your organisation can read it. "+
+			"Private now means any signed-in user; add --confirm-authenticated to set that.")
+	}
 }
