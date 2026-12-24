@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/vulnesis/cli/internal/sensor/decide"
+	"github.com/vulnesis/malscan-engine/allow"
 )
 
 // IOCSet is the indicators the sensor can check without a rule engine: a
@@ -108,7 +109,7 @@ func (s IOCSet) addList(r decide.RuleRef, body string) {
 		case 'd':
 			s.putDomain(r, value)
 		case 'u':
-			s.putDomain(r, urlHost(value))
+			s.putDomain(r, linkHost(value))
 		case 'i':
 			if ip := net.ParseIP(value); ip != nil {
 				s.IPs[ip.String()] = r
@@ -174,7 +175,7 @@ func (s IOCSet) put(r decide.RuleRef, object, property, value string) {
 	switch object {
 	case "domain-name", "url":
 		if object == "url" {
-			value = urlHost(value)
+			value = linkHost(value)
 		}
 		if value != "" {
 			s.Domains[strings.TrimSuffix(strings.ToLower(value), ".")] = r
@@ -238,6 +239,16 @@ func (s IOCSet) addOpenIOC(r decide.RuleRef, body string) error {
 			}
 		}
 	}
+}
+
+// linkHost is the host a bad link stands for. A link on a host that many people share, such as
+// a file service, says nothing about the others there, so it stands for none.
+func linkHost(raw string) string {
+	if h := urlHost(raw); !allow.SharedHost(h) {
+		return h
+	}
+
+	return ""
 }
 
 func urlHost(raw string) string {
