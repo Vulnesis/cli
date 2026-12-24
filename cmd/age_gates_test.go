@@ -3,6 +3,7 @@ package cmd
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -11,7 +12,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
+	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // ageScan runs `sca` with extra flags on a tree that holds dup twice: 1.0.0 is old and 2.0.0
@@ -58,6 +62,8 @@ func ageScan(t *testing.T, extra ...string) (out string, meta map[string]any, br
 		for _, f := range []string{"cooldown", "version-lag"} {
 			_ = scaCmd.Flags().Set(f, "0")
 		}
+		_ = scaCmd.Flags().Set("results-only", "false")
+		_ = scaCmd.Flags().Set("explain", "")
 		if o, ok := scaCmd.Flags().Lookup("output").Value.(pflag.SliceValue); ok {
 			_ = o.Replace(nil)
 		}
@@ -67,6 +73,9 @@ func ageScan(t *testing.T, extra ...string) (out string, meta map[string]any, br
 	t.Cleanup(reset)
 	file := filepath.Join(root, "out.report.json")
 	out, err := executeCommand(t, rootCmd, append([]string{"sca", "--path", root, "--no-analytics", "--no-banner", "--no-progress", "-o", file}, extra...)...)
+	if strings.Contains(strings.Join(extra, " "), "--explain") {
+		return out, nil, nil // has no JSON form, and the server has no finding to explain
+	}
 	var multi *MultiPolicyBreachError
 	if errors.As(err, &multi) {
 		breaches = multi.Breaches
@@ -94,7 +103,7 @@ func TestCooldownNamesWhatItCouldNotCheck(t *testing.T) {
 	if len(breaches) != 1 || breaches[0].Count != 1 || !strings.Contains(breaches[0].Message, "dup@2.0.0") {
 		t.Errorf("the second version of a package was not checked: %+v", breaches)
 	}
-	if got := names(meta["cooldownNotChecked"]); got != `["fresh@9.0.0"]` {
+	if got := names(meta["cooldownNotChecked"]); got != `["fresh@9.0.0 (npm)"]` {
 		t.Errorf("cooldownNotChecked is %s", got)
 	}
 	if !strings.Contains(out, "fresh@9.0.0") || !strings.Contains(out, "publish time") {
@@ -107,7 +116,7 @@ func TestVersionLagNamesWhatItCouldNotCheck(t *testing.T) {
 	if len(breaches) != 1 || breaches[0].Count != 1 || !strings.Contains(breaches[0].Message, "dup@2.0.0") {
 		t.Errorf("the second version of a package was not checked: %+v", breaches)
 	}
-	if got := names(meta["versionLagNotChecked"]); got != `["fresh@9.0.0"]` {
+	if got := names(meta["versionLagNotChecked"]); got != `["fresh@9.0.0 (npm)"]` {
 		t.Errorf("versionLagNotChecked is %s", got)
 	}
 	if !strings.Contains(out, "fresh@9.0.0") {
@@ -119,5 +128,134 @@ func TestNoAgeGateNoNote(t *testing.T) {
 	out, meta, breaches := ageScan(t)
 	if len(breaches) != 0 || meta["cooldownNotChecked"] != nil || meta["versionLagNotChecked"] != nil || strings.Contains(out, "publish time") {
 		t.Errorf("%v %v\n%s", breaches, meta, out)
+	}
+}
+
+func TestResultsOnlySaysNothingAboutUncheckedVersions(t *testing.T) {
+	out, meta, _ := ageScan(t, "--cooldown", "3", "--version-lag", "1", "--results-only")
+	if strings.Contains(out, "did not check") {
+		t.Errorf("--results-only must stay silent:\n%s", out)
+	}
+	if meta["cooldownNotChecked"] == nil || meta["versionLagNotChecked"] == nil {
+		t.Errorf("the report must still name them: %v", meta)
+	}
+}
+
+func pkgs(eco string, nameVersion ...string) []scan.ScopedPackage {
+	var out []scan.ScopedPackage
+	for _, nv := range nameVersion {
+		i := strings.LastIndex(nv, "@")
+		out = append(out, scan.ScopedPackage{Name: nv[:i], Version: nv[i+1:], Ecosystem: eco})
+	}
+	return out
+}
+
+func TestReleasesAbove(t *testing.T) {
+	full := make([]string, serverReleaseCap)
+	for i := range full {
+		full[i] = fmt.Sprintf("5.%d.0", i)
+	}
+	for _, c := range []struct {
+		eco, version string
+		releases     []string
+		lag          int
+		want         string // breach, pass or not checked
+	}{
+		{"pypi", "24.2", []string{"24.2", "24.1", "24.0"}, 1, "breach"},
+		{"pypi", "1.9.9", []string{"2.0", "1.9.9"}, 1, "pass"},
+		{"pypi", "1.9.9", []string{"2.0", "1.9.9"}, 2, "breach"},
+		{"maven", "1.0.0.RELEASE", []string{"1.0.0.RELEASE", "0.9.0.RELEASE"}, 1, "breach"},
+		{"npm", "1.0.0+b1", []string{"1.0.0+b1", "0.9.0"}, 1, "breach"},
+		{"rubygems", "1.19.1-x86_64-linux-gnu", []string{"1.19.1", "1.19.0"}, 1, "breach"},
+		{"rubygems", "2.0.0.rc1", []string{"2.0.0", "2.0.0.rc1", "1.0.0"}, 1, "pass"},
+		{"pypi", "2.0rc1", []string{"2.0rc1", "1.9"}, 1, "breach"},
+		{"npm", "1.0.0", []string{"nightly", "1.0.0"}, 1, "not checked"},
+		{"npm", "1.0.0", []string{"nightly", "2.0.0", "1.0.0"}, 1, "pass"},
+		{"golang", "v1.2.0", []string{"1.2.0", "v1.1.0"}, 1, "breach"},
+		{"npm", "9.0.0", []string{"2.0.0"}, 1, "not checked"}, // unlisted and above all: a new release or not one
+		{"npm", "1.0.0", full, 3, "pass"},                     // older than the capped list
+		{"npm", "1.0.0", []string{"2.0.0"}, 3, "not checked"},
+		{"npm", "1.0.0", nil, 1, "not checked"},
+	} {
+		var stamps []vdb.CliVersionStamp
+		for _, r := range c.releases {
+			stamps = append(stamps, vdb.CliVersionStamp{Version: r})
+		}
+		p := pkgs(c.eco, "p@"+c.version)
+		breach, notChecked := versionLagGate(p, map[string]vdb.CliPackageInsight{"x": {Name: "p", Version: c.version, Ecosystem: c.eco, LatestVersions: stamps}}, c.lag)
+		got := "pass"
+		if breach != nil {
+			got = "breach"
+		} else if len(notChecked) > 0 {
+			got = "not checked"
+		}
+		if got != c.want {
+			t.Errorf("%s %s, lag %d: %s, want %s (%+v)", c.eco, c.version, c.lag, got, c.want, breach)
+		}
+	}
+}
+
+func TestEveryUncheckedVersionIsNamedOnce(t *testing.T) {
+	list := pkgs("", "a@1.0.0", "b@1.0.0")
+	list = append(list, pkgs("npm", "redis@5.0.0", "JSONStream@1.0.0", "jsonstream@1.0.0", "ranged@^1.0.0")...)
+	list = append(list, pkgs("pypi", "redis@5.0.0", "typing-extensions@4.0.0", "typing_extensions@4.0.0")...)
+	_, notChecked := cooldownGate(list, nil, 3, time.Now())
+	want := "a@1.0.0|b@1.0.0|redis@5.0.0 (npm)|JSONStream@1.0.0 (npm)|jsonstream@1.0.0 (npm)|redis@5.0.0 (pypi)|typing-extensions@4.0.0 (pypi)"
+	if got := strings.Join(notChecked, "|"); got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
+	}
+
+	// The server answers under one of two spellings.
+	at := time.Now().UnixMilli()
+	breach, notChecked := cooldownGate(pkgs("pypi", "Flask@3.0.0", "flask@3.0.0"),
+		map[string]vdb.CliPackageInsight{"pkg:pypi/flask@3.0.0": {Purl: "pkg:pypi/flask@3.0.0", Name: "flask", Version: "3.0.0", Ecosystem: "pypi", PublishedAt: &at}}, 3, time.Now())
+	if breach == nil || breach.Count != 1 || len(notChecked) != 0 {
+		t.Errorf("%+v, not checked %v", breach, notChecked)
+	}
+}
+
+// 5,000 packages with full release lists took 8 seconds when each list was parsed and sorted.
+func TestVersionLagIsFastOnALargeTree(t *testing.T) {
+	stamps := make([]vdb.CliVersionStamp, serverReleaseCap)
+	for i := range stamps {
+		stamps[i].Version = fmt.Sprintf("1.%d.0", i)
+	}
+	insights := map[string]vdb.CliPackageInsight{}
+	var list []scan.ScopedPackage
+	for i := 0; i < 5000; i++ {
+		p := scan.ScopedPackage{Name: fmt.Sprintf("p%d", i), Version: "1.150.0", Ecosystem: "npm"}
+		list = append(list, p)
+		insights["pkg:npm/"+p.Name+"@1.150.0"] = vdb.CliPackageInsight{Name: p.Name, Version: p.Version, Ecosystem: "npm", LatestVersions: stamps}
+	}
+	start := time.Now()
+	breach, _ := versionLagGate(list, insights, 50)
+	t.Logf("took %s", time.Since(start))
+	if breach == nil || breach.Count != 5000 {
+		t.Errorf("rank 50 of 200 must breach a lag of 50: %+v", breach != nil)
+	}
+}
+
+func TestSavedZeroThatSwitchesOffATypedFlagIsSaid(t *testing.T) {
+	for _, resultsOnly := range []bool{false, true} {
+		cmd := &cobra.Command{}
+		cmd.Flags().Bool("results-only", resultsOnly, "")
+		var b strings.Builder
+		noteSwitchedOff(cmd, &b, "version-lag", 7, 3) // looser or stricter, but it runs
+		noteSwitchedOff(cmd, &b, "version-lag", 0, 0)
+		if b.Len() > 0 {
+			t.Errorf("a check that runs, or that nobody asked for: %q", b.String())
+		}
+		noteSwitchedOff(cmd, &b, "cooldown", 7, 0)
+		if got := strings.Contains(b.String(), "--cooldown 7 does not run"); got == resultsOnly {
+			t.Errorf("results-only %v: %q", resultsOnly, b.String())
+		}
+	}
+}
+
+// --explain asks the server about dup alone, so it cannot say anything about fresh.
+func TestExplainNamesOnlyWhatItAsked(t *testing.T) {
+	out, _, _ := ageScan(t, "--cooldown", "3", "--version-lag", "1", "--explain", "dup")
+	if strings.Contains(out, "fresh@9.0.0") {
+		t.Errorf("a package that was not asked about is named as not checked:\n%s", out)
 	}
 }
