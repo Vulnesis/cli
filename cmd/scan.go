@@ -35,7 +35,6 @@ import (
 	"github.com/vulnesis/cli/internal/testsuite"
 	"github.com/vulnesis/cli/internal/triage"
 	"github.com/vulnesis/cli/internal/tui"
-	"github.com/vulnesis/cli/internal/update"
 	"github.com/vulnesis/cli/pkg/auth"
 	"github.com/vulnesis/cli/pkg/brand"
 	"github.com/vulnesis/cli/pkg/cache"
@@ -1096,6 +1095,8 @@ func runLocalScan(
 	// scaInsights holds per-package policy-gate signals returned by /v2/cli.sca
 	// (publish dates, version lists, EOL, malware) consumed by the gate block.
 	var scaInsights []vdb.CliPackageInsight
+	// scaAsked are the packages the server answered about.
+	var scaAsked []scan.ScopedPackage
 	// scaSnapshotUuid is the IngestionSnapshot UUID from /v2/cli.sca; used to
 	// report the gate finalization back to the server after evaluation.
 	var scaSnapshotUuid string
@@ -1360,6 +1361,7 @@ func runLocalScan(
 			rep.Stage(fmt.Sprintf("Querying VDB for %d package(s)", countUniquePackages(queryPackages)))
 			apiServed, apiVulns, apiEnriched, apiInsights, apiSnapshotUuid, apiSnapshotURL, apiPersistedFindings := tryCliSCA(queryPackages, manifestGroups, licenseByKey, gitCtx, sysInfo, rootPath, scaToolName, gateOpts, progressStderr)
 			if apiServed {
+				scaAsked = queryPackages
 				allVulns = apiVulns
 				scaEnrichedFromAPI = apiEnriched
 				scaInsights = apiInsights
@@ -2593,24 +2595,34 @@ func runLocalScan(
 		}
 	}
 
+	// --explain asks the server about the packages its query names, and a scan without SCA about none.
+	agePackages := allPackages
+	if explaining || (noSCA && !containerOnly) {
+		agePackages = scaAsked
+	}
+
 	// Gates 6 & 7: version-lag and cooldown — both read the per-package signals
 	// returned by /v2/cli.sca (publish dates + version lists), so there are no
 	// extra per-package round-trips here.
 	if versionLag > 0 {
-		breach, notChecked := versionLagGate(allPackages, insightByPurl, versionLag)
+		breach, notChecked := versionLagGate(agePackages, insightByPurl, versionLag)
 		if breach != nil {
 			breaches = append(breaches, *breach)
 		}
 		scanReport.Meta.VersionLagNotChecked = notChecked
-		noteNotChecked(os.Stderr, "--version-lag", "not in the known releases", notChecked)
+		if !resultsOnly {
+			noteNotChecked(os.Stderr, "--version-lag", "their place among the releases is not known", notChecked)
+		}
 	}
 	if cooldownDays > 0 {
-		breach, notChecked := cooldownGate(allPackages, insightByPurl, cooldownDays, time.Now())
+		breach, notChecked := cooldownGate(agePackages, insightByPurl, cooldownDays, time.Now())
 		if breach != nil {
 			breaches = append(breaches, *breach)
 		}
 		scanReport.Meta.CooldownNotChecked = notChecked
-		noteNotChecked(os.Stderr, "--cooldown", "no publish time known", notChecked)
+		if !resultsOnly {
+			noteNotChecked(os.Stderr, "--cooldown", "no publish time known", notChecked)
+		}
 	}
 
 	// ── SAST quality gate ─────────────────────────────────────────────────
@@ -4352,8 +4364,8 @@ func addScanFlags(cmd *cobra.Command) {
 	cmd.Flags().Bool("no-shell-package-analysis", false, "Skip dependency extraction from shell scripts that install packages without a manifest.")
 	cmd.Flags().Bool("show-detected", false, "Show the 'Detected files:' listing and 'Analysing N file(s)…' progress banner.")
 	cmd.Flags().Bool("show-all-manifests", false, "Include rows in the SCA table for manifests that have no vulnerabilities.")
-	cmd.Flags().Int("version-lag", 0, "Exit with code 1 when any dependency is within the N most recently published versions of that package (0 = disabled).")
-	cmd.Flags().Int("cooldown", 0, "Exit with code 1 when any dependency version was published within the last N days (0 = disabled, best-effort).")
+	cmd.Flags().Int("version-lag", 0, "Exit with code 1 when any dependency is one of the N highest released versions of that package (0 = disabled). A quality gate saved for the organisation wins over this flag.")
+	cmd.Flags().Int("cooldown", 0, "Exit with code 1 when any dependency version was published within the last N days (0 = disabled). Versions with no known publish date are named, not failed. A quality gate saved for the organisation wins over this flag.")
 	cmd.Flags().Bool("sca-autofix", false, "Apply validated SCA fixes with the project package manager, then rescan to confirm (alias: --fix)")
 	cmd.Flags().String("sca-autofix-strategy", "stable", "SCA autofix target strategy: "+autofix.StrategyList()+" (alias: --fix-strategy)")
 	cmd.Flags().String("sca-autofix-manifest", "", "Restrict SCA autofix edits to one manifest file")
@@ -4596,28 +4608,6 @@ func init() {
 
 // Ensure tui package is imported (used indirectly for color constants via display).
 var _ = tui.ColorAccent
-
-// sortVersionsDesc returns a copy of records sorted newest-first using semver comparison.
-// Records whose version cannot be parsed are placed after all parseable ones.
-func sortVersionsDesc(records []vdb.VersionRecord) []vdb.VersionRecord {
-	out := make([]vdb.VersionRecord, len(records))
-	copy(out, records)
-	sort.SliceStable(out, func(i, j int) bool {
-		vi, errI := update.ParseVersion(strings.TrimPrefix(out[i].Version, "v"))
-		vj, errJ := update.ParseVersion(strings.TrimPrefix(out[j].Version, "v"))
-		if errI != nil && errJ != nil {
-			return out[i].Version > out[j].Version // fallback: lexicographic desc
-		}
-		if errI != nil {
-			return false // unparseable goes last
-		}
-		if errJ != nil {
-			return true
-		}
-		return vi.IsNewerThan(vj)
-	})
-	return out
-}
 
 // requireScanPath fails when the path a scan was given does not exist, before
 // any discovery, network call or write. A scan of nothing is not a clean scan.
