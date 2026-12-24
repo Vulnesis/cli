@@ -455,6 +455,54 @@ func TestAutofixTakesTheLockFileAsProof(t *testing.T) {
 	}
 }
 
+// A member that is scanned by itself is installed by the lock file of its root.
+func TestAutofixFindsTheLockFileOfTheRoot(t *testing.T) {
+	const uvLock = "version = 1\n[[package]]\nname = \"foo\"\nversion = \"1.0.0\"\n"
+	for name, c := range map[string]struct {
+		disk    map[string]string
+		from    string   // where the scan starts
+		scanned []string // relative to it
+		plan    string
+		eco     string
+		lockHas string // the version read from the root lock file, when it is scanned
+		want    string
+	}{
+		"npm member alone":          {map[string]string{"package.json": `{"workspaces":["packages/*"]}`, "package-lock.json": `{}`, "packages/a/package.json": `{}`}, "packages/a", []string{"package.json"}, "package.json", "npm", "", ""},
+		"npm root lock left out":    {map[string]string{"package.json": `{"workspaces":["packages/*"]}`, "package-lock.json": `{}`, "packages/a/package.json": `{}`}, "", []string{"packages/a/package.json"}, "packages/a/package.json", "npm", "", ""},
+		"npm project of its own":    {map[string]string{"package.json": `{}`, "package-lock.json": `{}`, "tools/package.json": `{}`}, "tools", []string{"package.json"}, "package.json", "npm", "", "1.0.1"},
+		"uv member alone":           {map[string]string{".git/HEAD": "", "uv.lock": uvLock, "libs/a/pyproject.toml": ""}, "libs/a", []string{"pyproject.toml"}, "pyproject.toml", "pypi", "", ""},
+		"uv member, old root lock":  {map[string]string{".git/HEAD": "", "uv.lock": uvLock, "libs/a/pyproject.toml": ""}, "", []string{"uv.lock", "libs/a/pyproject.toml"}, "libs/a/pyproject.toml", "pypi", "1.0.0", ""},
+		"uv member, new root lock":  {map[string]string{".git/HEAD": "", "uv.lock": uvLock, "libs/a/pyproject.toml": ""}, "", []string{"uv.lock", "libs/a/pyproject.toml"}, "libs/a/pyproject.toml", "pypi", "1.0.1", "1.0.1"},
+		"a lock above the repo":     {map[string]string{"uv.lock": uvLock, "repo/.git/HEAD": "", "repo/pyproject.toml": ""}, "repo", []string{"pyproject.toml"}, "pyproject.toml", "pypi", "", "1.0.1"},
+		"requirements under a lock": {map[string]string{".git/HEAD": "", "uv.lock": uvLock, "docs/requirements.txt": ""}, "", []string{"docs/requirements.txt"}, "docs/requirements.txt", "pypi", "", "1.0.1"},
+		"cargo member alone":        {map[string]string{".git/HEAD": "", "Cargo.lock": "", "crates/a/Cargo.toml": ""}, "crates/a", []string{"Cargo.toml"}, "Cargo.toml", "cargo", "", ""},
+	} {
+		root := t.TempDir()
+		for rel, text := range c.disk {
+			requireNoErr(t, os.MkdirAll(filepath.Dir(filepath.Join(root, rel)), 0o755))
+			requireNoErr(t, os.WriteFile(filepath.Join(root, rel), []byte(text), 0o600))
+		}
+		var files []scan.DetectedFile
+		for _, rel := range c.scanned {
+			files = append(files, detected(filepath.Join(root, c.from), rel))
+		}
+		pkg := func(file, version, spec string) scan.ScopedPackage {
+			return scan.ScopedPackage{Name: "foo", Ecosystem: c.eco, Version: version, VersionSpec: spec, SourceFile: file}
+		}
+		exact := map[string]string{"npm": "1.0.1", "pypi": "==1.0.1", "cargo": "=1.0.1"}[c.eco]
+		after := []scan.ScopedPackage{pkg(c.plan, "1.0.1", exact)}
+		if c.lockHas != "" {
+			after = append(after, pkg("uv.lock", c.lockHas, ""))
+		}
+		plan := autofix.FixCandidate{PackageName: "foo", Ecosystem: c.eco, SourceFile: c.plan, CurrentVer: "1.0.0", TargetVer: "1.0.1", Found: []autofix.FoundIn{{CveID: "CVE-1", Version: "1.0.0"}}}
+		got := ""
+		for _, f := range resolvedAutofixFindings(files, []autofix.FixCandidate{plan}, []scan.ScopedPackage{pkg(c.plan, "1.0.0", "")}, after, nil) {
+			got += f.FixedVer
+		}
+		assert.Equal(t, c.want, got, name)
+	}
+}
+
 // The lock file that the install wrote is read, and so is an SPDX file.
 func TestScanAfterAutofixReadsEveryFile(t *testing.T) {
 	root := t.TempDir()

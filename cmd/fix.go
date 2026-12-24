@@ -110,7 +110,7 @@ func init() {
 	// before touching a manifest. Saying so in the help avoids a promise of
 	// "zero API calls" that the command cannot keep.
 	if f := fixCmd.Flags().Lookup("dry-run"); f != nil {
-		f.Usage = "Show the fix plan and change nothing. Unlike the rest of the scan family this still queries the VDB — the plan is built from it — but no manifest is edited, no install runs and no rescan runs"
+		f.Usage = "Show the fix plan and change nothing. Unlike the rest of the scan family this still queries the VDB — the plan is built from it — but no manifest is edited, no install runs and no rescan runs. The plan is text, also with a JSON -o"
 	}
 
 	fixCmd.Flags().String("strategy", "stable", "Fix target strategy: "+autofix.StrategyList())
