@@ -172,6 +172,18 @@ func TestReleasesAbove(t *testing.T) {
 		{"npm", "1.0.0", []string{"nightly", "1.0.0"}, 1, "not checked"},
 		{"npm", "1.0.0", []string{"nightly", "2.0.0", "1.0.0"}, 1, "pass"},
 		{"golang", "v1.2.0", []string{"1.2.0", "v1.1.0"}, 1, "breach"},
+		{"maven", "5.0.0.SP1", []string{"5.0.0.SP1", "5.0.0.Final"}, 1, "breach"},
+		{"maven", "5.0.0.Final", []string{"5.0.0.SP1", "5.0.0.Final"}, 1, "pass"},
+		{"maven", "1.0.0-GA", []string{"1.0.0-GA", "1.0.0-rc1"}, 1, "breach"},
+		{"maven", "1.0.0-rc2", []string{"1.0.0-rc10", "1.0.0-rc2"}, 1, "pass"},
+		{"maven", "2.0-SNAPSHOT", []string{"2.0.0", "2.0-SNAPSHOT"}, 1, "pass"},
+		{"maven", "42.2.5.jre7", []string{"42.2.5.jre7", "42.2.5"}, 1, "not checked"},
+		{"maven", "42.2.5.jre7", []string{"42.2.6", "42.2.5.jre7", "42.2.5"}, 1, "pass"},
+		{"maven", "1.0.0-dev", []string{"1.0.0", "1.0.0-dev"}, 1, "not checked"},
+		{"maven", "Finchley.SR2", []string{"Finchley.SR2", "Edgware.SR1"}, 1, "not checked"},
+		{"composer", "1.0.0-p1", []string{"1.0.0-p1", "1.0.0"}, 1, "breach"},
+		{"packagist", "v2.0.0-RC1", []string{"v2.0.0-RC1", "v2.0.0-beta3", "1.0.0"}, 1, "breach"},
+		{"composer", "2.0.0-RC1", []string{"2.0.0", "2.0.0-RC1"}, 1, "pass"},
 		{"npm", "9.0.0", []string{"2.0.0"}, 1, "not checked"}, // unlisted and above all: a new release or not one
 		{"npm", "1.0.0", full, 3, "pass"},                     // older than the capped list
 		{"npm", "1.0.0", []string{"2.0.0"}, 3, "not checked"},
@@ -214,7 +226,57 @@ func TestEveryUncheckedVersionIsNamedOnce(t *testing.T) {
 	}
 }
 
+// Two spellings of one version: an answer with data counts, and of two the stricter one.
+func TestOneVersionWithTwoAnswers(t *testing.T) {
+	newest, old := time.Now().UnixMilli(), time.Now().AddDate(-2, 0, 0).UnixMilli()
+	list := func(vs ...string) (out []vdb.CliVersionStamp) {
+		for _, v := range vs {
+			out = append(out, vdb.CliVersionStamp{Version: v})
+		}
+		return out
+	}
+	ask := func(first, second vdb.CliPackageInsight) (cooldown, lag bool, notChecked int) {
+		first.Name, second.Name = "typing_extensions", "typing-extensions"
+		insights := map[string]vdb.CliPackageInsight{}
+		for _, ins := range []vdb.CliPackageInsight{first, second} {
+			ins.Ecosystem, ins.Version = "pypi", "4.0.0"
+			insights["pkg:pypi/"+ins.Name+"@4.0.0"] = ins
+		}
+		p := pkgs("pypi", "typing_extensions@4.0.0", "typing-extensions@4.0.0")
+		c, n1 := cooldownGate(p, insights, 3, time.Now())
+		l, n2 := versionLagGate(p, insights, 1)
+		return c != nil && c.Count == 1, l != nil && l.Count == 1, len(n1) + len(n2)
+	}
+	top := vdb.CliPackageInsight{PublishedAt: &newest, LatestVersions: list("4.0.0", "3.0.0")}
+	behind := vdb.CliPackageInsight{PublishedAt: &old, LatestVersions: list("5.0.0", "4.0.0")}
+	for name, pair := range map[string][2]vdb.CliPackageInsight{
+		"no data first": {{}, top}, "no data last": {top, {}}, "stricter last": {behind, top}, "stricter first": {top, behind},
+	} {
+		if cooldown, lag, n := ask(pair[0], pair[1]); !cooldown || !lag || n != 0 {
+			t.Errorf("%s: cooldown %v, lag %v, %d not checked", name, cooldown, lag, n)
+		}
+	}
+	if cooldown, lag, n := ask(vdb.CliPackageInsight{}, behind); cooldown || lag || n != 0 {
+		t.Errorf("old and behind: cooldown %v, lag %v, %d not checked", cooldown, lag, n)
+	}
+
+	// A gem of a lock file and of an SBOM is one gem.
+	_, notChecked := cooldownGate(append(pkgs("rubygems", "rack@3.0.0"), pkgs("gem", "rack@3.0.0")...), nil, 3, time.Now())
+	if len(notChecked) != 1 {
+		t.Errorf("one gem is named %d times: %v", len(notChecked), notChecked)
+	}
+}
+
+func TestSilentSaysNothingAboutUncheckedVersions(t *testing.T) {
+	t.Cleanup(func() { _ = rootCmd.PersistentFlags().Set("silent", "false") })
+	out, meta, _ := ageScan(t, "--cooldown", "3", "--version-lag", "1", "--silent")
+	if strings.Contains(out, "did not check") || meta["cooldownNotChecked"] == nil {
+		t.Errorf("--silent must stay silent and the report must still name them: %v\n%s", meta, out)
+	}
+}
+
 // 5,000 packages with full release lists took 8 seconds when each list was parsed and sorted.
+// They share one list here, so this measures the ranking and not the reading of versions.
 func TestVersionLagIsFastOnALargeTree(t *testing.T) {
 	stamps := make([]vdb.CliVersionStamp, serverReleaseCap)
 	for i := range stamps {
