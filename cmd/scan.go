@@ -2596,91 +2596,21 @@ func runLocalScan(
 	// Gates 6 & 7: version-lag and cooldown — both read the per-package signals
 	// returned by /v2/cli.sca (publish dates + version lists), so there are no
 	// extra per-package round-trips here.
-	if versionLag > 0 || cooldownDays > 0 {
-		// Gate 6: version-lag — rank the installed version against the package's
-		// recent releases (newest-first by semver).
-		if versionLag > 0 {
-			seenLag := map[string]bool{}
-			var lagViolations []string
-			for _, p := range allPackages {
-				key := p.Name + "::" + p.Ecosystem
-				if seenLag[key] {
-					continue
-				}
-				seenLag[key] = true
-				ins, ok := insightByPurl[cdx.BuildLocalPurl(p.Name, p.Version, p.Ecosystem)]
-				if !ok || len(ins.LatestVersions) == 0 {
-					continue
-				}
-				recs := make([]vdb.VersionRecord, 0, len(ins.LatestVersions))
-				for _, s := range ins.LatestVersions {
-					recs = append(recs, vdb.VersionRecord{Version: s.Version})
-				}
-				sorted := sortVersionsDesc(recs)
-				installedParsed, err := update.ParseVersion(strings.TrimPrefix(p.Version, "v"))
-				if err != nil {
-					continue
-				}
-				for rank, rec := range sorted {
-					v, err := update.ParseVersion(strings.TrimPrefix(rec.Version, "v"))
-					if err != nil {
-						continue
-					}
-					if v.Compare(installedParsed) == 0 {
-						if rank < versionLag {
-							lagViolations = append(lagViolations,
-								fmt.Sprintf("%s@%s (rank %d of %d)", p.Name, p.Version, rank+1, len(sorted)))
-						}
-						break
-					}
-				}
-			}
-			if len(lagViolations) > 0 {
-				breaches = append(breaches, GateBreach{
-					Gate:  "version-lag",
-					Count: len(lagViolations),
-					Message: fmt.Sprintf("--version-lag %d: %s within the %d most recent %s: %s",
-						versionLag, pluralise("dependency", len(lagViolations)),
-						versionLag, plural("release", versionLag),
-						strings.Join(lagViolations, ", ")),
-				})
-			}
+	if versionLag > 0 {
+		breach, notChecked := versionLagGate(allPackages, insightByPurl, versionLag)
+		if breach != nil {
+			breaches = append(breaches, *breach)
 		}
-
-		// Gate 7: cooldown — uses the installed version's publish date, which the
-		// server resolves cache-first from the Dependency table and refreshes
-		// from deps.dev on a miss, so the date is always current.
-		if cooldownDays > 0 {
-			cutoffMs := time.Now().UTC().AddDate(0, 0, -cooldownDays).UnixMilli()
-			seenCooldown := map[string]bool{}
-			var cooldownViolations []string
-			for _, p := range allPackages {
-				key := p.Name + "::" + p.Ecosystem
-				if seenCooldown[key] {
-					continue
-				}
-				seenCooldown[key] = true
-				ins, ok := insightByPurl[cdx.BuildLocalPurl(p.Name, p.Version, p.Ecosystem)]
-				if !ok || ins.PublishedAt == nil {
-					continue
-				}
-				if *ins.PublishedAt > cutoffMs {
-					t := time.UnixMilli(*ins.PublishedAt).UTC()
-					cooldownViolations = append(cooldownViolations,
-						fmt.Sprintf("%s@%s (published %s)", p.Name, p.Version, t.Format("2006-01-02")))
-				}
-			}
-			if len(cooldownViolations) > 0 {
-				breaches = append(breaches, GateBreach{
-					Gate:  "cooldown",
-					Count: len(cooldownViolations),
-					Message: fmt.Sprintf("--cooldown %d: %s published within the last %d %s: %s",
-						cooldownDays, pluralise("dependency", len(cooldownViolations)),
-						cooldownDays, plural("day", cooldownDays),
-						strings.Join(cooldownViolations, ", ")),
-				})
-			}
+		scanReport.Meta.VersionLagNotChecked = notChecked
+		noteNotChecked(os.Stderr, "--version-lag", "not in the known releases", notChecked)
+	}
+	if cooldownDays > 0 {
+		breach, notChecked := cooldownGate(allPackages, insightByPurl, cooldownDays, time.Now())
+		if breach != nil {
+			breaches = append(breaches, *breach)
 		}
+		scanReport.Meta.CooldownNotChecked = notChecked
+		noteNotChecked(os.Stderr, "--cooldown", "no publish time known", notChecked)
 	}
 
 	// ── SAST quality gate ─────────────────────────────────────────────────
