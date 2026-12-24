@@ -220,6 +220,10 @@ func filterVEXSuppressed(vulns []scan.EnrichedVuln, pass *VEXPassResult) []scan.
 			switch {
 			case identity != "":
 				byPackage[id+"\x00"+identity] = true
+				// A scan of installed packages names them without their distribution.
+				if short := withoutDistribution(p.Purl, p.Version); short != "" {
+					byPackage[id+"\x00"+short] = true
+				}
 			case p.Purl == "" && p.Name == "":
 				noPackage[id] = true
 			default:
@@ -294,13 +298,24 @@ func purlIdentity(raw, version string) string {
 		name = pypiSeparators.ReplaceAllString(strings.ToLower(name), "-")
 	case "golang":
 		name, version = strings.ToLower(name), strings.TrimPrefix(version, "v")
-	case "deb", "rpm", "apk", "alpm":
-		// The namespace is the distribution, which a finding does not name.
-		name = strings.ToLower(p.Name)
 	default:
 		name = strings.ToLower(name)
 	}
 	return kind + "\x00" + name + "\x00" + version
+}
+
+// withoutDistribution is the identity of a system package without the distribution
+// that its purl names, or "" for any other purl.
+func withoutDistribution(raw, version string) string {
+	p, err := purl.Parse(raw)
+	if err != nil || p.Namespace == "" {
+		return ""
+	}
+	switch p.Type {
+	case "deb", "rpm", "apk", "alpm":
+		return purlIdentity(cdx.LocalPurl(p.Name, firstNonEmpty(p.Version, version), p.Type), version)
+	}
+	return ""
 }
 
 // vexSuppressedCount is how many findings VEX closed, or 0 when none ran.
@@ -319,7 +334,7 @@ func vexSuppressedCount(pass *VEXPassResult) int {
 func reportVEXPass(pass *VEXPassResult) {
 	reportOrgVEXHeld(pass)
 	if len(pass.Unread) > 0 {
-		fmt.Fprintf(os.Stderr, "\nVEX: not applied to every version, because a version range could not be read: %s\n",
+		fmt.Fprintf(os.Stderr, "\nVEX: not applied to every version, because its version list could not be applied: %s\n",
 			strings.Join(pass.Unread, ", "))
 	}
 	r := pass.Result

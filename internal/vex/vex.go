@@ -168,7 +168,7 @@ func (d *Document) Validate() []Problem {
 	var problems []Problem
 	for _, id := range d.Unread {
 		problems = append(problems, Problem{-1,
-			fmt.Sprintf("%s: not applied to every version it names, because a version range could not be read", id), false})
+			fmt.Sprintf("%s: not applied to every version it names, because its version list could not be applied", id), false})
 	}
 	if len(d.Statements) == 0 && len(d.Unread) == 0 {
 		problems = append(problems, Problem{

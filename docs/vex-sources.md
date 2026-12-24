@@ -40,7 +40,7 @@ exit non-zero.
 
 ## Which packages a statement reaches
 
-A statement reaches the packages it names and no others. A package is its ecosystem, its whole name
+A statement that names packages reaches those and no others. A package is its ecosystem, its whole name
 (scope or group included) and its version. `pkg:npm/%40x/core` says nothing about `core`, and
 `pkg:npm/jquery` nothing about the NuGet package `jQuery`.
 
@@ -50,7 +50,8 @@ A statement reaches the packages it names and no others. A package is its ecosys
 | A purl without a version | Every version of the package. |
 | A container image with packages as `subcomponents` | Those packages. |
 | Only a container image | No finding. The output says that the package must be named as a subcomponent. |
-| CycloneDX `affects[].versions` | The versions listed by `version`. A `range` is not read: the statement is not applied to it, and the output names the vulnerability. |
+| CycloneDX `affects[].versions` | The versions listed by `version`, except one whose own `status` contradicts the statement. A `range` is not read: the statement is not applied to it, and the output names the vulnerability. |
+| No product at all | Every package with that vulnerability. |
 
 An SBOM entry can affect several packages. When a statement is about some of them, the entry is
 split: the parts share the vulnerability id, and each further part has the entry's `bom-ref` with

@@ -42,6 +42,12 @@ func TestFilterVEXSuppressedTellsPackagesApart(t *testing.T) {
 		{"pkg:composer/a/log@1.0", found{"b/log", "1.0", "composer"}, true},
 		{"pkg:deb/debian/curl@8.0-1?arch=amd64", found{"curl", "8.0-1", "deb"}, false},
 		{"pkg:deb/debian/curl@8.0-1", found{"curl", "8.0-1", "npm"}, true},
+		{"pkg:deb/debian/curl@8.0-1?arch=amd64", found{"debian/curl", "8.0-1", "deb"}, false},
+		{"pkg:deb/debian/curl@8.0-1", found{"ubuntu/curl", "8.0-1", "deb"}, true},
+		{"pkg:rpm/redhat/curl@8.0-1", found{"redhat/curl", "8.0-1", "rpm"}, false},
+		{"pkg:apk/alpine/curl@8.0-r1", found{"alpine/curl", "8.0-r1", "apk"}, false},
+		{"pkg:apk/alpine/curl@8.0-r1", found{"wolfi/curl", "8.0-r1", "apk"}, true},
+		{"pkg:apk/alpine/curl@8.0-r1", found{"curl", "8.0-r1", "apk"}, false},
 		{"pkg:github/actions/checkout@v4", found{"actions/checkout", "v4", "github-actions"}, false},
 		// Without an ecosystem it is not known which package the finding means.
 		{"pkg:npm/jquery@3.0.0", found{"jquery", "3.0.0", ""}, true},
