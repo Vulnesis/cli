@@ -454,3 +454,31 @@ func TestShellEnvBlockCarriesTheProxyList(t *testing.T) {
 		t.Errorf("GOPROXY list missing from the shell block:\n%s", block)
 	}
 }
+
+// Running the setup again replaces an entry that an earlier version wrote.
+func TestHelmSetupReplacesAnEarlierEntry(t *testing.T) {
+	home := t.TempDir()
+	eco, ok := pfw.ByCommand("helm")
+	if !ok {
+		t.Fatal("no helm")
+	}
+	files, err := pfw.ConfigFiles(eco, pfw.ConfigOptions{HomeDir: home, ProxyURL: "https://packages.example.com", OrgID: "org-123", APIKey: "secret"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := files[0].Path
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, path, strings.TrimRight(files[0].Content, "\n")+"\n  pass_credentials_all: true\n")
+	if _, err := upsertPackageFirewallConfigFile(files[0], false); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != files[0].Content || strings.Contains(string(got), "pass_credentials") {
+		t.Errorf("repositories.yaml = \n%s", got)
+	}
+}
