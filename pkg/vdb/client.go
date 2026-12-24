@@ -487,8 +487,11 @@ func (c *Client) doRequestWithRetry(req *http.Request) ([]byte, error) {
 		}
 
 		// Capture rate limit and cache headers
-		c.LastRateLimit = parseRateLimitHeaders(resp)
+		rateLimit := parseRateLimitHeaders(resp)
+		c.metaMu.Lock()
+		c.LastRateLimit = rateLimit
 		c.LastCacheStatus = resp.Header.Get("X-Cache")
+		c.metaMu.Unlock()
 		lastHeaders = resp.Header
 
 		responseBody, err := io.ReadAll(resp.Body)
@@ -511,7 +514,7 @@ func (c *Client) doRequestWithRetry(req *http.Request) ([]byte, error) {
 
 		// Quota-exhausted fallback: switch to community and retry immediately (before normal retry logic).
 		if resp.StatusCode == http.StatusTooManyRequests && c.FallbackCreds != nil && !c.UsingFallback {
-			if rl := c.LastRateLimit; rl != nil && rl.Remaining == 0 {
+			if rl := rateLimit; rl != nil && rl.Remaining == 0 {
 				c.applyFallbackCreds()
 				if authErr := c.addAuthHeader(req); authErr == nil {
 					if Verbose {
