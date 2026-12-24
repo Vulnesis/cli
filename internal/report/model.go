@@ -194,8 +194,8 @@ type Meta struct {
 	// resolved version (a range, latest, no version at all). Like Unchecked,
 	// nothing found among them is not "clean".
 	Unresolved []string
-	// CooldownNotChecked and VersionLagNotChecked are the versions ("name@version") those
-	// gates could not judge: no publish time known, or not in the known releases. They did
+	// CooldownNotChecked and VersionLagNotChecked are the versions ("name@version (ecosystem)")
+	// those gates could not judge: no publish time known, or no known place among the releases. They did
 	// not breach the gate, and they did not pass it.
 	CooldownNotChecked, VersionLagNotChecked []string
 	// Strict records that not-affected findings were counted anyway.

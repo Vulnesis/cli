@@ -158,7 +158,7 @@ func applyOrgQualityGate(cmd *cobra.Command, p qualityGateOverridePointers) {
 // noteSwitchedOff says, also without --verbose, that the check a person asked for does not run.
 func noteSwitchedOff(cmd *cobra.Command, w io.Writer, flag string, asked, saved int) {
 	quiet, _ := cmd.Flags().GetBool("results-only")
-	if asked <= 0 || saved != 0 || quiet || verbose { // --verbose has said it
+	if asked <= 0 || saved != 0 || quiet || silent || verbose { // --verbose has said it
 		return
 	}
 	notice.Notef(w, "--%s %d does not run: your organisation's quality gate sets it to 0", flag, asked)

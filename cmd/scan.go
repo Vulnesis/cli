@@ -2610,7 +2610,7 @@ func runLocalScan(
 			breaches = append(breaches, *breach)
 		}
 		scanReport.Meta.VersionLagNotChecked = notChecked
-		if !resultsOnly {
+		if !resultsOnly && !silent {
 			noteNotChecked(os.Stderr, "--version-lag", "their place among the releases is not known", notChecked)
 		}
 	}
@@ -2620,7 +2620,7 @@ func runLocalScan(
 			breaches = append(breaches, *breach)
 		}
 		scanReport.Meta.CooldownNotChecked = notChecked
-		if !resultsOnly {
+		if !resultsOnly && !silent {
 			noteNotChecked(os.Stderr, "--cooldown", "no publish time known", notChecked)
 		}
 	}
