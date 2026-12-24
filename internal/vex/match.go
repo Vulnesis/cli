@@ -2,6 +2,7 @@ package vex
 
 import (
 	"fmt"
+	"net/url"
 	"sort"
 	"strings"
 
@@ -186,7 +187,14 @@ func matchProduct(st Statement, f Finding) (MatchBasis, bool) {
 
 	best := MatchBasis("")
 	for _, p := range st.Products {
-		if basis, ok := matchOneProduct(p, f); ok {
+		basis, ok := matchOneProduct(p, f)
+		if !ok && st.Source.Format == FormatConsole && len(p.Versions) == 0 && versionlessEqual(p.Purl, f.Purl) {
+			// The console keeps one product purl per rule, so a statement about 1.0.0 and
+			// 2.0.0 arrives naming only one of them. Until its rules carry their versions,
+			// a rule covers every version of the package.
+			basis, ok = BasisPurlAnyVersion, true
+		}
+		if ok {
 			if best == "" || basisRank[basis] > basisRank[best] {
 				best = basis
 			}
@@ -217,15 +225,22 @@ func matchOneProduct(p Product, f Finding) (MatchBasis, bool) {
 		if versionlessEqual(p.Purl, f.Purl) {
 			// Same package, different version scope. What the statement says
 			// about versions decides whether it reaches this one.
-			if v := purlVersion(p.Purl); v != "" && v != f.Version {
+			if v := unescaped(purlVersion(p.Purl)); v != "" && !versionMatches(v, f.Version) {
 				// The purl pins a version that is not this one; only an
 				// explicit version list or range can still bring it in.
+				// An empty list says nothing, and matchVersions reads it as every version.
+				if len(p.Versions) == 0 {
+					return "", false
+				}
 				if basis, ok := matchVersions(p.Versions, f.Version); ok {
 					return basis, true
 				}
 				return "", false
 			}
 			if len(p.Versions) == 0 {
+				if purlVersion(p.Purl) != "" {
+					return BasisPurlVersionListed, true // the same version, written another way
+				}
 				return BasisPurlAnyVersion, true
 			}
 			return matchVersions(p.Versions, f.Version)
@@ -368,6 +383,14 @@ func versionAt(p string) int {
 	return -1
 }
 
+// unescaped decodes the version of a purl, which the finding states as plain text.
+func unescaped(version string) string {
+	if v, err := url.PathUnescape(version); err == nil {
+		return v
+	}
+	return version
+}
+
 // explain renders the human sentence attached to a match.
 func explain(st Statement, f Finding, basis MatchBasis) string {
 	who := st.Source.Author
@@ -389,8 +412,16 @@ func explain(st Statement, f Finding, basis MatchBasis) string {
 	case BasisExactPurl:
 		how = fmt.Sprintf("names %s exactly", subject)
 	case BasisPurlAnyVersion:
+		if st.Source.Format == FormatConsole {
+			how = fmt.Sprintf("is about %s, and a console rule covers every version", productLabel(st))
+			break
+		}
 		how = fmt.Sprintf("names %s with no version scope, so it covers every version", productLabel(st))
 	case BasisPurlVersionListed:
+		if v := pinnedVersion(st, f); v != "" {
+			how = fmt.Sprintf("names version %s of %s, which compares equal to %s", v, purlWithoutVersion(f.Purl), f.Version)
+			break
+		}
 		how = fmt.Sprintf("lists version %s of %s", f.Version, productLabel(st))
 	case BasisPurlVersionRange:
 		how = fmt.Sprintf("scopes a version range of %s that contains %s", productLabel(st), f.Version)
@@ -405,6 +436,17 @@ func explain(st Statement, f Finding, basis MatchBasis) string {
 	}
 
 	return fmt.Sprintf("%s in %s (by %s) %s and asserts %s", st.VulnID, where, who, how, st.Status)
+}
+
+// pinnedVersion is the version in the product purl that covers f, when no version list does.
+func pinnedVersion(st Statement, f Finding) string {
+	for _, p := range st.Products {
+		v := unescaped(purlVersion(p.Purl))
+		if v != "" && len(p.Versions) == 0 && versionlessEqual(p.Purl, f.Purl) && versionMatches(v, f.Version) {
+			return v
+		}
+	}
+	return ""
 }
 
 // productLabel renders a statement's products for an explanation.

@@ -2,6 +2,7 @@ package vex
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 )
@@ -269,5 +270,70 @@ func TestPurlVersionKeepsAScope(t *testing.T) {
 		if got := [2]string{purlWithoutVersion(in), purlVersion(in)}; got != want {
 			t.Errorf("%q: got %q, want %q", in, got, want)
 		}
+	}
+}
+
+// TestPinnedStatementStaysOnItsVersion: a product purl that names a version is
+// about that version. With no version list beside it, it was read as a statement
+// about every version of the package.
+func TestPinnedStatementStaysOnItsVersion(t *testing.T) {
+	for _, c := range []struct {
+		product Product
+		purl    string
+		version string
+		want    bool
+	}{
+		{Product{Purl: "pkg:npm/lodash@1.0.0"}, "pkg:npm/lodash@1.0.0", "1.0.0", true},
+		{Product{Purl: "pkg:npm/lodash@1.0.0"}, "pkg:npm/lodash@2.0.0", "2.0.0", false},
+		{Product{Purl: "pkg:npm/lodash@1.0.0"}, "pkg:npm/lodash", "", false},
+		{Product{Purl: "pkg:npm/lodash@1.0.0"}, "pkg:npm/lodash", "1.0.0", true},
+		{Product{Purl: "pkg:npm/lodash"}, "pkg:npm/lodash@2.0.0", "2.0.0", true},
+		// The same version in another spelling.
+		{Product{Purl: "pkg:golang/example.com/a@1.2.3"}, "pkg:golang/example.com/a@v1.2.3", "v1.2.3", true},
+		{Product{Purl: "pkg:deb/debian/x@1.0%2Bdfsg-1"}, "pkg:deb/debian/x@1.0+dfsg-1", "1.0+dfsg-1", true},
+		// A version list still widens a pinned purl.
+		{Product{Purl: "pkg:npm/lodash@1.0.0", Versions: []string{">=1.0.0 <3.0.0"}}, "pkg:npm/lodash@2.0.0", "2.0.0", true},
+		{Product{Purl: "pkg:npm/lodash@1.0.0", Versions: []string{"1.0.0"}}, "pkg:npm/lodash@2.0.0", "2.0.0", false},
+	} {
+		if basis, ok := matchOneProduct(c.product, Finding{VulnID: "CVE-1", Purl: c.purl, Version: c.version}); ok != c.want {
+			t.Errorf("%+v covers %s (%s) = %v (%s), want %v", c.product, c.purl, c.version, ok, basis, c.want)
+		}
+	}
+}
+
+// TestConsoleRuleCoversEveryVersion: a console rule keeps one product purl, so a statement
+// about two versions names only one of them. The version limits a --vex file only.
+func TestConsoleRuleCoversEveryVersion(t *testing.T) {
+	doc, _ := ConsoleDocument([]ConsoleRule{{VulnerabilityID: "CVE-1", ProductPurl: "pkg:npm/lodash@1.0.0", ProductPurlBase: "pkg:npm/lodash", Status: "not_affected", Source: "supplier"}})
+	file := &Document{Statements: []Statement{{VulnID: "CVE-1", Status: StatusNotAffected, Products: []Product{{Purl: "pkg:npm/lodash@1.0.0"}}, Source: StatementSource{Path: "a.json", Format: FormatOpenVEX}}}}
+	for _, c := range []struct {
+		name  string
+		doc   *Document
+		purl  string
+		want  bool
+		basis MatchBasis
+	}{
+		{"console, same version", doc, "pkg:npm/lodash@1.0.0", true, BasisExactPurl},
+		{"console, another version", doc, "pkg:npm/lodash@2.0.0", true, BasisPurlAnyVersion},
+		{"console, another package", doc, "pkg:npm/lodash-es@1.0.0", false, ""},
+		{"file, same version", file, "pkg:npm/lodash@1.0.0", true, BasisExactPurl},
+		{"file, another version", file, "pkg:npm/lodash@2.0.0", false, ""},
+	} {
+		m, ok := NewSet([]*Document{c.doc}).Match(Finding{VulnID: "CVE-1", Purl: c.purl, Version: purlVersion(c.purl)})
+		if ok != c.want || m.Basis != c.basis {
+			t.Errorf("%s: %v (%s)", c.name, ok, m.Basis)
+		}
+		if strings.Contains(m.Explain, "no version scope") {
+			t.Errorf("%s: %s", c.name, m.Explain)
+		}
+	}
+}
+
+// TestExplainSameVersionWrittenAnotherWay: the statement names a version, and says so.
+func TestExplainSameVersionWrittenAnotherWay(t *testing.T) {
+	file := &Document{Statements: []Statement{{VulnID: "CVE-1", Status: StatusNotAffected, Products: []Product{{Purl: "pkg:deb/debian/x@1.0%2Bdeb1u1"}}, Source: StatementSource{Path: "a.json"}}}}
+	m, ok := NewSet([]*Document{file}).Match(Finding{VulnID: "CVE-1", Purl: "pkg:deb/debian/x@1.0+deb1u2", Version: "1.0+deb1u2"})
+	if !ok || !strings.Contains(m.Explain, "names version 1.0+deb1u1 of pkg:deb/debian/x, which compares equal to 1.0+deb1u2") {
+		t.Errorf("%v: %s", ok, m.Explain)
 	}
 }
