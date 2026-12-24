@@ -1473,7 +1473,7 @@ func runLocalScan(
 		selectedCounts := autofix.CountPlans(selected)
 		if dryRun {
 			rep.Complete("autofix dry run complete")
-			printAutofixProposal(selected, selectedCounts)
+			printAutofixProposal(os.Stdout, selected, selectedCounts)
 			return nil
 		}
 		if len(selected) == 0 {
@@ -1517,7 +1517,7 @@ func runLocalScan(
 					autofixReportCounts = selectedCounts
 					autofixReportErr = err
 				} else {
-					afterPackages, afterEnriched, confirmErr := scanAfterAutofix(files)
+					afterPackages, afterEnriched, confirmErr := scanAfterAutofix(files, localResults)
 					var resolvedFindings []*triage.TriageFinding
 					if confirmErr != nil {
 						// Don't claim resolutions we couldn't verify — leave
@@ -1532,7 +1532,7 @@ func runLocalScan(
 					}
 					postAutofixVEXToSnapshot(scaSnapshotUuid, scaPersistedFindings, resolvedFindings, selected, selectedCounts, gitCtx, sysInfo, rootPath, allPackages, progressStderr)
 					rep.Complete("autofix applied")
-					printAutofixReport(selected, selectedCounts, len(resolvedFindings), nil)
+					printAutofixReport(os.Stdout, selected, selectedCounts, resolvedFindings, nil)
 					if vexPath != "" {
 						fmt.Fprintf(os.Stdout, "  VEX: %s\n", vexPath)
 					}
@@ -2229,7 +2229,7 @@ func runLocalScan(
 	if explaining {
 		rep.Update(6, "Skipped local scan state (--explain)")
 	} else if !disableMemory {
-		recordAutofixMemoryEvents(mem, autofixResolved)
+		recordAutofixMemoryEvents(mem, autofixResolved, enrichedVulns)
 		mem.RecordScan(rec)
 		if err := memory.Save(vulnetixDir, mem); err != nil {
 			notice.Warnf(os.Stderr, "could not update memory.yaml: %v", err)
@@ -2939,13 +2939,13 @@ func runLocalScan(
 			// release so anything that read it has time to move.
 			scaTotalPkgs, scaTotalVulns = printPrettyScanSummary(enrichedVulns, manifestGroups, allPackages, showPaths, noExploits, noRemediation, resultsOnly)
 			if autofixReportPlans != nil {
-				printAutofixReport(autofixReportPlans, autofixReportCounts, 0, autofixReportErr)
+				printAutofixReport(os.Stdout, autofixReportPlans, autofixReportCounts, nil, autofixReportErr)
 			}
 			printScanSummaryFooter(scaTotalPkgs, scaTotalVulns, enrichedVulns, vexSuppressedCount(vexPass))
 		} else {
 			explained = printScanReport(scanReport, activeSurface) && explainOnly
 			if autofixReportPlans != nil && !explainOnly {
-				printAutofixReport(autofixReportPlans, autofixReportCounts, 0, autofixReportErr)
+				printAutofixReport(os.Stdout, autofixReportPlans, autofixReportCounts, nil, autofixReportErr)
 			}
 		}
 	}

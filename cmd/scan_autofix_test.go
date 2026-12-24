@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -9,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/vulnesis/cli/internal/cdx"
 	autofix "github.com/vulnesis/cli/internal/fix"
 	"github.com/vulnesis/cli/internal/memory"
 	"github.com/vulnesis/cli/internal/scan"
@@ -24,7 +26,7 @@ func TestRecordAutofixMemoryEventsCreatesFixedRecord(t *testing.T) {
 		Ecosystem:    "npm",
 		InstalledVer: "4.17.20",
 		FixedVer:     "4.17.21",
-	}})
+	}}, nil)
 
 	rec := mem.Findings["CVE-2024-0001"]
 	assert.Equal(t, "fixed", rec.Status)
@@ -81,8 +83,8 @@ func TestRecordAutofixMemoryEventsDoesNotDuplicateHistory(t *testing.T) {
 		FixedVer:     "4.17.21",
 	}
 
-	recordAutofixMemoryEvents(mem, []*triage.TriageFinding{finding})
-	recordAutofixMemoryEvents(mem, []*triage.TriageFinding{finding})
+	recordAutofixMemoryEvents(mem, []*triage.TriageFinding{finding}, nil)
+	recordAutofixMemoryEvents(mem, []*triage.TriageFinding{finding}, nil)
 
 	rec := mem.Findings["CVE-2024-0001"]
 	var autofixEvents int
@@ -418,8 +420,67 @@ func TestPlanKeepsTheVersionOfEachAdvisory(t *testing.T) {
 func TestScanAfterAutofixRefusesAnUnreadableFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "package.json")
 	requireNoErr(t, os.WriteFile(path, []byte(`{"dependencies": {`), 0o600))
-	_, _, err := scanAfterAutofix([]scan.DetectedFile{{Path: path, RelPath: "package.json", Supported: true, ManifestInfo: &scan.ManifestInfo{Type: "package.json", Ecosystem: "npm"}}})
+	files := []scan.DetectedFile{{Path: path, RelPath: "package.json", Supported: true, ManifestInfo: &scan.ManifestInfo{Type: "package.json", Ecosystem: "npm"}}}
+	_, _, err := scanAfterAutofix(files, []cdx.LocalScanResult{{File: files[0]}})
 	if err == nil || !strings.Contains(err.Error(), "package.json") {
 		t.Errorf("err = %v, want one that names the file", err)
 	}
+	// A broken test fixture, which the first scan could not read either.
+	if _, err := packagesAfterAutofix(files, nil); err != nil {
+		t.Errorf("a file that was never read: %v", err)
+	}
+}
+
+// The report says "Fixed" only for what the second scan confirmed.
+func TestAutofixReportSaysWhatWasConfirmed(t *testing.T) {
+	plan := autofix.FixCandidate{PackageName: "foo", Ecosystem: "npm", CurrentVer: "1.0.0", TargetVer: "1.0.1", Command: "npm install",
+		Found: []autofix.FoundIn{{CveID: "CVE-1", Version: "1.0.0"}, {CveID: "CVE-2", Version: "1.0.0"}}}
+	confirmed := func(id string) *triage.TriageFinding {
+		return &triage.TriageFinding{CVEID: id, Package: "foo", Ecosystem: "npm", InstalledVer: "1.0.0", FixedVer: "1.0.2"}
+	}
+	other := confirmed("CVE-2")
+	other.Package = "bar"
+	skipped := autofix.FixCandidate{PackageName: "foo", CurrentVer: "1.0.0", Skipped: true, SkipReason: "no safe version"}
+	for name, c := range map[string]struct {
+		plan     autofix.FixCandidate
+		resolved []*triage.TriageFinding
+		err      error
+		want     []string
+		not      []string
+	}{
+		"all confirmed":          {plan, []*triage.TriageFinding{confirmed("CVE-1"), confirmed("CVE-2")}, nil, []string{"Fixed: foo 1.0.0 -> 1.0.2 ", "Commit manifest"}, []string{"not confirmed"}},
+		"some confirmed":         {plan, []*triage.TriageFinding{confirmed("CVE-1")}, nil, []string{"Applied, not confirmed: foo 1.0.0 -> 1.0.1 "}, []string{"Fixed:"}},
+		"one in another package": {plan, []*triage.TriageFinding{confirmed("CVE-1"), other}, nil, []string{"Applied, not confirmed: foo"}, []string{"Fixed:"}},
+		"none confirmed":         {plan, nil, nil, []string{"Applied, not confirmed: foo", "Commit manifest"}, []string{"Fixed:"}},
+		"stopped":                {plan, nil, errors.New("npm failed"), []string{"Not finished: foo", "may have changed", "git diff"}, []string{"Fixed:", "Commit manifest", "used:"}},
+		"nothing to apply":       {skipped, nil, nil, []string{"Not fixed: foo"}, []string{"Commit manifest", "Fixed:"}},
+	} {
+		var b strings.Builder
+		printAutofixReport(&b, []autofix.FixCandidate{c.plan}, autofix.ProofCounts{}, c.resolved, c.err)
+		for _, s := range c.want {
+			assert.Contains(t, b.String(), s, name)
+		}
+		for _, s := range c.not {
+			assert.NotContains(t, b.String(), s, name)
+		}
+	}
+}
+
+// The memory has one record for a vulnerability, so it stays open while any package has it.
+func TestAutofixMemoryKeepsAVulnerabilityOpen(t *testing.T) {
+	mem := &memory.Memory{Findings: map[string]memory.FindingRecord{"CVE-1": {Package: "bar", Status: "under_investigation"}}}
+	fixed := []*triage.TriageFinding{{CVEID: "CVE-1", Package: "foo", Ecosystem: "npm", InstalledVer: "1.0.0", FixedVer: "1.0.1"}}
+	open := make([]scan.EnrichedVuln, 1)
+	open[0].CveID, open[0].PackageName = "CVE-1", "bar"
+
+	recordAutofixMemoryEvents(mem, fixed, open)
+	rec := mem.Findings["CVE-1"]
+	assert.Equal(t, "under_investigation", rec.Status)
+	assert.Empty(t, rec.ActionResponse)
+	assert.Len(t, rec.History, 1)
+
+	recordAutofixMemoryEvents(mem, fixed, nil)
+	rec = mem.Findings["CVE-1"]
+	assert.Equal(t, "fixed", rec.Status)
+	assert.Len(t, rec.History, 1)
 }
