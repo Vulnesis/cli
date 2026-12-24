@@ -84,6 +84,12 @@ type AppliedStatement struct {
 	Source     string     `json:"source,omitempty"`
 	// Packages are the ones the statement reached, and no others.
 	Packages []AffectedPackage `json:"-"`
+
+	// What the statement itself says, for a document written from it. It is not
+	// part of the JSON report.
+	Justification   string `json:"-"`
+	ImpactStatement string `json:"-"`
+	ActionStatement string `json:"-"`
 }
 
 // SuppressedIDs returns the vulnerability ids VEX closed.
@@ -143,6 +149,10 @@ func Apply(bom *cdx.BOM, set *Set) *Result {
 				Explain:    best.Explain,
 				Source:     best.Statement.Source.Path,
 				Packages:   part.packages,
+
+				Justification:   best.Statement.Justification,
+				ImpactStatement: best.Statement.ImpactStatement,
+				ActionStatement: best.Statement.ActionStatement,
 			})
 			if best.Suppresses() {
 				res.Suppressed++

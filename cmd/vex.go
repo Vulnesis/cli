@@ -19,6 +19,7 @@ import (
 	"github.com/vulnesis/cli/internal/purl"
 	"github.com/vulnesis/cli/internal/scan"
 	"github.com/vulnesis/cli/internal/suppress"
+	"github.com/vulnesis/cli/internal/triage"
 	"github.com/vulnesis/cli/internal/vex"
 	"github.com/vulnesis/cli/pkg/vdb"
 )
@@ -808,6 +809,54 @@ func init() {
 		"Only list statements with this status: not_affected, affected, fixed, under_investigation")
 
 	vexMergeCmd.Flags().String("out", "", "Write the merged OpenVEX document to this path (default: stdout)")
+}
+
+// companionOpenVEX renders the applied statements as an OpenVEX document.
+//
+// Written beside the enriched SBOM so a consumer that wants the statements
+// separately does not have to extract them from the analysis blocks. It goes
+// through triage.GenerateOpenVEX — the CLI's one OpenVEX writer — rather than
+// assembling the JSON here, so the companion document and every other VEX this
+// CLI emits stay in the same shape.
+func companionOpenVEX(statements []vex.AppliedStatement) ([]byte, error) {
+	findings := make([]*triage.TriageFinding, 0, len(statements))
+	for _, s := range statements {
+		reason := firstNonEmpty(s.ImpactStatement, s.ActionStatement)
+		if s.Status == vex.StatusAffected {
+			reason = firstNonEmpty(s.ActionStatement, s.ImpactStatement)
+		}
+		packages := s.Packages
+		if len(packages) == 0 {
+			packages = []vex.AffectedPackage{{Purl: s.Purl}}
+		}
+		for _, p := range packages {
+			findings = append(findings, &triage.TriageFinding{
+				CVEID:          s.VulnID,
+				Package:        vexPackageID(p),
+				Status:         string(s.Status),
+				Justification:  s.Justification,
+				ActionResponse: reason,
+				// Our own words on why the statement was applied. Its author did not
+				// write them, so they never stand as the impact or the action.
+				Notes: s.Explain,
+			})
+		}
+	}
+	return triage.GenerateOpenVEX(findings, triage.OpenVEXOptions{
+		Author:  "Vulnetix",
+		Tooling: "vulnetix-cli/" + version,
+	})
+}
+
+// vexPackageID is how a written statement names a package: its purl, else name@version.
+func vexPackageID(p vex.AffectedPackage) string {
+	switch {
+	case p.Purl != "" || p.Name == "":
+		return p.Purl
+	case p.Version == "":
+		return p.Name
+	}
+	return p.Name + "@" + p.Version
 }
 
 // vexReasonLabel renders why a statement holds: its justification, else the impact statement.

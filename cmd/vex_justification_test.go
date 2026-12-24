@@ -1,8 +1,10 @@
 package cmd
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/vulnesis/cli/internal/cdx"
@@ -126,6 +128,76 @@ func TestVEXReasonLabel(t *testing.T) {
 	} {
 		if got := vexReasonLabel(s); got != want {
 			t.Errorf("reason = %q, want %q", got, want)
+		}
+	}
+}
+
+// The companion document repeats what the author said about that product. Our explanation
+// of the match is a note, never an impact statement the author did not make.
+func TestCompanionOpenVEXRepeatsTheStatement(t *testing.T) {
+	data, err := companionOpenVEX([]vex.AppliedStatement{
+		{VulnID: "CVE-1", Purl: "pkg:npm/%40a/b@1.0.0", Status: vex.StatusNotAffected, Explain: "matched exactly", Justification: "component_not_present"},
+		{VulnID: "CVE-2", Status: vex.StatusNotAffected, Explain: "matched exactly", ImpactStatement: "Only in the tests."},
+		{VulnID: "CVE-3", Status: vex.StatusAffected, Explain: "matched exactly", ActionStatement: "Update to 2.0.0.", ImpactStatement: "Reads files."},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct{ Statements []map[string]any }
+	if err := json.Unmarshal(data, &doc); err != nil {
+		t.Fatal(err)
+	}
+	for i, want := range []map[string]any{
+		{"justification": "component_not_present", "impact_statement": nil},
+		{"justification": nil, "impact_statement": "Only in the tests."},
+		{"action_statement": "Update to 2.0.0.", "impact_statement": nil},
+	} {
+		got := doc.Statements[i]
+		for field, value := range want {
+			if got[field] != value {
+				t.Errorf("statement %d: %s = %v, want %v", i, field, got[field], value)
+			}
+		}
+		if got["status_notes"] != "matched exactly" {
+			t.Errorf("statement %d: status_notes = %v", i, got["status_notes"])
+		}
+	}
+	products, _ := doc.Statements[0]["products"].([]any)
+	if len(products) != 1 || products[0].(map[string]any)["@id"] != "pkg:npm/%40a/b@1.0.0" {
+		t.Errorf("products = %v, want the package the statement was applied to", products)
+	}
+}
+
+// The companion document names the packages a statement reached, not the entry's first,
+// and the JSON report keeps the fields it had.
+func TestCompanionOpenVEXNamesTheMatchedPackages(t *testing.T) {
+	bom := &cdx.BOM{
+		Components: []cdx.Component{
+			{BOMRef: "a", Name: "alpha", Version: "1.0.0", Purl: "pkg:npm/alpha@1.0.0"},
+			{BOMRef: "b", Name: "beta", Version: "2.0.0", Purl: "pkg:npm/beta@2.0.0"},
+			{BOMRef: "c", Name: "beta", Version: "3.0.0", Purl: "pkg:npm/beta@3.0.0"},
+		},
+		Vulnerabilities: []cdx.Vulnerability{{ID: "CVE-1", Affects: []cdx.Affect{{Ref: "a"}, {Ref: "b"}, {Ref: "c"}}}},
+	}
+	res := vex.Apply(bom, vex.NewSet([]*vex.Document{{Statements: []vex.Statement{{
+		VulnID: "CVE-1", Status: vex.StatusNotAffected, Justification: "component_not_present",
+		Products: []vex.Product{{Purl: "pkg:npm/beta"}},
+	}}}}))
+	data, err := companionOpenVEX(res.Applied)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	if strings.Contains(text, "alpha") || !strings.Contains(text, "pkg:npm/beta@2.0.0") || !strings.Contains(text, "pkg:npm/beta@3.0.0") {
+		t.Errorf("document = %s", text)
+	}
+	report, err := json.Marshal(res)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []string{"ackages", "ustification", "tatement\""} {
+		if strings.Contains(string(report), field) {
+			t.Errorf("the report has a new field %q: %s", field, report)
 		}
 	}
 }

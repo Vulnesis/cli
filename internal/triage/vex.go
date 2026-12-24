@@ -137,6 +137,9 @@ func openVEXStatement(f *TriageFinding, generated string) map[string]any {
 			notes = append(notes, "fixed in "+f.FixedVer)
 		}
 	}
+	if n := strings.TrimSpace(f.Notes); n != "" {
+		notes = append(notes, n)
+	}
 	if len(notes) > 0 {
 		stmt["status_notes"] = strings.Join(notes, "; ")
 	}
