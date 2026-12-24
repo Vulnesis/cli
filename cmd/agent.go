@@ -119,6 +119,11 @@ func runAgentHook(cmd *cobra.Command, _ []string) error {
 		return nil
 	}
 
+	if resp, ok := oldAddressAnswer(payload.HookEventName); ok {
+		_ = resp.Encode(cmd.OutOrStdout())
+		return nil
+	}
+
 	root := agentHookRoot
 	if root == "" {
 		root = payload.CWD

@@ -368,7 +368,10 @@ func webBaseURL() string {
 	return brand.URL(defaultWebURL)
 }
 
-func deviceAPIBase() string { return webBaseURL() + "/api/site/v1/cli/device" }
+func deviceAPIBase() string {
+	checkOldWebAddress()
+	return webBaseURL() + "/api/site/v1/cli/device"
+}
 
 // deviceAuth is the /authorize response (RFC 8628 §3.2).
 type deviceAuth struct {
