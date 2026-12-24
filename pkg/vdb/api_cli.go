@@ -203,7 +203,7 @@ type CliScanCoverage struct {
 	Manifests []string `json:"manifests"` // the files packages were taken from, relative to the repository root
 	Packages  []string `json:"packages"`  // the purls, written as the findings write them
 
-	// Found is every manifest file in the scanned folder, read or not, and Walk the hash of how the scan
+	// Found is every manifest file in the scanned folder or in the commit, read or not, and Walk the hash of how the scan
 	// searched. The server takes a file for deleted when two scans have the same Walk and only the
 	// earlier one found it. Both or neither.
 	Found []string `json:"found,omitempty"`

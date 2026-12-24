@@ -1,7 +1,10 @@
 package cmd
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -28,7 +31,14 @@ func TestFoundFiles(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write(".git/HEAD")
+	run := func(args ...string) {
+		t.Helper()
+		c := exec.Command("git", append([]string{"-C", root, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"}, args...)...)
+		c.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null")
+		if out, err := c.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
 	write("package-lock.json")
 	write("web/yarn.lock")
 	git := &gitctx.GitContext{RepoRootPath: root}
@@ -44,11 +54,17 @@ func TestFoundFiles(t *testing.T) {
 		return withFoundFiles(nil, &o, read, git)
 	}
 
+	run("init", "-q")
+	if got := found("", 3, nil); got != nil {
+		t.Errorf("no commit: %+v, want nothing", got)
+	}
+	run("add", ".")
+	run("commit", "-qm", "a")
 	first := found("", 3, nil, "package-lock.json")
 	if first == nil || len(first.Walk) != 64 || !slices.Equal(first.Found, []string{"package-lock.json", "web/yarn.lock"}) {
 		t.Fatalf("found %+v", first)
 	}
-	if sub := found("web", 3, nil); sub == nil || sub.Walk == first.Walk || !slices.Equal(sub.Found, []string{"web/yarn.lock"}) {
+	if sub := found("web", 3, nil); sub == nil || sub.Walk == first.Walk || !slices.Equal(sub.Found, first.Found) {
 		t.Errorf("a scan of a subfolder: %+v", sub)
 	}
 	if deep := found("", 4, nil); deep == nil || deep.Walk == first.Walk {
@@ -65,9 +81,34 @@ func TestFoundFiles(t *testing.T) {
 			t.Errorf("%s: %+v, want nothing", name, got)
 		}
 	}
-	if err := os.Remove(filepath.Join(root, "web", "yarn.lock")); err != nil {
+	// Not in the working tree, but in the commit: nobody knows whether it is deleted.
+	if err := os.RemoveAll(filepath.Join(root, "web")); err != nil {
 		t.Fatal(err)
 	}
+	if got := found("", 3, nil, "package-lock.json"); got != nil {
+		t.Errorf("a file of the commit is missing: %+v, want nothing", got)
+	}
+	run("update-index", "--skip-worktree", "web/yarn.lock")
+	if got := found("", 3, nil, "package-lock.json"); got != nil {
+		t.Errorf("a file of the commit is left out: %+v, want nothing", got)
+	}
+	run("update-index", "--no-skip-worktree", "web/yarn.lock")
+	run("checkout", "-q", "--", ".")
+	// Moved to where the scan does not look: it is still named.
+	at := "web/yarn.lock"
+	for _, to := range []string{"s/a/b/c/yarn.lock", "vendor/yarn.lock"} {
+		if err := os.MkdirAll(filepath.Join(root, filepath.Dir(to)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		run("mv", at, to)
+		run("commit", "-qm", "moved")
+		at = to
+		if got := found("", 3, nil, "package-lock.json"); got == nil || got.Walk != first.Walk || !slices.Equal(got.Found, []string{"package-lock.json", to}) {
+			t.Errorf("moved to %s: %+v", to, got)
+		}
+	}
+	run("rm", "-q", at)
+	run("commit", "-qm", "deleted")
 	if later := found("", 3, nil, "package-lock.json"); later == nil || later.Walk != first.Walk || !slices.Equal(later.Found, []string{"package-lock.json"}) {
 		t.Errorf("after a file was deleted: %+v", later)
 	}
@@ -81,6 +122,23 @@ func TestFoundFiles(t *testing.T) {
 	write(".gitmodules")
 	if got := found("", 3, nil); got != nil {
 		t.Errorf("a repository with submodules: %+v, want nothing", got)
+	}
+}
+
+// TestWalkVersion fails when the files change that say which manifests a scan finds. When a scan finds
+// other files than before, raise walkVersion; then write the new sum here.
+func TestWalkVersion(t *testing.T) {
+	const version, want = 1, "8afbe1057bcfcdba"
+	h := sha256.New()
+	for _, f := range []string{"../internal/scan/detector.go", "../internal/scan/walker.go", "../internal/ecosystems/locations.go", "../internal/ignore/gitignore.go"} {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		h.Write(b)
+	}
+	if got := hex.EncodeToString(h.Sum(nil))[:16]; got != want || walkVersion != version {
+		t.Errorf("sum %s with version %d, want %s with %d: does a scan find other files now? Then raise walkVersion", got, walkVersion, want, version)
 	}
 }
 
