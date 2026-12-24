@@ -792,6 +792,7 @@ func postReachabilityToSnapshot(client *vdb.Client, env vdb.CliEnv, snapshot *vd
 	// The payload is built from the findings now; only the send is background
 	// work, so later changes to the findings cannot race with it.
 	snapshotUuid := snapshot.Uuid
+	verbose := verbose
 	goBackground(w, func(w io.Writer) {
 		resp, err := client.CliSCAReachabilityDeferred(env, vdb.CliSCAReachabilityRequest{
 			IngestionSnapshotUuid: snapshotUuid,
@@ -1207,7 +1208,7 @@ func runSCAJobs(
 			return nil
 		}
 		label := scaJobLabel(job)
-		resp, err := sendCliSCAWithRetry(client, env, req, label, w)
+		resp, err := sendCliSCAWithRetry(client, env, req, label, verbose, w)
 		mu.Lock()
 		defer mu.Unlock()
 		if err == nil {
@@ -1304,8 +1305,9 @@ func runSCAJobs(
 				continue
 			}
 			label := scaJobLabel(j)
+			verbose := verbose
 			goBackground(w, func(w io.Writer) {
-				if _, err := sendCliSCAWithRetry(client, env, req, label, w); err != nil {
+				if _, err := sendCliSCAWithRetry(client, env, req, label, verbose, w); err != nil {
 					if verbose {
 						fmt.Fprintf(w, "  %s failed (%v); manifest body dropped\n", label, err)
 					}
@@ -1345,7 +1347,7 @@ func scaConcurrency() int {
 // (5xx, 429, network/timeout) with exponential backoff + jitter and honouring
 // any server Retry-After hint. Terminal errors (400/401/403, decode failures)
 // return immediately so we don't burn attempts on unrecoverable conditions.
-func sendCliSCAWithRetry(client *vdb.Client, env vdb.CliEnv, req vdb.CliSCARequest, label string, w io.Writer) (*vdb.CliResponse[vdb.CliSCAResponse], error) {
+func sendCliSCAWithRetry(client *vdb.Client, env vdb.CliEnv, req vdb.CliSCARequest, label string, verbose bool, w io.Writer) (*vdb.CliResponse[vdb.CliSCAResponse], error) {
 	var lastErr error
 	for attempt := 1; attempt <= maxBatchAttempts; attempt++ {
 		reqCtx, cancel := context.WithTimeout(context.Background(), scaBatchTimeout())

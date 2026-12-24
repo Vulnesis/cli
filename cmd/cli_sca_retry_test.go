@@ -136,7 +136,7 @@ func TestSendCliSCAWithRetry_RetriesThenSucceeds(t *testing.T) {
 	defer srv.Close()
 
 	client := testSCAClient(srv.URL)
-	_, err := sendCliSCAWithRetry(client, vdb.CliEnv{}, vdb.CliSCARequest{Purls: []string{"pkg:npm/a@1"}}, "test", io.Discard)
+	_, err := sendCliSCAWithRetry(client, vdb.CliEnv{}, vdb.CliSCARequest{Purls: []string{"pkg:npm/a@1"}}, "test", false, io.Discard)
 	if err != nil {
 		t.Fatalf("expected success after retries, got %v", err)
 	}
@@ -165,7 +165,7 @@ func TestSendCliSCAWithRetry_429RetryAfter(t *testing.T) {
 	defer srv.Close()
 
 	client := testSCAClient(srv.URL)
-	_, err := sendCliSCAWithRetry(client, vdb.CliEnv{}, vdb.CliSCARequest{Purls: []string{"pkg:npm/a@1"}}, "test", io.Discard)
+	_, err := sendCliSCAWithRetry(client, vdb.CliEnv{}, vdb.CliSCARequest{Purls: []string{"pkg:npm/a@1"}}, "test", false, io.Discard)
 	if err != nil {
 		t.Fatalf("expected success after 429 retry, got %v", err)
 	}
@@ -188,7 +188,7 @@ func TestSendCliSCAWithRetry_401Terminal(t *testing.T) {
 	defer srv.Close()
 
 	client := testSCAClient(srv.URL)
-	_, err := sendCliSCAWithRetry(client, vdb.CliEnv{}, vdb.CliSCARequest{Purls: []string{"pkg:npm/a@1"}}, "test", io.Discard)
+	_, err := sendCliSCAWithRetry(client, vdb.CliEnv{}, vdb.CliSCARequest{Purls: []string{"pkg:npm/a@1"}}, "test", false, io.Discard)
 	if err == nil {
 		t.Fatal("expected terminal error on 401")
 	}

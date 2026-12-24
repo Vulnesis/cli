@@ -128,6 +128,7 @@ func finishScannerGraphInsights(f *future[*scannerGraph], w io.Writer) {
 		return
 	}
 	env, req, client := g.env, g.req, g.client
+	verbose := verbose
 	goBackground(w, func(w io.Writer) {
 		resp, err := client.CliInsightsDeferred(env, req)
 		if err != nil {
