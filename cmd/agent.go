@@ -143,13 +143,14 @@ func runAgentHook(cmd *cobra.Command, _ []string) error {
 		fmt.Fprintf(cmd.ErrOrStderr(), "vulnesis agent: %v — using defaults\n", policyErr)
 	}
 
+	lookup := &askedLookup{Lookup: agent.NewVDBLookup(root, version)}
 	runner := agent.Runner{
 		Policy: policy,
-		Lookup: agent.NewVDBLookup(root, version),
+		Lookup: lookup,
 		Root:   root,
 	}
 
-	resp := runner.Run(context.Background(), payload)
+	resp := withOldAddress(runner.Run(context.Background(), payload), lookup.asked)
 	if err := resp.Encode(cmd.OutOrStdout()); err != nil {
 		return nil
 	}

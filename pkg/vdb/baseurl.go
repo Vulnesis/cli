@@ -85,12 +85,26 @@ func NormalizeBaseURL(raw string) string {
 	return strings.TrimRight(base, "/")
 }
 
+// MaskLogin replaces the user part of an address, also of one that is written wrongly, so that
+// it can be shown.
+func MaskLogin(raw string) string {
+	at := strings.LastIndex(raw, "@")
+	if at < 0 {
+		return raw
+	}
+	start := 0
+	if i := strings.Index(raw[:at], "://"); i >= 0 {
+		start = i + len("://")
+	}
+	return raw[:start] + "***" + raw[at:]
+}
+
 // ValidateBaseURL checks raw is an absolute http(s) URL and returns it
 // normalised.
 func ValidateBaseURL(raw string) (string, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return "", fmt.Errorf("API URL must be an absolute http(s) URL, got: %q", raw)
+		return "", fmt.Errorf("API URL must be an absolute http(s) URL, got: %q", MaskLogin(raw))
 	}
 	return NormalizeBaseURL(raw), nil
 }

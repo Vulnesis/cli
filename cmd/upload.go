@@ -244,7 +244,7 @@ func init() {
 	// Kept for the scripts that pass it. It used to address the retired blob
 	// endpoint; it now overrides the API base the typed endpoints are called on,
 	// which is the same thing --api-url does.
-	uploadCmd.Flags().StringVar(&uploadBaseURL, "base-url", "", "Override the Vulnesis API base URL")
+	uploadCmd.Flags().StringVar(&uploadBaseURL, "base-url", "", baseURLFlagHelp)
 	uploadCmd.Flags().StringVar(&uploadFormat, "format", "", "Override auto-detected format (cyclonedx, spdx, sarif, openvex, csaf_vex)")
 	uploadCmd.Flags().BoolVar(&uploadOutputJSON, "json", false, "Output result as JSON")
 	scanopts.AddDeploymentFlags(uploadCmd.Flags())

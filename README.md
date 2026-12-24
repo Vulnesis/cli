@@ -187,7 +187,7 @@ without a message: a job that still sets them runs in community mode and saves n
 
 - `VULNETIX_NO_ANALYTICS` still turns analytics off.
 - Old names are reported when the new one is not set. `VULNETIX_API_URL` and `VULNETIX_WEB_URL` give a
-  warning, because requests go to the built-in address (`--api-url` or `api_url` in the config also count
+  warning, because requests go to the built-in address (`--api-url`, `--base-url` or `api_url` in the config also count
   as set), and `VULNETIX_REQUIRE_PROVENANCE=1` stops the installer. `VULNETIX_NO_TOKEN_CACHE` and
   `VULNETIX_CREDENTIALS_DIR` give a warning. The Lambda extension logs `VULNETIX_SENSOR_MODE`, and with
   `VULNETIX_ENDPOINT` it loads its rules and reports nothing.

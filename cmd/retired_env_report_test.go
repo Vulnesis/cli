@@ -47,19 +47,21 @@ func TestReportRetiredEnv(t *testing.T) {
 		address bool
 		says    string
 	}{
-		"nothing old":        {args: scan},
-		"API address":        {env: address, args: scan, address: true, says: "VULNESIS_API_URL"},
-		"both names":         {env: map[string]string{"VULNETIX_API_URL": "https://a.example", "VULNESIS_API_URL": "https://b.example"}, args: scan},
-		"--api-url":          {env: address, args: scan, flag: "https://b.example"},
-		"api_url in config":  {env: address, args: scan, config: `{"api_url":"https://b.example"}`},
-		"version":            {env: address, args: []string{"version"}},
-		"completion":         {env: address, args: []string{"completion", "bash"}},
-		"completion request": {env: address, args: []string{"__complete", "scan", ""}},
-		"logout":             {env: address, args: []string{"auth", "logout"}},
-		"config validate":    {env: address, args: []string{"config", "validate"}},
-		"web address, scan":  {env: map[string]string{"VULNETIX_WEB_URL": "https://a.example"}, args: scan},
-		"token cache":        {env: map[string]string{"VULNETIX_NO_TOKEN_CACHE": "1"}, args: scan, says: "VULNESIS_NO_TOKEN_CACHE"},
-		"credentials folder": {env: map[string]string{"VULNETIX_CREDENTIALS_DIR": "/s3cret"}, args: scan, says: "VULNESIS_CREDENTIALS_DIR"},
+		"nothing old":         {args: scan},
+		"API address":         {env: address, args: scan, address: true, says: "VULNESIS_API_URL"},
+		"both names":          {env: map[string]string{"VULNETIX_API_URL": "https://a.example", "VULNESIS_API_URL": "https://b.example"}, args: scan},
+		"--api-url":           {env: address, args: scan, flag: "https://b.example"},
+		"api_url in config":   {env: address, args: scan, config: `{"api_url":"https://b.example"}`},
+		"api_url, no address": {env: address, args: scan, config: `{"api_url":"b.example"}`, address: true, says: "VULNESIS_API_URL"},
+		"no arguments":        {env: address, address: true, says: "VULNESIS_API_URL"},
+		"version":             {env: address, args: []string{"version"}},
+		"completion":          {env: address, args: []string{"completion", "bash"}},
+		"completion request":  {env: address, args: []string{"__complete", "scan", ""}},
+		"logout":              {env: address, args: []string{"auth", "logout"}},
+		"config validate":     {env: address, args: []string{"config", "validate"}},
+		"web address, scan":   {env: map[string]string{"VULNETIX_WEB_URL": "https://a.example"}, args: scan},
+		"token cache":         {env: map[string]string{"VULNETIX_NO_TOKEN_CACHE": "1"}, args: scan, says: "VULNESIS_NO_TOKEN_CACHE"},
+		"credentials folder":  {env: map[string]string{"VULNETIX_CREDENTIALS_DIR": "/s3cret"}, args: scan, says: "VULNESIS_CREDENTIALS_DIR"},
 	} {
 		for _, stop := range []bool{true, false} {
 			t.Run(name, func(t *testing.T) {
@@ -128,5 +130,64 @@ func TestHookSaysThatItDidNotCheck(t *testing.T) {
 	oldEnv(t, false, "", env)
 	if _, ok := oldAddressAnswer(agent.Event("PreToolUse")); ok {
 		t.Error("no check although the run goes on")
+	}
+}
+
+// --base-url is a choice of the API, except in the commands where it means something else.
+func TestBaseURLIsAChoice(t *testing.T) {
+	oldEnv(t, false, "", map[string]string{"VULNETIX_API_URL": "https://a.example"})
+	for name, c := range map[string]struct {
+		args []string
+		old  bool
+	}{
+		"vdb":         {[]string{"vdb", "status"}, false},
+		"upload":      {[]string{"upload"}, false},
+		"auth verify": {[]string{"auth", "verify"}, false},
+		"config":      {[]string{"config", "get", "package-firewall"}, false},
+		"tea release": {[]string{"tea", "release"}, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			cmd, _, err := rootCmd.Find(c.args)
+			if err != nil || cmd.Flag("base-url") == nil {
+				t.Fatalf("%s has no --base-url: %v", cmd.CommandPath(), err)
+			}
+			if !oldAPIAddress(c.args) {
+				t.Error("not reported without the flag")
+			}
+			f := cmd.Flag("base-url")
+			before := f.Value.String()
+			t.Cleanup(func() { _ = f.Value.Set(before) })
+			if err := f.Value.Set("https://b.example"); err != nil {
+				t.Fatal(err)
+			}
+			if got := oldAPIAddress(c.args); got != c.old {
+				t.Errorf("with the flag: %v", got)
+			}
+		})
+	}
+}
+
+func TestHookAnswerHoldsTheWarning(t *testing.T) {
+	silent := agent.Response{Event: agent.EventPreToolUse}
+	block := agent.Response{Event: agent.EventPreToolUse, Decision: agent.Block, Message: "Do not install it."}
+	start := agent.Response{Event: agent.EventSessionStart}
+
+	oldEnv(t, false, "", map[string]string{"VULNETIX_API_URL": "https://u:s3cret@own.example"})
+	if got := withOldAddress(silent, false); got != silent {
+		t.Errorf("a hook with nothing to do says %+v", got)
+	}
+	for _, got := range []agent.Response{withOldAddress(silent, true), withOldAddress(start, false)} {
+		if got.Decision != agent.Inform || !strings.Contains(got.Message, "VULNESIS_API_URL") || strings.Contains(got.Message, "s3cret") {
+			t.Errorf("answer %+v", got)
+		}
+	}
+	if got := withOldAddress(block, true); got.Decision != agent.Block || !strings.HasPrefix(got.Message, block.Message) ||
+		!strings.Contains(got.Message, "VULNESIS_API_URL") {
+		t.Errorf("answer %+v", got)
+	}
+
+	oldEnv(t, false, "", nil)
+	if got := withOldAddress(block, true); got != block {
+		t.Errorf("without an old name: %+v", got)
 	}
 }

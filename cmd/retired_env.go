@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"io"
 	"os"
 	"strings"
@@ -24,9 +25,25 @@ var (
 )
 
 // oldAPIAddress reports whether the API address is given only under its old name. One given
-// with --api-url, or as api_url in config.json, is a choice too.
-func oldAPIAddress() bool {
-	return retiredenv.Only("API_URL") && strings.TrimSpace(apiURL) == "" && vdb.ConfigAPIURL() == ""
+// with --api-url or --base-url, or as api_url in config.json, is a choice too. An api_url that
+// is no address is none: it is ignored.
+func oldAPIAddress(args []string) bool {
+	if !retiredenv.Only("API_URL") || strings.TrimSpace(apiURL) != "" || baseURLGiven(args) {
+		return false
+	}
+	_, err := vdb.ValidateBaseURL(vdb.ConfigAPIURL())
+	return err != nil
+}
+
+// baseURLGiven reports whether the command got its API address with --base-url. The TEA
+// commands have a flag of the same name for the address that files are downloaded from.
+func baseURLGiven(args []string) bool {
+	c, _, err := rootCmd.Find(args)
+	if err != nil || c == nil {
+		return false
+	}
+	f := c.Flag("base-url")
+	return f != nil && f.Usage == baseURLFlagHelp && strings.TrimSpace(f.Value.String()) != ""
 }
 
 // checkOldWebAddress is called before a request to the console: sign-in and the site client.
@@ -53,12 +70,13 @@ func reportRetiredEnv(w io.Writer, args []string) {
 		notice.Warnf(w, "%s", m)
 	}
 	// A hook answers for itself, see oldAddressAnswer.
-	if oldAPIAddress() && !commandIsLocal(args) && (!AgentHookActive() || !stopOnOldAddress) {
+	if oldAPIAddress(args) && !commandIsLocal(args) && (!AgentHookActive() || !stopOnOldAddress) {
 		reportOldAddress(w, "API_URL")
 	}
 }
 
-// commandIsLocal names the commands that never send anything to the API.
+// commandIsLocal names the commands that never send anything to the API. The command without
+// arguments is not one of them: it checks the credentials that it finds.
 func commandIsLocal(args []string) bool {
 	if len(args) > 0 && (args[0] == cobra.ShellCompRequestCmd || args[0] == cobra.ShellCompNoDescRequestCmd) {
 		return true // the shell asks for completions
@@ -72,7 +90,7 @@ func commandIsLocal(args []string) bool {
 		return true
 	}
 	switch path {
-	case rootCmd.Name(), rootCmd.Name() + " version", rootCmd.Name() + " help",
+	case rootCmd.Name() + " version", rootCmd.Name() + " help",
 		rootCmd.Name() + " auth logout", rootCmd.Name() + " config", rootCmd.Name() + " config validate",
 		rootCmd.Name() + " config kinds", rootCmd.Name() + " config schema":
 		return true
@@ -83,9 +101,36 @@ func commandIsLocal(args []string) bool {
 // oldAddressAnswer is what a hook says instead of its check, or false when it can check. A
 // hook exits with 0 whatever happens, so without this nobody would see that it did nothing.
 func oldAddressAnswer(event agent.Event) (agent.Response, bool) {
-	if !stopOnOldAddress || !oldAPIAddress() {
+	if !stopOnOldAddress || !oldAPIAddress(os.Args[1:]) {
 		return agent.Response{}, false
 	}
 	return agent.Response{Event: event, Decision: agent.Inform,
 		Message: "Vulnesis did not check this. " + retiredenv.Message("API_URL") + "."}, true
+}
+
+// askedLookup remembers whether a hook asked the API.
+type askedLookup struct {
+	agent.Lookup
+	asked bool
+}
+
+func (l *askedLookup) Assess(ctx context.Context, c []agent.Candidate) []agent.Assessment {
+	l.asked = l.asked || len(c) > 0
+	return l.Lookup.Assess(ctx, c)
+}
+
+// withOldAddress adds the warning to the answer of a hook, because agents do not show what a
+// hook writes to stderr. It is added when a session starts and when the API was asked, so a
+// hook that had nothing to do stays silent.
+func withOldAddress(resp agent.Response, asked bool) agent.Response {
+	if !oldAPIAddress(os.Args[1:]) || (!asked && resp.Event != agent.EventSessionStart) {
+		return resp
+	}
+	warning := retiredenv.Message("API_URL") + ". Vulnesis does NOT use your server: requests go to the built-in address."
+	if resp.Decision == agent.Silent || strings.TrimSpace(resp.Message) == "" {
+		resp.Decision, resp.Message = agent.Inform, warning
+		return resp
+	}
+	resp.Message += "\n\n" + warning
+	return resp
 }
