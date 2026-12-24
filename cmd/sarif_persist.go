@@ -26,6 +26,7 @@ import (
 	"github.com/vulnesis/cli/internal/license"
 	"github.com/vulnesis/cli/internal/memory"
 	"github.com/vulnesis/cli/internal/sast"
+	"github.com/vulnesis/cli/internal/scan"
 	"github.com/vulnesis/cli/pkg/vdb"
 )
 
@@ -464,7 +465,7 @@ func licenseCoverage(packages []license.PackageLicense, rootPath string, gitCtx 
 // policy violation in `result` and POSTs it to /v2/cli.license. Mirrors
 // postScanSARIF but the input source is the license analyzer rather than the
 // SAST engine.
-func postLicenseSARIF(result *license.AnalysisResult, rootPath string, snippetContext int) {
+func postLicenseSARIF(result *license.AnalysisResult, rootPath string, snippetContext int, walk *scan.WalkOptions) {
 	if result == nil {
 		return
 	}
@@ -563,7 +564,9 @@ func postLicenseSARIF(result *license.AnalysisResult, rootPath string, snippetCo
 		ToolVendor:  "Vulnetix",
 		ToolHash:    commit,
 	}
-	env.Coverage = licenseCoverage(result.Packages, rootPath, gitCtx)
+	if env.Coverage = licenseCoverage(result.Packages, rootPath, gitCtx); env.Coverage != nil {
+		env.Coverage = withFoundFiles(env.Coverage, walk, env.Coverage.Manifests, gitCtx)
+	}
 	resp, err := client.CliLicense(env, vdb.CliSARIFRequest{
 		SARIF:    sarifLogToMap(sarifLog),
 		Findings: apiFindings,

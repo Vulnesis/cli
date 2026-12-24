@@ -28,6 +28,8 @@ type Options struct { // nosec VNX-1043 -- the one scan options struct every sub
 	// caller runs detection so it can report and filter before committing to a
 	// scan.
 	Files []scan.DetectedFile
+	// Walk is how Files were searched for, with its report; nil when the caller found them another way.
+	Walk *scan.WalkOptions
 
 	// RootPath is the absolute directory being analysed.
 	RootPath string

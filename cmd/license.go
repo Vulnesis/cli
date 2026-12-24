@@ -329,11 +329,13 @@ func runLicense(cmd *cobra.Command, args []string) (retErr error) {
 	}
 
 	// ── Walk and detect manifests ───────────────────────────────────────
-	files, err := scan.WalkForScanFiles(scan.WalkOptions{
+	walk := scan.WalkOptions{
 		RootPath: rootPath,
 		MaxDepth: maxDepth,
 		Excludes: excludes,
-	})
+		Report:   &scan.WalkReport{},
+	}
+	files, err := scan.WalkForScanFiles(walk)
 	if err != nil {
 		return fmt.Errorf("walk failed: %w", err)
 	}
@@ -474,7 +476,7 @@ func runLicense(cmd *cobra.Command, args []string) (retErr error) {
 	// is not applicable (0). Skipped for unauthenticated scans — the server
 	// persists nothing for the shared community credential.
 	if !isUnauthenticatedScan() {
-		postLicenseSARIF(result, rootPath, 0)
+		postLicenseSARIF(result, rootPath, 0, &walk)
 		postScannerGraphInsights(rootPath, "vulnetix-license-graph", gitCtx, os.Stderr)
 		progress.Update(6, "Submitted license findings")
 	}

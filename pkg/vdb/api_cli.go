@@ -197,11 +197,17 @@ type CliLicenseHit struct {
 	Text        string `json:"text,omitempty"`
 }
 
-// CliScanCoverage is what a scan read, on a submission that carries no Manifests and packages of
+// CliScanCoverage is what a scan read. Manifests and Packages are for a submission that carries none of
 // its own. The server needs it to tell a finding that is gone from one the scan did not look for.
 type CliScanCoverage struct {
 	Manifests []string `json:"manifests"` // the files packages were taken from, relative to the repository root
 	Packages  []string `json:"packages"`  // the purls, written as the findings write them
+
+	// Found is every manifest file in the scanned folder, read or not, and Walk the hash of how the scan
+	// searched. The server takes a file for deleted when two scans have the same Walk and only the
+	// earlier one found it. Both or neither.
+	Found []string `json:"found,omitempty"`
+	Walk  string   `json:"walk,omitempty"`
 }
 
 // CliManifestMetadata describes one manifest the CLI parsed. Content is the raw

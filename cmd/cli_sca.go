@@ -97,6 +97,9 @@ type cliSCAGateOptions struct {
 	// DryRun keeps the results of the local code analysis here: a fix plan needs the
 	// answer to the query and nothing more.
 	DryRun bool
+	// Walk is how the scan searched for manifests, with its report; nil says nothing about files that
+	// are not there.
+	Walk *scan.WalkOptions
 }
 
 // reachabilityMode resolves the gate options' --reachability value. The value
@@ -193,6 +196,11 @@ func tryCliSCA(allPackages []scan.ScopedPackage, manifestGroups []scan.ManifestG
 	lightEnv.Manifests = stripManifestContent(env.Manifests)
 	metaEnv := env
 	metaEnv.Manifests = stripManifestContent(env.Manifests)
+	read := make([]string, 0, len(env.Manifests))
+	for _, m := range env.Manifests {
+		read = append(read, m.Path)
+	}
+	metaEnv.Coverage = withFoundFiles(nil, gateOpts.Walk, read, gitCtx)
 	bodySlots := packManifestsBySize(env.Manifests, scaManifestByteBudget)
 
 	// Per-PURL Packages list with manifest + chain info. Sent on the chunks that
