@@ -39,7 +39,7 @@ vulnetix-cbom:
     - if: $VULNESIS_CBOM_ENABLED == "true"
   before_script:
     - apk add --no-cache bash ca-certificates curl tar || true
-    - curl -fsSL https://cli.vulnetix.com/install.sh | sh -s -- --install-dir /usr/local/bin --version "$VULNESIS_VERSION"
+    - curl -fsSL https://cli.vulnes.is/install.sh | sh -s -- --install-dir /usr/local/bin --version "$VULNESIS_VERSION"
     - vulnesis auth verify
     - mkdir -p dist
   script:
@@ -61,7 +61,7 @@ vulnetix-aibom:
     - if: $VULNESIS_AIBOM_ENABLED == "true"
   before_script:
     - apk add --no-cache bash ca-certificates curl tar || true
-    - curl -fsSL https://cli.vulnetix.com/install.sh | sh -s -- --install-dir /usr/local/bin --version "$VULNESIS_VERSION"
+    - curl -fsSL https://cli.vulnes.is/install.sh | sh -s -- --install-dir /usr/local/bin --version "$VULNESIS_VERSION"
     - vulnesis auth verify
     - mkdir -p dist
   script:
