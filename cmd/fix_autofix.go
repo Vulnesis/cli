@@ -11,9 +11,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -562,13 +564,29 @@ func pythonFallbackCommand(p autofix.FixCandidate, pm string) string {
 // determine which vulnerabilities remain. It routes through the same self-healing
 // /v2/cli.sca path as the primary scan (confirmation mode: no reachability,
 // snapshot, or persistence) — there is no legacy per-PURL fallback.
-func scanAfterAutofix(files []scan.DetectedFile) ([]scan.EnrichedVuln, error) {
+//
+// It returns the packages it read as well: they are the proof of what is
+// installed now. A file it cannot read is an error, because a package that was
+// not read looks the same as one whose vulnerabilities are gone.
+func scanAfterAutofix(files []scan.DetectedFile) ([]scan.ScopedPackage, []scan.EnrichedVuln, error) {
+	allPackages, err := packagesAfterAutofix(files)
+	if err != nil || len(allPackages) == 0 {
+		return nil, nil, err
+	}
+	vulns, err := confirmVulnsViaCliSCA(allPackages)
+	if err != nil {
+		return nil, nil, err
+	}
+	return allPackages, vulns, nil
+}
+
+func packagesAfterAutofix(files []scan.DetectedFile) ([]scan.ScopedPackage, error) {
 	var allPackages []scan.ScopedPackage
 	for _, f := range files {
 		if f.FileType == scan.FileTypeCycloneDX {
 			cdxBom, err := parseCDXForScan(f.Path)
 			if err != nil {
-				continue
+				return nil, fmt.Errorf("read %s again: %w", f.RelPath, err)
 			}
 			pkgs := buildPackagesFromCDX(cdxBom.Components, f.RelPath)
 			allPackages = append(allPackages, pkgs...)
@@ -579,56 +597,130 @@ func scanAfterAutofix(files []scan.DetectedFile) ([]scan.EnrichedVuln, error) {
 		}
 		pkgs, err := scan.ParseManifestWithScope(f.Path, f.ManifestInfo.Type)
 		if err != nil {
-			continue
+			return nil, fmt.Errorf("read %s again: %w", f.RelPath, err)
 		}
 		for i := range pkgs {
 			pkgs[i].SourceFile = f.RelPath
 		}
 		allPackages = append(allPackages, pkgs...)
 	}
-	if len(allPackages) == 0 {
-		return nil, nil
-	}
-	return confirmVulnsViaCliSCA(allPackages)
+	return allPackages, nil
 }
 
-func resolvedAutofixFindings(plans []autofix.FixCandidate, after []scan.EnrichedVuln) []*triage.TriageFinding {
-	remaining := map[string]bool{}
-	for _, ev := range after {
-		remaining[autofixFindingKey(ev.CveID, ev.PackageName, ev.Ecosystem)] = true
+// resolvedAutofixFindings is what an autofix proved: per advisory, the version
+// the first scan reported it for and the version that took its place. before and
+// after are the packages of the two scans, remaining what the second one found.
+//
+// Nothing is claimed for an advisory the second scan still reports, for a
+// version that is still there, or when the second scan read no new version.
+func resolvedAutofixFindings(plans []autofix.FixCandidate, before, after []scan.ScopedPackage, remaining []scan.EnrichedVuln) []*triage.TriageFinding {
+	open := map[string]bool{}
+	for _, ev := range remaining {
+		open[autofixFindingKey(ev.CveID, ev.PackageName, ev.Ecosystem)] = true
 	}
+	was, is := installedVersions(before), installedVersions(after)
+
 	var findings []*triage.TriageFinding
+	claimed := map[string]bool{}
 	for _, p := range plans {
 		if p.Skipped || p.TargetVer == "" {
 			continue
 		}
-		for _, id := range p.CveIDs {
-			if remaining[autofixFindingKey(id, p.PackageName, p.Ecosystem)] {
+		pkg := autofixPackageKey(p.PackageName, p.Ecosystem)
+		affected := map[string][]string{}
+		for _, in := range p.Found {
+			affected[in.CveID] = append(affected[in.CveID], in.Version)
+		}
+		for _, in := range p.Found {
+			key := autofixFindingKey(in.CveID, p.PackageName, p.Ecosystem)
+			if open[key] || is[pkg][in.Version] {
 				continue
 			}
-			findings = append(findings, &triage.TriageFinding{
-				CVEID:         id,
-				Package:       p.PackageName,
-				Ecosystem:     p.Ecosystem,
-				InstalledVer:  p.CurrentVer,
-				FixedVer:      p.TargetVer,
-				Status:        "not_affected",
-				Justification: "vulnerable_code_not_present",
-			})
+			// The version the upgrade put there: one that was not there before,
+			// or the target itself when another manifest already had it.
+			for _, version := range slices.Sorted(maps.Keys(is[pkg])) {
+				if was[pkg][version] && version != p.TargetVer || slices.Contains(affected[in.CveID], version) {
+					continue
+				}
+				if pair := key + "::" + in.Version + "::" + version; !claimed[pair] {
+					claimed[pair] = true
+					findings = append(findings, &triage.TriageFinding{
+						CVEID:        in.CveID,
+						Package:      p.PackageName,
+						Ecosystem:    p.Ecosystem,
+						InstalledVer: in.Version,
+						FixedVer:     version,
+						Status:       "fixed",
+					})
+				}
+			}
 		}
 	}
 	return findings
+}
+
+// installedVersions lists the exact versions each package was read at. A range
+// in a manifest says what may be installed, not what is.
+func installedVersions(packages []scan.ScopedPackage) map[string]map[string]bool {
+	out := map[string]map[string]bool{}
+	for _, p := range packages {
+		if !scan.IsResolvedVersion(p.Version) || p.VersionSpec != "" && !scan.IsVersionSpecPinnedFor(p.Ecosystem, p.VersionSpec) {
+			continue
+		}
+		key := autofixPackageKey(p.Name, p.Ecosystem)
+		if out[key] == nil {
+			out[key] = map[string]bool{}
+		}
+		out[key][p.Version] = true
+	}
+	return out
+}
+
+func autofixPackageKey(name, ecosystem string) string {
+	return strings.ToLower(name) + "::" + strings.ToLower(ecosystem)
 }
 
 func autofixFindingKey(cveID, packageName, ecosystem string) string {
 	return strings.ToLower(cveID) + "::" + strings.ToLower(packageName) + "::" + strings.ToLower(ecosystem)
 }
 
+// autofixAction is what an autofix says it did, in the VEX and in the memory file.
+const autofixAction = "fixed by vulnesis sca --sca-autofix"
+
+// autofixStatements says what an upgrade changed: the new version is fixed, and the version
+// it replaced is still affected.
+func autofixStatements(findings []*triage.TriageFinding) []*triage.TriageFinding {
+	out := make([]*triage.TriageFinding, 0, 2*len(findings))
+	said := map[string]bool{}
+	add := func(f triage.TriageFinding) {
+		key := autofixPersistedKey(f.CVEID, f.Package, f.InstalledVer) + "::" + f.Status
+		if !said[key] {
+			said[key] = true
+			out = append(out, &f)
+		}
+	}
+	for _, f := range findings {
+		if f == nil {
+			continue
+		}
+		fixed := *f
+		fixed.InstalledVer, fixed.FixedVer = f.FixedVer, ""
+		fixed.Status, fixed.ActionResponse = "fixed", autofixAction
+		add(fixed)
+		if f.InstalledVer != "" && f.InstalledVer != f.FixedVer {
+			old := *f
+			old.Status, old.ActionResponse = "affected", ""
+			add(old)
+		}
+	}
+	return out
+}
+
 func writeAutofixVEX(root string, findings []*triage.TriageFinding) (string, error) {
 	if len(findings) == 0 {
 		return "", nil
 	}
-	data, err := triage.GenerateOpenVEX(findings, triage.OpenVEXOptions{Tooling: "vulnetix-cli sca-autofix"})
+	data, err := triage.GenerateOpenVEX(autofixStatements(findings), triage.OpenVEXOptions{Tooling: "vulnetix-cli sca-autofix"})
 	if err != nil {
 		return "", err
 	}
@@ -642,18 +734,9 @@ func writeAutofixVEX(root string, findings []*triage.TriageFinding) (string, err
 	return path, nil
 }
 
-func postAutofixVEXToSnapshot(snapshotUuid string, persisted []vdb.CliFindingResult, findings []*triage.TriageFinding, plans []autofix.FixCandidate, counts autofix.ProofCounts, gitCtx *gitctx.GitContext, sysInfo *gitctx.SystemInfo, rootPath string, packages []scan.ScopedPackage, w io.Writer) {
-	if snapshotUuid == "" || len(findings) == 0 || isUnauthenticatedScan() {
-		return
-	}
-	if w == nil {
-		w = os.Stderr
-	}
-	client := newCliClient()
-	if client == nil {
-		return
-	}
-
+// autofixRows is what the server is told about each fix. fixedVersion stays empty: the
+// server reads it as "an upgrade is available", for a version that is still affected.
+func autofixRows(persisted []vdb.CliFindingResult, findings []*triage.TriageFinding, plans []autofix.FixCandidate, counts autofix.ProofCounts) []vdb.CliReachabilityPayload {
 	byExact := map[string]vdb.CliFindingResult{}
 	byPackage := map[string]vdb.CliFindingResult{}
 	for _, f := range persisted {
@@ -685,20 +768,35 @@ func postAutofixVEXToSnapshot(snapshotUuid string, persisted []vdb.CliFindingRes
 		plan := planByFinding[autofixFindingKey(f.CVEID, f.Package, f.Ecosystem)]
 		evidence, _ := json.Marshal(autofixEvidencePayload(f, plan, counts))
 		rows = append(rows, vdb.CliReachabilityPayload{
-			CveID:                  f.CVEID,
-			FindingUuid:            persistedFinding.FindingUuid,
-			PackageName:            f.Package,
-			PackageVersion:         f.InstalledVer,
-			Ecosystem:              f.Ecosystem,
-			Source:                 "SYMBOL_FALLBACK",
-			Verdict:                "UNREACHABLE",
-			EvidenceJSON:           string(evidence),
-			MemoryVexStatus:        "not_affected",
-			MemoryVexJustification: "vulnerable_code_not_present",
-			MemoryVexAction:        "fixed by vulnesis sca --sca-autofix",
-			FixedVersion:           f.FixedVer,
+			CveID:       f.CVEID,
+			FindingUuid: persistedFinding.FindingUuid,
+			PackageName: f.Package,
+			// The statement is about the version that is installed now; the evidence names both.
+			PackageVersion:  f.FixedVer,
+			Ecosystem:       f.Ecosystem,
+			Source:          "SYMBOL_FALLBACK",
+			Verdict:         "UNREACHABLE",
+			EvidenceJSON:    string(evidence),
+			MemoryVexStatus: "fixed",
+			MemoryVexAction: autofixAction,
 		})
 	}
+	return rows
+}
+
+func postAutofixVEXToSnapshot(snapshotUuid string, persisted []vdb.CliFindingResult, findings []*triage.TriageFinding, plans []autofix.FixCandidate, counts autofix.ProofCounts, gitCtx *gitctx.GitContext, sysInfo *gitctx.SystemInfo, rootPath string, packages []scan.ScopedPackage, w io.Writer) {
+	if snapshotUuid == "" || len(findings) == 0 || isUnauthenticatedScan() {
+		return
+	}
+	if w == nil {
+		w = os.Stderr
+	}
+	client := newCliClient()
+	if client == nil {
+		return
+	}
+
+	rows := autofixRows(persisted, findings, plans, counts)
 	if len(rows) == 0 {
 		return
 	}
@@ -936,8 +1034,8 @@ func recordAutofixMemoryEvents(mem *memory.Memory, findings []*triage.TriageFind
 		rec.Status = "fixed"
 		rec.Source = "vulnetix-sca"
 		rec.Tool = memory.ToolSCA
-		rec.Justification = "vulnerable_code_not_present"
-		rec.ActionResponse = "fixed by vulnesis sca --sca-autofix"
+		rec.Justification = ""
+		rec.ActionResponse = autofixAction
 		if rec.Versions == nil {
 			rec.Versions = &memory.VersionInfo{}
 		}

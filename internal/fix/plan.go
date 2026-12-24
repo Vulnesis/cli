@@ -3,6 +3,7 @@ package fix
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -86,6 +87,7 @@ type FixCandidate struct {
 	PackageManager   string // concrete resolver (npm/pnpm/yarn/bun/...) for the manifest, when known
 	Command          string
 	CveIDs           []string
+	Found            []FoundIn // which version each advisory was reported for
 	Reason           string
 	Skipped          bool
 	SkipReason       string
@@ -93,6 +95,14 @@ type FixCandidate struct {
 	LatestAvailable  string                 // newest known version for context in the proof-of-work output
 
 	notManifest bool // SourceFile is not a manifest a package manager installs from
+}
+
+// FoundIn is one advisory and the version of the package the scan reported it for.
+// A plan covers every version of a package in one manifest, so its advisories do
+// not all belong to CurrentVer.
+type FoundIn struct {
+	CveID   string
+	Version string
 }
 
 // NotAManifest reports whether BuildPlans left the candidate manual because its
@@ -180,6 +190,9 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 			byFinding[key] = fc
 		}
 		fc.CveIDs = appendUnique(fc.CveIDs, v.CveID)
+		if in := (FoundIn{CveID: v.CveID, Version: nonEmpty(v.PackageVer, p.Version)}); !slices.Contains(fc.Found, in) {
+			fc.Found = append(fc.Found, in)
+		}
 		if fv := advisoryFixVersion(v); fv != "" {
 			legacyFixVersions[key] = appendUnique(legacyFixVersions[key], fv)
 			if legacyFixAdvisories[key] == nil {

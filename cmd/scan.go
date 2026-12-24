@@ -1517,14 +1517,14 @@ func runLocalScan(
 					autofixReportCounts = selectedCounts
 					autofixReportErr = err
 				} else {
-					afterEnriched, confirmErr := scanAfterAutofix(files)
+					afterPackages, afterEnriched, confirmErr := scanAfterAutofix(files)
 					var resolvedFindings []*triage.TriageFinding
 					if confirmErr != nil {
 						// Don't claim resolutions we couldn't verify — leave
-						// resolvedFindings empty so nothing is marked not_affected.
+						// resolvedFindings empty so nothing is marked fixed.
 						notice.Warnf(progressStderr, "autofix confirmation scan failed; not marking fixes as resolved: %v", confirmErr)
 					} else {
-						resolvedFindings = resolvedAutofixFindings(selected, afterEnriched)
+						resolvedFindings = resolvedAutofixFindings(selected, allPackages, afterPackages, afterEnriched)
 					}
 					vexPath, vexErr := writeAutofixVEX(rootPath, resolvedFindings)
 					if vexErr != nil {

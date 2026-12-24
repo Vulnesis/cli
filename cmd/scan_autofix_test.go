@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -27,6 +28,7 @@ func TestRecordAutofixMemoryEventsCreatesFixedRecord(t *testing.T) {
 
 	rec := mem.Findings["CVE-2024-0001"]
 	assert.Equal(t, "fixed", rec.Status)
+	assert.Empty(t, rec.Justification, "a justification belongs to not_affected only")
 	assert.Equal(t, "lodash", rec.Package)
 	assert.Equal(t, "npm", rec.Ecosystem)
 	assert.Equal(t, memory.ToolSCA, rec.Tool)
@@ -36,6 +38,37 @@ func TestRecordAutofixMemoryEventsCreatesFixedRecord(t *testing.T) {
 	assert.Equal(t, "sca-autofix", rec.Versions.FixSource)
 	assert.Equal(t, "autofix-applied", rec.History[len(rec.History)-1].Event)
 	assert.Contains(t, rec.History[len(rec.History)-1].Detail, "lodash 4.17.20 -> 4.17.21")
+}
+
+// The version that was replaced stays affected; only the new one is fixed.
+func TestAutofixVEXNamesBothVersions(t *testing.T) {
+	plans := []autofix.FixCandidate{
+		{PackageName: "lodash", Ecosystem: "npm", CurrentVer: "4.17.20", TargetVer: "4.17.21", Found: []autofix.FoundIn{{CveID: "CVE-2024-0001", Version: "4.17.20"}}},
+		{PackageName: "still-there", Ecosystem: "npm", CurrentVer: "1.0.0", TargetVer: "1.0.1", Found: []autofix.FoundIn{{CveID: "CVE-2024-0002", Version: "1.0.0"}}},
+	}
+	after := []scan.EnrichedVuln{{}}
+	after[0].CveID, after[0].PackageName, after[0].Ecosystem = "CVE-2024-0002", "still-there", "npm"
+
+	path, err := writeAutofixVEX(t.TempDir(), resolvedAutofixFindings(plans, npm("lodash 4.17.20", "still-there 1.0.0"), npm("lodash 4.17.21", "still-there 1.0.1"), after))
+	requireNoErr(t, err)
+	data, err := os.ReadFile(path)
+	requireNoErr(t, err)
+	var doc struct {
+		Statements []struct {
+			Status        string
+			Justification string
+			Products      []struct {
+				ID string `json:"@id"`
+			}
+		}
+	}
+	requireNoErr(t, json.Unmarshal(data, &doc))
+	got := map[string]string{}
+	for _, s := range doc.Statements {
+		assert.Empty(t, s.Justification)
+		got[s.Products[0].ID] = s.Status
+	}
+	assert.Equal(t, map[string]string{"pkg:npm/lodash@4.17.21": "fixed", "pkg:npm/lodash@4.17.20": "affected"}, got)
 }
 
 func TestRecordAutofixMemoryEventsDoesNotDuplicateHistory(t *testing.T) {
@@ -313,4 +346,80 @@ func TestRewriteAutofixCommandsMissingLockfileManagerFallsBackToPip(t *testing.T
 
 	assert.False(t, out[0].Skipped, out[0].SkipReason)
 	assert.Equal(t, "pip install .", out[0].Command)
+}
+
+func npm(packages ...string) []scan.ScopedPackage {
+	var out []scan.ScopedPackage
+	for _, p := range packages {
+		name, version, _ := strings.Cut(p, " ")
+		out = append(out, scan.ScopedPackage{Name: name, Version: version, Ecosystem: "npm"})
+	}
+	return out
+}
+
+// What an autofix claims: only pairs the first scan reported, and only a new version that
+// the second scan read.
+func TestResolvedAutofixFindings(t *testing.T) {
+	foo := autofix.FixCandidate{PackageName: "foo", Ecosystem: "npm", CurrentVer: "1.0.0", TargetVer: "2.0.1", CveIDs: []string{"CVE-1", "CVE-2"},
+		Found: []autofix.FoundIn{{CveID: "CVE-1", Version: "1.0.0"}, {CveID: "CVE-2", Version: "2.0.0"}}}
+	stillOpen := []scan.EnrichedVuln{{}}
+	stillOpen[0].CveID, stillOpen[0].PackageName, stillOpen[0].Ecosystem = "CVE-1", "foo", "npm"
+	ranged := npm("foo 2.0.1")
+	ranged[0].VersionSpec = "^2.0.1"
+
+	cases := []struct {
+		name          string
+		before, after []scan.ScopedPackage
+		remaining     []scan.EnrichedVuln
+		want          []string
+	}{
+		{"both versions replaced", npm("foo 1.0.0", "foo 2.0.0"), npm("foo 2.0.1"), nil, []string{"CVE-1 1.0.0 > 2.0.1", "CVE-2 2.0.0 > 2.0.1"}},
+		{"another version than planned", npm("foo 1.0.0", "foo 2.0.0"), npm("foo 2.0.5"), nil, []string{"CVE-1 1.0.0 > 2.0.5", "CVE-2 2.0.0 > 2.0.5"}},
+		{"one version is still there", npm("foo 1.0.0", "foo 2.0.0"), npm("foo 1.0.0", "foo 2.0.1"), nil, []string{"CVE-2 2.0.0 > 2.0.1"}},
+		{"one advisory is still reported", npm("foo 1.0.0", "foo 2.0.0"), npm("foo 2.0.1"), stillOpen, []string{"CVE-2 2.0.0 > 2.0.1"}},
+		{"the package was not read", npm("foo 1.0.0", "foo 2.0.0"), npm("bar 1.0.0"), nil, nil},
+		{"only a range was read", npm("foo 1.0.0", "foo 2.0.0"), ranged, nil, nil},
+		{"an untouched version beside it", npm("foo 1.0.0", "foo 2.0.0", "foo 3.0.0"), npm("foo 3.0.0"), nil, nil},
+		{"the target was there before", npm("foo 1.0.0", "foo 2.0.0", "foo 2.0.1"), npm("foo 2.0.1"), nil, []string{"CVE-1 1.0.0 > 2.0.1", "CVE-2 2.0.0 > 2.0.1"}},
+	}
+	for _, tc := range cases {
+		var got []string
+		findings := resolvedAutofixFindings([]autofix.FixCandidate{foo}, tc.before, tc.after, tc.remaining)
+		for _, f := range findings {
+			got = append(got, f.CVEID+" "+f.InstalledVer+" > "+f.FixedVer)
+		}
+		assert.Equal(t, tc.want, got, tc.name)
+		for _, row := range autofixRows(nil, findings, nil, autofix.ProofCounts{}) {
+			assert.Empty(t, row.FixedVersion, tc.name)
+			assert.Empty(t, row.MemoryVexJustification, tc.name)
+			assert.Equal(t, "fixed", row.MemoryVexStatus, tc.name)
+		}
+	}
+}
+
+// A plan covers both versions of a package; each advisory keeps the one it was reported for.
+func TestPlanKeepsTheVersionOfEachAdvisory(t *testing.T) {
+	vuln := func(id, version string) (v scan.EnrichedVuln) {
+		v.CveID, v.PackageName, v.PackageVer, v.Ecosystem, v.SourceFile = id, "foo", version, "npm", "package-lock.json"
+		return v
+	}
+	packages := npm("foo 1.0.0", "foo 2.0.0")
+	for i := range packages {
+		packages[i].SourceFile = "package-lock.json"
+	}
+	batch := autofix.BuildPlans([]scan.EnrichedVuln{vuln("CVE-1", "1.0.0"), vuln("CVE-2", "2.0.0"), vuln("CVE-2", "2.0.0")}, packages, nil, nil, autofix.Options{})
+	if len(batch.Plans) != 1 {
+		t.Fatalf("plans = %+v", batch.Plans)
+	}
+	assert.Equal(t, []autofix.FoundIn{{CveID: "CVE-1", Version: "1.0.0"}, {CveID: "CVE-2", Version: "2.0.0"}}, batch.Plans[0].Found)
+}
+
+// A manifest that cannot be read after the upgrade proves nothing, so it is an error.
+func TestScanAfterAutofixRefusesAnUnreadableFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "package.json")
+	requireNoErr(t, os.WriteFile(path, []byte(`{"dependencies": {`), 0o600))
+	_, _, err := scanAfterAutofix([]scan.DetectedFile{{Path: path, RelPath: "package.json", Supported: true, ManifestInfo: &scan.ManifestInfo{Type: "package.json", Ecosystem: "npm"}}})
+	if err == nil || !strings.Contains(err.Error(), "package.json") {
+		t.Errorf("err = %v, want one that names the file", err)
+	}
 }
