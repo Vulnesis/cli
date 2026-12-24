@@ -43,6 +43,8 @@ type ghaFileResult struct {
 	Status     string `json:"status"` // uploaded | duplicate | skipped | error
 	Error      string `json:"error,omitempty"`
 	Reason     string `json:"reason,omitempty"`
+	// Warning says what the server left unused of a report it accepted.
+	Warning string `json:"warning,omitempty"`
 
 	Format      string `json:"format,omitempty"`
 	Category    string `json:"category,omitempty"`
