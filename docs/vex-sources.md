@@ -53,7 +53,7 @@ the statement behind them (`vulnerabilityId`, `productPurl`, `justification`, `s
 |---|---|
 | What is applied | Every active rule with `sourceKind` `vex` for the scanned repository and branch, or for none. That is the statements of every `VexSource` type, and VEX documents ingested from earlier scans and uploads. A rule scoped to another repository or branch is not applied, and a scan that does not know its repository applies only unscoped rules. |
 | Statuses | `not_affected` closes a finding. A decision not to fix is `affected`: the finding is annotated and stays open, exactly as for a `--vex` document. A fixed statement is triage evidence on the console, not a rule, so it is not returned. |
-| Product | The narrowest the console recorded: the purl with its version when the statement had one. A statement about one version does not reach another. |
+| Product | The purl the console recorded. A console rule keeps one purl per statement, so it covers every version of the package, also when that purl has a version. In a `--vex` file, a statement about one version does not reach another. |
 | When it applies | Authenticated, VEX on (no `--no-vex`), SCA run. It is the request the scan already makes for ignore rules, so it adds none. |
 | Unmatched | Console statements are not counted in the "matched no finding" note: most of an organisation's statements are about other products. |
 
