@@ -111,6 +111,12 @@ func RenderRunJSON(r Report, code *CodeReport) ([]byte, error) {
 	if len(r.Meta.Unresolved) > 0 {
 		out.Meta["unresolved"] = r.Meta.Unresolved
 	}
+	if len(r.Meta.CooldownNotChecked) > 0 {
+		out.Meta["cooldownNotChecked"] = r.Meta.CooldownNotChecked
+	}
+	if len(r.Meta.VersionLagNotChecked) > 0 {
+		out.Meta["versionLagNotChecked"] = r.Meta.VersionLagNotChecked
+	}
 	for g, n := range c.ByGroup {
 		out.Counts.ByGroup[string(g)] = n
 	}
