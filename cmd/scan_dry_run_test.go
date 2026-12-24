@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/vulnesis/cli/internal/analytics"
 )
 
 // scaAnswer has a finding whose routine the fixture calls, and a snapshot to attach results to.
@@ -141,6 +143,36 @@ func TestAsksForDryRun(t *testing.T) {
 		if got := asksForDryRun(strings.Fields(args)); got != want {
 			t.Errorf("%s: %v", args, got)
 		}
+	}
+}
+
+// The start of a dry run switches the usage events off and looks for no update, with no other
+// opt-out set. The analytics package tests that the variable is respected.
+func TestDryRunStartsWithoutEventsOrUpdateCheck(t *testing.T) {
+	analytics.Init(version, "test") // made while the events are off, so no other test sends any
+	args, pending, off := os.Args, updateCheckResult, noAnalytics
+	t.Cleanup(func() { os.Args, updateCheckResult, noAnalytics = args, pending, off })
+	t.Setenv("HOME", t.TempDir())
+	start := func(platform string, args ...string) {
+		for _, name := range []string{"VULNESIS_NO_ANALYTICS", "VULNETIX_NO_ANALYTICS", "DO_NOT_TRACK", "CI", "GITHUB_RUN_ID"} {
+			t.Setenv(name, "")
+		}
+		t.Setenv("GITHUB_ACTIONS", platform)
+		os.Args, updateCheckResult, noAnalytics = append([]string{"vulnesis"}, args...), nil, false
+		startupHooks()
+	}
+
+	start("", "scan", "--dry-run")
+	if os.Getenv("VULNESIS_NO_ANALYTICS") == "" {
+		t.Error("a dry run leaves the usage events on")
+	}
+	if updateCheckResult != nil {
+		t.Error("a dry run looks for an update")
+	}
+
+	start("true", "scan") // a platform without an update check, so the test asks nobody
+	if os.Getenv("VULNESIS_NO_ANALYTICS") != "" {
+		t.Error("the events are off without the flag, so this test proves nothing")
 	}
 }
 
