@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -91,24 +92,34 @@ func TestFilterVEXSuppressedMatchesEachEcosystemsSpelling(t *testing.T) {
 	}
 }
 
-// An entry with no purl has only its id, and that still closes it.
-func TestFilterVEXSuppressedWithNoPurlUsesTheID(t *testing.T) {
+// An entry that names no package closes only a finding that names none either. A
+// finding of a named package stays, and the pass says that it could not be placed.
+func TestFilterVEXSuppressedWithNoPackage(t *testing.T) {
 	pass := &VEXPassResult{Result: &vex.Result{Suppressed: 1, Applied: []vex.AppliedStatement{
 		{VulnID: "CVE-1", Suppressed: true},
 	}}}
-	vulns := []scan.EnrichedVuln{{VulnFinding: scan.VulnFinding{CveID: "CVE-1", PackageName: "a", PackageVer: "1"}}}
-	if got := filterVEXSuppressed(vulns, pass); len(got) != 0 {
+	vulns := []scan.EnrichedVuln{
+		{VulnFinding: scan.VulnFinding{CveID: "CVE-1", PackageName: "a", PackageVer: "1"}},
+		{VulnFinding: scan.VulnFinding{CveID: "CVE-1"}},
+		{VulnFinding: scan.VulnFinding{CveID: "CVE-2", PackageName: "a", PackageVer: "1"}},
+	}
+	got := filterVEXSuppressed(vulns, pass)
+	if len(got) != 2 || got[0].PackageName != "a" || got[1].CveID != "CVE-2" {
 		t.Errorf("kept %+v", got)
+	}
+	if !slices.Equal(pass.Unplaced, []string{"CVE-1"}) {
+		t.Errorf("unplaced = %v", pass.Unplaced)
 	}
 }
 
-// A finding that does not name its package is treated as before: the id decides.
-func TestFilterVEXSuppressedFallsBackToTheID(t *testing.T) {
+// A finding that does not name its package cannot be the one a statement closed.
+func TestFilterVEXSuppressedKeepsAFindingWithNoPackage(t *testing.T) {
 	pass := &VEXPassResult{Result: &vex.Result{Suppressed: 1, Applied: []vex.AppliedStatement{
 		{VulnID: "CVE-1", Purl: "pkg:npm/a@1", Suppressed: true},
 	}}}
-	if got := filterVEXSuppressed([]scan.EnrichedVuln{{VulnFinding: scan.VulnFinding{CveID: "CVE-1"}}}, pass); len(got) != 0 {
-		t.Errorf("kept %+v", got)
+	got := filterVEXSuppressed([]scan.EnrichedVuln{{VulnFinding: scan.VulnFinding{CveID: "CVE-1"}}}, pass)
+	if len(got) != 1 || !slices.Equal(pass.Unplaced, []string{"CVE-1"}) {
+		t.Errorf("kept %+v, unplaced %v", got, pass.Unplaced)
 	}
 }
 

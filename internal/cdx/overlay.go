@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 )
 
@@ -209,9 +210,13 @@ func overlayComponent(dst *Component, src Component) {
 
 // findVulnerabilityIndex matches by id, and by bom-ref when the overlay gives
 // one. An overlay rarely repeats the affects list, so vulnerabilityKey (which
-// includes it) is too strict here.
+// includes it) is too strict here. An overlay that does name packages speaks
+// about those only, so it needs an entry that affects one of them.
 func findVulnerabilityIndex(vulns []Vulnerability, target Vulnerability) int {
 	for i, v := range vulns {
+		if len(target.Affects) > 0 && !sharesAffect(v, target) {
+			continue
+		}
 		if target.BOMRef != "" && v.BOMRef == target.BOMRef {
 			return i
 		}
@@ -220,6 +225,12 @@ func findVulnerabilityIndex(vulns []Vulnerability, target Vulnerability) int {
 		}
 	}
 	return -1
+}
+
+func sharesAffect(a, b Vulnerability) bool {
+	return slices.ContainsFunc(a.Affects, func(x Affect) bool {
+		return slices.ContainsFunc(b.Affects, func(y Affect) bool { return x.Ref == y.Ref })
+	})
 }
 
 // overlayVulnerability is how an overlay states an analysis: the overlay's

@@ -4,8 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -109,6 +111,10 @@ type VEXPassResult struct {
 	// names the findings left open because a statement about them was overruled.
 	OrgCheck *vex.OrgCheck
 	OrgHeld  []vex.HeldFinding
+	// Unplaced names the vulnerabilities that stay in the gates although a
+	// statement closes them somewhere, because the finding or the document
+	// entry does not say which package it is about.
+	Unplaced []string
 	// Raw holds the exact bytes of every document read, so a caller can send
 	// them to Vulnetix unchanged (see ingestVEX).
 	Raw []vexRawDocument
@@ -185,35 +191,50 @@ func filterVEXSuppressed(vulns []scan.EnrichedVuln, pass *VEXPassResult) []scan.
 		return vulns
 	}
 	// A statement closes one package's finding, not the vulnerability: the same
-	// CVE in another package stays. An entry with no purl has only its id.
+	// CVE in another package stays. What a statement reached without a package
+	// to its name closes only a finding that names none either; a finding of a
+	// named package stays open then, and the report says so.
 	byPackage := make(map[string]bool, pass.Result.Suppressed)
-	wholeID := make(map[string]bool)
+	noPackage := make(map[string]bool)
 	for _, a := range pass.Result.Applied {
 		if !a.Suppressed {
 			continue
 		}
 		id := strings.ToUpper(a.VulnID)
-		names, version := purlPackageNames(a.Purl)
-		if len(names) == 0 {
-			wholeID[id] = true
-			continue
+		packages := a.Packages
+		if len(packages) == 0 {
+			packages = []vex.AffectedPackage{{Purl: a.Purl}}
 		}
-		for _, name := range names {
-			byPackage[vulnPackageKey(id, name, version)] = true
+		for _, p := range packages {
+			names, version := purlPackageNames(p.Purl)
+			if p.Name != "" {
+				names = append(names, p.Name)
+				version = firstNonEmpty(version, p.Version)
+			}
+			if len(names) == 0 {
+				noPackage[id] = true
+			}
+			for _, name := range names {
+				byPackage[vulnPackageKey(id, name, version)] = true
+			}
 		}
 	}
-	if len(byPackage) == 0 && len(wholeID) == 0 {
+	if len(byPackage) == 0 && len(noPackage) == 0 {
 		return vulns
 	}
 	out := make([]scan.EnrichedVuln, 0, len(vulns))
+	unplaced := map[string]bool{}
 	for _, v := range vulns {
 		id := strings.ToUpper(v.CveID)
-		if wholeID[id] || v.PackageName == "" && hasVulnID(byPackage, id) ||
-			byPackage[vulnPackageKey(id, v.PackageName, v.PackageVer)] {
+		if v.PackageName == "" && noPackage[id] || byPackage[vulnPackageKey(id, v.PackageName, v.PackageVer)] {
 			continue
+		}
+		if noPackage[id] || v.PackageName == "" && hasVulnID(byPackage, id) {
+			unplaced[v.CveID] = true
 		}
 		out = append(out, v)
 	}
+	pass.Unplaced = slices.Sorted(maps.Keys(unplaced))
 	return out
 }
 
@@ -222,8 +243,7 @@ func vulnPackageKey(id, name, version string) string {
 	return id + "\x00" + strings.ToLower(name) + "\x00" + version
 }
 
-// hasVulnID reports whether any package's finding of id was closed, for a
-// finding that does not say which package it is about.
+// hasVulnID reports whether any package's finding of id was closed.
 func hasVulnID(byPackage map[string]bool, id string) bool {
 	for key := range byPackage {
 		if strings.HasPrefix(key, id+"\x00") {
@@ -282,6 +302,10 @@ func reportVEXPass(pass *VEXPassResult) {
 			continue
 		}
 		fmt.Fprintf(os.Stderr, "  %-20s %s (%s)\n", a.VulnID, vexHiddenLabel(a.Status), sourceName(a.Source))
+	}
+	if len(pass.Unplaced) > 0 {
+		fmt.Fprintf(os.Stderr, "  note: %d vulnerability(ies) stay open: a statement about them could not be matched to one package: %s\n",
+			len(pass.Unplaced), strings.Join(pass.Unplaced, ", "))
 	}
 	if r.Unmatched > 0 {
 		fmt.Fprintf(os.Stderr,

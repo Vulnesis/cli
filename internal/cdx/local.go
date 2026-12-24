@@ -86,18 +86,24 @@ func BuildFromLocalScan(results []LocalScanResult, specVersion string, scanCtx *
 			}
 		}
 
-		// Pre-populate vulnerabilities (deduped by id+affect).
+		// Pre-populate vulnerabilities (deduped by id+affect). An entry is taken
+		// over once, with the packages no earlier entry of the same id named.
 		seenSeedVulns := map[vulnDedupKey]bool{}
 		for _, sv := range seed.Vulnerabilities {
 			if len(sv.Affects) == 0 {
 				continue
 			}
+			var affects []Affect
 			for _, a := range sv.Affects {
 				dk := vulnDedupKey{sv.ID, a.Ref}
 				if !seenSeedVulns[dk] {
 					seenSeedVulns[dk] = true
-					bom.Vulnerabilities = append(bom.Vulnerabilities, sv)
+					affects = append(affects, a)
 				}
+			}
+			if len(affects) > 0 {
+				sv.Affects = affects
+				bom.Vulnerabilities = append(bom.Vulnerabilities, sv)
 			}
 		}
 
