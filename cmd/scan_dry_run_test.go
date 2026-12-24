@@ -154,7 +154,7 @@ func TestDryRunStartsWithoutEventsOrUpdateCheck(t *testing.T) {
 	t.Cleanup(func() { os.Args, updateCheckResult, noAnalytics = args, pending, off })
 	t.Setenv("HOME", t.TempDir())
 	start := func(platform string, args ...string) {
-		for _, name := range []string{"VULNESIS_NO_ANALYTICS", "VULNETIX_NO_ANALYTICS", "DO_NOT_TRACK", "CI", "GITHUB_RUN_ID"} {
+		for _, name := range []string{"VULNESIS_NO_ANALYTICS", "DO_NOT_TRACK", "CI", "GITHUB_RUN_ID"} {
 			t.Setenv(name, "")
 		}
 		t.Setenv("GITHUB_ACTIONS", platform)
