@@ -45,12 +45,14 @@ func startScannerGraphInsights(ctx context.Context, rootPath, toolName string, g
 	if client == nil {
 		return nil
 	}
+	// Read once here: this runs beside the scan, and the global can change.
+	verbose := verbose
 	return startFuture(func() *scannerGraph {
-		return buildScannerGraph(ctx, client, rootPath, toolName, gitCtx, workers, noCache)
+		return buildScannerGraph(ctx, client, rootPath, toolName, gitCtx, workers, noCache, verbose)
 	})
 }
 
-func buildScannerGraph(ctx context.Context, client *vdb.Client, rootPath, toolName string, gitCtx *gitctx.GitContext, workers int, noCache bool) *scannerGraph {
+func buildScannerGraph(ctx context.Context, client *vdb.Client, rootPath, toolName string, gitCtx *gitctx.GitContext, workers int, noCache, verbose bool) *scannerGraph {
 	g := &scannerGraph{client: client}
 	root, err := filepath.Abs(rootPath)
 	if err != nil {
