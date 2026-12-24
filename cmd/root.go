@@ -505,6 +505,8 @@ func startupHooks() {
 		return
 	}
 
+	reportOldSettings(os.Stderr, os.Args[1:])
+
 	// Update check: skip in CI, dev builds, or if checked recently
 	if config.DetectPlatform() != config.PlatformCLI {
 		return

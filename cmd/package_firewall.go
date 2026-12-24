@@ -422,16 +422,25 @@ func upsertNetrc(path, machine, orgID, apiKey string, dryRun bool) (string, erro
 		return "", fmt.Errorf("failed to read %s: %w", path, err)
 	}
 
-	next := upsertNetrcMachine(existing, machine, orgID, apiKey)
+	current, old := dropOldNetrcEntries(existing)
+	next := upsertNetrcMachine(current, machine, orgID, apiKey)
 	if dryRun {
 		if existing == next {
 			return "already configured", nil
+		}
+		if len(old) > 0 {
+			return "would write netrc credentials and remove the entry of " + strings.Join(old, ", "), nil
 		}
 		return "would write netrc credentials", nil
 	}
 
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		return "", fmt.Errorf("failed to create %s: %w", filepath.Dir(path), err)
+	}
+	if len(old) > 0 {
+		if err := backupNetrc(path, existing); err != nil {
+			return "", fmt.Errorf("failed to back up %s: %w", path, err)
+		}
 	}
 	if err := os.WriteFile(path, []byte(next), 0600); err != nil {
 		return "", fmt.Errorf("failed to write %s: %w", path, err)
@@ -443,6 +452,10 @@ func upsertNetrc(path, machine, orgID, apiKey string, dryRun bool) (string, erro
 	}
 	if existing == next {
 		return "already configured", nil
+	}
+	if len(old) > 0 {
+		return "wrote Basic auth credentials, secured permissions and removed the entry of " + strings.Join(old, ", ") +
+			" (backup in " + path + managedfile.BackupSuffix + ")", nil
 	}
 	return "wrote Basic auth credentials and secured permissions", nil
 }
