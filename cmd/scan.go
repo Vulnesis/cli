@@ -1481,7 +1481,8 @@ func runLocalScan(
 		selectedCounts := autofix.CountPlans(selected)
 		if dryRun {
 			rep.Complete("autofix dry run complete")
-			printAutofixProposal(outCfg.textOut(), selected, selectedCounts)
+			// A dry run writes no JSON document that the text could spoil.
+			printAutofixProposal(os.Stdout, selected, selectedCounts)
 			return nil
 		}
 		if len(selected) == 0 {
@@ -1532,7 +1533,7 @@ func runLocalScan(
 						// resolvedFindings empty so nothing is marked fixed.
 						notice.Warnf(progressStderr, "autofix confirmation scan failed; not marking fixes as resolved: %v", confirmErr)
 					} else {
-						resolvedFindings = resolvedAutofixFindings(selected, allPackages, afterPackages, afterEnriched)
+						resolvedFindings = resolvedAutofixFindings(files, selected, allPackages, afterPackages, afterEnriched)
 					}
 					vexPath, vexErr := writeAutofixVEX(rootPath, resolvedFindings)
 					if vexErr != nil {
@@ -2842,6 +2843,10 @@ func runLocalScan(
 	// upload above: a failure here warns and never fails the scan.
 	if len(opts.GitHubPublish) > 0 && !explaining && !opts.DryRun {
 		publishScanToGitHub(ctx, opts, rootPath, sastReport, scaPublishableKinds(githubPublishKinds(noSASTRules, noSecrets, noIAC, noContainers, noSCA), scanReport, progressStderr), progressStderr)
+	}
+
+	if outCfg.stdoutFmt != "" && autofixReportPlans != nil {
+		printAutofixReport(outCfg.textOut(), autofixReportPlans, autofixReportCounts, nil, autofixReportErr)
 	}
 
 	// Stdout format: emit machine-readable JSON, no pretty output. The pretty
@@ -4397,7 +4402,7 @@ func addScanFlags(cmd *cobra.Command) {
 	cmd.Flags().Int("depth", 3, "Max recursion depth")
 	cmd.Flags().StringArray("exclude", nil, "Exclude paths matching glob (repeatable)")
 	cmd.Flags().StringArrayP("output", "o", nil,
-		"Output target (repeatable): json-cyclonedx or json-sarif for stdout; file path (.cdx.json, .sarif, .report.json) to write to file")
+		"Output target (repeatable): json-cyclonedx, json-sarif or json-report for stdout; file path (.cdx.json, .sarif, .report.json) to write to file")
 	cmd.Flags().StringP("format", "f", "", "Deprecated: use --output instead")
 	// Retired. It was parsed and threaded through the whole scan engine without
 	// ever being read; SCA fan-out is governed by VULNESIS_SCA_CONCURRENCY

@@ -611,7 +611,7 @@ func pythonFallbackCommand(p autofix.FixCandidate, pm string) string {
 // an error, because a package that was not read looks the same as one whose
 // vulnerabilities are gone.
 func scanAfterAutofix(files []scan.DetectedFile, before []cdx.LocalScanResult) ([]scan.ScopedPackage, []scan.EnrichedVuln, error) {
-	allPackages, err := packagesAfterAutofix(files, before)
+	allPackages, err := packagesAfterAutofix(withNewLocks(files), before)
 	if err != nil || len(allPackages) == 0 {
 		return nil, nil, err
 	}
@@ -629,15 +629,15 @@ func packagesAfterAutofix(files []scan.DetectedFile, before []cdx.LocalScanResul
 	}
 	var allPackages []scan.ScopedPackage
 	for _, f := range files {
-		if f.FileType == scan.FileTypeCycloneDX {
-			cdxBom, err := parseCDXForScan(f.Path)
+		if f.FileType == scan.FileTypeCycloneDX || f.FileType == scan.FileTypeSPDX {
+			components, err := sbomComponentsForScan(f)
 			if err != nil {
 				if !wasRead[f.RelPath] {
 					continue
 				}
 				return nil, fmt.Errorf("read %s again: %w", f.RelPath, err)
 			}
-			pkgs := buildPackagesFromCDX(cdxBom.Components, f.RelPath)
+			pkgs := buildPackagesFromCDX(components, f.RelPath)
 			allPackages = append(allPackages, pkgs...)
 			continue
 		}
@@ -664,13 +664,22 @@ func packagesAfterAutofix(files []scan.DetectedFile, before []cdx.LocalScanResul
 // after are the packages of the two scans, remaining what the second one found.
 //
 // Nothing is claimed for an advisory the second scan still reports, for a
-// version that is still there, or when the second scan read no new version.
-func resolvedAutofixFindings(plans []autofix.FixCandidate, before, after []scan.ScopedPackage, remaining []scan.EnrichedVuln) []*triage.TriageFinding {
+// version that is still there, or when the second scan read no new version. Each
+// plan is judged by the place its file is installed at (readInstalled), so another
+// project of the repository cannot stand in for it.
+func resolvedAutofixFindings(files []scan.DetectedFile, plans []autofix.FixCandidate, before, after []scan.ScopedPackage, remaining []scan.EnrichedVuln) []*triage.TriageFinding {
 	open := map[string]bool{}
 	for _, ev := range remaining {
 		open[autofixFindingKey(ev.CveID, ev.PackageName, ev.Ecosystem)] = true
 	}
-	was, is := installedVersions(before), installedVersions(after)
+	filesAfter := withNewLocks(files)
+	installedBefore, installedAfter := readInstalled(files, before), readInstalled(filesAfter, after)
+	placeOf := map[string]string{}
+	for _, f := range filesAfter {
+		if f.ManifestInfo != nil {
+			placeOf[filepath.Clean(f.RelPath)] = installPlace(f)
+		}
+	}
 
 	var findings []*triage.TriageFinding
 	claimed := map[string]bool{}
@@ -679,19 +688,21 @@ func resolvedAutofixFindings(plans []autofix.FixCandidate, before, after []scan.
 			continue
 		}
 		pkg := autofixPackageKey(p.PackageName, p.Ecosystem)
+		place := placeOf[filepath.Clean(p.SourceFile)]
+		was, is := installedBefore.versions(place, pkg), installedAfter.versions(place, pkg)
 		affected := map[string][]string{}
 		for _, in := range p.Found {
 			affected[in.CveID] = append(affected[in.CveID], in.Version)
 		}
 		for _, in := range p.Found {
 			key := autofixFindingKey(in.CveID, p.PackageName, p.Ecosystem)
-			if open[key] || is[pkg][in.Version] {
+			if open[key] || is[in.Version] {
 				continue
 			}
 			// The version the upgrade put there: one that was not there before,
 			// or the target itself when another manifest already had it.
-			for _, version := range slices.Sorted(maps.Keys(is[pkg])) {
-				if was[pkg][version] && version != p.TargetVer || slices.Contains(affected[in.CveID], version) {
+			for _, version := range slices.Sorted(maps.Keys(is)) {
+				if was[version] && version != p.TargetVer || slices.Contains(affected[in.CveID], version) {
 					continue
 				}
 				if pair := key + "::" + in.Version + "::" + version; !claimed[pair] {
@@ -709,23 +720,6 @@ func resolvedAutofixFindings(plans []autofix.FixCandidate, before, after []scan.
 		}
 	}
 	return findings
-}
-
-// installedVersions lists the exact versions each package was read at. A range
-// in a manifest says what may be installed, not what is.
-func installedVersions(packages []scan.ScopedPackage) map[string]map[string]bool {
-	out := map[string]map[string]bool{}
-	for _, p := range packages {
-		if !scan.IsResolvedVersion(p.Version) || p.VersionSpec != "" && !scan.IsVersionSpecPinnedFor(p.Ecosystem, p.VersionSpec) {
-			continue
-		}
-		key := autofixPackageKey(p.Name, p.Ecosystem)
-		if out[key] == nil {
-			out[key] = map[string]bool{}
-		}
-		out[key][p.Version] = true
-	}
-	return out
 }
 
 func autofixPackageKey(name, ecosystem string) string {
@@ -1066,7 +1060,8 @@ func autofixPersistedKey(cveID, packageName, version string) string {
 
 // recordAutofixMemoryEvents writes what an autofix fixed. The memory has one record for a
 // vulnerability, whatever packages it is in. While the last scan still reports it (open),
-// for another package or version, only the history says that this one was fixed.
+// for another package or version, only the history says that this one was fixed. The same
+// goes for one that somebody judged as not affected: that judgement is theirs.
 func recordAutofixMemoryEvents(mem *memory.Memory, findings []*triage.TriageFinding, open []scan.EnrichedVuln) {
 	if mem == nil || len(findings) == 0 {
 		return
@@ -1092,7 +1087,7 @@ func recordAutofixMemoryEvents(mem *memory.Memory, findings []*triage.TriageFind
 				Detail: detail,
 			})
 		}
-		if stillOpen[strings.ToUpper(f.CVEID)] {
+		if stillOpen[strings.ToUpper(f.CVEID)] || rec.Status == "not_affected" {
 			mem.Findings[f.CVEID] = rec
 			continue
 		}

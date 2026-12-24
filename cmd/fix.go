@@ -25,17 +25,18 @@ var fixCmd = &cobra.Command{
 project's own package manager, and rescan to prove the finding is gone.
 
 A fix is only applied when a safe target version exists and the upgrade is within
-policy. Packages with no vulnerability-free version are reported and attested as
-risk-accepted rather than silently skipped. Every fix that the second scan confirms
-is recorded as OpenVEX in .vulnesis/vex-autofix.json: "fixed" for the new version,
-"affected" for the one it replaced.
+policy. Packages with no vulnerability-free version are reported. When none can be
+fixed, .vulnesis/vex-risk-accepted.json (OpenVEX) lists them as "affected". Every fix
+that the second scan confirms is recorded as OpenVEX in .vulnesis/vex-autofix.json:
+"fixed" for the new version, "affected" for the one it replaced. Where a lock file
+stands, only the versions in it confirm a fix.
 
 This is the SCA pipeline with remediation enabled: the same discovery, the same
 VDB lookup, the same gates. "vulnesis scan --sca-autofix" and
 "vulnesis sca --sca-autofix" run it as part of a wider scan.
 
 Examples:
-  vulnesis fix                            # propose and apply fixes interactively
+  vulnesis fix                            # apply fixes; asks which manifest when several need one
   vulnesis fix --dry-run                  # show the plan, change nothing
   vulnesis fix --yes                      # non-interactive: safe defaults, no prompts
   vulnesis fix --strategy safest          # the highest stable release Safe Harbour clears

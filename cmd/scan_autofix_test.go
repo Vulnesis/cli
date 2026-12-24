@@ -45,13 +45,13 @@ func TestRecordAutofixMemoryEventsCreatesFixedRecord(t *testing.T) {
 // The version that was replaced stays affected; only the new one is fixed.
 func TestAutofixVEXNamesBothVersions(t *testing.T) {
 	plans := []autofix.FixCandidate{
-		{PackageName: "lodash", Ecosystem: "npm", CurrentVer: "4.17.20", TargetVer: "4.17.21", Found: []autofix.FoundIn{{CveID: "CVE-2024-0001", Version: "4.17.20"}}},
-		{PackageName: "still-there", Ecosystem: "npm", CurrentVer: "1.0.0", TargetVer: "1.0.1", Found: []autofix.FoundIn{{CveID: "CVE-2024-0002", Version: "1.0.0"}}},
+		{PackageName: "lodash", SourceFile: "package-lock.json", Ecosystem: "npm", CurrentVer: "4.17.20", TargetVer: "4.17.21", Found: []autofix.FoundIn{{CveID: "CVE-2024-0001", Version: "4.17.20"}}},
+		{PackageName: "still-there", SourceFile: "package-lock.json", Ecosystem: "npm", CurrentVer: "1.0.0", TargetVer: "1.0.1", Found: []autofix.FoundIn{{CveID: "CVE-2024-0002", Version: "1.0.0"}}},
 	}
 	after := []scan.EnrichedVuln{{}}
 	after[0].CveID, after[0].PackageName, after[0].Ecosystem = "CVE-2024-0002", "still-there", "npm"
 
-	path, err := writeAutofixVEX(t.TempDir(), resolvedAutofixFindings(plans, npm("lodash 4.17.20", "still-there 1.0.0"), npm("lodash 4.17.21", "still-there 1.0.1"), after))
+	path, err := writeAutofixVEX(t.TempDir(), resolvedAutofixFindings([]scan.DetectedFile{detected("", "package-lock.json")}, plans, npm("lodash 4.17.20", "still-there 1.0.0"), npm("lodash 4.17.21", "still-there 1.0.1"), after))
 	requireNoErr(t, err)
 	data, err := os.ReadFile(path)
 	requireNoErr(t, err)
@@ -354,7 +354,7 @@ func npm(packages ...string) []scan.ScopedPackage {
 	var out []scan.ScopedPackage
 	for _, p := range packages {
 		name, version, _ := strings.Cut(p, " ")
-		out = append(out, scan.ScopedPackage{Name: name, Version: version, Ecosystem: "npm"})
+		out = append(out, scan.ScopedPackage{Name: name, Version: version, Ecosystem: "npm", SourceFile: "package-lock.json"})
 	}
 	return out
 }
@@ -362,12 +362,12 @@ func npm(packages ...string) []scan.ScopedPackage {
 // What an autofix claims: only pairs the first scan reported, and only a new version that
 // the second scan read.
 func TestResolvedAutofixFindings(t *testing.T) {
-	foo := autofix.FixCandidate{PackageName: "foo", Ecosystem: "npm", CurrentVer: "1.0.0", TargetVer: "2.0.1", CveIDs: []string{"CVE-1", "CVE-2"},
+	lock := []scan.DetectedFile{detected("", "package-lock.json")}
+	foo := autofix.FixCandidate{PackageName: "foo", SourceFile: "package-lock.json", Ecosystem: "npm", CurrentVer: "1.0.0", TargetVer: "2.0.1", CveIDs: []string{"CVE-1", "CVE-2"},
 		Found: []autofix.FoundIn{{CveID: "CVE-1", Version: "1.0.0"}, {CveID: "CVE-2", Version: "2.0.0"}}}
 	stillOpen := []scan.EnrichedVuln{{}}
 	stillOpen[0].CveID, stillOpen[0].PackageName, stillOpen[0].Ecosystem = "CVE-1", "foo", "npm"
-	ranged := npm("foo 2.0.1")
-	ranged[0].VersionSpec = "^2.0.1"
+	ranged := npm("foo ^2.0.1")
 
 	cases := []struct {
 		name          string
@@ -386,7 +386,7 @@ func TestResolvedAutofixFindings(t *testing.T) {
 	}
 	for _, tc := range cases {
 		var got []string
-		findings := resolvedAutofixFindings([]autofix.FixCandidate{foo}, tc.before, tc.after, tc.remaining)
+		findings := resolvedAutofixFindings(lock, []autofix.FixCandidate{foo}, tc.before, tc.after, tc.remaining)
 		for _, f := range findings {
 			got = append(got, f.CVEID+" "+f.InstalledVer+" > "+f.FixedVer)
 		}
@@ -397,6 +397,82 @@ func TestResolvedAutofixFindings(t *testing.T) {
 			assert.Equal(t, "fixed", row.MemoryVexStatus, tc.name)
 		}
 	}
+}
+
+// detected is a dependency file as the scan finds it; root is "" when it is not on disk.
+func detected(root, rel string) scan.DetectedFile {
+	info := scan.ManifestFiles[filepath.Base(rel)]
+	f := scan.DetectedFile{RelPath: rel, ManifestInfo: &info, Supported: true}
+	if root != "" {
+		f.Path = filepath.Join(root, rel)
+	}
+	return f
+}
+
+// An autofix edits the manifest, so with a lock file only that one proves a fix, and only the
+// files that are installed together count for a plan.
+func TestAutofixTakesTheLockFileAsProof(t *testing.T) {
+	const manifest, member, lock = `{"dependencies":{"foo":"1.0.1"}}`, `{"name":"a","dependencies":{"foo":"1.0.1"}}`, `{}`
+	pkg := func(file, version, spec string) scan.ScopedPackage {
+		return scan.ScopedPackage{Name: "foo", Ecosystem: "npm", Version: version, VersionSpec: spec, SourceFile: file}
+	}
+	for name, c := range map[string]struct {
+		disk    map[string]string
+		scanned []string // what the first scan found
+		plan    string
+		after   []scan.ScopedPackage
+		want    string
+	}{
+		"the lock has it":          {map[string]string{"package.json": manifest, "package-lock.json": lock}, []string{"package.json", "package-lock.json"}, "package.json", []scan.ScopedPackage{pkg("package.json", "1.0.1", "1.0.1"), pkg("package-lock.json", "1.0.1", "")}, "1.0.1"},
+		"only our own edit":        {map[string]string{"package.json": manifest, "package-lock.json": lock}, []string{"package.json", "package-lock.json"}, "package.json", []scan.ScopedPackage{pkg("package.json", "1.0.1", "1.0.1")}, ""},
+		"the lock is still old":    {map[string]string{"package.json": manifest, "package-lock.json": lock}, []string{"package.json", "package-lock.json"}, "package.json", []scan.ScopedPackage{pkg("package.json", "1.0.1", "1.0.1"), pkg("package-lock.json", "1.0.0", "")}, ""},
+		"the install wrote a lock": {map[string]string{"package.json": manifest, "package-lock.json": lock}, []string{"package.json"}, "package.json", []scan.ScopedPackage{pkg("package.json", "1.0.1", "1.0.1")}, ""},
+		"a lock nobody can read":   {map[string]string{"package.json": manifest, "bun.lockb": "x"}, []string{"package.json", "bun.lockb"}, "package.json", []scan.ScopedPackage{pkg("package.json", "1.0.1", "1.0.1")}, ""},
+		"no lock, one version":     {map[string]string{"package.json": manifest}, []string{"package.json"}, "package.json", []scan.ScopedPackage{pkg("package.json", "1.0.1", "1.0.1")}, "1.0.1"},
+		"no lock, 1.x":             {map[string]string{"package.json": manifest}, []string{"package.json"}, "package.json", []scan.ScopedPackage{pkg("package.json", "1.x", "1.x")}, ""},
+		"no lock, 1.0.*":           {map[string]string{"package.json": manifest}, []string{"package.json"}, "package.json", []scan.ScopedPackage{pkg("package.json", "1.0.*", "1.0.*")}, ""},
+		"no lock, 1.1":             {map[string]string{"package.json": manifest}, []string{"package.json"}, "package.json", []scan.ScopedPackage{pkg("package.json", "1.1", "1.1")}, ""},
+		"another project has it":   {map[string]string{"a/package-lock.json": lock, "b/package-lock.json": lock}, []string{"a/package-lock.json", "b/package-lock.json"}, "a/package-lock.json", []scan.ScopedPackage{pkg("b/package-lock.json", "1.0.1", "")}, ""},
+		"another project is old":   {map[string]string{"a/package-lock.json": lock, "b/package-lock.json": lock}, []string{"a/package-lock.json", "b/package-lock.json"}, "a/package-lock.json", []scan.ScopedPackage{pkg("a/package-lock.json", "1.0.1", ""), pkg("b/package-lock.json", "1.0.0", "")}, "1.0.1"},
+		"member of a workspace":    {map[string]string{"package.json": `{"workspaces":["packages/*"]}`, "package-lock.json": lock, "packages/a/package.json": member}, []string{"package.json", "package-lock.json", "packages/a/package.json"}, "packages/a/package.json", []scan.ScopedPackage{pkg("packages/a/package.json", "1.0.1", "1.0.1"), pkg("package-lock.json", "1.0.1", "")}, "1.0.1"},
+		"member, only our edit":    {map[string]string{"package.json": `{"workspaces":["packages/*"]}`, "package-lock.json": lock, "packages/a/package.json": member}, []string{"package.json", "package-lock.json", "packages/a/package.json"}, "packages/a/package.json", []scan.ScopedPackage{pkg("packages/a/package.json", "1.0.1", "1.0.1")}, ""},
+	} {
+		root := t.TempDir()
+		for rel, text := range c.disk {
+			requireNoErr(t, os.MkdirAll(filepath.Dir(filepath.Join(root, rel)), 0o755))
+			requireNoErr(t, os.WriteFile(filepath.Join(root, rel), []byte(text), 0o600))
+		}
+		var files []scan.DetectedFile
+		for _, rel := range c.scanned {
+			files = append(files, detected(root, rel))
+		}
+		plan := autofix.FixCandidate{PackageName: "foo", Ecosystem: "npm", SourceFile: c.plan, CurrentVer: "1.0.0", TargetVer: "1.0.1", Found: []autofix.FoundIn{{CveID: "CVE-1", Version: "1.0.0"}}}
+		got := ""
+		for _, f := range resolvedAutofixFindings(files, []autofix.FixCandidate{plan}, []scan.ScopedPackage{pkg(c.plan, "1.0.0", "")}, c.after, nil) {
+			got += f.FixedVer
+		}
+		assert.Equal(t, c.want, got, name)
+	}
+}
+
+// The lock file that the install wrote is read, and so is an SPDX file.
+func TestScanAfterAutofixReadsEveryFile(t *testing.T) {
+	root := t.TempDir()
+	write := func(name, text string) {
+		requireNoErr(t, os.WriteFile(filepath.Join(root, name), []byte(text), 0o600))
+	}
+	write("package.json", `{"dependencies":{"foo":"^1.0.0"}}`)
+	write("package-lock.json", `{"lockfileVersion":3,"packages":{"":{"dependencies":{"foo":"^1.0.0"}},"node_modules/foo":{"version":"1.0.7"}}}`)
+	write("app.spdx.json", `{"spdxVersion":"SPDX-2.3","SPDXID":"SPDXRef-DOCUMENT","name":"app","packages":[{"SPDXID":"SPDXRef-a","name":"bar","versionInfo":"3.0.0","externalRefs":[{"referenceCategory":"PACKAGE-MANAGER","referenceType":"purl","referenceLocator":"pkg:npm/bar@3.0.0"}]}]}`)
+	files := []scan.DetectedFile{detected(root, "package.json"), {Path: filepath.Join(root, "app.spdx.json"), RelPath: "app.spdx.json", FileType: scan.FileTypeSPDX, Supported: true}}
+	packages, err := packagesAfterAutofix(withNewLocks(files), nil)
+	requireNoErr(t, err)
+	read := map[string]bool{}
+	for _, p := range packages {
+		read[p.Name+"@"+p.Version] = true
+	}
+	assert.True(t, read["foo@1.0.7"], "the new lock file: %v", read)
+	assert.True(t, read["bar@3.0.0"], "the SPDX file: %v", read)
 }
 
 // A plan covers both versions of a package; each advisory keeps the one it was reported for.
@@ -494,5 +570,13 @@ func TestAutofixMemoryKeepsAVulnerabilityOpen(t *testing.T) {
 	recordAutofixMemoryEvents(mem, fixed, nil)
 	rec = mem.Findings["CVE-1"]
 	assert.Equal(t, "fixed", rec.Status)
+	assert.Len(t, rec.History, 1)
+
+	// A judgement that somebody made is not replaced.
+	mem.Findings["CVE-1"] = memory.FindingRecord{Package: "foo", Status: "not_affected", Justification: "vulnerable_code_not_present"}
+	recordAutofixMemoryEvents(mem, fixed, nil)
+	rec = mem.Findings["CVE-1"]
+	assert.Equal(t, "not_affected", rec.Status)
+	assert.Equal(t, "vulnerable_code_not_present", rec.Justification)
 	assert.Len(t, rec.History, 1)
 }
