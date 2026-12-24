@@ -12,9 +12,11 @@ package cmd
 
 import (
 	"fmt"
+	"io"
 	"os"
 
 	"github.com/spf13/cobra"
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/scan"
 	"github.com/vulnesis/cli/pkg/auth"
 	"github.com/vulnesis/cli/pkg/vdb"
@@ -137,8 +139,11 @@ func applyOrgQualityGate(cmd *cobra.Command, p qualityGateOverridePointers) {
 	applyBool("block-eol", "blockEol", p.blockEol)
 	applyBool("block-malware", "blockMalware", p.blockMalware)
 	applyBool("block-unpinned", "blockUnpinned", p.blockUnpinned)
+	askedCooldown, askedLag := *p.cooldown, *p.versionLag
 	applyInt("cooldown", "cooldown", p.cooldown)
 	applyInt("version-lag", "versionLag", p.versionLag)
+	noteSwitchedOff(cmd, os.Stderr, "cooldown", askedCooldown, *p.cooldown)
+	noteSwitchedOff(cmd, os.Stderr, "version-lag", askedLag, *p.versionLag)
 	applyInt("sca-autofix-max-major-bump", "scaAutofixMaxMajorBump", p.scaAutofixMaxMajorBump)
 	applyString("exploits", "exploits", p.exploits)
 	applyString("severity", "severity", p.severity)
@@ -148,6 +153,15 @@ func applyOrgQualityGate(cmd *cobra.Command, p qualityGateOverridePointers) {
 		fmt.Fprintf(os.Stderr, "Org quality gate: applied %s from org policy (org policy always wins).\n",
 			pluralise("setting", applied))
 	}
+}
+
+// noteSwitchedOff says, also without --verbose, that the check a person asked for does not run.
+func noteSwitchedOff(cmd *cobra.Command, w io.Writer, flag string, asked, saved int) {
+	quiet, _ := cmd.Flags().GetBool("results-only")
+	if asked <= 0 || saved != 0 || quiet || silent || verbose { // --verbose has said it
+		return
+	}
+	notice.Notef(w, "--%s %d does not run: your organisation's quality gate sets it to 0", flag, asked)
 }
 
 // noteOverride emits the verbose supersede/applied line for one enforcement
