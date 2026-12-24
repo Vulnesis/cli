@@ -28,7 +28,7 @@ func TestFilterVEXSuppressedClosesTheMatchedPackageOnly(t *testing.T) {
 	var found []scan.EnrichedVuln
 	for _, p := range [][2]string{{"alpha", "1.0.0"}, {"beta", "2.0.0"}} {
 		var v scan.EnrichedVuln
-		v.CveID, v.PackageName, v.PackageVer = "CVE-2024-1", p[0], p[1]
+		v.CveID, v.PackageName, v.PackageVer, v.Ecosystem = "CVE-2024-1", p[0], p[1], "npm"
 		found = append(found, v)
 	}
 	var left []string

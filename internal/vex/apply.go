@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 	"sort"
+	"strings"
 
 	cyclonedx "github.com/Vulnetix/vdb-cyclonedx"
 	"github.com/vulnesis/cli/internal/cdx"
@@ -64,6 +65,9 @@ type Result struct {
 	// count usually means the documents are about a different product, which
 	// is worth telling the user rather than silently doing nothing.
 	Unmatched int `json:"unmatchedStatements"`
+	// UnmatchedImages is how many of those name only a container image, which is
+	// never the package a finding is about.
+	UnmatchedImages int `json:"-"`
 }
 
 // AffectedPackage is one package of a vulnerability entry.
@@ -125,10 +129,14 @@ func Apply(bom *cdx.BOM, set *Set) *Result {
 
 	matchedStatements := map[string]bool{}
 
+	used := cdx.UsedRefs(bom)
 	entries := make([]cdx.Vulnerability, 0, len(bom.Vulnerabilities))
 	for i := range bom.Vulnerabilities {
-		for _, part := range matchEntry(&bom.Vulnerabilities[i], set, purlByRef, nameVerByRef) {
+		for j, part := range matchEntry(&bom.Vulnerabilities[i], set, purlByRef, nameVerByRef) {
 			v := part.entry
+			if j > 0 {
+				v.BOMRef = cdx.PartRef(v.BOMRef, used)
+			}
 			if !part.matched {
 				res.Effective++
 				entries = append(entries, v)
@@ -174,9 +182,24 @@ func Apply(bom *cdx.BOM, set *Set) *Result {
 		}
 		if !matchedStatements[statementKey(st)] {
 			res.Unmatched++
+			if namesOnlyImages(st) {
+				res.UnmatchedImages++
+			}
 		}
 	}
 	return res
+}
+
+// namesOnlyImages reports whether every product of a statement is a container
+// image with no package named inside it.
+func namesOnlyImages(st Statement) bool {
+	for _, p := range st.Products {
+		image := strings.HasPrefix(p.Purl, "pkg:oci/") || strings.HasPrefix(p.Purl, "pkg:docker/")
+		if !image || len(p.Subcomponents) > 0 {
+			return false
+		}
+	}
+	return len(st.Products) > 0
 }
 
 // componentIndex maps each bom-ref to its purl and its name and version, so an
@@ -231,7 +254,7 @@ func matchEntry(
 		m, ok := set.Match(Finding{VulnID: v.ID, Purl: p.Purl, Name: p.Name, Version: p.Version})
 		answer := ""
 		if ok {
-			answer = statementKey(m.Statement) + "\x00" + m.Statement.Justification + "\x00" + m.Statement.Timestamp.String()
+			answer = statementKey(m.Statement)
 		}
 		i, seen := byAnswer[answer]
 		if !seen {
@@ -251,9 +274,6 @@ func matchEntry(
 		// Each part is annotated on its own, so it shares nothing with the first.
 		e.Properties = slices.Clone(e.Properties)
 		e.Extra = maps.Clone(e.Extra)
-		if e.BOMRef != "" {
-			e.BOMRef = fmt.Sprintf("%s#vex-%d", e.BOMRef, i+1)
-		}
 	}
 	return parts
 }
@@ -323,11 +343,7 @@ func firstPurl(packages []AffectedPackage) string {
 
 func isPurl(s string) bool { return len(s) > 4 && s[:4] == "pkg:" }
 
-// statementKey identifies a statement for the unmatched tally.
-func statementKey(st Statement) string {
-	key := st.Source.Path + "\x00" + st.VulnID + "\x00" + string(st.Status)
-	for _, p := range st.Products {
-		key += "\x00" + firstNonEmpty(p.Purl, p.ID)
-	}
-	return key
-}
+// statementKey identifies a statement by everything it says, about which product,
+// version and subcomponent it says it, and where it comes from. Two statements
+// that differ in any of these are two answers.
+func statementKey(st Statement) string { return fmt.Sprintf("%#v", st) }

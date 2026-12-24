@@ -7,6 +7,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -116,6 +117,9 @@ type VEXPassResult struct {
 	// statement closes them somewhere, because the finding or the document
 	// entry does not say which package it is about.
 	Unplaced []string
+	// Unread names the vulnerabilities whose statement names versions in a way
+	// this CLI does not read (see vex.Document.Unread).
+	Unread []string
 	// Raw holds the exact bytes of every document read, so a caller can send
 	// them to Vulnetix unchanged (see ingestVEX).
 	Raw []vexRawDocument
@@ -138,6 +142,7 @@ func runVEXPass(opts VEXPassOptions) (*VEXPassResult, error) {
 		Problems:  map[string][]vex.Problem{},
 	}
 	for _, d := range docs {
+		res.Unread = append(res.Unread, d.Unread...)
 		if problems := d.Validate(); len(problems) > 0 {
 			res.Problems[d.Path] = problems
 		}
@@ -195,8 +200,12 @@ func filterVEXSuppressed(vulns []scan.EnrichedVuln, pass *VEXPassResult) []scan.
 	// CVE in another package stays. What a statement reached without a package
 	// to its name closes only a finding that names none either; a finding of a
 	// named package stays open then, and the report says so.
+	//
+	// A package is its type and its whole name. Two ecosystems, or two scopes of
+	// one, can have a package of the same short name, so a side that does not say
+	// which of them it means is not compared at all.
 	byPackage := make(map[string]bool, pass.Result.Suppressed)
-	noPackage := make(map[string]bool)
+	noPackage, unclear := map[string]bool{}, map[string]bool{}
 	for _, a := range pass.Result.Applied {
 		if !a.Suppressed {
 			continue
@@ -207,41 +216,35 @@ func filterVEXSuppressed(vulns []scan.EnrichedVuln, pass *VEXPassResult) []scan.
 			packages = []vex.AffectedPackage{{Purl: a.Purl}}
 		}
 		for _, p := range packages {
-			names, version := purlPackageNames(p.Purl)
-			if p.Name != "" {
-				names = append(names, p.Name)
-				version = firstNonEmpty(version, p.Version)
-			}
-			if len(names) == 0 {
+			identity := purlIdentity(p.Purl, p.Version)
+			switch {
+			case identity != "":
+				byPackage[id+"\x00"+identity] = true
+			case p.Purl == "" && p.Name == "":
 				noPackage[id] = true
-			}
-			for _, name := range names {
-				byPackage[vulnPackageKey(id, name, version)] = true
+			default:
+				unclear[id] = true
 			}
 		}
-	}
-	if len(byPackage) == 0 && len(noPackage) == 0 {
-		return vulns
 	}
 	out := make([]scan.EnrichedVuln, 0, len(vulns))
 	unplaced := map[string]bool{}
 	for _, v := range vulns {
 		id := strings.ToUpper(v.CveID)
-		if v.PackageName == "" && noPackage[id] || byPackage[vulnPackageKey(id, v.PackageName, v.PackageVer)] {
+		identity := purlIdentity(cdx.LocalPurl(v.PackageName, v.PackageVer, v.Ecosystem), v.PackageVer)
+		if v.PackageName == "" {
+			identity = ""
+		}
+		if v.PackageName == "" && noPackage[id] || identity != "" && byPackage[id+"\x00"+identity] {
 			continue
 		}
-		if noPackage[id] || v.PackageName == "" && hasVulnID(byPackage, id) {
+		if noPackage[id] || unclear[id] || identity == "" && hasVulnID(byPackage, id) {
 			unplaced[v.CveID] = true
 		}
 		out = append(out, v)
 	}
 	pass.Unplaced = slices.Sorted(maps.Keys(unplaced))
 	return out
-}
-
-// vulnPackageKey identifies one package's finding of a vulnerability.
-func vulnPackageKey(id, name, version string) string {
-	return id + "\x00" + strings.ToLower(name) + "\x00" + version
 }
 
 // hasVulnID reports whether any package's finding of id was closed.
@@ -254,19 +257,50 @@ func hasVulnID(byPackage map[string]bool, id string) bool {
 	return false
 }
 
-// purlPackageNames is every way a finding may spell the package a purl names,
-// and its version. purl.PackageName is the ecosystem's own spelling; a namespace
-// it leaves out (composer's vendor/pkg) is tried as well.
-func purlPackageNames(raw string) (names []string, version string) {
+// purlTypeOf maps the names this CLI has for an ecosystem to the purl type that
+// other tools write, where the two differ.
+var purlTypeOf = map[string]string{
+	"github-actions": "github",
+	"arch":           "alpm",
+	"cabal":          "hackage",
+	"stack":          "hackage",
+}
+
+var pypiSeparators = regexp.MustCompile(`[-_.]+`)
+
+// purlIdentity is the type, whole name and version of the package a purl names,
+// spelled one way, or "" for a purl that names none. version stands in for a purl
+// without one.
+func purlIdentity(raw, version string) string {
 	p, err := purl.Parse(raw)
 	if err != nil || p.Name == "" {
-		return nil, ""
+		return ""
 	}
-	names = []string{p.PackageName(), p.Name}
+	kind := firstNonEmpty(purlTypeOf[p.Type], p.Type)
+	name := p.Name
 	if p.Namespace != "" {
-		names = append(names, p.Namespace+"/"+p.Name)
+		name = p.Namespace + "/" + p.Name
 	}
-	return names, p.Version
+	version = firstNonEmpty(p.Version, version)
+	switch kind {
+	case "npm":
+		// Case counts in npm. An older CLI wrote the scope without its "@".
+		if strings.Contains(name, "/") && !strings.HasPrefix(name, "@") {
+			name = "@" + name
+		}
+	case "maven":
+		name = strings.ReplaceAll(name, ":", "/")
+	case "pypi":
+		name = pypiSeparators.ReplaceAllString(strings.ToLower(name), "-")
+	case "golang":
+		name, version = strings.ToLower(name), strings.TrimPrefix(version, "v")
+	case "deb", "rpm", "apk", "alpm":
+		// The namespace is the distribution, which a finding does not name.
+		name = strings.ToLower(p.Name)
+	default:
+		name = strings.ToLower(name)
+	}
+	return kind + "\x00" + name + "\x00" + version
 }
 
 // vexSuppressedCount is how many findings VEX closed, or 0 when none ran.
@@ -284,6 +318,10 @@ func vexSuppressedCount(pass *VEXPassResult) int {
 // changed the outcome of a gate is exactly the thing a reviewer needs told.
 func reportVEXPass(pass *VEXPassResult) {
 	reportOrgVEXHeld(pass)
+	if len(pass.Unread) > 0 {
+		fmt.Fprintf(os.Stderr, "\nVEX: not applied to every version, because a version range could not be read: %s\n",
+			strings.Join(pass.Unread, ", "))
+	}
 	r := pass.Result
 	if r == nil || pass.Statements == 0 {
 		return
@@ -311,6 +349,10 @@ func reportVEXPass(pass *VEXPassResult) {
 	if r.Unmatched > 0 {
 		fmt.Fprintf(os.Stderr,
 			"  note: %d statement(s) matched no finding — check they describe this product\n", r.Unmatched)
+	}
+	if r.UnmatchedImages > 0 {
+		fmt.Fprintf(os.Stderr,
+			"  note: %d of them name only a container image; a statement must name the package as a subcomponent of the image\n", r.UnmatchedImages)
 	}
 }
 

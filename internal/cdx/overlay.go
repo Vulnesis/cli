@@ -3,6 +3,7 @@ package cdx
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"slices"
 	"strings"
@@ -120,7 +121,14 @@ func ApplyOverlay(doc *BOM, ov Overlay) error {
 		overlayComponent(&doc.Components[idx], c)
 	}
 	mergeDependencies(doc, src.Dependencies)
+	used := UsedRefs(doc)
 	for _, v := range src.Vulnerabilities {
+		if len(v.Affects) > 0 && v.Analysis != nil {
+			v = overlayByPackage(doc, v, used)
+			if len(v.Affects) == 0 {
+				continue
+			}
+		}
 		idx := findVulnerabilityIndex(doc.Vulnerabilities, v)
 		if idx < 0 {
 			doc.Vulnerabilities = append(doc.Vulnerabilities, v)
@@ -225,6 +233,53 @@ func findVulnerabilityIndex(vulns []Vulnerability, target Vulnerability) int {
 		}
 	}
 	return -1
+}
+
+// overlayByPackage writes an overlay's entry onto every entry that affects one of
+// the packages it names, and gives back the overlay with the packages no entry
+// affects. An analysis is about everything its entry affects, so the packages the
+// overlay does not name go into a part of their own first.
+func overlayByPackage(doc *BOM, src Vulnerability, used map[string]bool) Vulnerability {
+	for written := false; ; written = true {
+		idx := findVulnerabilityIndex(doc.Vulnerabilities, src)
+		if idx < 0 {
+			if written {
+				src.BOMRef = PartRef(src.BOMRef, used)
+			}
+			return src
+		}
+		entry := &doc.Vulnerabilities[idx]
+		named, others := partition(entry.Affects, src.Affects)
+		_, left := partition(src.Affects, entry.Affects)
+		if len(others) > 0 {
+			rest := *entry
+			rest.Affects = others
+			rest.BOMRef = PartRef(entry.BOMRef, used)
+			rest.Ratings = slices.Clone(entry.Ratings)
+			rest.Properties = slices.Clone(entry.Properties)
+			rest.Extra = maps.Clone(entry.Extra)
+			entry.Affects = named
+			doc.Vulnerabilities = append(doc.Vulnerabilities, rest)
+		}
+		src.Affects = named
+		overlayVulnerability(&doc.Vulnerabilities[idx], src)
+		src.Affects = left
+		if len(left) == 0 {
+			return src
+		}
+	}
+}
+
+// partition is the refs that are also in other, and those that are not.
+func partition(refs, other []Affect) (in, out []Affect) {
+	for _, a := range refs {
+		if slices.ContainsFunc(other, func(b Affect) bool { return a.Ref == b.Ref }) {
+			in = append(in, a)
+		} else {
+			out = append(out, a)
+		}
+	}
+	return in, out
 }
 
 func sharesAffect(a, b Vulnerability) bool {

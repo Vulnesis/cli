@@ -103,3 +103,91 @@ func TestApplyReportsTheMatchedPackages(t *testing.T) {
 		t.Fatalf("applied = %+v", res.Applied)
 	}
 }
+
+// A second run with other statements splits the parts of the first one again. No
+// two entries may end up with the same bom-ref.
+func TestApplyAgainGivesEveryPartItsOwnRef(t *testing.T) {
+	bom := twoPackageBOM()
+	Apply(bom, NewSet([]*Document{about(StatusNotAffected, Product{Purl: "pkg:npm/beta@2.0.0"})}))
+	Apply(bom, NewSet([]*Document{about(StatusFixed, Product{Purl: "pkg:npm/alpha@1.0.0"})}))
+	refs := map[string]bool{}
+	for _, v := range bom.Vulnerabilities {
+		if refs[v.BOMRef] {
+			t.Errorf("bom-ref %s twice", v.BOMRef)
+		}
+		refs[v.BOMRef] = true
+	}
+	if len(refs) != 3 {
+		t.Errorf("entries = %v", answers(bom))
+	}
+}
+
+// Two statements about one image, each with its own reason for its own package.
+func TestEachPackageKeepsItsOwnReason(t *testing.T) {
+	statement := func(sub, impact string) Statement {
+		return Statement{VulnID: "CVE-2024-1", Status: StatusNotAffected, ImpactStatement: impact,
+			Products: []Product{{Purl: "pkg:oci/app", Subcomponents: []string{sub}}}}
+	}
+	bom := twoPackageBOM()
+	res := Apply(bom, NewSet([]*Document{localDoc(
+		statement("pkg:npm/alpha@1.0.0", "alpha is not loaded"),
+		statement("pkg:npm/beta@2.0.0", "beta is not built"),
+		statement("pkg:npm/delta@4.0.0", "delta is not there"),
+	)}))
+	reasons := map[string]string{}
+	for _, v := range bom.Vulnerabilities {
+		for _, a := range v.Affects {
+			if v.Analysis != nil {
+				reasons[a.Ref] = v.Analysis.Detail
+			}
+		}
+	}
+	if reasons["a"] != "alpha is not loaded" || reasons["b"] != "beta is not built" || reasons["c"] != "" {
+		t.Errorf("reasons = %v", reasons)
+	}
+	if res.Unmatched != 1 {
+		t.Errorf("unmatched = %d, want the one about delta", res.Unmatched)
+	}
+}
+
+func TestAnImageAloneMatchesNoFinding(t *testing.T) {
+	res := Apply(twoPackageBOM(), NewSet([]*Document{about(StatusNotAffected, Product{Purl: "pkg:oci/app"})}))
+	if res.Suppressed != 0 || res.Unmatched != 1 || res.UnmatchedImages != 1 {
+		t.Errorf("result = %+v", res)
+	}
+}
+
+// A CycloneDX statement that lists versions is about those versions. One whose list
+// cannot be read closes nothing, and says so.
+func TestCycloneDXVersionsLimitAStatement(t *testing.T) {
+	for _, c := range []struct {
+		name, versions string
+		closed         bool
+		problems       int
+	}{
+		{"no list", `[]`, true, 0},
+		{"this version", `[{"version":"1.0.0"}]`, true, 0},
+		{"another version", `[{"version":"2.0.0","status":"unaffected"}]`, false, 0},
+		{"a range", `[{"range":"vers:npm/>=1.0.0"}]`, false, 1},
+		{"this version and a range", `[{"version":"1.0.0"},{"range":"vers:npm/>=2.0.0"}]`, true, 1},
+		{"the versions that are affected", `[{"version":"1.0.0","status":"affected"}]`, false, 1},
+	} {
+		doc, err := parseCDXVEX([]byte(`{"bomFormat":"CycloneDX","specVersion":"1.7",
+			"components":[{"type":"library","bom-ref":"a","name":"alpha","version":"1.0.0","purl":"pkg:npm/alpha@1.0.0"}],
+			"vulnerabilities":[{"id":"CVE-2024-1","analysis":{"state":"not_affected","detail":"not built in"},
+			"affects":[{"ref":"a","versions":`+c.versions+`}]}]}`), "vendor.json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		res := Apply(twoPackageBOM(), NewSet([]*Document{doc}))
+		if got := res.Suppressed == 1; got != c.closed {
+			t.Errorf("%s: closed = %v, want %v", c.name, got, c.closed)
+		}
+		if res.Suppressed == 1 && len(res.Applied[0].Packages) != 1 {
+			t.Errorf("%s: reached %v", c.name, res.Applied[0].Packages)
+		}
+		if got := len(doc.Validate()); got != c.problems {
+			t.Errorf("%s: %d problems, want %d: %v", c.name, got, c.problems, doc.Validate())
+		}
+	}
+}

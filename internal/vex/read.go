@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -277,7 +278,8 @@ func parseCDXVEX(data []byte, path string) (*Document, error) {
 				Detail        string   `json:"detail"`
 			} `json:"analysis"`
 			Affects []struct {
-				Ref string `json:"ref"`
+				Ref      string              `json:"ref"`
+				Versions []cdxAffectsVersion `json:"versions"`
 			} `json:"affects"`
 			Updated string `json:"updated"`
 		} `json:"vulnerabilities"`
@@ -343,11 +345,54 @@ func parseCDXVEX(data []byte, path string) (*Document, error) {
 			} else if strings.HasPrefix(a.Ref, "pkg:") {
 				p.Purl = a.Ref
 			}
+			if len(a.Versions) > 0 {
+				versions, all := statedVersions(a.Versions, status)
+				if !all && !slices.Contains(doc.Unread, st.VulnID) {
+					doc.Unread = append(doc.Unread, st.VulnID)
+				}
+				if len(versions) == 0 {
+					continue
+				}
+				// The list says which versions, not the component it hangs on.
+				p.Purl, p.Versions = purlWithoutVersion(p.Purl), versions
+			}
 			st.Products = append(st.Products, p)
+		}
+		// With no product left it would speak about the whole document.
+		if len(v.Affects) > 0 && len(st.Products) == 0 {
+			continue
 		}
 		doc.Statements = append(doc.Statements, st)
 	}
 	return doc, nil
+}
+
+// cdxAffectsVersion is one entry of a CycloneDX affects[].versions list.
+type cdxAffectsVersion struct {
+	Version string `json:"version"`
+	Range   string `json:"range"`
+	Status  string `json:"status"`
+}
+
+// statedVersions is the versions a statement of this status is about, and whether
+// all of the list could be read. A range is not read, and neither is a version
+// whose own status says something else than the statement does.
+func statedVersions(list []cdxAffectsVersion, status Status) (versions []string, all bool) {
+	other := "affected"
+	if status == StatusAffected {
+		other = "unaffected"
+	}
+	all = true
+	for _, v := range list {
+		switch {
+		case v.Status == other || v.Status == "unknown":
+		case v.Version == "":
+			all = false
+		default:
+			versions = append(versions, v.Version)
+		}
+	}
+	return versions, all && len(versions) > 0
 }
 
 // ── CSAF 2.0 VEX ────────────────────────────────────────────────────────────

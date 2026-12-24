@@ -494,6 +494,12 @@ func BuildLocalPurl(name, version, ecosystem string) string {
 	return buildLocalPurl(name, version, ecosystem)
 }
 
+// LocalPurl is the purl a scanned package has in the documents this CLI writes, or
+// "" when its ecosystem is not known.
+func LocalPurl(name, version, ecosystem string) string {
+	return buildLocalPurl(name, version, ecosystem)
+}
+
 func buildLocalPurl(name, version, ecosystem string) string {
 	purlType := localEcosystemToPurlType(ecosystem)
 	if purlType == "" {

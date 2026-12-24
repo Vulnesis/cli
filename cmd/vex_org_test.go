@@ -48,9 +48,9 @@ func TestRunVEXPassChecksOrgStatements(t *testing.T) {
 	}
 
 	vulns := []scan.EnrichedVuln{
-		{VulnFinding: scan.VulnFinding{CveID: "CVE-1", PackageName: "lodash", PackageVer: "4.17.20"}},
-		{VulnFinding: scan.VulnFinding{CveID: "CVE-1", PackageName: "express", PackageVer: "4.18.2"}},
-		{VulnFinding: scan.VulnFinding{CveID: "CVE-2", PackageName: "express", PackageVer: "4.18.2"}},
+		{VulnFinding: scan.VulnFinding{CveID: "CVE-1", PackageName: "lodash", PackageVer: "4.17.20", Ecosystem: "npm"}},
+		{VulnFinding: scan.VulnFinding{CveID: "CVE-1", PackageName: "express", PackageVer: "4.18.2", Ecosystem: "npm"}},
+		{VulnFinding: scan.VulnFinding{CveID: "CVE-2", PackageName: "express", PackageVer: "4.18.2", Ecosystem: "npm"}},
 	}
 	got := filterVEXSuppressed(vulns, pass)
 	if len(got) != 2 {
@@ -70,20 +70,20 @@ func TestRunVEXPassChecksOrgStatements(t *testing.T) {
 }
 
 func TestFilterVEXSuppressedMatchesEachEcosystemsSpelling(t *testing.T) {
-	cases := []struct{ purl, name, version string }{
-		{"pkg:npm/lodash@4.17.20", "lodash", "4.17.20"},
-		{"pkg:npm/%40babel/core@7.0.0", "@babel/core", "7.0.0"},
-		{"pkg:golang/github.com/foo/bar@v1.2.3?type=module", "github.com/foo/bar", "v1.2.3"},
-		{"pkg:maven/org.apache/commons@1.0", "org.apache:commons", "1.0"},
-		{"pkg:composer/vendor/pkg@2.0", "vendor/pkg", "2.0"},
+	cases := []struct{ purl, name, version, ecosystem string }{
+		{"pkg:npm/lodash@4.17.20", "lodash", "4.17.20", "npm"},
+		{"pkg:npm/%40babel/core@7.0.0", "@babel/core", "7.0.0", "npm"},
+		{"pkg:golang/github.com/foo/bar@v1.2.3?type=module", "github.com/foo/bar", "v1.2.3", "golang"},
+		{"pkg:maven/org.apache/commons@1.0", "org.apache:commons", "1.0", "maven"},
+		{"pkg:composer/vendor/pkg@2.0", "vendor/pkg", "2.0", "composer"},
 	}
 	for _, tc := range cases {
 		pass := &VEXPassResult{Result: &vex.Result{Suppressed: 1, Applied: []vex.AppliedStatement{
 			{VulnID: "CVE-1", Purl: tc.purl, Suppressed: true},
 		}}}
 		vulns := []scan.EnrichedVuln{
-			{VulnFinding: scan.VulnFinding{CveID: "CVE-1", PackageName: tc.name, PackageVer: tc.version}},
-			{VulnFinding: scan.VulnFinding{CveID: "CVE-1", PackageName: "unrelated", PackageVer: tc.version}},
+			{VulnFinding: scan.VulnFinding{CveID: "CVE-1", PackageName: tc.name, PackageVer: tc.version, Ecosystem: tc.ecosystem}},
+			{VulnFinding: scan.VulnFinding{CveID: "CVE-1", PackageName: "unrelated", PackageVer: tc.version, Ecosystem: tc.ecosystem}},
 		}
 		got := filterVEXSuppressed(vulns, pass)
 		if len(got) != 1 || got[0].PackageName != "unrelated" {

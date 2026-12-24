@@ -141,6 +141,9 @@ type Document struct {
 	Author     string      `json:"author,omitempty"`
 	Path       string      `json:"path,omitempty"`
 	Statements []Statement `json:"statements"`
+	// Unread names the vulnerabilities whose statement says which versions it is
+	// about in a way this CLI does not read. It is not applied to those packages.
+	Unread []string `json:"-"`
 }
 
 // Problem is a validation finding against a document.
@@ -163,7 +166,11 @@ type Problem struct {
 // status outside the vocabulary. Those are what a consumer actually trips over, so they are what this reports.
 func (d *Document) Validate() []Problem {
 	var problems []Problem
-	if len(d.Statements) == 0 {
+	for _, id := range d.Unread {
+		problems = append(problems, Problem{-1,
+			fmt.Sprintf("%s: not applied to every version it names, because a version range could not be read", id), false})
+	}
+	if len(d.Statements) == 0 && len(d.Unread) == 0 {
 		problems = append(problems, Problem{
 			StatementIndex: -1,
 			Message:        "document contains no statements",

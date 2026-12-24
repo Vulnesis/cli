@@ -17,6 +17,7 @@ package cdx
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -160,11 +161,42 @@ func mergeComponentGaps(existing *Component, incoming Component) {
 func mergeVulnerabilities(bom *BOM, incoming []Vulnerability) {
 	seen := map[string]bool{}
 	at := map[string]int{}
+	covered := map[string]int{}
+	cover := func(i int) {
+		v := bom.Vulnerabilities[i]
+		for _, a := range v.Affects {
+			covered[vulnerabilityPackageKey(v, a)] = i
+		}
+	}
 	for i, v := range bom.Vulnerabilities {
 		seen[vulnerabilityKey(v)] = true
 		at[vulnerabilityKey(v)] = i
+		cover(i)
 	}
+	used := UsedRefs(bom)
 	for _, v := range incoming {
+		// The document may hold this entry in parts, or with more packages: what
+		// it already says about a package stays, and only the others are added.
+		if !seen[vulnerabilityKey(v)] && len(v.Affects) > 0 {
+			var added []Affect
+			for _, a := range v.Affects {
+				i, ok := covered[vulnerabilityPackageKey(v, a)]
+				if !ok {
+					added = append(added, a)
+					continue
+				}
+				if onlyAffects(bom.Vulnerabilities[i], v.Affects) {
+					bom.Vulnerabilities[i].Properties = addMissingPropertyNames(bom.Vulnerabilities[i].Properties, v.Properties)
+				}
+			}
+			if len(added) == 0 {
+				continue
+			}
+			if len(added) < len(v.Affects) {
+				v.Affects = added
+				v.BOMRef = PartRef(v.BOMRef, used)
+			}
+		}
 		key := vulnerabilityKey(v)
 		if seen[key] {
 			// The entry on disk wins, but a property it does not carry at all is
@@ -179,8 +211,22 @@ func mergeVulnerabilities(bom *BOM, incoming []Vulnerability) {
 			continue
 		}
 		seen[key] = true
+		used[v.BOMRef] = true
 		bom.Vulnerabilities = append(bom.Vulnerabilities, v)
+		cover(len(bom.Vulnerabilities) - 1)
 	}
+}
+
+// onlyAffects reports whether an entry affects nothing outside the given packages.
+func onlyAffects(v Vulnerability, packages []Affect) bool {
+	return !slices.ContainsFunc(v.Affects, func(a Affect) bool {
+		return !slices.ContainsFunc(packages, func(b Affect) bool { return a.Ref == b.Ref })
+	})
+}
+
+// vulnerabilityPackageKey is one package of an entry, in whichever part it is.
+func vulnerabilityPackageKey(v Vulnerability, a Affect) string {
+	return v.ID + "\x00" + entryRef(v.BOMRef) + "\x00" + a.Ref
 }
 
 func vulnerabilityKey(v Vulnerability) string {
