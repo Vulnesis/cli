@@ -51,6 +51,7 @@ func filterMalscanByCuration(res *malscanResult, set *curation.Set) int {
 	for _, f := range res.Findings {
 		if f.IOCType != "" && set.IOCFalsePositive(f.IOCType, f.IOCValue) {
 			dropped++
+			res.cleared = append(res.cleared, clearedMalscanFinding{f, "not_affected", "Cleared as a false positive by malware curation. The file was not changed."})
 			continue
 		}
 		finds = append(finds, f)

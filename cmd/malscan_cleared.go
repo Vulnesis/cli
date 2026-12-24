@@ -1,0 +1,124 @@
+package cmd
+
+import (
+	"os"
+	"sort"
+	"time"
+
+	"github.com/vulnesis/cli/internal/memory"
+	"github.com/vulnesis/cli/internal/notice"
+	"github.com/vulnesis/cli/internal/suppress"
+)
+
+// clearedMalscanFinding is a malware finding that an ignore rule or curation removed from the
+// result, and what the VEX statement about it says.
+type clearedMalscanFinding struct {
+	malscanFinding
+	status string // OpenVEX status: not_affected | affected
+	reason string
+}
+
+// choiceIgnored marks a memory decision that an ignore rule or curation made, not a person who
+// triaged the finding.
+const choiceIgnored = "ignored"
+
+// ignoredByRule states what a rule says about f. Only a rule that calls it a false positive
+// claims that the file is harmless. Any other leaves it affected, with the rule as the action.
+func ignoredByRule(f malscanFinding, r suppress.Rule) clearedMalscanFinding {
+	status, reason := "affected", "Ignored by a rule"
+	if r.Type == "false_positive" {
+		status = "not_affected"
+	}
+	if r.Type != "" {
+		reason += " (" + r.Type + ")"
+	}
+	if r.Reason != "" {
+		reason += ": " + r.Reason
+	}
+
+	return clearedMalscanFinding{f, status, reason + ". The file was not changed."}
+}
+
+func clearedFindings(cleared []clearedMalscanFinding) []malscanFinding {
+	out := make([]malscanFinding, 0, len(cleared))
+	for _, c := range cleared {
+		out = append(out, c.malscanFinding)
+	}
+
+	return out
+}
+
+// recordClearedMalscan writes the decision about each cleared finding to memory, takes back one
+// whose rule is gone, and returns changes with both added.
+func recordClearedMalscan(rootPath string, res *malscanResult, changes []memory.StateChange) []memory.StateChange {
+	dir := vulnetixDirFor(rootPath)
+	mem, err := memory.Load(dir)
+	if err != nil || mem == nil {
+		return changes
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	next := map[string]clearedMalscanFinding{}
+	for _, c := range res.cleared {
+		next[c.Fingerprint] = c
+	}
+	// The same finding can be left as well, from a second copy of a rule match.
+	for _, f := range res.Findings {
+		if rec, ok := mem.Findings[f.Fingerprint]; ok && rec.Decision != nil && rec.Decision.Choice == choiceIgnored {
+			next[f.Fingerprint] = clearedMalscanFinding{malscanFinding: f, status: "affected"}
+		} else {
+			delete(next, f.Fingerprint)
+		}
+	}
+	ids := make([]string, 0, len(next))
+	for id := range next {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+
+	stated := map[string]memory.StateChange{}
+	for _, id := range ids {
+		c, rec := next[id], mem.Findings[id]
+		if rec.Decision != nil && rec.Decision.Choice != choiceIgnored {
+			continue // somebody triaged it, and that stands
+		}
+		if rec.Status == c.status && rec.Decision != nil && rec.Decision.Reason == c.reason {
+			continue
+		}
+		change := memory.StateChange{
+			CveID: id, Tool: memory.ToolMalscan, Package: rec.Package, Ecosystem: rec.Ecosystem,
+			OldStatus: rec.Status, NewStatus: c.status, Comment: c.reason,
+		}
+		event := "ignored"
+		rec.Status = c.status
+		if c.reason == "" {
+			event, rec.Decision = "ignore removed", nil
+			change.Comment = "The rule that ignored this finding no longer applies"
+		} else {
+			rec.Decision = &memory.Decision{Choice: choiceIgnored, Reason: c.reason, Date: now, Actor: "vulnesis malscan"}
+		}
+		rec.History = append(rec.History, memory.HistoryEntry{Date: now, Event: event, Detail: change.Comment})
+		mem.Findings[id] = rec
+		change.Finding = rec
+		stated[id] = change
+	}
+	if len(stated) == 0 {
+		return changes
+	}
+	if err := memory.Save(dir, mem); err != nil {
+		notice.Warnf(os.Stderr, "could not update memory.yaml: %v", err)
+	}
+	// One statement per finding: ours replaces the reconciler's "reappeared".
+	out := make([]memory.StateChange, 0, len(changes)+len(stated))
+	for _, c := range changes {
+		if _, ours := stated[c.CveID]; !ours {
+			out = append(out, c)
+		}
+	}
+	for _, id := range ids {
+		if c, ok := stated[id]; ok {
+			out = append(out, c)
+		}
+	}
+
+	return out
+}

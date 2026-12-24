@@ -208,19 +208,22 @@ func filterSuppressedLicenseFindings(findings []license.Finding, set *suppress.S
 }
 
 // filterSuppressedMalscanFindings drops malware-scan findings covered by an
-// active suppression rule (matched by rule id or file path).
-func filterSuppressedMalscanFindings(findings []malscanFinding, set *suppress.Set) ([]malscanFinding, int) {
+// active suppression rule (matched by rule id, indicator, file path or line)
+// and returns those kept and those dropped.
+func filterSuppressedMalscanFindings(findings []malscanFinding, set *suppress.Set) ([]malscanFinding, []clearedMalscanFinding) {
 	if set == nil || set.Empty() || len(findings) == 0 {
-		return findings, 0
+		return findings, nil
 	}
 	kept := findings[:0]
-	dropped := 0
+	var dropped []clearedMalscanFinding
 	for _, f := range findings {
-		if r, ok := set.Match(suppress.Finding{Category: "malware", RuleID: f.RuleID, FilePath: f.File}); ok {
+		if r, ok := set.Match(suppress.Finding{
+			Category: suppress.CategoryMalware, RuleID: f.RuleID, Value: f.IOCValue, FilePath: f.File, Line: f.StartLine,
+		}); ok {
 			recordLocalSuppression(r, vdb.CliLocalSuppression{
 				Category: "malware", RuleID: f.RuleID, FilePath: f.File, Line: f.StartLine,
 			})
-			dropped++
+			dropped = append(dropped, ignoredByRule(f, r))
 			continue
 		}
 		kept = append(kept, f)

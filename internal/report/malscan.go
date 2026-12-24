@@ -23,7 +23,10 @@ type MalscanFinding struct {
 	Severity  string
 	// Class is the engine's grade of the evidence: "evidence" convicts a package,
 	// "trigger" and "context" only make it worth a look.
-	Class    string
+	Class string
+	// Convicts is true for a finding that is no evidence alone, but part of what makes the package
+	// malware together with others.
+	Convicts bool
 	IOCType  string
 	IOCValue string
 }
@@ -81,7 +84,7 @@ func (m MalscanReport) view(o Options) malView {
 		if scaview.SeverityRank(f.Severity) < scaview.SeverityRank(p.severity) {
 			p.severity = f.Severity
 		}
-		if f.Class == "evidence" {
+		if f.Class == "evidence" || f.Convicts {
 			p.convicted = true
 		}
 		// Several rules often fire on one line; unless -v they are one row.

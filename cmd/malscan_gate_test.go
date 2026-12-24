@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/report"
 	"github.com/vulnesis/malscan-engine/detect"
 )
 
@@ -32,7 +34,11 @@ func TestGateFollowsThePackageVerdict(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Setenv("HOME", t.TempDir())
-			_, labels := finishMalscanForGate(t.TempDir(), nil, &malscanResult{Malicious: true, Findings: tc.findings}, nil)
+			res, labels := finishMalscanForGate(t.TempDir(), nil, &malscanResult{Malicious: true, Findings: tc.findings}, nil)
+			shown := report.RenderMalscan(malscanReportFrom(res), report.Options{Command: "malscan"}, display.NewTerminal())
+			if strings.Contains(shown, "none proven") != (tc.want == "") {
+				t.Errorf("the report disagrees with the gate (%q):\n%s", tc.want, shown)
+			}
 			if got := strings.Join(labels, ","); got != tc.want {
 				t.Errorf("blocked on %q, want %q", got, tc.want)
 			}

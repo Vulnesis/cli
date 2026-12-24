@@ -1,0 +1,235 @@
+package cmd
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/vulnesis/cli/internal/ecosystems"
+	"github.com/vulnesis/malscan-engine/curation"
+	"github.com/vulnesis/malscan-engine/detect"
+	"github.com/vulnesis/malscan-engine/iocscan"
+)
+
+func iocFinding(file, class, typ, value string) malscanFinding {
+	return malscanFinding{RuleID: "IOC-STIX-MATCH", Ecosystem: "pypi", File: file, Class: class, IOCType: typ, IOCValue: value}
+}
+
+// detectedFinding is one that the engine judges together with the others of its package.
+func detectedFinding(id, class string) malscanFinding {
+	f := detect.Finding{ID: id, Class: detect.Class(class), Description: id}
+	return malscanFinding{RuleID: id, Ecosystem: "npm", File: "p/package.json", Class: class, Fingerprint: "fp-" + id, detected: &f}
+}
+
+// The verdict is about the findings that are left after clears and ignore rules.
+func TestRejudgeMalscan(t *testing.T) {
+	payload := detectedFinding(detect.EntropyTriggerID, "trigger")
+	owner := detectedFinding(detect.TriggerNewMaintainer, "trigger")
+	for _, tc := range []struct {
+		name     string
+		findings []malscanFinding
+		want     bool
+		note     string
+	}{
+		{"nothing left", nil, false, ""},
+		{"evidence left", []malscanFinding{iocFinding("a/METADATA", "evidence", "domain", "bad.example")}, true, "pypi:a/METADATA"},
+		{"only context left", []malscanFinding{iocFinding("a/METADATA", "context", "domain", "bad.example")}, false, ""},
+		{"malware together, both are left", []malscanFinding{payload, owner}, true, "npm:p/package.json"},
+		{"malware together, only one is left", []malscanFinding{payload}, false, ""},
+		{"malware together, only the other is left", []malscanFinding{owner}, false, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			res := &malscanResult{Findings: tc.findings, Malicious: true, MaliciousNote: "before"}
+			rejudgeMalscan(res)
+			if res.Malicious != tc.want || res.MaliciousNote != tc.note {
+				t.Errorf("got %v %q, want %v %q", res.Malicious, res.MaliciousNote, tc.want, tc.note)
+			}
+		})
+	}
+}
+
+// A cleared indicator takes the verdict with it, and another one keeps it.
+func TestCurationThenRejudge(t *testing.T) {
+	set := curation.FromWire(curation.Wire{FalsePositiveIOCs: []curation.IOCRef{{Type: "domain", Value: "docs.example"}}})
+	res := &malscanResult{Malicious: true, Findings: []malscanFinding{
+		iocFinding("a/METADATA", "evidence", "domain", "docs.example"),
+		iocFinding("b/x.py", "evidence", "domain", "bad.example"),
+	}}
+	if n := filterMalscanByCuration(res, set); n != 1 {
+		t.Fatalf("dropped %d, want 1", n)
+	}
+	rejudgeMalscan(res)
+	if !res.Malicious || res.MaliciousNote != "pypi:b/x.py" {
+		t.Errorf("got %v %q", res.Malicious, res.MaliciousNote)
+	}
+}
+
+// curationServer answers the two reads a malware verdict depends on. An empty curation reply
+// makes that read fail.
+func curationServer(t *testing.T, suppressions, curationReply string) {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/v2/auth/token":
+			_, _ = w.Write([]byte(`{"token":"t","exp":4102444800}`))
+		case r.URL.Path == "/v2/cli.suppressions-get":
+			_, _ = w.Write([]byte(`{"meta":{},"data":{"suppressions":[` + suppressions + `]}}`))
+		case r.URL.Path == "/v2/cli.malware-curation-get" && curationReply != "":
+			_, _ = w.Write([]byte(`{"meta":{},"data":{"curation":` + curationReply + `}}`))
+		case r.URL.Path == "/v2/cli.malware-curation-get":
+			http.Error(w, `{"error":"no"}`, http.StatusBadRequest)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	t.Setenv("VULNESIS_API_URL", srv.URL)
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	resetRemoteSuppressions(t)
+	asOrg(t)
+}
+
+// What `vulnesis malscan` exits with and what --block-malware stops on both follow the findings
+// that are left. The second is what `vulnesis scan` and `vulnesis sca` run.
+func TestClearsAndIgnoreRulesReachTheVerdict(t *testing.T) {
+	const clearsDocs = `{"falsePositiveIocs":[{"type":"domain","value":"docs.example"}]}`
+	const ignoresA = `{"uuid":"i-1","ruleId":"IOC-STIX-MATCH","category":"malware","suppressionType":"false_positive","filePath":"a/METADATA","isActive":true}`
+	docs := iocFinding("a/METADATA", "evidence", "domain", "docs.example")
+	bad := iocFinding("a/METADATA", "evidence", "domain", "bad.example")
+	badElsewhere := iocFinding("b/x.py", "evidence", "domain", "bad.example")
+	hook := malscanFinding{RuleID: "P-CURL-PIPE", Ecosystem: "npm", File: "p/package.json", Class: string(detect.ClassEvidence)}
+
+	rule := func(fields string) string {
+		return `{"uuid":"i-2","category":"malware","isActive":true,` + fields + `}`
+	}
+	at := func(f malscanFinding, line int) malscanFinding { f.StartLine = line; return f }
+	payload, owner := detectedFinding(detect.EntropyTriggerID, "trigger"), detectedFinding(detect.TriggerNewMaintainer, "trigger")
+	rootManifest, nested := hook, hook
+	rootManifest.File, nested.File = "package.json", "node_modules/evil/package.json"
+
+	for _, tc := range []struct {
+		name          string
+		findings      []malscanFinding
+		rules, clears string
+		blockedOn     []string
+	}{
+		{"the only indicator is cleared", []malscanFinding{docs}, "", clearsDocs, nil},
+		{"one of two in the same file is cleared", []malscanFinding{docs, bad}, "", clearsDocs, []string{"a/METADATA"}},
+		{"malware beside a cleared package", []malscanFinding{docs, badElsewhere}, "", clearsDocs, []string{"b/x.py"}},
+		{"an install script beside a cleared indicator", []malscanFinding{docs, hook}, "", clearsDocs, []string{"p/package.json"}},
+		{"the read of the clears fails", []malscanFinding{docs}, "", "", []string{"a/METADATA"}},
+		{"nothing is cleared", []malscanFinding{docs}, "", `{}`, []string{"a/METADATA"}},
+		{"an ignore rule for the file", []malscanFinding{docs}, ignoresA, `{}`, nil},
+		{"an ignore rule for another file", []malscanFinding{badElsewhere}, ignoresA, `{}`, []string{"b/x.py"}},
+		{"an ignored line and malware on another", []malscanFinding{at(docs, 12), at(bad, 99)}, rule(`"filePath":"a/METADATA","lineNumber":12`), `{}`, []string{"a/METADATA"}},
+		{"an ignored range that has the finding", []malscanFinding{at(docs, 12)}, rule(`"filePath":"a/METADATA","lineRange":"10-14"`), `{}`, nil},
+		{"an ignored line and a finding without one", []malscanFinding{docs}, rule(`"filePath":"a/METADATA","lineRange":"12"`), `{}`, []string{"a/METADATA"}},
+		{"a line range nobody can read", []malscanFinding{at(docs, 12)}, rule(`"filePath":"a/METADATA","lineRange":"12-x"`), `{}`, []string{"a/METADATA"}},
+		{"the root manifest is ignored", []malscanFinding{rootManifest}, rule(`"filePath":"./package.json"`), `{}`, nil},
+		{"the root manifest is ignored, not that of a package", []malscanFinding{rootManifest, nested}, rule(`"filePath":"package.json"`), `{}`, []string{"node_modules/evil/package.json"}},
+		{"one indicator is ignored", []malscanFinding{docs}, rule(`"targetValue":"docs.example"`), `{}`, nil},
+		{"one indicator is ignored, not the other", []malscanFinding{docs, bad}, rule(`"targetValue":"docs.example"`), `{}`, []string{"a/METADATA"}},
+		{"malware only together", []malscanFinding{payload, owner}, "", `{}`, []string{"p/package.json"}},
+		{"malware only together, one is ignored", []malscanFinding{payload, owner}, rule(`"ruleId":"` + detect.TriggerNewMaintainer + `"`), `{}`, nil},
+		{"evidence is ignored, the rest is malware together", []malscanFinding{hook, payload, owner}, rule(`"ruleId":"P-CURL-PIPE"`), `{}`, []string{"p/package.json"}}} {
+		run := func() *malscanResult {
+			return &malscanResult{Malicious: true, MaliciousNote: "before", Findings: append([]malscanFinding(nil), tc.findings...)}
+		}
+		t.Run(tc.name+"/malscan", func(t *testing.T) {
+			curationServer(t, tc.rules, tc.clears)
+			res := run()
+			dropMalscanFalsePositives(res, t.TempDir(), nil)
+			if res.Malicious != (len(tc.blockedOn) > 0) {
+				t.Errorf("malicious = %v (%s), want blocked on %v", res.Malicious, res.MaliciousNote, tc.blockedOn)
+			}
+		})
+		t.Run(tc.name+"/block-malware", func(t *testing.T) {
+			curationServer(t, tc.rules, tc.clears)
+			root := t.TempDir()
+			_, labels := finishMalscanForGate(root, nil, run(), nil)
+			breach := malscanGateBreach(true, labels)
+			if (breach != nil) != (len(tc.blockedOn) > 0) || strings.Join(labels, ",") != strings.Join(tc.blockedOn, ",") {
+				t.Errorf("breach %+v on %v, want %v", breach, labels, tc.blockedOn)
+			}
+			sarif, err := os.ReadFile(filepath.Join(root, ".vulnesis", "malscan.sarif"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(tc.blockedOn) == 0 && strings.Contains(string(sarif), "docs.example") {
+				t.Error("the report still carries the dropped finding")
+			}
+		})
+	}
+}
+
+// A file is read and kept once, however many indicators are in it.
+func TestOneSamplePerFile(t *testing.T) {
+	root := t.TempDir()
+	big, small := filepath.Join(root, "a.js"), filepath.Join(root, "b.js")
+	if err := os.WriteFile(big, []byte(strings.Repeat("x", malscanSampleMaxBytes+1)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(small, []byte("y"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ev := func(path, value string) iocscan.Evidence {
+		return iocscan.Evidence{FilePath: path, IndicatorType: iocscan.TypeDomain, IndicatorValue: value}
+	}
+	res := &malscanResult{}
+	foldTargetIOC(ecosystems.Target{Path: root}, malscanOptions{Root: root}, res, map[string]bool{},
+		&iocscan.Report{Evidence: []iocscan.Evidence{ev(big, "a.example"), ev(small, "a.example"), ev(big, "b.example")}}, nil)
+	if len(res.IOCs) != 3 {
+		t.Fatalf("got %d indicators", len(res.IOCs))
+	}
+	if a, b := res.IOCs[0].Sample, res.IOCs[2].Sample; a == nil || a != b || cap(a.Content) > malscanSampleMaxBytes*5/4 {
+		t.Errorf("the samples of one file are not one capped copy: %p %p", a, b)
+	}
+	if s := res.IOCs[1].Sample; s == nil || string(s.Content) != "y" {
+		t.Errorf("sample of the other file = %+v", s)
+	}
+}
+
+// A cleared finding is still in the tree. The VEX document says that it was ignored and why,
+// and never that it was fixed.
+func TestClearedMalwareIsNeverFixed(t *testing.T) {
+	const falsePositive = `{"uuid":"i-1","category":"malware","suppressionType":"false_positive","reason":"documentation host","targetValue":"docs.example","isActive":true}`
+	const accepted = `{"uuid":"i-1","category":"malware","suppressionType":"risk_accepted","reason":"test lab","targetValue":"docs.example","isActive":true}`
+	docs := iocFinding("a/METADATA", "evidence", "domain", "docs.example")
+	docs.Fingerprint = "fp-docs"
+	root := t.TempDir()
+	vexFile := filepath.Join(root, ".vulnesis", "vex-malscan.openvex.json")
+	for _, step := range []struct {
+		name, rules, clears string
+		findings            []malscanFinding
+		want                []string // in the VEX document; nil means that no document is written
+	}{
+		{"found", "", `{}`, []malscanFinding{docs}, nil},
+		{"ignored as a false positive", falsePositive, `{}`, []malscanFinding{docs}, []string{`"not_affected"`, "documentation host"}},
+		{"ignored again", falsePositive, `{}`, []malscanFinding{docs}, nil},
+		{"the rule is gone", "", `{}`, []malscanFinding{docs}, []string{`"affected"`}},
+		{"risk accepted", accepted, `{}`, []malscanFinding{docs}, []string{`"affected"`, "risk_accepted", "test lab"}},
+		{"cleared by curation", "", `{"falsePositiveIocs":[{"type":"domain","value":"docs.example"}]}`, []malscanFinding{docs}, []string{`"not_affected"`, "curation"}},
+		{"the rule is gone again", "", `{}`, []malscanFinding{docs}, []string{`"affected"`}},
+		{"the package is gone", "", `{}`, nil, []string{`"fixed"`}},
+	} {
+		_ = os.Remove(vexFile)
+		curationServer(t, step.rules, step.clears)
+		finishMalscanForGate(root, nil, &malscanResult{Findings: append([]malscanFinding(nil), step.findings...)}, nil)
+		doc, err := os.ReadFile(vexFile)
+		if (err == nil) != (step.want != nil) {
+			t.Fatalf("%s: document written = %v\n%s", step.name, err == nil, doc)
+		}
+		for _, w := range step.want {
+			if !strings.Contains(string(doc), w) {
+				t.Errorf("%s: no %s in\n%s", step.name, w, doc)
+			}
+		}
+		if len(step.findings) > 0 && strings.Contains(string(doc), `"fixed"`) {
+			t.Errorf("%s: called fixed\n%s", step.name, doc)
+		}
+	}
+}

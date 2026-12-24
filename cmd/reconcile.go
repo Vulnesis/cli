@@ -227,7 +227,7 @@ func writeOpenVEXFile(rootPath, fileName string, changes []memory.StateChange) (
 			Package:   sc.Package,
 			Ecosystem: sc.Ecosystem,
 		}
-		if sc.NewStatus == "fixed" && sc.Comment != "" {
+		if (sc.NewStatus == "fixed" || (sc.Finding.Decision != nil && sc.Finding.Decision.Choice == choiceIgnored)) && sc.Comment != "" {
 			tf.ActionResponse = sc.Comment
 		}
 		findings = append(findings, tf)

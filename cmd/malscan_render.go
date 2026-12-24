@@ -38,11 +38,12 @@ func malscanReportFrom(res *malscanResult) report.MalscanReport {
 			Packages: c.Packages, Files: c.Files,
 		})
 	}
+	malicious := maliciousPackages(res)
 	for _, f := range res.Findings {
 		m.Findings = append(m.Findings, report.MalscanFinding{
 			Ecosystem: name(f.Ecosystem), Package: f.Package, Location: f.Location,
 			Title: findingTitle(f), RuleID: f.RuleID, File: f.File, Line: f.StartLine, Snippet: f.Snippet,
-			Severity: f.Severity, Class: f.Class, IOCType: f.IOCType, IOCValue: f.IOCValue,
+			Severity: f.Severity, Class: f.Class, Convicts: convicts(f, malicious), IOCType: f.IOCType, IOCValue: f.IOCValue,
 		})
 	}
 	return m

@@ -119,6 +119,9 @@ func ruleMatches(r Rule, f Finding) bool {
 	if r.TargetValue != "" && !strings.EqualFold(r.TargetValue, f.Value) {
 		return false
 	}
+	if strings.EqualFold(f.Category, CategoryMalware) {
+		return matchesMalware(r, f)
+	}
 	if r.FilePath != "" && !pathMatches(r.FilePath, f.FilePath) {
 		return false
 	}
@@ -129,8 +132,45 @@ func ruleMatches(r Rule, f Finding) bool {
 	if r.LineRange != "" && f.Line > 0 && !lineInRange(r.LineRange, f.Line) {
 		return false
 	}
-	// A rule with no anchor at all would match everything; guard against it.
+	return anchored(r)
+}
+
+// anchored is false for a rule that names nothing: it would match everything.
+func anchored(r Rule) bool {
 	return r.RuleID != "" || r.FindingID != "" || r.TargetValue != "" || r.FilePath != ""
+}
+
+// CategoryMalware is the category of the malware scan's findings.
+const CategoryMalware = "malware"
+
+// matchesMalware decides the file and line of a rule for a malware finding. Both are exact: an
+// ignored "package.json" is the one in the scan root, not the one of each installed package, and
+// an ignored line says nothing about the rest of the file. A finding whose line is not known, or
+// a line that cannot be read, does not match.
+func matchesMalware(r Rule, f Finding) bool {
+	if r.FilePath != "" && (normPath(r.FilePath) == "" || normPath(r.FilePath) != normPath(f.FilePath)) {
+		return false
+	}
+	lines := strings.TrimSpace(r.LineRange)
+	if lines == "" && r.LineNumber > 0 {
+		lines = strconv.Itoa(r.LineNumber)
+	}
+	if lines != "" && (f.Line <= 0 || !readableRange(lines) || !lineInRange(lines, f.Line)) {
+		return false
+	}
+
+	return anchored(r)
+}
+
+// readableRange reports whether spec is "14" or "10-14".
+func readableRange(spec string) bool {
+	lo, hi, found := strings.Cut(spec, "-")
+	_, err := strconv.Atoi(strings.TrimSpace(lo))
+	if err == nil && found {
+		_, err = strconv.Atoi(strings.TrimSpace(hi))
+	}
+
+	return err == nil
 }
 
 // lineInRange reports whether line falls inside a "14" or "10-14" spec. An
