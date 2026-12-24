@@ -86,18 +86,24 @@ func BuildFromLocalScan(results []LocalScanResult, specVersion string, scanCtx *
 			}
 		}
 
-		// Pre-populate vulnerabilities (deduped by id+affect).
+		// Pre-populate vulnerabilities (deduped by id+affect). An entry is taken
+		// over once, with the packages no earlier entry of the same id named.
 		seenSeedVulns := map[vulnDedupKey]bool{}
 		for _, sv := range seed.Vulnerabilities {
 			if len(sv.Affects) == 0 {
 				continue
 			}
+			var affects []Affect
 			for _, a := range sv.Affects {
 				dk := vulnDedupKey{sv.ID, a.Ref}
 				if !seenSeedVulns[dk] {
 					seenSeedVulns[dk] = true
-					bom.Vulnerabilities = append(bom.Vulnerabilities, sv)
+					affects = append(affects, a)
 				}
+			}
+			if len(affects) > 0 {
+				sv.Affects = affects
+				bom.Vulnerabilities = append(bom.Vulnerabilities, sv)
 			}
 		}
 
@@ -485,6 +491,12 @@ func nativeScopeToEnvironment(scope string) string {
 // vulnerability rows. Keep the result byte-identical with buildLocalPurl so
 // both call sites produce the same purl string for the same package.
 func BuildLocalPurl(name, version, ecosystem string) string {
+	return buildLocalPurl(name, version, ecosystem)
+}
+
+// LocalPurl is the purl a scanned package has in the documents this CLI writes, or
+// "" when its ecosystem is not known.
+func LocalPurl(name, version, ecosystem string) string {
 	return buildLocalPurl(name, version, ecosystem)
 }
 

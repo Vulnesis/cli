@@ -38,6 +38,26 @@ console too. It is uploaded even when the plan has nothing to apply, since the
 files can change when the document does not, and a failed upload makes `apply`
 exit non-zero.
 
+## Which packages a statement reaches
+
+A statement that names packages reaches those and no others. A package is its ecosystem, its whole name
+(scope or group included) and its version. `pkg:npm/%40x/core` says nothing about `core`, and
+`pkg:npm/jquery` nothing about the NuGet package `jQuery`.
+
+| The statement names | It reaches |
+|---|---|
+| A purl with a version | That version, and those in its version list or range if it has one. |
+| A purl without a version | Every version of the package. |
+| A container image with packages as `subcomponents` | Those packages. |
+| Only a container image | No finding. The output says that the package must be named as a subcomponent. |
+| CycloneDX `affects[].versions` | The versions listed by `version`, except one whose own `status` contradicts the statement. A `range` is not read: the statement is not applied to it, and the output names the vulnerability. |
+| No product at all | Every package with that vulnerability. |
+
+An SBOM entry can affect several packages. When a statement is about some of them, the entry is
+split: the parts share the vulnerability id, and each further part has the entry's `bom-ref` with
+`#vex-2`, `#vex-3` and so on. A finding that cannot be placed, because it or the document's
+component does not say which ecosystem it is from, stays open and is named in the output.
+
 ## Statements the console holds
 
 A `VexSource` of type `tea`, `s3` or `git` is fetched by the console on its refresh. Each

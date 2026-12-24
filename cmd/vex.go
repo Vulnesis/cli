@@ -4,8 +4,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -17,6 +20,7 @@ import (
 	"github.com/vulnesis/cli/internal/purl"
 	"github.com/vulnesis/cli/internal/scan"
 	"github.com/vulnesis/cli/internal/suppress"
+	"github.com/vulnesis/cli/internal/triage"
 	"github.com/vulnesis/cli/internal/vex"
 	"github.com/vulnesis/cli/pkg/vdb"
 )
@@ -109,6 +113,13 @@ type VEXPassResult struct {
 	// names the findings left open because a statement about them was overruled.
 	OrgCheck *vex.OrgCheck
 	OrgHeld  []vex.HeldFinding
+	// Unplaced names the vulnerabilities that stay in the gates although a
+	// statement closes them somewhere, because the finding or the document
+	// entry does not say which package it is about.
+	Unplaced []string
+	// Unread names the vulnerabilities whose statement names versions in a way
+	// this CLI does not read (see vex.Document.Unread).
+	Unread []string
 	// Raw holds the exact bytes of every document read, so a caller can send
 	// them to Vulnetix unchanged (see ingestVEX).
 	Raw []vexRawDocument
@@ -131,6 +142,7 @@ func runVEXPass(opts VEXPassOptions) (*VEXPassResult, error) {
 		Problems:  map[string][]vex.Problem{},
 	}
 	for _, d := range docs {
+		res.Unread = append(res.Unread, d.Unread...)
 		if problems := d.Validate(); len(problems) > 0 {
 			res.Problems[d.Path] = problems
 		}
@@ -185,45 +197,61 @@ func filterVEXSuppressed(vulns []scan.EnrichedVuln, pass *VEXPassResult) []scan.
 		return vulns
 	}
 	// A statement closes one package's finding, not the vulnerability: the same
-	// CVE in another package stays. An entry with no purl has only its id.
+	// CVE in another package stays. What a statement reached without a package
+	// to its name closes only a finding that names none either; a finding of a
+	// named package stays open then, and the report says so.
+	//
+	// A package is its type and its whole name. Two ecosystems, or two scopes of
+	// one, can have a package of the same short name, so a side that does not say
+	// which of them it means is not compared at all.
 	byPackage := make(map[string]bool, pass.Result.Suppressed)
-	wholeID := make(map[string]bool)
+	noPackage, unclear := map[string]bool{}, map[string]bool{}
 	for _, a := range pass.Result.Applied {
 		if !a.Suppressed {
 			continue
 		}
 		id := strings.ToUpper(a.VulnID)
-		names, version := purlPackageNames(a.Purl)
-		if len(names) == 0 {
-			wholeID[id] = true
-			continue
+		packages := a.Packages
+		if len(packages) == 0 {
+			packages = []vex.AffectedPackage{{Purl: a.Purl}}
 		}
-		for _, name := range names {
-			byPackage[vulnPackageKey(id, name, version)] = true
+		for _, p := range packages {
+			identity := purlIdentity(p.Purl, p.Version)
+			switch {
+			case identity != "":
+				byPackage[id+"\x00"+identity] = true
+				// A scan of installed packages names them without their distribution.
+				if short := withoutDistribution(p.Purl, p.Version); short != "" {
+					byPackage[id+"\x00"+short] = true
+				}
+			case p.Purl == "" && p.Name == "":
+				noPackage[id] = true
+			default:
+				unclear[id] = true
+			}
 		}
-	}
-	if len(byPackage) == 0 && len(wholeID) == 0 {
-		return vulns
 	}
 	out := make([]scan.EnrichedVuln, 0, len(vulns))
+	unplaced := map[string]bool{}
 	for _, v := range vulns {
 		id := strings.ToUpper(v.CveID)
-		if wholeID[id] || v.PackageName == "" && hasVulnID(byPackage, id) ||
-			byPackage[vulnPackageKey(id, v.PackageName, v.PackageVer)] {
+		identity := purlIdentity(cdx.LocalPurl(v.PackageName, v.PackageVer, v.Ecosystem), v.PackageVer)
+		if v.PackageName == "" {
+			identity = ""
+		}
+		if v.PackageName == "" && noPackage[id] || identity != "" && byPackage[id+"\x00"+identity] {
 			continue
+		}
+		if noPackage[id] || unclear[id] || identity == "" && hasVulnID(byPackage, id) {
+			unplaced[v.CveID] = true
 		}
 		out = append(out, v)
 	}
+	pass.Unplaced = slices.Sorted(maps.Keys(unplaced))
 	return out
 }
 
-// vulnPackageKey identifies one package's finding of a vulnerability.
-func vulnPackageKey(id, name, version string) string {
-	return id + "\x00" + strings.ToLower(name) + "\x00" + version
-}
-
-// hasVulnID reports whether any package's finding of id was closed, for a
-// finding that does not say which package it is about.
+// hasVulnID reports whether any package's finding of id was closed.
 func hasVulnID(byPackage map[string]bool, id string) bool {
 	for key := range byPackage {
 		if strings.HasPrefix(key, id+"\x00") {
@@ -233,19 +261,61 @@ func hasVulnID(byPackage map[string]bool, id string) bool {
 	return false
 }
 
-// purlPackageNames is every way a finding may spell the package a purl names,
-// and its version. purl.PackageName is the ecosystem's own spelling; a namespace
-// it leaves out (composer's vendor/pkg) is tried as well.
-func purlPackageNames(raw string) (names []string, version string) {
+// purlTypeOf maps the names this CLI has for an ecosystem to the purl type that
+// other tools write, where the two differ.
+var purlTypeOf = map[string]string{
+	"github-actions": "github",
+	"arch":           "alpm",
+	"cabal":          "hackage",
+	"stack":          "hackage",
+}
+
+var pypiSeparators = regexp.MustCompile(`[-_.]+`)
+
+// purlIdentity is the type, whole name and version of the package a purl names,
+// spelled one way, or "" for a purl that names none. version stands in for a purl
+// without one.
+func purlIdentity(raw, version string) string {
 	p, err := purl.Parse(raw)
 	if err != nil || p.Name == "" {
-		return nil, ""
+		return ""
 	}
-	names = []string{p.PackageName(), p.Name}
+	kind := firstNonEmpty(purlTypeOf[p.Type], p.Type)
+	name := p.Name
 	if p.Namespace != "" {
-		names = append(names, p.Namespace+"/"+p.Name)
+		name = p.Namespace + "/" + p.Name
 	}
-	return names, p.Version
+	version = firstNonEmpty(p.Version, version)
+	switch kind {
+	case "npm":
+		// Case counts in npm. An older CLI wrote the scope without its "@".
+		if strings.Contains(name, "/") && !strings.HasPrefix(name, "@") {
+			name = "@" + name
+		}
+	case "maven":
+		name = strings.ReplaceAll(name, ":", "/")
+	case "pypi":
+		name = pypiSeparators.ReplaceAllString(strings.ToLower(name), "-")
+	case "golang":
+		name, version = strings.ToLower(name), strings.TrimPrefix(version, "v")
+	default:
+		name = strings.ToLower(name)
+	}
+	return kind + "\x00" + name + "\x00" + version
+}
+
+// withoutDistribution is the identity of a system package without the distribution
+// that its purl names, or "" for any other purl.
+func withoutDistribution(raw, version string) string {
+	p, err := purl.Parse(raw)
+	if err != nil || p.Namespace == "" {
+		return ""
+	}
+	switch p.Type {
+	case "deb", "rpm", "apk", "alpm":
+		return purlIdentity(cdx.LocalPurl(p.Name, firstNonEmpty(p.Version, version), p.Type), version)
+	}
+	return ""
 }
 
 // vexSuppressedCount is how many findings VEX closed, or 0 when none ran.
@@ -263,6 +333,10 @@ func vexSuppressedCount(pass *VEXPassResult) int {
 // changed the outcome of a gate is exactly the thing a reviewer needs told.
 func reportVEXPass(pass *VEXPassResult) {
 	reportOrgVEXHeld(pass)
+	if len(pass.Unread) > 0 {
+		fmt.Fprintf(os.Stderr, "\nVEX: not applied to every version, because its version list could not be applied: %s\n",
+			strings.Join(pass.Unread, ", "))
+	}
 	r := pass.Result
 	if r == nil || pass.Statements == 0 {
 		return
@@ -283,9 +357,17 @@ func reportVEXPass(pass *VEXPassResult) {
 		}
 		fmt.Fprintf(os.Stderr, "  %-20s %s (%s)\n", a.VulnID, vexHiddenLabel(a.Status), sourceName(a.Source))
 	}
+	if len(pass.Unplaced) > 0 {
+		fmt.Fprintf(os.Stderr, "  note: %d vulnerability(ies) stay open: a statement about them could not be matched to one package: %s\n",
+			len(pass.Unplaced), strings.Join(pass.Unplaced, ", "))
+	}
 	if r.Unmatched > 0 {
 		fmt.Fprintf(os.Stderr,
 			"  note: %d statement(s) matched no finding — check they describe this product\n", r.Unmatched)
+	}
+	if r.UnmatchedImages > 0 {
+		fmt.Fprintf(os.Stderr,
+			"  note: %d of them name only a container image; a statement must name the package as a subcomponent of the image\n", r.UnmatchedImages)
 	}
 }
 
@@ -320,7 +402,7 @@ var vexApplyCmd = &cobra.Command{
 	Long: `Apply VEX statements to a CycloneDX or SPDX document.
 
 Each vulnerability entry the statements reach gains a CycloneDX analysis block
-naming the status and, for not_affected, the justification — plus namespaced
+naming the status and, for not_affected, the reason — plus namespaced
 properties recording which document asserted it, who authored it and on what
 basis it matched. Nothing is removed: a suppressed finding stays in the
 document, marked.
@@ -374,6 +456,8 @@ func runVEXApply(cmd *cobra.Command, args []string) error {
 	}
 
 	if outPath != "" {
+		// The input can carry values of its own that fail the schema.
+		cdx.NormalizeForSchema(doc.BOM)
 		data, mErr := json.MarshalIndent(doc.BOM, "", "  ")
 		if mErr != nil {
 			return mErr
@@ -495,7 +579,7 @@ var vexLsCmd = &cobra.Command{
 	Long: `List the statements in one or more VEX documents.
 
 Reads OpenVEX, CycloneDX VEX and CSAF VEX. Shows each statement's
-vulnerability, status, justification and the product it is scoped to, so a set
+vulnerability, status, reason and the product it is scoped to, so a set
 of documents can be reviewed before it is trusted to suppress anything.
 
 Examples:
@@ -562,12 +646,18 @@ func runVEXLs(cmd *cobra.Command, args []string) error {
 		return nil
 	}
 
+	// Scripts read the piped table, so its columns stay as they were.
+	reasonHeader, reason := "Justification", func(s vex.Statement) string { return s.Justification }
+	if term.IsTTY {
+		reasonHeader, reason = "Reason", vexReasonLabel
+	}
+
 	rows := make([][]string, 0, len(statements))
 	for _, s := range statements {
 		rows = append(rows, []string{
 			s.VulnID,
 			string(s.Status),
-			orDash(s.Justification),
+			orDash(reason(s)),
 			orDash(vexProductLabel(s)),
 			sourceName(s.Source.Path),
 		})
@@ -575,7 +665,7 @@ func runVEXLs(cmd *cobra.Command, args []string) error {
 	fmt.Print(display.Table(term, []display.Column{
 		{Header: "Vulnerability", MinWidth: 20},
 		{Header: "Status", MinWidth: 18},
-		{Header: "Justification", MinWidth: 24, MaxWidth: 36},
+		{Header: reasonHeader, MinWidth: 24, MaxWidth: 36},
 		{Header: "Product", MinWidth: 24, MaxWidth: 40},
 		{Header: "Source"},
 	}, rows))
@@ -593,10 +683,10 @@ var vexValidateCmd = &cobra.Command{
 	Long: `Validate VEX documents.
 
 Structural validity is not enough for VEX. A document can parse cleanly and
-still assert nothing usable: a not_affected with no justification (invalid per
-OpenVEX — the argument is the whole point of the status), a statement naming no
-vulnerability, a status outside the vocabulary, an affected status with no
-action statement.
+still assert nothing usable: a not_affected with neither a justification nor an
+impact statement (invalid per OpenVEX — the argument is the whole point of the
+status), a statement naming no vulnerability, a status outside the vocabulary,
+an affected status with no action statement.
 
 Exits 1 when any problem is fatal — that is, when a statement cannot be used.
 
@@ -776,6 +866,62 @@ func init() {
 		"Only list statements with this status: not_affected, affected, fixed, under_investigation")
 
 	vexMergeCmd.Flags().String("out", "", "Write the merged OpenVEX document to this path (default: stdout)")
+}
+
+// companionOpenVEX renders the applied statements as an OpenVEX document.
+//
+// Written beside the enriched SBOM so a consumer that wants the statements
+// separately does not have to extract them from the analysis blocks. It goes
+// through triage.GenerateOpenVEX — the CLI's one OpenVEX writer — rather than
+// assembling the JSON here, so the companion document and every other VEX this
+// CLI emits stay in the same shape.
+func companionOpenVEX(statements []vex.AppliedStatement) ([]byte, error) {
+	findings := make([]*triage.TriageFinding, 0, len(statements))
+	for _, s := range statements {
+		reason := firstNonEmpty(s.ImpactStatement, s.ActionStatement)
+		if s.Status == vex.StatusAffected {
+			reason = firstNonEmpty(s.ActionStatement, s.ImpactStatement)
+		}
+		packages := s.Packages
+		if len(packages) == 0 {
+			packages = []vex.AffectedPackage{{Purl: s.Purl}}
+		}
+		for _, p := range packages {
+			findings = append(findings, &triage.TriageFinding{
+				CVEID:          s.VulnID,
+				Package:        vexPackageID(p),
+				Status:         string(s.Status),
+				Justification:  s.Justification,
+				ActionResponse: reason,
+				// Our own words on why the statement was applied. Its author did not
+				// write them, so they never stand as the impact or the action.
+				Notes: s.Explain,
+			})
+		}
+	}
+	return triage.GenerateOpenVEX(findings, triage.OpenVEXOptions{
+		Author:  "Vulnetix",
+		Tooling: "vulnetix-cli/" + version,
+	})
+}
+
+// vexPackageID is how a written statement names a package: its purl, else name@version.
+func vexPackageID(p vex.AffectedPackage) string {
+	switch {
+	case p.Purl != "" || p.Name == "":
+		return p.Purl
+	case p.Version == "":
+		return p.Name
+	}
+	return p.Name + "@" + p.Version
+}
+
+// vexReasonLabel renders why a statement holds: its justification, else the impact statement.
+func vexReasonLabel(s vex.Statement) string {
+	if s.Justification != "" {
+		return s.Justification
+	}
+	return strings.Join(strings.Fields(s.ImpactStatement), " ")
 }
 
 // vexProductLabel renders a statement's products for a table cell.

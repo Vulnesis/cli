@@ -413,6 +413,8 @@ func writeEnriched(res *BOMEnrichResult, doc *bom.Document, opts BOMEnrichOption
 	// enrichment — so it is preserved as a reference rather than discarded.
 	preserveOriginalSignature(res, doc, opts)
 
+	// The input can carry values of its own that fail the schema.
+	cdx.NormalizeForSchema(doc.BOM)
 	data, err := json.MarshalIndent(doc.BOM, "", "  ")
 	if err != nil {
 		return err
@@ -469,18 +471,12 @@ func preserveOriginalSignature(res *BOMEnrichResult, doc *bom.Document, opts BOM
 
 // writeCompanionVEX writes the applied statements beside the enriched document.
 func writeCompanionVEX(res *BOMEnrichResult, opts BOMEnrichOptions) error {
-	statements := make([]vexStatementForCompanion, 0)
-	for _, a := range res.VEX.Result.Applied {
-		statements = append(statements, vexStatementForCompanion{
-			VulnID: a.VulnID, Purl: a.Purl, Status: string(a.Status), Explain: a.Explain,
-		})
-	}
-	if len(statements) == 0 {
+	if len(res.VEX.Result.Applied) == 0 {
 		return nil
 	}
 
 	path := strings.TrimSuffix(opts.OutPath, filepath.Ext(opts.OutPath)) + ".openvex.json"
-	data, err := companionOpenVEX(statements)
+	data, err := companionOpenVEX(res.VEX.Result.Applied)
 	if err != nil {
 		return err
 	}
@@ -553,12 +549,4 @@ func init() {
 	bomEnrichCmd.Flags().Bool("keep-original", false, "Write the input document beside the output")
 	bomEnrichCmd.Flags().Bool("sign", false,
 		"Sign the enriched document with this machine's own OIDC identity (CI runners)")
-}
-
-// vexStatementForCompanion is the shape the companion document carries.
-type vexStatementForCompanion struct {
-	VulnID  string
-	Purl    string
-	Status  string
-	Explain string
 }

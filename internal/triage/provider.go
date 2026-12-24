@@ -120,6 +120,7 @@ type TriageFinding struct {
 	Status         string // not_affected | affected | fixed | under_investigation
 	Justification  string // VEX justification for not_affected
 	ActionResponse string // VEX action for affected
+	Notes          string // said about the statement, not by its author; goes to status_notes
 	Severity       string // critical | high | medium | low | unknown
 	SafeHarbour    float64
 	ThreatModel    *ThreatModel

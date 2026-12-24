@@ -28,7 +28,8 @@ import (
 type Status string
 
 const (
-	// StatusNotAffected — the product is not affected. Requires a justification.
+	// StatusNotAffected — the product is not affected. Requires a
+	// justification or an impact statement.
 	StatusNotAffected Status = "not_affected"
 	// StatusAffected — the product is affected and no remediation is applied.
 	StatusAffected Status = "affected"
@@ -59,9 +60,9 @@ func (s Status) Valid() bool {
 
 // Justifications are the OpenVEX impact-analysis justifications.
 //
-// A not_affected statement without one is invalid per the OpenVEX spec: the
-// whole point of the status is the argument behind it, and an unjustified
-// "this does not affect us" is an assertion nobody can audit.
+// A not_affected statement needs one of these or an impact statement, per the
+// OpenVEX spec: the whole point of the status is the argument behind it, and an
+// unjustified "this does not affect us" is an assertion nobody can audit.
 var Justifications = map[string]bool{
 	"component_not_present":                             true,
 	"vulnerable_code_not_present":                       true,
@@ -140,6 +141,9 @@ type Document struct {
 	Author     string      `json:"author,omitempty"`
 	Path       string      `json:"path,omitempty"`
 	Statements []Statement `json:"statements"`
+	// Unread names the vulnerabilities whose statement says which versions it is
+	// about in a way this CLI does not read. It is not applied to those packages.
+	Unread []string `json:"-"`
 }
 
 // Problem is a validation finding against a document.
@@ -157,12 +161,16 @@ type Problem struct {
 // Validate checks a document for structural and semantic problems.
 //
 // Structural validity is not enough for VEX: a document can be schema-valid
-// and still assert nothing usable — a not_affected with no justification, a
-// statement naming no vulnerability, a status outside the vocabulary. Those
-// are what a consumer actually trips over, so they are what this reports.
+// and still assert nothing usable — a not_affected with neither a
+// justification nor an impact statement, a statement naming no vulnerability, a
+// status outside the vocabulary. Those are what a consumer actually trips over, so they are what this reports.
 func (d *Document) Validate() []Problem {
 	var problems []Problem
-	if len(d.Statements) == 0 {
+	for _, id := range d.Unread {
+		problems = append(problems, Problem{-1,
+			fmt.Sprintf("%s: not applied to every version it names, because its version list could not be applied", id), false})
+	}
+	if len(d.Statements) == 0 && len(d.Unread) == 0 {
 		problems = append(problems, Problem{
 			StatementIndex: -1,
 			Message:        "document contains no statements",

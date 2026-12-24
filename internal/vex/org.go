@@ -1,6 +1,7 @@
 package vex
 
 import (
+	"slices"
 	"strings"
 	"time"
 
@@ -194,11 +195,13 @@ func MarkHeld(bom *cdx.BOM, held []HeldStatement) []HeldFinding {
 			if closedByAnalysis(v) || hasHeldProp(v) {
 				continue
 			}
-			if _, ok := bestMatchForEntry(v, set, purlByRef, nameVerByRef); !ok {
+			parts := matchEntry(v, set, purlByRef, nameVerByRef)
+			i := slices.IndexFunc(parts, func(p entryPart) bool { return p.matched })
+			if i < 0 {
 				continue
 			}
 			setProp(v, PropVEXHeld, string(reason))
-			out = append(out, HeldFinding{VulnID: v.ID, Purl: firstAffectedPurl(v, purlByRef), Reason: reason})
+			out = append(out, HeldFinding{VulnID: v.ID, Purl: firstPurl(parts[i].packages), Reason: reason})
 		}
 	}
 	return out

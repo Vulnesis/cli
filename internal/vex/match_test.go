@@ -1,6 +1,7 @@
 package vex
 
 import (
+	"fmt"
 	"testing"
 	"time"
 )
@@ -222,6 +223,79 @@ func TestLooksLikeRange(t *testing.T) {
 	for _, s := range []string{"1.2.3", "v1.2.3", "4.17.21"} {
 		if looksLikeRange(s) {
 			t.Errorf("looksLikeRange(%q) = true", s)
+		}
+	}
+}
+
+// TestScopedPackagesAreKeptApart: a statement about one scoped npm package says
+// nothing about another, however the scope is written and with or without a
+// version on either side. With an escaped slash and no version, both names were
+// once cut to "pkg:npm/" and the statement covered the other package's finding.
+func TestScopedPackagesAreKeptApart(t *testing.T) {
+	for _, form := range []string{"pkg:npm/@%s%%2Fname", "pkg:npm/%%40%s%%2Fname", "pkg:npm/@%s/name", "pkg:npm/%%40%s/name"} {
+		for _, stated := range []string{"", "@1.0.0"} {
+			for _, found := range []string{"", "@1.0.0"} {
+				statement := Product{Purl: fmt.Sprintf(form, "a") + stated}
+				finding := func(scope string) Finding {
+					purl := fmt.Sprintf(form, scope) + found
+					return Finding{Purl: purl, Version: purlVersion(purl)}
+				}
+				if basis, ok := matchOneProduct(statement, finding("b")); ok {
+					t.Errorf("%s covers %s (%s)", statement.Purl, finding("b").Purl, basis)
+				}
+				sub := Product{Subcomponents: []string{statement.Purl}}
+				if basis, ok := matchOneProduct(sub, finding("b")); ok {
+					t.Errorf("subcomponent %s covers %s (%s)", statement.Purl, finding("b").Purl, basis)
+				}
+				if stated != "" && stated != found {
+					continue
+				}
+				if _, ok := matchOneProduct(statement, finding("a")); !ok {
+					t.Errorf("%s does not cover %s", statement.Purl, finding("a").Purl)
+				}
+			}
+		}
+	}
+}
+
+func TestPurlVersionKeepsAScope(t *testing.T) {
+	for in, want := range map[string][2]string{
+		"pkg:npm/@scope%2Fname":         {"pkg:npm/@scope%2Fname", ""},
+		"pkg:npm/@scope%2Fname@1.0.0":   {"pkg:npm/@scope%2Fname", "1.0.0"},
+		"pkg:npm/%40scope%2Fname":       {"pkg:npm/%40scope%2Fname", ""},
+		"pkg:npm/%40scope%2Fname@1.0.0": {"pkg:npm/%40scope%2Fname", "1.0.0"},
+		"pkg:npm/lodash@4":              {"pkg:npm/lodash", "4"},
+	} {
+		if got := [2]string{purlWithoutVersion(in), purlVersion(in)}; got != want {
+			t.Errorf("%q: got %q, want %q", in, got, want)
+		}
+	}
+}
+
+// TestPinnedStatementStaysOnItsVersion: a product purl that names a version is
+// about that version. With no version list beside it, it was read as a statement
+// about every version of the package.
+func TestPinnedStatementStaysOnItsVersion(t *testing.T) {
+	for _, c := range []struct {
+		product Product
+		purl    string
+		version string
+		want    bool
+	}{
+		{Product{Purl: "pkg:npm/lodash@1.0.0"}, "pkg:npm/lodash@1.0.0", "1.0.0", true},
+		{Product{Purl: "pkg:npm/lodash@1.0.0"}, "pkg:npm/lodash@2.0.0", "2.0.0", false},
+		{Product{Purl: "pkg:npm/lodash@1.0.0"}, "pkg:npm/lodash", "", false},
+		{Product{Purl: "pkg:npm/lodash@1.0.0"}, "pkg:npm/lodash", "1.0.0", true},
+		{Product{Purl: "pkg:npm/lodash"}, "pkg:npm/lodash@2.0.0", "2.0.0", true},
+		// The same version in another spelling.
+		{Product{Purl: "pkg:golang/example.com/a@1.2.3"}, "pkg:golang/example.com/a@v1.2.3", "v1.2.3", true},
+		{Product{Purl: "pkg:deb/debian/x@1.0%2Bdfsg-1"}, "pkg:deb/debian/x@1.0+dfsg-1", "1.0+dfsg-1", true},
+		// A version list still widens a pinned purl.
+		{Product{Purl: "pkg:npm/lodash@1.0.0", Versions: []string{">=1.0.0 <3.0.0"}}, "pkg:npm/lodash@2.0.0", "2.0.0", true},
+		{Product{Purl: "pkg:npm/lodash@1.0.0", Versions: []string{"1.0.0"}}, "pkg:npm/lodash@2.0.0", "2.0.0", false},
+	} {
+		if basis, ok := matchOneProduct(c.product, Finding{VulnID: "CVE-1", Purl: c.purl, Version: c.version}); ok != c.want {
+			t.Errorf("%+v covers %s (%s) = %v (%s), want %v", c.product, c.purl, c.version, ok, basis, c.want)
 		}
 	}
 }

@@ -2,6 +2,7 @@ package vex
 
 import (
 	"fmt"
+	"net/url"
 	"sort"
 	"strings"
 
@@ -217,9 +218,13 @@ func matchOneProduct(p Product, f Finding) (MatchBasis, bool) {
 		if versionlessEqual(p.Purl, f.Purl) {
 			// Same package, different version scope. What the statement says
 			// about versions decides whether it reaches this one.
-			if v := purlVersion(p.Purl); v != "" && v != f.Version {
+			if v := unescaped(purlVersion(p.Purl)); v != "" && !versionMatches(v, f.Version) {
 				// The purl pins a version that is not this one; only an
 				// explicit version list or range can still bring it in.
+				// An empty list says nothing, and matchVersions reads it as every version.
+				if len(p.Versions) == 0 {
+					return "", false
+				}
 				if basis, ok := matchVersions(p.Versions, f.Version); ok {
 					return basis, true
 				}
@@ -343,8 +348,7 @@ func stripQualifiers(p string) string {
 // a statement about one scoped package match all of them.
 func purlWithoutVersion(p string) string {
 	p = stripQualifiers(p)
-	at := strings.LastIndex(p, "@")
-	if at > strings.LastIndex(p, "/") {
+	if at := versionAt(p); at >= 0 {
 		return p[:at]
 	}
 	return p
@@ -353,11 +357,28 @@ func purlWithoutVersion(p string) string {
 // purlVersion returns the version segment of a purl, or "".
 func purlVersion(p string) string {
 	p = stripQualifiers(p)
-	at := strings.LastIndex(p, "@")
-	if at > strings.LastIndex(p, "/") && at+1 < len(p) {
+	if at := versionAt(p); at >= 0 {
 		return p[at+1:]
 	}
 	return ""
+}
+
+// versionAt is where the version separator of a purl is, or -1: the last '@'
+// after the final '/'. One that follows the '/' directly opens an npm scope
+// whose slash is escaped (pkg:npm/@scope%2Fname) and separates nothing.
+func versionAt(p string) int {
+	if at := strings.LastIndex(p, "@"); at > strings.LastIndex(p, "/")+1 {
+		return at
+	}
+	return -1
+}
+
+// unescaped decodes the version of a purl, which the finding states as plain text.
+func unescaped(version string) string {
+	if v, err := url.PathUnescape(version); err == nil {
+		return v
+	}
+	return version
 }
 
 // explain renders the human sentence attached to a match.

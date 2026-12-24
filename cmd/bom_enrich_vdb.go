@@ -7,7 +7,6 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/vulnesis/cli/internal/cdx"
-	"github.com/vulnesis/cli/internal/triage"
 	"github.com/vulnesis/cli/pkg/vdb"
 )
 
@@ -88,28 +87,3 @@ func cmdContextFor(cmd *cobra.Command) context.Context {
 
 // cmdContext is the background context for calls with no command in scope.
 func cmdContext() context.Context { return context.Background() }
-
-// companionOpenVEX renders the applied statements as an OpenVEX document.
-//
-// Written beside the enriched SBOM so a consumer that wants the statements
-// separately does not have to extract them from the analysis blocks. It goes
-// through triage.GenerateOpenVEX — the CLI's one OpenVEX writer — rather than
-// assembling the JSON here, so the companion document and every other VEX this
-// CLI emits stay in the same shape.
-func companionOpenVEX(statements []vexStatementForCompanion) ([]byte, error) {
-	findings := make([]*triage.TriageFinding, 0, len(statements))
-	for _, s := range statements {
-		findings = append(findings, &triage.TriageFinding{
-			CVEID:  s.VulnID,
-			Status: s.Status,
-			// The explanation names the document and the basis the statement
-			// matched on, which is the part a consumer of the companion file
-			// cannot reconstruct for themselves.
-			ActionResponse: s.Explain,
-		})
-	}
-	return triage.GenerateOpenVEX(findings, triage.OpenVEXOptions{
-		Author:  "Vulnetix",
-		Tooling: "vulnetix-cli/" + version,
-	})
-}
