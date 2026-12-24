@@ -649,7 +649,8 @@ main() {
 
   # Fire-and-forget install beacon (respects opt-out; never blocks or fails install).
   # The client id is random per install, so GA4 counts installs, not platforms.
-  if [ "${VULNESIS_NO_ANALYTICS:-0}" != "1" ] && [ "${DO_NOT_TRACK:-0}" != "1" ]; then
+  # VULNETIX_NO_ANALYTICS is the name from before v0.2.0.
+  if [ "${VULNESIS_NO_ANALYTICS:-0}" != "1" ] && [ "${VULNETIX_NO_ANALYTICS:-0}" != "1" ] && [ "${DO_NOT_TRACK:-0}" != "1" ]; then
     echo "info: sending one anonymous install event (set VULNESIS_NO_ANALYTICS=1 or DO_NOT_TRACK=1 to opt out)"
     _GA4_CLIENT_ID=$(install_client_id)
     _GA4_PAYLOAD="{\"client_id\":\"${_GA4_CLIENT_ID}\",\"events\":[{\"name\":\"cli_install\",\"params\":{\"os\":\"${OS}\",\"arch\":\"${ARCH}\",\"version\":\"${VERSION}\"}}]}"

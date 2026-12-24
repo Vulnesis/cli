@@ -24,6 +24,46 @@ var retiredEnvAllowed = map[string]string{
 	".github/workflows/release.yml": "the release signing secret, until it is copied to its new name",
 }
 
+// retiredOptOut is the one old name that is still read: whoever turned analytics off with
+// it stays opted out. Other old names stay refused in these files.
+const retiredOptOut = "VULNETIX_NO_ANALYTICS"
+
+var retiredOptOutFiles = map[string]bool{
+	"install.sh":                     true,
+	"internal/analytics/ga4.go":      true,
+	"internal/analytics/ga4_test.go": true,
+}
+
+// TestInstallerOptOut runs the installer's own condition for its one event.
+func TestInstallerOptOut(t *testing.T) {
+	b, err := os.ReadFile("install.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var conditions []string
+	for _, line := range strings.Split(string(b), "\n") {
+		if strings.Contains(line, "if ") && strings.Contains(line, "DO_NOT_TRACK") {
+			conditions = append(conditions, strings.TrimSpace(line))
+		}
+	}
+	if len(conditions) != 1 {
+		t.Fatalf("found %d conditions, want 1: %q", len(conditions), conditions)
+	}
+	for env, want := range map[string]string{
+		"UNRELATED=1":             "sends",
+		"VULNESIS_NO_ANALYTICS=1": "quiet",
+		retiredOptOut + "=1":      "quiet",
+		"DO_NOT_TRACK=1":          "quiet",
+	} {
+		cmd := exec.Command("sh", "-c", "set -e\n"+conditions[0]+" echo sends; else echo quiet; fi")
+		cmd.Env = []string{"PATH=" + os.Getenv("PATH"), env}
+		out, err := cmd.CombinedOutput()
+		if got := strings.TrimSpace(string(out)); err != nil || got != want {
+			t.Errorf("%s: %q, %v, want %q", env, got, err, want)
+		}
+	}
+}
+
 func TestNoRetiredEnvNames(t *testing.T) {
 	out, err := exec.Command("git", "ls-files", "-z").Output()
 	if err != nil {
@@ -42,6 +82,9 @@ func TestNoRetiredEnvNames(t *testing.T) {
 			t.Fatal(err)
 		}
 		for i, line := range strings.Split(string(b), "\n") {
+			if retiredOptOutFiles[filepath.ToSlash(f)] {
+				line = strings.ReplaceAll(line, retiredOptOut, "")
+			}
 			if retiredEnv.MatchString(line) {
 				t.Errorf("%s:%d uses a retired VULNETIX_ name", f, i+1)
 			}

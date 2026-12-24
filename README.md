@@ -182,7 +182,8 @@ The CLI reads only `~/.vulnesis` and a project's `.vulnesis`. The `.vulnetix` di
 | `VULNESIS_API_URL` | VDB API base for every request, e.g. a self-hosted deployment. See [API host](#api-host) |
 
 The CLI reads only `VULNESIS_*` variables. The `VULNETIX_*` names from before v0.2.0 are ignored
-without a message: a job that still sets them runs in community mode and saves nothing. Run
+without a message: a job that still sets them runs in community mode and saves nothing. The one
+exception is `VULNETIX_NO_ANALYTICS`, which still turns analytics off. Run
 `vulnesis auth verify` to check that the new names work.
 
 ### Brand selection
