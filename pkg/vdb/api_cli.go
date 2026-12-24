@@ -42,6 +42,7 @@ type CliEnv struct {
 	MemoryPath      string                `json:"memoryPath,omitempty"`
 	Licenses        []CliLicenseHit       `json:"licenses,omitempty"`
 	Manifests       []CliManifestMetadata `json:"manifests,omitempty"`
+	Coverage        *CliScanCoverage      `json:"coverage,omitempty"`
 	ToolMetadata    *CliSBOMToolMetadata  `json:"toolMetadata,omitempty"`
 	Capabilities    []CliPMCapability     `json:"capabilities,omitempty"`
 	// TestConfigs are test-runner configuration files detected in the repo
@@ -194,6 +195,13 @@ type CliLicenseHit struct {
 	Source      string `json:"source,omitempty"`
 	Acknowledge string `json:"acknowledgement,omitempty"`
 	Text        string `json:"text,omitempty"`
+}
+
+// CliScanCoverage is what a scan read, on a submission that carries no Manifests and packages of
+// its own. The server needs it to tell a finding that is gone from one the scan did not look for.
+type CliScanCoverage struct {
+	Manifests []string `json:"manifests"` // the files packages were taken from, relative to the repository root
+	Packages  []string `json:"packages"`  // the purls, written as the findings write them
 }
 
 // CliManifestMetadata describes one manifest the CLI parsed. Content is the raw

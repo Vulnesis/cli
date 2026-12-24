@@ -15,8 +15,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/Vulnesis/vdb-sca-match/sarif"
@@ -428,6 +430,36 @@ func memHitForRule(records map[string]memory.FindingRecord, ruleID string) memor
 	return memoryHit{}
 }
 
+// licenseCoverage lists the manifests the licence scan took packages from, and the packages. A
+// manifest that cannot be placed under the repository root is reason to claim nothing.
+func licenseCoverage(packages []license.PackageLicense, rootPath string, gitCtx *gitctx.GitContext) *vdb.CliScanCoverage {
+	repoRoot := rootPath
+	if gitCtx != nil && gitCtx.RepoRootPath != "" {
+		repoRoot = gitCtx.RepoRootPath
+	}
+	repoRoot, err := filepath.Abs(repoRoot)
+	if err != nil {
+		return nil
+	}
+	manifests, purls := map[string]bool{}, map[string]bool{}
+	for _, p := range packages {
+		path, ok := resolveScanSourcePath(rootPath, p.SourceFile)
+		if !ok {
+			return nil
+		}
+		rel := filepath.ToSlash(relativePathFromRoot(repoRoot, path))
+		if filepath.IsAbs(rel) || rel == ".." || strings.HasPrefix(rel, "../") {
+			return nil
+		}
+		manifests[rel] = true
+		purls[p.Purl()] = true
+	}
+	if len(manifests) == 0 {
+		return nil
+	}
+	return &vdb.CliScanCoverage{Manifests: slices.Sorted(maps.Keys(manifests)), Packages: slices.Sorted(maps.Keys(purls))}
+}
+
 // postLicenseSARIF builds a SARIF document covering every license conflict +
 // policy violation in `result` and POSTs it to /v2/cli.license. Mirrors
 // postScanSARIF but the input source is the license analyzer rather than the
@@ -531,6 +563,7 @@ func postLicenseSARIF(result *license.AnalysisResult, rootPath string, snippetCo
 		ToolVendor:  "Vulnetix",
 		ToolHash:    commit,
 	}
+	env.Coverage = licenseCoverage(result.Packages, rootPath, gitCtx)
 	resp, err := client.CliLicense(env, vdb.CliSARIFRequest{
 		SARIF:    sarifLogToMap(sarifLog),
 		Findings: apiFindings,
