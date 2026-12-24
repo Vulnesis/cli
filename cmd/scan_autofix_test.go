@@ -466,6 +466,18 @@ func TestAutofixReportSaysWhatWasConfirmed(t *testing.T) {
 	}
 }
 
+// With JSON on stdout, the text of an autofix must not come before it.
+func TestTextStaysOutOfJSONOutput(t *testing.T) {
+	for _, format := range []string{"json-cyclonedx", "json-report", "json-sarif"} {
+		cfg, err := parseOutputFlags([]string{format})
+		requireNoErr(t, err)
+		assert.Same(t, os.Stderr, cfg.textOut(), format)
+	}
+	cfg, err := parseOutputFlags(nil)
+	requireNoErr(t, err)
+	assert.Same(t, os.Stdout, cfg.textOut())
+}
+
 // The memory has one record for a vulnerability, so it stays open while any package has it.
 func TestAutofixMemoryKeepsAVulnerabilityOpen(t *testing.T) {
 	mem := &memory.Memory{Findings: map[string]memory.FindingRecord{"CVE-1": {Package: "bar", Status: "under_investigation"}}}

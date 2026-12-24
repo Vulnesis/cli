@@ -26,8 +26,9 @@ project's own package manager, and rescan to prove the finding is gone.
 
 A fix is only applied when a safe target version exists and the upgrade is within
 policy. Packages with no vulnerability-free version are reported and attested as
-risk-accepted rather than silently skipped, and every applied fix is recorded as
-CycloneDX VEX so the next scan knows why the finding disappeared.
+risk-accepted rather than silently skipped. Every fix that the second scan confirms
+is recorded as OpenVEX in .vulnesis/vex-autofix.json: "fixed" for the new version,
+"affected" for the one it replaced.
 
 This is the SCA pipeline with remediation enabled: the same discovery, the same
 VDB lookup, the same gates. "vulnesis scan --sca-autofix" and

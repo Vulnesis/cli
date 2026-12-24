@@ -132,6 +132,14 @@ type outputConfig struct {
 	prettyOnly bool   // true when no stdout format → emit pretty output
 }
 
+// textOut is where text for a person goes: to stderr when stdout is a JSON document.
+func (c *outputConfig) textOut() io.Writer {
+	if c != nil && c.stdoutFmt != "" {
+		return os.Stderr
+	}
+	return os.Stdout
+}
+
 // parseOutputFlags classifies each --output value.
 func parseOutputFlags(args []string) (*outputConfig, error) {
 	cfg := &outputConfig{}
@@ -1473,7 +1481,7 @@ func runLocalScan(
 		selectedCounts := autofix.CountPlans(selected)
 		if dryRun {
 			rep.Complete("autofix dry run complete")
-			printAutofixProposal(os.Stdout, selected, selectedCounts)
+			printAutofixProposal(outCfg.textOut(), selected, selectedCounts)
 			return nil
 		}
 		if len(selected) == 0 {
@@ -1532,9 +1540,9 @@ func runLocalScan(
 					}
 					postAutofixVEXToSnapshot(scaSnapshotUuid, scaPersistedFindings, resolvedFindings, selected, selectedCounts, gitCtx, sysInfo, rootPath, allPackages, progressStderr)
 					rep.Complete("autofix applied")
-					printAutofixReport(os.Stdout, selected, selectedCounts, resolvedFindings, nil)
+					printAutofixReport(outCfg.textOut(), selected, selectedCounts, resolvedFindings, nil)
 					if vexPath != "" {
-						fmt.Fprintf(os.Stdout, "  VEX: %s\n", vexPath)
+						fmt.Fprintf(outCfg.textOut(), "  VEX: %s\n", vexPath)
 					}
 					fmt.Fprintln(os.Stderr, "Re-scanning to confirm SCA autofix results...")
 
