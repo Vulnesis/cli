@@ -107,6 +107,7 @@ func TestCheckHost(t *testing.T) {
 	for _, h := range []string{
 		"vulnetix.com", "WWW.Vulnetix.com", "api.vdb.vulnetix.com:443", "packages.vulnetix.com.",
 		"vulnetix.app", "api.vulnetix.app", "db.vulnetix.app.:5432",
+		"a_b.vulnetix.com", "www.vulnetix\u3002com:443", "a_b.vulnetix\u3002com", "www.vulnetix\u200d.com",
 	} {
 		if !IsFormer(h) || CheckHost(h) == nil || CheckURL("https://user:pw@"+h+"/v1") == nil {
 			t.Errorf("%q must be refused", h)
@@ -115,6 +116,7 @@ func TestCheckHost(t *testing.T) {
 	for _, h := range []string{
 		"", "vulnes.is", "api-vdb.vulnes.is", "localhost:8080", "127.0.0.1", "[::1]:443",
 		"notvulnetix.com", "vulnetix.com.example.org", "vulnetix.application",
+		"vdb_1.internal:8443", "m\u00fcnchen.example",
 	} {
 		if IsFormer(h) || CheckHost(h) != nil {
 			t.Errorf("%q must be accepted", h)

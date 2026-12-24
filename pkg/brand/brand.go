@@ -24,6 +24,8 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+
+	"golang.org/x/net/idna"
 )
 
 // Brand is one of the brands the CLI can speak for.
@@ -124,10 +126,17 @@ func IsFormer(host string) bool {
 	if i := strings.LastIndexByte(host, ':'); i >= 0 {
 		host = host[:i]
 	}
-	host = strings.ToLower(strings.TrimSuffix(strings.TrimSpace(host), "."))
-	for _, d := range formerDomains {
-		if host == d || strings.HasSuffix(host, "."+d) {
-			return true
+	host = strings.TrimSpace(host)
+	ascii, err := idna.Lookup.ToASCII(host)
+	if err != nil && strings.ContainsFunc(host, func(r rune) bool { return r > 127 }) {
+		return true // no name that can be looked up
+	}
+	for _, h := range []string{host, ascii} {
+		h = strings.ToLower(strings.TrimRight(h, "."))
+		for _, d := range formerDomains {
+			if h == d || strings.HasSuffix(h, "."+d) {
+				return true
+			}
 		}
 	}
 	return false
