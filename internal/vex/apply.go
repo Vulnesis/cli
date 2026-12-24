@@ -225,13 +225,12 @@ func annotate(v *cdx.Vulnerability, m Match) {
 		state = "in_triage"
 	}
 
-	analysis := &cdx.Analysis{State: state}
+	analysis := &cdx.Analysis{State: state, Detail: firstNonEmpty(st.ImpactStatement, st.ActionStatement)}
 	// justification is only meaningful for not_affected; putting it anywhere
 	// else fails CycloneDX schema validation.
-	if st.Status == StatusNotAffected && Justifications[st.Justification] {
-		analysis.Justification = st.Justification
+	if st.Status == StatusNotAffected {
+		cdx.AddJustification(analysis, st.Justification)
 	}
-	analysis.Detail = firstNonEmpty(st.ImpactStatement, st.ActionStatement)
 	v.Analysis = analysis
 
 	setProp(v, PropVEXSource, st.Source.Path)

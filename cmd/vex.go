@@ -320,7 +320,7 @@ var vexApplyCmd = &cobra.Command{
 	Long: `Apply VEX statements to a CycloneDX or SPDX document.
 
 Each vulnerability entry the statements reach gains a CycloneDX analysis block
-naming the status and, for not_affected, the justification — plus namespaced
+naming the status and, for not_affected, the reason — plus namespaced
 properties recording which document asserted it, who authored it and on what
 basis it matched. Nothing is removed: a suppressed finding stays in the
 document, marked.
@@ -374,6 +374,8 @@ func runVEXApply(cmd *cobra.Command, args []string) error {
 	}
 
 	if outPath != "" {
+		// The input can carry values of its own that fail the schema.
+		cdx.NormalizeForSchema(doc.BOM)
 		data, mErr := json.MarshalIndent(doc.BOM, "", "  ")
 		if mErr != nil {
 			return mErr
@@ -495,7 +497,7 @@ var vexLsCmd = &cobra.Command{
 	Long: `List the statements in one or more VEX documents.
 
 Reads OpenVEX, CycloneDX VEX and CSAF VEX. Shows each statement's
-vulnerability, status, justification and the product it is scoped to, so a set
+vulnerability, status, reason and the product it is scoped to, so a set
 of documents can be reviewed before it is trusted to suppress anything.
 
 Examples:
@@ -562,12 +564,18 @@ func runVEXLs(cmd *cobra.Command, args []string) error {
 		return nil
 	}
 
+	// Scripts read the piped table, so its columns stay as they were.
+	reasonHeader, reason := "Justification", func(s vex.Statement) string { return s.Justification }
+	if term.IsTTY {
+		reasonHeader, reason = "Reason", vexReasonLabel
+	}
+
 	rows := make([][]string, 0, len(statements))
 	for _, s := range statements {
 		rows = append(rows, []string{
 			s.VulnID,
 			string(s.Status),
-			orDash(s.Justification),
+			orDash(reason(s)),
 			orDash(vexProductLabel(s)),
 			sourceName(s.Source.Path),
 		})
@@ -575,7 +583,7 @@ func runVEXLs(cmd *cobra.Command, args []string) error {
 	fmt.Print(display.Table(term, []display.Column{
 		{Header: "Vulnerability", MinWidth: 20},
 		{Header: "Status", MinWidth: 18},
-		{Header: "Justification", MinWidth: 24, MaxWidth: 36},
+		{Header: reasonHeader, MinWidth: 24, MaxWidth: 36},
 		{Header: "Product", MinWidth: 24, MaxWidth: 40},
 		{Header: "Source"},
 	}, rows))
@@ -593,10 +601,10 @@ var vexValidateCmd = &cobra.Command{
 	Long: `Validate VEX documents.
 
 Structural validity is not enough for VEX. A document can parse cleanly and
-still assert nothing usable: a not_affected with no justification (invalid per
-OpenVEX — the argument is the whole point of the status), a statement naming no
-vulnerability, a status outside the vocabulary, an affected status with no
-action statement.
+still assert nothing usable: a not_affected with neither a justification nor an
+impact statement (invalid per OpenVEX — the argument is the whole point of the
+status), a statement naming no vulnerability, a status outside the vocabulary,
+an affected status with no action statement.
 
 Exits 1 when any problem is fatal — that is, when a statement cannot be used.
 
@@ -776,6 +784,14 @@ func init() {
 		"Only list statements with this status: not_affected, affected, fixed, under_investigation")
 
 	vexMergeCmd.Flags().String("out", "", "Write the merged OpenVEX document to this path (default: stdout)")
+}
+
+// vexReasonLabel renders why a statement holds: its justification, else the impact statement.
+func vexReasonLabel(s vex.Statement) string {
+	if s.Justification != "" {
+		return s.Justification
+	}
+	return strings.Join(strings.Fields(s.ImpactStatement), " ")
 }
 
 // vexProductLabel renders a statement's products for a table cell.

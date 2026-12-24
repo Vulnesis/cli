@@ -1,6 +1,7 @@
 package vex
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/vulnesis/cli/internal/cdx"
@@ -85,8 +86,9 @@ func TestApplyWritesAnalysisAndProvenance(t *testing.T) {
 	if suppressed.Analysis.State != "not_affected" {
 		t.Errorf("state = %q", suppressed.Analysis.State)
 	}
-	if suppressed.Analysis.Justification != "vulnerable_code_not_in_execute_path" {
-		t.Errorf("justification = %q", suppressed.Analysis.Justification)
+	// OpenVEX's value is not in the CycloneDX enum, so it stands in the detail.
+	if a := suppressed.Analysis; a.Justification != "" || !strings.Contains(a.Detail, "Justification: vulnerable_code_not_in_execute_path.") {
+		t.Errorf("justification = %q, detail = %q", a.Justification, a.Detail)
 	}
 
 	props := map[string]string{}

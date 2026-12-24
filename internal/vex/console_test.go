@@ -68,8 +68,8 @@ func TestConsoleStatementsApplyLikeADocument(t *testing.T) {
 			lodash = &bom.Vulnerabilities[i]
 		}
 	}
-	if lodash == nil || lodash.Analysis == nil || lodash.Analysis.State != "not_affected" || lodash.Analysis.Justification != "vulnerable_code_not_present" {
-		t.Fatalf("lodash analysis = %+v", lodash)
+	if lodash == nil || lodash.Analysis == nil || lodash.Analysis.State != "not_affected" || !strings.HasSuffix(lodash.Analysis.Detail, "Justification: vulnerable_code_not_present.") {
+		t.Fatalf("lodash analysis = %+v", lodash.Analysis)
 	}
 	var source string
 	for _, p := range lodash.Properties {

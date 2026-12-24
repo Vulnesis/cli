@@ -72,3 +72,25 @@ func TestNormalizeForSchema_HealsThenValidates(t *testing.T) {
 		t.Fatalf("post-normalization BOM should validate, got: %v", err)
 	}
 }
+
+// An OpenVEX justification has no place in the CycloneDX enum, and it can be all that a
+// not_affected statement says.
+func TestNormalizeForSchema_OpenVEXJustificationMovesToTheDetail(t *testing.T) {
+	for _, tc := range []struct{ name, state, detail, want string }{
+		{"alone", "not_affected", "", "Justification: component_not_present."},
+		{"after an impact statement", "not_affected", "Only in the tests.", "Only in the tests. Justification: component_not_present."},
+		{"for another state too", "false_positive", "", "Justification: component_not_present."},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			bom := &BOM{Vulnerabilities: []Vulnerability{
+				{ID: "CVE-1", Analysis: &Analysis{State: tc.state, Justification: " component_not_present ", Detail: tc.detail}},
+			}}
+			NormalizeForSchema(bom)
+			NormalizeForSchema(bom) // a second pass must not say it twice
+			a := bom.Vulnerabilities[0].Analysis
+			if a.Justification != "" || a.Detail != tc.want {
+				t.Errorf("justification = %q, detail = %q, want none and %q", a.Justification, a.Detail, tc.want)
+			}
+		})
+	}
+}

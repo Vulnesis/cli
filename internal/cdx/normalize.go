@@ -27,6 +27,19 @@ var cdxJustifications = map[string]bool{
 	"protected_by_mitigating_control": true,
 }
 
+// AddJustification says why a not_affected analysis holds: in the justification field for
+// a CycloneDX value, in the detail for any other, such as an OpenVEX one.
+func AddJustification(a *Analysis, justification string) {
+	justification = strings.TrimSpace(justification)
+	switch {
+	case justification == "":
+	case cdxJustifications[justification]:
+		a.Justification = justification
+	default:
+		a.Detail = strings.TrimSpace(a.Detail + " Justification: " + justification + ".")
+	}
+}
+
 // normalizeCDXSeverity maps an internal severity onto the CycloneDX severity
 // enum. Empty is preserved (the field is omitempty); unrecognised internal
 // values such as "unscored" collapse to "unknown".
@@ -47,7 +60,7 @@ func normalizeCDXSeverity(s string) string {
 //   - rating.severity: internal values like "unscored" → "unknown".
 //   - analysis.justification: a legacy "update" (a response value, not a
 //     justification) is recovered into analysis.response; any other invalid
-//     justification is dropped.
+//     justification, such as an OpenVEX one, moves to analysis.detail.
 //
 // It is applied at every BOM output path; anything it does not recognise is left
 // untouched so the write-time validation guard still catches new bug classes.
@@ -59,10 +72,14 @@ func NormalizeForSchema(b *BOM) {
 		}
 		a := v.Analysis
 		if a != nil && a.Justification != "" && !cdxJustifications[a.Justification] {
-			if a.Justification == "update" && !slices.Contains(a.Response, "update") {
+			justification := a.Justification
+			a.Justification = ""
+			if justification != "update" {
+				// It can be all that the statement says, so it must not be lost.
+				AddJustification(a, justification)
+			} else if !slices.Contains(a.Response, "update") {
 				a.Response = append(a.Response, "update")
 			}
-			a.Justification = ""
 		}
 	}
 }

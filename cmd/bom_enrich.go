@@ -413,6 +413,8 @@ func writeEnriched(res *BOMEnrichResult, doc *bom.Document, opts BOMEnrichOption
 	// enrichment — so it is preserved as a reference rather than discarded.
 	preserveOriginalSignature(res, doc, opts)
 
+	// The input can carry values of its own that fail the schema.
+	cdx.NormalizeForSchema(doc.BOM)
 	data, err := json.MarshalIndent(doc.BOM, "", "  ")
 	if err != nil {
 		return err
