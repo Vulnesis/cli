@@ -189,7 +189,10 @@ func teaSelect(cmd *cobra.Command, allowCommunity bool) (*teaSelection, error) {
 		}
 		server = root
 	}
-	server = strings.TrimRight(strings.TrimSpace(server), "/")
+	server = strings.TrimRight(strings.TrimSpace(brand.Endpoint(server, "--server")), "/")
+	if err := brand.CheckURL(server); err != nil {
+		return nil, fmt.Errorf("--server: %w", err)
+	}
 	if server == "" {
 		server = brand.URL(tea.DefaultServer)
 	}

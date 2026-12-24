@@ -130,6 +130,10 @@ func runPackageFirewallGo(cmd *cobra.Command, args []string) error {
 	if proxyURL == "" {
 		proxyURL = brand.URL(packageFirewallDefaultProxy)
 	}
+	proxyURL = brand.Endpoint(proxyURL, "--proxy-url")
+	if err := brand.CheckURL(proxyURL); err != nil {
+		return fmt.Errorf("--proxy-url: %w", err)
+	}
 	proxyHost, err := parseProxyHost(proxyURL)
 	if err != nil {
 		return err
@@ -200,6 +204,10 @@ func runPackageFirewallGoDev(cmd *cobra.Command, args []string) error {
 	if proxyURL == "" {
 		proxyURL = brand.URL(packageFirewallDefaultProxy)
 	}
+	proxyURL = brand.Endpoint(proxyURL, "--proxy-url")
+	if err := brand.CheckURL(proxyURL); err != nil {
+		return fmt.Errorf("--proxy-url: %w", err)
+	}
 	proxyHost, err := parseProxyHost(proxyURL)
 	if err != nil {
 		return err
@@ -261,6 +269,10 @@ func runPackageFirewallEcosystem(cmd *cobra.Command, eco pfw.Ecosystem) error {
 	proxyURL := strings.TrimSpace(packageFirewallProxyURL)
 	if proxyURL == "" {
 		proxyURL = brand.URL(packageFirewallDefaultProxy)
+	}
+	proxyURL = brand.Endpoint(proxyURL, "--proxy-url")
+	if err := brand.CheckURL(proxyURL); err != nil {
+		return fmt.Errorf("--proxy-url: %w", err)
 	}
 	proxyHost, err := parseProxyHost(proxyURL)
 	if err != nil {
@@ -373,7 +385,7 @@ func packageFirewallAPIKey(baseURL string) (orgID, apiKey, source string, err er
 	case auth.SigV4:
 		client := vdb.NewClientFromCredentials(creds)
 		if baseURL != "" {
-			client.BaseURL = baseURL
+			client.BaseURL = brand.Endpoint(baseURL, "--base-url")
 		}
 		client.APIVersion = "/v2"
 		resp, err := client.GetDerivedAPIKey()
@@ -389,7 +401,7 @@ func packageFirewallAPIKey(baseURL string) (orgID, apiKey, source string, err er
 func verifyPackageFirewallDirect(baseURL string, creds *auth.Credentials) error {
 	client := vdb.NewClientFromCredentials(creds)
 	if baseURL != "" {
-		client.BaseURL = baseURL
+		client.BaseURL = brand.Endpoint(baseURL, "--base-url")
 	}
 	return client.VerifyAuth()
 }

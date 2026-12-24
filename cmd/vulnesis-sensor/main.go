@@ -616,6 +616,10 @@ func siemForwarder(o *options) (*siem.Forwarder, error) {
 	if endpoint == "" {
 		endpoint = brand.URL(siem.DefaultURL)
 	}
+	endpoint = brand.Endpoint(endpoint, "the Guardian address")
+	if err := brand.CheckURL(endpoint); err != nil {
+		return nil, err
+	}
 	u, err := url.Parse(endpoint)
 	if err != nil || u.Host == "" || (u.Scheme != "https" && !(u.Scheme == "http" && isLoopback(u.Hostname()))) {
 		return nil, fmt.Errorf("--siem-url must be an https URL such as %s", brand.URL(siem.DefaultURL))

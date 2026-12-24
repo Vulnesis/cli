@@ -8,7 +8,7 @@ import (
 func opts() ConfigOptions {
 	return ConfigOptions{
 		HomeDir:  "/home/test",
-		ProxyURL: "https://packages.vulnetix.com",
+		ProxyURL: "https://packages.vulnes.is",
 		OrgID:    "org-123",
 		APIKey:   "secret",
 	}
@@ -30,8 +30,8 @@ func TestNPMConfig(t *testing.T) {
 		t.Fatalf("path = %q", files[0].Path)
 	}
 	for _, want := range []string{
-		"registry=https://packages.vulnetix.com/npm/",
-		"//packages.vulnetix.com/npm/:_auth=b3JnLTEyMzpzZWNyZXQ=",
+		"registry=https://packages.vulnes.is/npm/",
+		"//packages.vulnes.is/npm/:_auth=b3JnLTEyMzpzZWNyZXQ=",
 	} {
 		if !strings.Contains(files[0].Content, want) {
 			t.Errorf("npm config missing %q:\n%s", want, files[0].Content)
@@ -42,8 +42,8 @@ func TestNPMConfig(t *testing.T) {
 		t.Fatalf("yarn berry path = %q", files[1].Path)
 	}
 	for _, want := range []string{
-		`npmRegistryServer: "https://packages.vulnetix.com/npm/"`,
-		`  "//packages.vulnetix.com/npm/":`,
+		`npmRegistryServer: "https://packages.vulnes.is/npm/"`,
+		`  "//packages.vulnes.is/npm/":`,
 		"    npmAlwaysAuth: true",
 		`    npmAuthIdent: "org-123:secret"`,
 	} {
@@ -67,7 +67,7 @@ func TestPyPIConfig(t *testing.T) {
 	if files[0].Path != "/home/test/.config/pip/pip.conf" {
 		t.Fatalf("pip path = %q", files[0].Path)
 	}
-	want := "index-url = https://org-123:secret@packages.vulnetix.com/pypi/simple/"
+	want := "index-url = https://org-123:secret@packages.vulnes.is/pypi/simple/"
 	if !strings.Contains(files[0].Content, want) {
 		t.Errorf("pypi config missing %q:\n%s", want, files[0].Content)
 	}
@@ -77,7 +77,7 @@ func TestPyPIConfig(t *testing.T) {
 	}
 	for _, want := range []string{
 		"[[index]]",
-		`url = "https://org-123:secret@packages.vulnetix.com/pypi/simple/"`,
+		`url = "https://org-123:secret@packages.vulnes.is/pypi/simple/"`,
 		"default = true",
 	} {
 		if !strings.Contains(files[1].Content, want) {
@@ -96,7 +96,7 @@ func TestMavenConfig(t *testing.T) {
 		"<id>vulnetix-package-firewall</id>",
 		"<username>org-123</username>",
 		"<password>secret</password>",
-		"<url>https://packages.vulnetix.com/maven/</url>",
+		"<url>https://packages.vulnes.is/maven/</url>",
 	} {
 		if !strings.Contains(files[0].Content, want) {
 			t.Errorf("maven config missing %q:\n%s", want, files[0].Content)
@@ -113,7 +113,7 @@ func TestHexConfig(t *testing.T) {
 	if files[0].Path != "/home/test/.config/vulnetix/package-firewall/hex.env" {
 		t.Fatalf("path = %q", files[0].Path)
 	}
-	if want := `export HEX_MIRROR="https://org-123:secret@packages.vulnetix.com/hex"`; !strings.Contains(files[0].Content, want) {
+	if want := `export HEX_MIRROR="https://org-123:secret@packages.vulnes.is/hex"`; !strings.Contains(files[0].Content, want) {
 		t.Errorf("hex config missing %q:\n%s", want, files[0].Content)
 	}
 }
@@ -132,7 +132,7 @@ func TestConanConfig(t *testing.T) {
 	}
 	for _, want := range []string{
 		`"name": "vulnetix"`,
-		`"url": "https://packages.vulnetix.com/conan"`,
+		`"url": "https://packages.vulnes.is/conan"`,
 		`"name": "conancenter"`,
 		`"disabled": true`,
 	} {
@@ -164,7 +164,7 @@ func TestCRANConfig(t *testing.T) {
 		t.Fatalf("path = %q", files[0].Path)
 	}
 	for _, want := range []string{
-		`options(repos = c(CRAN = "https://org-123:secret@packages.vulnetix.com/cran"))`,
+		`options(repos = c(CRAN = "https://org-123:secret@packages.vulnes.is/cran"))`,
 		`options(download.file.method = "libcurl")`,
 	} {
 		if !strings.Contains(files[0].Content, want) {
@@ -185,7 +185,7 @@ func TestHelmConfig(t *testing.T) {
 	for _, want := range []string{
 		"apiVersion: v1",
 		"- name: vulnetix",
-		`  url: "https://packages.vulnetix.com/helm"`,
+		`  url: "https://packages.vulnes.is/helm"`,
 		`  username: "org-123"`,
 		`  password: "secret"`,
 		"  pass_credentials_all: true",
@@ -205,7 +205,7 @@ func TestCargoConfigHasCredentials(t *testing.T) {
 	if len(files) != 2 {
 		t.Fatalf("cargo files = %d, want 2 (config + credentials)", len(files))
 	}
-	if !strings.Contains(files[0].Content, `registry = "sparse+https://packages.vulnetix.com/cargo/"`) {
+	if !strings.Contains(files[0].Content, `registry = "sparse+https://packages.vulnes.is/cargo/"`) {
 		t.Errorf("cargo config.toml missing sparse source:\n%s", files[0].Content)
 	}
 	if files[1].Path != "/home/test/.cargo/credentials.toml" {
@@ -223,7 +223,7 @@ func TestGemConfigHasAuth(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "https://org-123:secret@packages.vulnetix.com/gem/"; !strings.Contains(files[0].Content, want) {
+	if want := "https://org-123:secret@packages.vulnes.is/gem/"; !strings.Contains(files[0].Content, want) {
 		t.Errorf("gem source missing embedded credentials %q:\n%s", want, files[0].Content)
 	}
 }
@@ -245,7 +245,7 @@ func TestComposerWritesAuthJSON(t *testing.T) {
 	if files[1].Path != "/home/test/.composer/auth.json" {
 		t.Fatalf("auth path = %q", files[1].Path)
 	}
-	for _, want := range []string{`"http-basic"`, `"packages.vulnetix.com"`, `"username": "org-123"`, `"password": "secret"`} {
+	for _, want := range []string{`"http-basic"`, `"packages.vulnes.is"`, `"username": "org-123"`, `"password": "secret"`} {
 		if !strings.Contains(files[1].Content, want) {
 			t.Errorf("auth.json missing %q:\n%s", want, files[1].Content)
 		}
@@ -265,7 +265,7 @@ func TestPubWritesBearerToken(t *testing.T) {
 		t.Fatalf("pub-tokens path = %q", files[1].Path)
 	}
 	// base64("org-123:secret") == "b3JnLTEyMzpzZWNyZXQ="
-	for _, want := range []string{`"url": "https://packages.vulnetix.com/pub"`, `"token": "b3JnLTEyMzpzZWNyZXQ="`} {
+	for _, want := range []string{`"url": "https://packages.vulnes.is/pub"`, `"token": "b3JnLTEyMzpzZWNyZXQ="`} {
 		if !strings.Contains(files[1].Content, want) {
 			t.Errorf("pub-tokens.json missing %q:\n%s", want, files[1].Content)
 		}
@@ -308,8 +308,8 @@ func TestAURConfig(t *testing.T) {
 	}
 	for _, want := range []string{
 		"[options]",
-		"AurUrl = https://org-123:secret@packages.vulnetix.com/aur",
-		"AurRpcUrl = https://org-123:secret@packages.vulnetix.com/aur/rpc",
+		"AurUrl = https://org-123:secret@packages.vulnes.is/aur",
+		"AurRpcUrl = https://org-123:secret@packages.vulnes.is/aur/rpc",
 	} {
 		if !strings.Contains(paruFromScratch, want) {
 			t.Errorf("paru.conf missing %q:\n%s", want, paruFromScratch)
@@ -327,8 +327,8 @@ func TestAURConfig(t *testing.T) {
 		"BottomUp",
 		"[bin]",
 		"Sudo = doas",
-		"AurUrl = https://org-123:secret@packages.vulnetix.com/aur",
-		"AurRpcUrl = https://org-123:secret@packages.vulnetix.com/aur/rpc",
+		"AurUrl = https://org-123:secret@packages.vulnes.is/aur",
+		"AurRpcUrl = https://org-123:secret@packages.vulnes.is/aur/rpc",
 	} {
 		if !strings.Contains(merged, want) {
 			t.Errorf("merged paru.conf missing %q:\n%s", want, merged)
@@ -351,8 +351,8 @@ func TestAURConfig(t *testing.T) {
 	}
 	for _, want := range []string{
 		`"buildDir": "/tmp/yay"`,
-		`"aururl": "https://org-123:secret@packages.vulnetix.com/aur"`,
-		`"aurrpcurl": "https://org-123:secret@packages.vulnetix.com/aur/rpc"`,
+		`"aururl": "https://org-123:secret@packages.vulnes.is/aur"`,
+		`"aurrpcurl": "https://org-123:secret@packages.vulnes.is/aur/rpc"`,
 	} {
 		if !strings.Contains(yayMerged, want) {
 			t.Errorf("merged yay config missing %q:\n%s", want, yayMerged)
@@ -363,7 +363,7 @@ func TestAURConfig(t *testing.T) {
 	if files[2].Path != "/home/test/.config/vulnetix/package-firewall/arch-mirrorlist" {
 		t.Fatalf("mirrorlist path = %q", files[2].Path)
 	}
-	want := "Server = https://org-123:secret@packages.vulnetix.com/arch/$repo/os/$arch"
+	want := "Server = https://org-123:secret@packages.vulnes.is/arch/$repo/os/$arch"
 	if !strings.Contains(files[2].Content, want) {
 		t.Errorf("mirrorlist missing %q:\n%s", want, files[2].Content)
 	}
@@ -374,7 +374,7 @@ func TestAURConfig(t *testing.T) {
 	}
 	for _, want := range []string{
 		"[core]", "[extra]", "[multilib]",
-		"Server = https://org-123:secret@packages.vulnetix.com/arch/$repo/os/$arch",
+		"Server = https://org-123:secret@packages.vulnes.is/arch/$repo/os/$arch",
 	} {
 		if !strings.Contains(files[3].Content, want) {
 			t.Errorf("pacman.conf missing %q:\n%s", want, files[3].Content)
@@ -386,7 +386,7 @@ func TestHomebrewConfig(t *testing.T) {
 	eco, _ := ByCommand("homebrew")
 	files, err := ConfigFiles(eco, ConfigOptions{
 		HomeDir:  "/home/test",
-		ProxyURL: "https://packages.vulnetix.com",
+		ProxyURL: "https://packages.vulnes.is",
 		OrgID:    "org-123",
 		APIKey:   "secret",
 	})
@@ -400,8 +400,8 @@ func TestHomebrewConfig(t *testing.T) {
 		t.Errorf("path = %q", files[0].Path)
 	}
 	for _, want := range []string{
-		"HOMEBREW_API_DOMAIN=\"https://org-123:secret@packages.vulnetix.com/homebrew/api\"",
-		"HOMEBREW_ARTIFACT_DOMAIN=\"https://org-123:secret@packages.vulnetix.com/homebrew-bottle\"",
+		"HOMEBREW_API_DOMAIN=\"https://org-123:secret@packages.vulnes.is/homebrew/api\"",
+		"HOMEBREW_ARTIFACT_DOMAIN=\"https://org-123:secret@packages.vulnes.is/homebrew-bottle\"",
 		"HOMEBREW_ARTIFACT_DOMAIN_NO_FALLBACK=\"1\"",
 	} {
 		if !strings.Contains(files[0].Content, want) {

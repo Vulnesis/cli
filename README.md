@@ -187,13 +187,14 @@ without a message: a job that still sets them runs in community mode and saves n
 
 ### Brand selection
 
-The CLI talks to Vulnesis (`vulnes.is`). `VULNESIS_BRAND=vulnetix` (case-insensitive) points every
-default endpoint and printed link at the retired `vulnetix.com` hosts, which only redirect. Unset,
-empty or any other value is Vulnesis.
+The CLI talks to Vulnesis (`vulnes.is`), and every default endpoint and printed link is a
+`vulnes.is` host. `VULNESIS_BRAND` selects a display name only and never changes a host.
 
-The Package Firewall netrc machine follows the brand (`packages.vulnes.is`). Explicit overrides
+The Package Firewall netrc machine is `packages.vulnes.is`. Explicit overrides
 (`--base-url`, `--proxy-url`, `--gateway-url`, `--server`, `VULNESIS_API_URL`, `VULNESIS_WEB_URL`,
-`VULNESIS_SIEM_URL`, `VULNESIS_ENDPOINT`) still win over the brand's default. Identifiers are not
+`VULNESIS_SIEM_URL`, `VULNESIS_ENDPOINT`) win over the defaults. In one of them,
+an earlier `vulnetix.com` address is replaced by its `vulnes.is` address, with a note to update it.
+An earlier `vulnetix.app` address is refused. Identifiers are not
 rebranded: config `apiVersion: vulnetix.com/v1`, TEI identifiers, schema `$id`s, SPDX namespaces,
 SARIF tool names stay as they are. The command is `vulnesis`.
 

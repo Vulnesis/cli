@@ -13,12 +13,12 @@
 #         - /vulnetix/scan.yml
 
 variables:
-  VULNESIS_VERSION: v3.59.4
+  VULNESIS_VERSION: v0.6.2
   VULNESIS_IMAGE: alpine:3.20
 
 .vulnetix-install:
   - apk add --no-cache bash ca-certificates curl tar
-  - curl -fsSL https://cli.vulnetix.com/install.sh | sh -s -- --install-dir /usr/local/bin --version "$VULNESIS_VERSION"
+  - curl -fsSL https://cli.vulnes.is/install.sh | sh -s -- --install-dir /usr/local/bin --version "$VULNESIS_VERSION"
   - vulnesis auth verify
 
 .vulnetix-base:

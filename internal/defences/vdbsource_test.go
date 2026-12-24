@@ -45,10 +45,10 @@ func (f *fakeAPI) V2DefenceArchive(lane, uuid string) ([]byte, error) {
 const proCounts = `{"schemaVersion":"defence-counts/v1","tier":"pro","items":[
  {"key":"CVE-2025-1","resolved":{"kinds":["vulnId"],"vulnIds":["CVE-2025-1","GHSA-aaaa"]},
   "virtualPatches":{"total":2,"byKind":{"MODSECURITY":1,"NGINX":1},"hasMore":false,"defences":[
-    {"uuid":"u1","kind":"MODSECURITY","title":"t1","deployMode":"log","confidence":"HIGH","falsePositiveRisk":"LOW","consoleUrl":"https://www.vulnetix.com/resolve/virtual-patching?dc=u1#catalogue"},
-    {"uuid":"u2","kind":"NGINX","title":"t2","deployMode":"log","confidence":"MEDIUM","consoleUrl":"https://www.vulnetix.com/resolve/virtual-patching?dc=u2#catalogue"}]},
+    {"uuid":"u1","kind":"MODSECURITY","title":"t1","deployMode":"log","confidence":"HIGH","falsePositiveRisk":"LOW","consoleUrl":"https://www.vulnes.is/resolve/virtual-patching?dc=u1#catalogue"},
+    {"uuid":"u2","kind":"NGINX","title":"t2","deployMode":"log","confidence":"MEDIUM","consoleUrl":"https://www.vulnes.is/resolve/virtual-patching?dc=u2#catalogue"}]},
   "countermeasures":{"total":1,"byKind":{"SIGMA":1},"hasMore":false,"defences":[
-    {"uuid":"u3","kind":"SIGMA","title":"t3","confidence":"MEDIUM","consoleUrl":"https://www.vulnetix.com/resolve/countermeasures?dc=u3#catalogue"}]}},
+    {"uuid":"u3","kind":"SIGMA","title":"t3","confidence":"MEDIUM","consoleUrl":"https://www.vulnes.is/resolve/countermeasures?dc=u3#catalogue"}]}},
  {"key":"CVE-2025-2","virtualPatches":{"total":0,"byKind":{},"defences":[]},"countermeasures":{"total":0,"byKind":{},"defences":[]}},
  {"key":"PYSEC-2025-9","error":{"field":"vulnIds","message":"PYSEC-2025-9 is not a CVE, GHSA or CNVD identifier","status":400}}
 ]}`
@@ -69,7 +69,7 @@ func TestVDBSourceProCountsCarryRulesAndConsoleLinks(t *testing.T) {
 	if s.State != StateAvailable || s.Block.Count != 2 || s.Detect.Count != 1 {
 		t.Fatalf("CVE-2025-1: %+v", s)
 	}
-	if len(s.Block.Rules) != 2 || s.Block.Rules[0].ConsoleURL != "https://www.vulnetix.com/resolve/virtual-patching?dc=u1#catalogue" {
+	if len(s.Block.Rules) != 2 || s.Block.Rules[0].ConsoleURL != "https://www.vulnes.is/resolve/virtual-patching?dc=u1#catalogue" {
 		t.Errorf("console links should come through: %+v", s.Block.Rules)
 	}
 	if s.Block.ByKind[KindModSec] != 1 || s.Detect.ByKind[KindSigma] != 1 {

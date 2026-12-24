@@ -17,6 +17,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/vulnesis/cli/internal/scan"
 	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
 	"github.com/vulnesis/cli/pkg/vdb"
 )
 
@@ -61,7 +62,7 @@ func applyOrgQualityGate(cmd *cobra.Command, p qualityGateOverridePointers) {
 	client.APIVersion = "/v2"
 	if f := cmd.Flags().Lookup("base-url"); f != nil {
 		if baseURL, _ := cmd.Flags().GetString("base-url"); baseURL != "" {
-			client.BaseURL = baseURL
+			client.BaseURL = brand.Endpoint(baseURL, "--base-url")
 		}
 	}
 

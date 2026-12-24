@@ -31,7 +31,7 @@ func TestSharedTransportUsesProxyFromEnvironment(t *testing.T) {
 
 // The behaviour the fix buys, asserted on the uncached resolver.
 func TestProxyEnvironmentSemantics(t *testing.T) {
-	const target = "https://api.vdb.vulnetix.com/v2/kev"
+	const target = "https://api-vdb.vulnes.is/v2/kev"
 
 	tests := []struct {
 		name      string
@@ -40,7 +40,7 @@ func TestProxyEnvironmentSemantics(t *testing.T) {
 		wantProxy string
 	}{
 		{name: "HTTPS_PROXY is honoured", httpsuck: "http://proxy.example.com:8080", wantProxy: "proxy.example.com:8080"},
-		{name: "NO_PROXY exempts the host", httpsuck: "http://proxy.example.com:8080", noProxy: "api.vdb.vulnetix.com"},
+		{name: "NO_PROXY exempts the host", httpsuck: "http://proxy.example.com:8080", noProxy: "api-vdb.vulnes.is"},
 		{name: "no proxy configured", httpsuck: ""},
 	}
 

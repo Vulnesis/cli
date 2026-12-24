@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 func TestDetectFormat_ByFileName(t *testing.T) {
@@ -147,7 +149,7 @@ func TestNewClient(t *testing.T) {
 	}
 
 	c2 := NewClient("", nil)
-	if c2.BaseURL != DefaultBaseURL {
+	if c2.BaseURL != brand.URL(DefaultBaseURL) {
 		t.Errorf("expected default URL, got %q", c2.BaseURL)
 	}
 }

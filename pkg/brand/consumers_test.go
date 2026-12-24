@@ -1,6 +1,10 @@
 package brand_test
 
 import (
+	"context"
+	"io"
+	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/vulnesis/cli/pkg/aifirewall"
@@ -11,15 +15,15 @@ import (
 	"github.com/vulnesis/cli/pkg/vdb"
 )
 
-// TestConsumersFollowBrand checks that the default endpoints of the public
-// packages follow the brand, and stay exactly as they were under Vulnetix.
-func TestConsumersFollowBrand(t *testing.T) {
+// TestConsumersUseVulnesisHosts checks that the default endpoints of the public
+// packages are vulnes.is hosts under either name.
+func TestConsumersUseVulnesisHosts(t *testing.T) {
 	cases := []struct {
 		brand                              brand.Brand
 		vdbBase, machine, gateway, teaRoot string
 		firewall                           string
 	}{
-		{brand.Vulnetix, "https://api.vdb.vulnetix.com", "packages.vulnetix.com", "guardrails.vulnetix.com", "https://www.vulnetix.com/tea/v1.0.0", "https://packages.vulnetix.com/npm"},
+		{brand.Vulnetix, "https://api-vdb.vulnes.is", "packages.vulnes.is", "guardrails.vulnes.is", "https://www.vulnes.is/tea/v1.0.0", "https://packages.vulnes.is/npm"},
 		{brand.Vulnesis, "https://api-vdb.vulnes.is", "packages.vulnes.is", "guardrails.vulnes.is", "https://www.vulnes.is/tea/v1.0.0", "https://packages.vulnes.is/npm"},
 	}
 	for _, c := range cases {
@@ -52,3 +56,52 @@ func TestConsumersFollowBrand(t *testing.T) {
 		})
 	}
 }
+
+// TestFormerAddressesGetNoCredential points each client at an address on an
+// earlier domain: vulnetix.com becomes the vulnes.is host, vulnetix.app is
+// refused before anything is sent.
+func TestFormerAddressesGetNoCredential(t *testing.T) {
+	var hosts []string
+	rt := roundTrip(func(r *http.Request) (*http.Response, error) {
+		hosts = append(hosts, r.URL.Host)
+		return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader("{}")), Request: r}, nil
+	})
+	creds := &auth.Credentials{OrgID: "org", APIKey: "key", Method: auth.DirectAPIKey}
+
+	c := tea.New("https://www.vulnetix.com/tea/v1.0.0", creds)
+	c.HTTP = &http.Client{Transport: rt}
+	if err := c.Do(context.Background(), http.MethodGet, "/x", nil, nil, nil); err != nil || strings.Join(hosts, ",") != "www.vulnes.is" {
+		t.Errorf("tea: hosts %v, err %v", hosts, err)
+	}
+	hosts = nil
+	c = tea.New("https://www.vulnetix.app/tea", creds)
+	c.HTTP = &http.Client{Transport: rt}
+	if err := c.Do(context.Background(), http.MethodGet, "/x", nil, nil, nil); err == nil || len(hosts) != 0 {
+		t.Errorf("tea: an earlier address was called: hosts %v, err %v", hosts, err)
+	}
+
+	for _, base := range []string{"https://api.vdb.vulnetix.com", "https://api.vulnetix.app"} {
+		hosts = nil
+		v := vdb.NewClientFromCredentials(creds)
+		v.BaseURL, v.HTTPClient = base, &http.Client{Transport: rt}
+		if err := v.VerifyAuth(); err == nil || len(hosts) != 0 {
+			t.Errorf("vdb %s: hosts %v, err %v", base, hosts, err)
+		}
+	}
+	if got, err := vdb.ValidateBaseURL("https://api.vdb.vulnetix.com/v1"); err != nil || got != "https://api-vdb.vulnes.is" {
+		t.Errorf("ValidateBaseURL = %q, %v", got, err)
+	}
+	if got, err := vdb.ValidateBaseURL("https://api.vulnetix.app"); err == nil {
+		t.Errorf("ValidateBaseURL accepted %q", got)
+	}
+
+	hosts = nil
+	vault := aifirewall.VaultClient{BaseURL: "https://www.vulnetix.com", Authorization: "ApiKey org:key", HTTP: &http.Client{Transport: rt}}
+	if _, err := vault.Entries(context.Background()); err == nil || len(hosts) != 0 {
+		t.Errorf("vault: hosts %v, err %v", hosts, err)
+	}
+}
+
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }

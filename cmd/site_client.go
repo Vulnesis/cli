@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/vulnesis/cli/pkg/auth"
+
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 // siteClient calls the Vulnetix console's site API (/api/site/v1/*), which
@@ -124,6 +126,9 @@ func (c *siteClient) doStatus(ctx context.Context, method, path string, query ur
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", "vulnetix-cli/"+version)
 	if c.Auth.Header != "" {
+		if err := brand.CheckHost(req.URL.Host); err != nil {
+			return nil, nil, 0, err
+		}
 		req.Header.Set("Authorization", c.Auth.Header)
 	}
 	resp, err := c.HTTP.Do(req)

@@ -19,6 +19,7 @@ import (
 
 	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
 	"github.com/vulnesis/cli/pkg/cache"
 	"github.com/vulnesis/cli/pkg/tty"
 )
@@ -364,6 +365,9 @@ func (c *Client) GetDerivedAPIKey() (*APIKeyResponse, error) {
 
 // signRequest signs an HTTP request using AWS Signature Version 4 (SHA-512)
 func (c *Client) signRequest(req *http.Request, path, body string) error {
+	if err := brand.CheckHost(req.URL.Host); err != nil {
+		return err
+	}
 	now := time.Now().UTC()
 	amzDate := now.Format("20060102T150405Z")
 	dateStamp := now.Format("20060102")
@@ -416,6 +420,9 @@ func (c *Client) signRequest(req *http.Request, path, body string) error {
 
 // addAuthHeader resolves the authorization header and sets it on the request.
 func (c *Client) addAuthHeader(req *http.Request) error {
+	if err := brand.CheckHost(req.URL.Host); err != nil {
+		return err
+	}
 	switch c.AuthMethod {
 	case auth.Token:
 		req.Header.Set("Authorization", "Bearer "+c.Token)

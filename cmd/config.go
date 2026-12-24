@@ -13,6 +13,7 @@ import (
 	"github.com/vulnesis/cli/internal/display"
 	autofix "github.com/vulnesis/cli/internal/fix"
 	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
 	"github.com/vulnesis/cli/pkg/vdb"
 )
 
@@ -192,7 +193,7 @@ func newPackageFirewallConfigClient(cmd *cobra.Command) (*vdb.Client, error) {
 	}
 	baseURL, _ := cmd.Flags().GetString("base-url")
 	if baseURL != "" {
-		client.BaseURL = baseURL
+		client.BaseURL = brand.Endpoint(baseURL, "--base-url")
 	}
 	return client, nil
 }

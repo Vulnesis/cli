@@ -150,7 +150,7 @@ func TestSIEMForwarderFlags(t *testing.T) {
 	}
 
 	f, err := siemForwarder(parse("--forward", "siem", "--siem-token", "gdn_flag", "--dns-listen", ":53"))
-	if err != nil || f.Token != "gdn_flag" || f.URL != "https://ingest.vulnetix.com/v1/ingest/events" {
+	if err != nil || f.Token != "gdn_flag" || f.URL != "https://ingest.vulnes.is/v1/ingest/events" {
 		t.Fatalf("flag token = %+v %v", f, err)
 	}
 

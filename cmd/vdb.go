@@ -26,6 +26,7 @@ import (
 	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/purl"
 	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
 	"github.com/vulnesis/cli/pkg/cache"
 	"github.com/vulnesis/cli/pkg/tty"
 	"github.com/vulnesis/cli/pkg/vdb"
@@ -820,7 +821,7 @@ Examples:
 		}
 
 		// No credentials — use direct HTTP GET (spec is public)
-		baseURL := vdbBaseURL
+		baseURL := brand.Endpoint(vdbBaseURL, "--base-url")
 		if baseURL == "" {
 			baseURL = vdb.BaseURL()
 		}
@@ -983,12 +984,12 @@ func newVDBClient() *vdb.Client {
 	if vdbCreds != nil {
 		client = vdb.NewClientFromCredentials(vdbCreds)
 		if vdbBaseURL != "" {
-			client.BaseURL = vdbBaseURL
+			client.BaseURL = brand.Endpoint(vdbBaseURL, "--base-url")
 		}
 	} else {
 		client = vdb.NewClient(vdbOrgID, vdbSecretKey)
 		if vdbBaseURL != "" {
-			client.BaseURL = vdbBaseURL
+			client.BaseURL = brand.Endpoint(vdbBaseURL, "--base-url")
 		}
 	}
 	if vdbAPIVersion != "" {

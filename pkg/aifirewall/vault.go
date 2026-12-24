@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 // The secrets vault holds the org's provider keys and decides which API key
@@ -87,6 +89,9 @@ func (c VaultClient) do(ctx context.Context, method, path string, body, out any)
 	}
 	req, err := http.NewRequestWithContext(ctx, method, strings.TrimRight(c.BaseURL, "/")+"/api/site/v1/vault"+path, rd)
 	if err != nil {
+		return err
+	}
+	if err := brand.CheckHost(req.URL.Host); err != nil {
 		return err
 	}
 	req.Header.Set("Authorization", c.Authorization)
