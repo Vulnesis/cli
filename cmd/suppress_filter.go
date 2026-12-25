@@ -301,14 +301,19 @@ func warnUnnamedMalware(w io.Writer, findings []malscanFinding) {
 
 // shellWord quotes s for a POSIX shell. The value and the path come from a scanned package, so
 // they must not act when somebody copies the command, or change the terminal.
-func shellWord(s string) string {
-	s = strings.Map(func(r rune) rune {
+// printable is s without what a terminal would act on.
+func printable(s string) string {
+	return strings.Map(func(r rune) rune {
 		if unicode.IsPrint(r) {
 			return r
 		}
 
 		return '\uFFFD'
 	}, s)
+}
+
+func shellWord(s string) string {
+	s = printable(s)
 	if s != "" && !strings.ContainsFunc(s, func(r rune) bool {
 		return !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || strings.ContainsRune("-_./:@%+=,", r))
 	}) && !strings.HasPrefix(s, "-") {

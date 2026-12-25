@@ -65,7 +65,13 @@ is also never shown in the Vulnesis console.`,
 var suppressAddCmd = &cobra.Command{
 	Use:   "add",
 	Short: "Add a suppression rule",
-	RunE:  runSuppressAdd,
+	Long: `Add a suppression rule.
+
+A rule for malware has to name the finding: --rule with --value (the matched indicator), or the
+fingerprint of the finding. The scanner reports only the first matching line of a rule in a file,
+so when that line is ignored, a later line of the same rule in the same file is not shown. Read the
+whole file before you ignore a finding.`,
+	RunE: runSuppressAdd,
 }
 
 var suppressListCmd = &cobra.Command{
@@ -125,9 +131,10 @@ func runSuppressAdd(cmd *cobra.Command, _ []string) error {
 	if err != nil {
 		return err
 	}
-	if category == suppress.CategoryMalware && strings.TrimSpace(findingID) == "" &&
-		(strings.TrimSpace(targetValue) == "" || (strings.TrimSpace(ruleID) == "" && !malscanFingerprint.MatchString(targetValue))) {
-		return fmt.Errorf("a malware rule has to name the finding: give --rule and --value with the matched indicator, or --value with the fingerprint")
+	if category == suppress.CategoryMalware {
+		if err := validateMalwareRule(ruleID, findingID, targetValue, scope); err != nil {
+			return err
+		}
 	}
 	if err := validateLineRange(lineRange); err != nil {
 		return err
@@ -301,6 +308,21 @@ func normalizeSuppressCategory(c string) (string, error) {
 		return c, nil
 	}
 	return "", fmt.Errorf("invalid --category %q: must be one of %s", c, strings.Join(suppressCategories, ", "))
+}
+
+// validateMalwareRule refuses a malware rule that names no finding.
+func validateMalwareRule(ruleID, findingID, value, scope string) error {
+	finding, value := strings.TrimSpace(findingID), strings.TrimSpace(value)
+	switch {
+	case finding != "" && !malscanFingerprint.MatchString(finding):
+		return fmt.Errorf("--finding takes the fingerprint of a malware finding; for a matched indicator give --rule and --value")
+	case finding != "" && value == "" && scope == suppressScopeOrg:
+		return fmt.Errorf("an organisation rule for malware needs --value: give the fingerprint there")
+	case finding == "" && (value == "" || strings.TrimSpace(ruleID) == "" && !malscanFingerprint.MatchString(value)):
+		return fmt.Errorf("a malware rule has to name the finding: give --rule and --value with the matched indicator, or --value with the fingerprint")
+	}
+
+	return nil
 }
 
 // malscanFingerprint is what fingerprint() makes.

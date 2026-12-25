@@ -1,6 +1,8 @@
 package cmd
 
 import (
+	"encoding/json"
+	"github.com/vulnesis/cli/internal/suppress"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -175,8 +177,16 @@ func TestClearsAndIgnoreRulesReachTheVerdict(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(tc.blockedOn) == 0 && strings.Contains(string(sarif), "docs.example") {
-				t.Error("the report still carries the dropped finding")
+			var doc struct {
+				Runs []struct{ Results []map[string]any }
+			}
+			if err := json.Unmarshal(sarif, &doc); err != nil {
+				t.Fatal(err)
+			}
+			for _, r := range doc.Runs[0].Results {
+				if text, _ := json.Marshal(r); len(tc.blockedOn) == 0 && r["suppressions"] == nil && strings.Contains(string(text), "docs.example") {
+					t.Errorf("the report still counts the dropped finding: %s", text)
+				}
 			}
 		})
 	}
@@ -334,5 +344,65 @@ func TestClearedFindingWithoutWritableMemory(t *testing.T) {
 	finishMalscanForGate(root, nil, res, nil)
 	if len(res.cleared) != 1 {
 		t.Errorf("cleared %d", len(res.cleared))
+	}
+}
+
+// An ignored finding is named, with who ignored it, also one without an indicator.
+func TestIgnoredFindingsAreListed(t *testing.T) {
+	f := malscanFinding{RuleID: "P-CURL-PIPE", File: "a\x1b[2J/package.json", StartLine: 3, Fingerprint: "fp"}
+	cleared := []clearedMalscanFinding{ignoredByRule(f, suppress.Rule{Type: "risk_accepted", Reason: "lab\x1b]0;x", Source: suppress.SourceMemory}), ignoredByRule(f, suppress.Rule{Source: suppress.SourceRemote})}
+	var out strings.Builder
+	printIgnored(&out, cleared)
+	for _, want := range []string{"P-CURL-PIPE in ", ":3: repository rule. Ignored by a rule (risk_accepted): lab", "organisation rule."} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("no %q in %q", want, out.String())
+		}
+	}
+	if strings.Contains(out.String(), "\x1b") {
+		t.Errorf("%q", out.String())
+	}
+	res := &malscanResult{cleared: cleared}
+	if listed := malscanJSONView(res)["ignored"].([]map[string]any); len(listed) != 2 || listed[0]["source"] != ignoredByRepository || listed[1]["source"] != ignoredByOrganisation {
+		t.Errorf("%v", listed)
+	}
+	doc, err := buildMalscanSARIFBytes(res, "/x", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sarif struct {
+		Runs []struct {
+			Results []struct {
+				RuleID       string `json:"ruleId"`
+				Suppressions []struct{ Kind string }
+			}
+		}
+	}
+	if err := json.Unmarshal(doc, &sarif); err != nil {
+		t.Fatal(err)
+	}
+	if r := sarif.Runs[0].Results; len(r) != 2 || r[0].RuleID != "P-CURL-PIPE" || len(r[0].Suppressions) != 1 {
+		t.Errorf("%s", doc)
+	}
+}
+
+func TestMalwareRuleNamesAFingerprint(t *testing.T) {
+	const fp = "0123456789abcdef0123456789abcdef"
+	for _, c := range []struct {
+		rule, finding, value, scope string
+		ok                          bool
+	}{
+		{finding: fp, ok: true},
+		{finding: "CVE-2024-1"},
+		{finding: "x", rule: "R", value: "v"},
+		{finding: fp, scope: suppressScopeOrg},
+		{finding: fp, value: fp, scope: suppressScopeOrg, ok: true},
+		{rule: "R", value: "v", ok: true},
+		{value: fp, ok: true},
+		{value: "v"},
+		{rule: "R"},
+	} {
+		if err := validateMalwareRule(c.rule, c.finding, c.value, c.scope); (err == nil) != c.ok {
+			t.Errorf("%+v: %v", c, err)
+		}
 	}
 }

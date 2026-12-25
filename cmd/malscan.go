@@ -386,6 +386,7 @@ func dropMalscanFalsePositives(res *malscanResult, rootPath string, gitCtx *gitc
 			res.cleared = append(res.cleared, ignored...)
 			dropped += len(ignored)
 			fmt.Fprintf(os.Stderr, "  %d malware finding(s) suppressed by ignore rules\n", len(ignored))
+			printIgnored(os.Stderr, ignored)
 		}
 	}
 	cur, unread := fetchMalwareCuration(gitCtx)
@@ -1050,6 +1051,7 @@ func malscanJSONView(res *malscanResult) map[string]any {
 		"filesScanned":   res.FilesScanned,
 		"indicatorCount": res.IndicatorCount,
 		"findings":       findings,
+		"ignored":        ignoredFindings(res.cleared),
 		"iocs":           iocs,
 		"warnings":       res.Warnings,
 		"targets":        res.Targets,

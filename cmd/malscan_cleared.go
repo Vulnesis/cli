@@ -1,8 +1,11 @@
 package cmd
 
 import (
+	"fmt"
+	"io"
 	"os"
 	"sort"
+	"strconv"
 	"time"
 
 	"github.com/vulnesis/cli/internal/memory"
@@ -17,7 +20,15 @@ type clearedMalscanFinding struct {
 	malscanFinding
 	status string // OpenVEX status: not_affected | affected
 	reason string
+	source string // who cleared it: ignoredByRepository, ignoredByOrganisation or ignoredByCuration
 }
+
+// Who cleared a finding. A repository rule comes with the code, so a pull request can bring its own.
+const (
+	ignoredByRepository   = "repository"
+	ignoredByOrganisation = "organisation"
+	ignoredByCuration     = "curation"
+)
 
 // malscanExtracted is the rule id of an indicator that was only taken from a package's text.
 const malscanExtracted = "MALSCAN-DETECT"
@@ -43,13 +54,40 @@ func ignoredByRule(f malscanFinding, r suppress.Rule) clearedMalscanFinding {
 		reason += ": " + r.Reason
 	}
 
-	return clearedMalscanFinding{f, status, reason + ". The file was not changed."}
+	source := ignoredByRepository
+	if r.Source == suppress.SourceRemote {
+		source = ignoredByOrganisation
+	}
+
+	return clearedMalscanFinding{f, status, reason + ". The file was not changed.", source}
 }
 
 func clearedFindings(cleared []clearedMalscanFinding) []malscanFinding {
 	out := make([]malscanFinding, 0, len(cleared))
 	for _, c := range cleared {
 		out = append(out, c.malscanFinding)
+	}
+
+	return out
+}
+
+// printIgnored names each finding that an ignore rule hid. A rule file, a path and a reason are text
+// from the scanned repository, so nothing in them can act in the terminal.
+func printIgnored(w io.Writer, ignored []clearedMalscanFinding) {
+	for _, c := range ignored {
+		where := shellWord(c.File)
+		if c.StartLine > 0 {
+			where += ":" + strconv.Itoa(c.StartLine)
+		}
+		fmt.Fprintf(w, "    %s in %s: %s rule. %s\n", shellWord(c.RuleID), where, c.source, printable(c.reason))
+	}
+}
+
+// ignoredFindings is the cleared findings as the JSON output lists them.
+func ignoredFindings(cleared []clearedMalscanFinding) []map[string]any {
+	out := make([]map[string]any, 0, len(cleared))
+	for _, c := range cleared {
+		out = append(out, map[string]any{"ruleId": c.RuleID, "file": c.File, "line": c.StartLine, "reason": c.reason, "source": c.source, "fingerprint": c.Fingerprint})
 	}
 
 	return out

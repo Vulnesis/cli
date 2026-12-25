@@ -40,7 +40,37 @@ func buildMalscanSARIFBytes(res *malscanResult, root string, gitCtx *gitctx.GitC
 	log := sast.BuildSARIF(sastFindings, rules, version)
 	doc := sarifLogToMap(log)
 	injectMalscanRunProperties(doc, res, root, gitCtx)
+	addIgnoredResults(doc, res.cleared)
 	return json.MarshalIndent(doc, "", "  ")
+}
+
+// addIgnoredResults lists the cleared findings in the run as suppressed results, so the document
+// says what was found and why it does not count.
+func addIgnoredResults(doc map[string]any, cleared []clearedMalscanFinding) {
+	runs, ok := doc["runs"].([]any)
+	if !ok || len(runs) == 0 || len(cleared) == 0 {
+		return
+	}
+	run, ok := runs[0].(map[string]any)
+	if !ok {
+		return
+	}
+	results, _ := run["results"].([]any)
+	for _, c := range cleared {
+		location := map[string]any{"artifactLocation": map[string]any{"uri": c.File}}
+		if c.StartLine > 0 {
+			location["region"] = map[string]any{"startLine": c.StartLine}
+		}
+		results = append(results, map[string]any{
+			"ruleId":              c.RuleID,
+			"level":               c.Level,
+			"message":             map[string]any{"text": malscanMessage(c.malscanFinding)},
+			"locations":           []any{map[string]any{"physicalLocation": location}},
+			"partialFingerprints": map[string]any{"malscan/v1": c.Fingerprint},
+			"suppressions":        []any{map[string]any{"kind": "external", "justification": c.source + ": " + c.reason}},
+		})
+	}
+	run["results"] = results
 }
 
 // malscanToSAST adapts the unified findings into the sast builder's input types.
