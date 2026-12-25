@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"sort"
@@ -18,6 +17,7 @@ import (
 	"time"
 
 	"github.com/vulnesis/cli/internal/ecosystems"
+	"github.com/vulnesis/cli/internal/hostexec"
 )
 
 // sandboxMinBwrap is the oldest bubblewrap a run would accept.
@@ -47,7 +47,7 @@ func installedBwrap() string {
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		out, err := exec.CommandContext(ctx, path, "--version").Output()
+		out, err := hostexec.Probe(ctx, path, "--version").Output()
 		if err != nil {
 			return ""
 		}
