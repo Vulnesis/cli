@@ -1689,6 +1689,8 @@ type CliMalscanResponse struct {
 	IngestionSnapshot *CliIngestionSnapshot `json:"ingestionSnapshot,omitempty"`
 	Findings          []CliFindingResult    `json:"findings,omitempty"`
 	Stats             CliSARIFStats         `json:"stats"`
+	// Notice says why a file of this upload was not analysed. Empty otherwise.
+	Notice string `json:"notice,omitempty"`
 }
 
 // CliMalscan — POST /v2/cli.malscan. Persists a malware ScannerRun + snapshot +
