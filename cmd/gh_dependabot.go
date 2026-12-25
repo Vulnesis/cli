@@ -484,8 +484,10 @@ func runVulnetixTriage(cmd *cobra.Command, args []string) error {
 			if finding.Status != triageVEXStatus && existing != nil && finding.Decision != nil && finding.Decision == existing.Decision {
 				finding.Decision, finding.ActionResponse = nil, "" // the new status replaces the old decision
 			}
+			if finding.Status != triageVEXStatus || triageVEXJustification != "" {
+				finding.Justification = triageVEXJustification
+			}
 			finding.Status = triageVEXStatus
-			finding.Justification = triageVEXJustification
 		}
 
 		findings = append(findings, finding)

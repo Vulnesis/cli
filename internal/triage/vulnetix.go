@@ -478,13 +478,17 @@ func coalesce(a, b string) string {
 }
 
 // keepDecision carries over what a person decided about the finding, and reports whether it
-// did. A decision about an open finding ends when the version data now clears it.
+// did. A decision about an open finding ends when the version data now clears it, and "fixed" ends
+// when the version data says the package is affected: it came back, or was never updated.
 func keepDecision(f *TriageFinding, existing *memory.FindingRecord) bool {
 	if existing == nil || existing.Decision == nil || isDefaultDecision(existing.Decision) {
 		return false
 	}
 	open := func(status string) bool { return status != "not_affected" && status != "fixed" }
 	if open(existing.Status) && !open(f.Status) {
+		return false
+	}
+	if existing.Status == "fixed" && f.Status == "affected" {
 		return false
 	}
 	if existing.Status != "" && existing.Status != "under_investigation" {
