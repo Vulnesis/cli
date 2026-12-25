@@ -17,6 +17,7 @@ import (
 
 	"github.com/Vulnesis/vdb-sca-match/sarif"
 	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/sast"
 	"github.com/vulnesis/cli/pkg/auth"
 	"github.com/vulnesis/cli/pkg/vdb"
@@ -232,6 +233,9 @@ func uploadMalscanTo(res *malscanResult, gitCtx *gitctx.GitContext, w io.Writer)
 			if !silent && resp.Data.IngestionSnapshot.URL != "" {
 				fmt.Fprintf(w, "Malscan snapshot: %s\n", resp.Data.IngestionSnapshot.URL)
 			}
+		}
+		if resp != nil && resp.Data.Notice != "" && !silent {
+			notice.Warnf(w, "%s", resp.Data.Notice)
 		}
 	}
 }
