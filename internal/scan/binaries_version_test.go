@@ -90,6 +90,23 @@ func TestVersionCallsDoNotSeeTheProject(t *testing.T) {
 	}
 }
 
+func TestNoVersionCallsWhenHomeIsTheProject(t *testing.T) {
+	home := t.TempDir()
+	dir := filepath.Join(home, ".vulnesis", "cache", "empty")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if insideAProject(dir) {
+		t.Skip("the temporary folder of this computer lies in a project")
+	}
+	if err := os.WriteFile(filepath.Join(home, "pyproject.toml"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if !insideAProject(dir) {
+		t.Error("the project in the home folder was not seen")
+	}
+}
+
 // standIn is what the symlinks of the test above run.
 func standIn() {
 	if _, err := os.Stat("in-the-project"); err == nil || os.Getenv("MAVEN_OPTS") != "" {
@@ -106,5 +123,12 @@ func TestMain(m *testing.M) {
 	}
 	// No test in this package may write the developer's real version store.
 	binaryVersionDir = ""
-	os.Exit(m.Run())
+	home, err := os.MkdirTemp("", "scan-home-")
+	if err != nil {
+		panic(err)
+	}
+	os.Setenv("HOME", home)
+	code := m.Run()
+	_ = os.RemoveAll(home)
+	os.Exit(code)
 }

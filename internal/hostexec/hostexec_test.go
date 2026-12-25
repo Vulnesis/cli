@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -200,5 +201,66 @@ func TestEveryProgramStartUsesThisPackage(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestMain(m *testing.M) {
+	home, err := os.MkdirTemp("", "hostexec-home-")
+	if err != nil {
+		panic(err)
+	}
+	os.Setenv("HOME", home)
+	code := m.Run()
+	_ = os.RemoveAll(home)
+	os.Exit(code)
+}
+
+// Git LFS reads the repository's config itself, and that can name more programs.
+func TestLFSFilterStaysOnlyWithHarmlessSettings(t *testing.T) {
+	installed := []string{
+		"filter.lfs.clean\ngit-lfs clean -- %f",
+		"filter.lfs.smudge\ngit-lfs smudge -- %f",
+		"filter.lfs.process\ngit-lfs filter-process",
+		"filter.lfs.required\ntrue",
+	}
+	users := map[string][]string{"filter.lfs": installed}
+	for _, tc := range []struct {
+		name        string
+		here, users map[string][]string
+		off         bool
+	}{
+		{"set by the user", map[string][]string{"filter.lfs": installed}, users, false},
+		{"installed in the repository", map[string][]string{"filter.lfs": installed}, nil, false},
+		{"both", map[string][]string{"filter.lfs": append(slices.Clone(installed), installed...)}, users, false},
+		{"usual settings", map[string][]string{"filter.lfs": installed, "lfs": {"lfs.repositoryformatversion\n0", "lfs.https://example.invalid/info/lfs.access\nbasic"}}, users, false},
+		{"other command", map[string][]string{"filter.lfs": append(slices.Clone(installed), "filter.lfs.clean\nother")}, users, true},
+		{"extension", map[string][]string{"filter.lfs": installed, "lfs": {"lfs.extension.own.clean\nother"}}, users, true},
+		{"extension, installed in the repository", map[string][]string{"filter.lfs": installed, "lfs": {"lfs.extension.own.clean\nother"}}, nil, true},
+		{"transfer agent", map[string][]string{"filter.lfs": installed, "lfs": {"lfs.customtransfer.own.path\nother"}}, users, true},
+		{"standalone agent", map[string][]string{"filter.lfs": installed, "lfs": {"lfs.standalonetransferagent\nown"}}, users, true},
+		{"storage", map[string][]string{"filter.lfs": installed, "lfs": {"lfs.storage\n/elsewhere"}}, users, true},
+		{"the user's own extension", map[string][]string{"filter.lfs": installed, "lfs": {"lfs.extension.own.clean\nmine"}}, map[string][]string{"filter.lfs": installed, "lfs": {"lfs.extension.own.clean\nmine"}}, false},
+	} {
+		off, err := switchedOff(tc.here, tc.users)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := slices.Contains(off, "filter.lfs.clean="); got != tc.off {
+			t.Errorf("%s: off is %v, want %v (%q)", tc.name, got, tc.off, off)
+		}
+	}
+}
+
+// The same from a real config: the options only, no filter runs.
+func TestLFSExtensionInTheRepositorySwitchesTheUsersFilterOff(t *testing.T) {
+	dir, _ := repository(t)
+	run(t, dir, "config", "--global", "filter.lfs.clean", "git-lfs clean -- %f")
+	run(t, dir, "config", "lfs.extension.own.clean", "other")
+	off, err := repositoryDrivers(context.Background(), dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(off, "filter.lfs.clean=") {
+		t.Errorf("the filter stays on: %q", off)
 	}
 }

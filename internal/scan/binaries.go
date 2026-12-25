@@ -145,6 +145,7 @@ func ResolvePackageManagerBinaries(presentFiles []string) []ResolvedBinary {
 			Authoritative: authoritative[bin],
 		})
 	}
+	ask := !insideAProject(hostexec.NeutralDir())
 	var wg sync.WaitGroup
 	for i := range out {
 		rb := &out[i]
@@ -159,6 +160,9 @@ func ResolvePackageManagerBinaries(presentFiles []string) []ResolvedBinary {
 			args = []string{"--version"}
 		}
 		rb.VersionCommand = rb.Binary + " " + strings.Join(args, " ")
+		if !ask {
+			continue // found, version unknown
+		}
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -167,6 +171,23 @@ func ResolvePackageManagerBinaries(presentFiles []string) []ResolvedBinary {
 	}
 	wg.Wait()
 	return out
+}
+
+// insideAProject reports whether dir or a folder above it holds a project, as in a CI job
+// whose home folder is the checkout. A tool started there would find the project's settings.
+func insideAProject(dir string) bool {
+	for ; ; dir = filepath.Dir(dir) {
+		entries, _ := os.ReadDir(dir)
+		for _, e := range entries {
+			name := e.Name()
+			if manifestBinaries[name] != nil || lockfileBinary[name] != "" || name == ".git" || name == ".mvn" {
+				return true
+			}
+		}
+		if filepath.Dir(dir) == dir {
+			return false
+		}
+	}
 }
 
 // runBinaryVersion executes `<bin> <args...>` outside the project, whose settings many

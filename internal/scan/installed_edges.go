@@ -302,20 +302,41 @@ func parsePythonMetadata(path string) (name string, deps []string) {
 
 // ── Rust ────────────────────────────────────────────────────────────────────
 
-// populateCargoEdges reads the edges from Cargo.lock. The members of a workspace share the
-// lock file of a folder above them. cargo itself is not asked: it runs what the project's
-// .cargo/config.toml names.
+// populateCargoEdges reads the edges from Cargo.lock. cargo itself is not asked: it runs what
+// the project's .cargo/config.toml names.
 func populateCargoEdges(g *DepGraph, rootPath, relDir string) {
-	for dir := filepath.Clean(relDir); ; dir = filepath.Dir(dir) {
-		if _, err := os.Stat(filepath.Join(rootPath, dir, "Cargo.lock")); err == nil {
-			g.PopulateCargoLockEdges(filepath.Join(rootPath, dir))
-			return
-		}
-		if parent := filepath.Dir(dir); parent == dir {
-			break
-		}
+	dir := cargoLockDir(filepath.Join(rootPath, relDir))
+	if dir == "" {
+		notice.Warnf(os.Stderr, "no Cargo.lock for %s or a workspace above it: the crate's dependency tree is not shown (Cargo.toml is still scanned); cargo generate-lockfile writes one", relDir)
+		return
 	}
-	notice.Warnf(os.Stderr, "no Cargo.lock for %s: the crate's dependency tree is not shown (Cargo.toml is still scanned); cargo generate-lockfile writes one", relDir)
+	g.PopulateCargoLockEdges(dir)
+}
+
+var cargoWorkspace = regexp.MustCompile(`(?m)^\s*\[\s*workspace\s*[\].]`)
+
+// cargoLockDir is the crate's own folder, or the folder of its workspace, which holds the one
+// lock file for all members and can lie above the folder that is scanned. "" is neither.
+func cargoLockDir(crate string) string {
+	dir, err := filepath.Abs(crate)
+	if err != nil {
+		return ""
+	}
+	for first := true; ; first = false {
+		if _, err := os.Stat(filepath.Join(dir, "Cargo.lock")); err == nil {
+			if first {
+				return dir
+			}
+			if manifest, err := os.ReadFile(filepath.Join(dir, "Cargo.toml")); err == nil && cargoWorkspace.Match(manifest) {
+				return dir
+			}
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return ""
+		}
+		dir = parent
+	}
 }
 
 // ── Ruby ────────────────────────────────────────────────────────────────────

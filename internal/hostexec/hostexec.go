@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -104,6 +105,9 @@ func absolutePath(path string) string {
 	return strings.Join(keep, sep)
 }
 
+// NeutralDir is the folder that Command starts in. Tools may still search the folders above it.
+func NeutralDir() string { return neutralDir() }
+
 var neutralDir = sync.OnceValue(func() string {
 	if home, err := os.UserHomeDir(); err == nil && filepath.IsAbs(home) {
 		dir := filepath.Join(home, ".vulnesis", "cache", "empty")
@@ -173,17 +177,26 @@ func gitArgs(args []string) []string {
 	return append(out, args[1:]...)
 }
 
-var driverCache sync.Map // folder → []string
+// driverCache spares the many calls of one scan the same question. It is short, because the
+// language server keeps running while the repository changes.
+var driverCache sync.Map // folder → cachedDrivers
+
+type cachedDrivers struct {
+	off   []string
+	until time.Time
+}
+
+const driverCacheTime = 5 * time.Second
 
 // repositoryDrivers are the options that switch off each content filter and configured hook
-// that the repository sets itself. One that the user set for all repositories (Git LFS) stays.
+// that the repository sets itself. One that the user set for all repositories stays.
 func repositoryDrivers(ctx context.Context, dir string) ([]string, error) {
 	key, err := filepath.Abs(dir)
 	if err != nil {
 		return nil, err
 	}
-	if v, ok := driverCache.Load(key); ok {
-		return v.([]string), nil
+	if v, ok := driverCache.Load(key); ok && time.Now().Before(v.(cachedDrivers).until) {
+		return v.(cachedDrivers).off, nil
 	}
 	here, err := configuredDrivers(ctx, dir)
 	if err != nil {
@@ -191,36 +204,94 @@ func repositoryDrivers(ctx context.Context, dir string) ([]string, error) {
 	}
 	var off []string
 	if len(here) > 0 {
-		users := map[string]string{}
+		users := map[string][]string{}
 		for _, scope := range []string{"--system", "--global"} {
 			// A scope without a file is an error to git; it then has no drivers.
 			set, _ := configuredDrivers(ctx, dir, scope)
-			for name, value := range set {
-				users[name] += value
+			for name, values := range set {
+				users[name] = append(users[name], values...)
 			}
 		}
-		for name, value := range here {
-			if users[name] == value {
-				continue
-			}
-			if strings.ContainsAny(name, "=\n") {
-				return nil, errors.New("the repository's git config names a driver that cannot be switched off")
-			}
-			if strings.HasPrefix(name, "hook.") {
-				off = append(off, "-c", name+".enabled=false")
-				continue
-			}
-			off = append(off, "-c", name+".clean=", "-c", name+".smudge=", "-c", name+".process=", "-c", name+".required=false")
+		if off, err = switchedOff(here, users); err != nil {
+			return nil, err
 		}
 	}
-	driverCache.Store(key, off)
+	driverCache.Store(key, cachedDrivers{off, time.Now().Add(driverCacheTime)})
 	return off, nil
 }
 
-// configuredDrivers reads "filter.<name>" and "hook.<name>" with all their settings.
-func configuredDrivers(ctx context.Context, dir string, scope ...string) (map[string]string, error) {
+// switchedOff compares what git finds in the repository with what the user set for all.
+func switchedOff(here, users map[string][]string) ([]string, error) {
+	lfsAsUsual := lfsSettingsAreHarmless(here[lfsSettings], users[lfsSettings])
+	var off []string
+	for name, values := range here {
+		if name == lfsSettings {
+			continue
+		}
+		known := slices.Equal(values, users[name]) || name == "filter.lfs" && installedByLFS(values)
+		if known && (lfsAsUsual || !runsLFS(name, values)) {
+			continue
+		}
+		if strings.ContainsAny(name, "=\n") {
+			return nil, errors.New("the repository's git config names a driver that cannot be switched off")
+		}
+		if strings.HasPrefix(name, "hook.") {
+			off = append(off, "-c", name+".enabled=false")
+			continue
+		}
+		off = append(off, "-c", name+".clean=", "-c", name+".smudge=", "-c", name+".process=", "-c", name+".required=false")
+	}
+	return off, nil
+}
+
+// lfsSettings is the name under which configuredDrivers collects "lfs.*".
+const lfsSettings = "lfs"
+
+func runsLFS(name string, values []string) bool {
+	return name == "filter.lfs" || strings.Contains(strings.Join(values, "\n"), "git-lfs")
+}
+
+// installedByLFS reports whether the settings are the ones that "git lfs install" writes, also
+// with --local, as a CI checkout does.
+func installedByLFS(values []string) bool {
+	for _, v := range values {
+		switch v {
+		case "filter.lfs.clean\ngit-lfs clean -- %f",
+			"filter.lfs.smudge\ngit-lfs smudge -- %f",
+			"filter.lfs.smudge\ngit-lfs smudge --skip -- %f",
+			"filter.lfs.process\ngit-lfs filter-process",
+			"filter.lfs.process\ngit-lfs filter-process --skip",
+			"filter.lfs.required\ntrue":
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// harmlessLFS are the settings that Git LFS and its users write into a repository. All others
+// count as a program or a folder of the repository's choice, such as an extension.
+var harmlessLFS = map[string]bool{
+	"repositoryformatversion": true, "access": true, "locksverify": true, "url": true, "pushurl": true,
+	"fetchinclude": true, "fetchexclude": true, "concurrenttransfers": true, "batch": true,
+	"basictransfersonly": true, "allowincompletepush": true, "skipdownloaderrors": true,
+	"activitytimeout": true, "dialtimeout": true, "tlstimeout": true, "setlockablereadonly": true,
+}
+
+func lfsSettingsAreHarmless(here, users []string) bool {
+	for _, entry := range here {
+		key, _, _ := strings.Cut(entry, "\n")
+		if !slices.Contains(users, entry) && !harmlessLFS[key[strings.LastIndex(key, ".")+1:]] {
+			return false
+		}
+	}
+	return true
+}
+
+// configuredDrivers reads "filter.<name>", "hook.<name>" and "lfs.*" with all their settings.
+func configuredDrivers(ctx context.Context, dir string, scope ...string) (map[string][]string, error) {
 	args := append([]string{"config"}, scope...)
-	args = append(args, "--includes", "-z", "--get-regexp", `^(filter|hook)\.`)
+	args = append(args, "--includes", "-z", "--get-regexp", `^(filter|hook|lfs)\.`)
 	out, err := gitCommand(ctx, dir, args).Output()
 	if err != nil {
 		var exit *exec.ExitError
@@ -229,18 +300,22 @@ func configuredDrivers(ctx context.Context, dir string, scope ...string) (map[st
 		}
 		return nil, err
 	}
-	found := map[string]string{}
+	found := map[string][]string{}
 	for _, entry := range strings.Split(string(out), "\x00") {
 		key, _, _ := strings.Cut(entry, "\n")
 		first, last := strings.Index(key, "."), strings.LastIndex(key, ".")
+		if strings.HasPrefix(key, lfsSettings+".") {
+			found[lfsSettings] = append(found[lfsSettings], entry)
+			continue
+		}
 		if first < 0 || first == last {
 			// A name may hold a line break, which ends the key early here.
-			if entry != "" && strings.Count(entry, "\n") > 1 {
+			if strings.Count(entry, "\n") > 1 {
 				return nil, errors.New("the repository's git config holds a driver name with a line break")
 			}
 			continue
 		}
-		found[key[:last]] += entry + "\x00"
+		found[key[:last]] = append(found[key[:last]], entry)
 	}
 	return found, nil
 }
