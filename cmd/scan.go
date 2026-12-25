@@ -1494,6 +1494,7 @@ func runLocalScan(
 		if selectErr != nil {
 			return selectErr
 		}
+		selected = autofix.SkipUneditable(rootPath, selected)
 		selected = rewriteAutofixCommandsForPackageManagers(selected, files)
 		selectedCounts := autofix.CountPlans(selected)
 		if dryRun {

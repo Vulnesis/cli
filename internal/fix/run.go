@@ -44,6 +44,9 @@ func Run(ctx context.Context, root string, plans []FixCandidate, w io.Writer) ([
 		plans = append(plans, b.Plans...)
 	}
 	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			err = interrupted{}
+		}
 		return plans, fmt.Errorf("%w\n%s\nInstalled packages (node_modules, vendor folders and the like) cannot be put back and may have changed.", err, before.putBack(root))
 	}
 	return plans, nil
@@ -94,7 +97,8 @@ func filesOf(root string, plans []FixCandidate) []string {
 					out = append(out, scan.NpmWorkspaceMemberManifests(dir)...)
 				}
 			}
-			if scan.IsRepoRoot(dir) || filepath.Dir(dir) == dir {
+			// A .git file marks the top of a worktree or a submodule.
+			if _, err := os.Lstat(filepath.Join(dir, ".git")); err == nil || filepath.Dir(dir) == dir {
 				break
 			}
 		}
@@ -121,7 +125,7 @@ func saveFiles(paths []string) (savedFiles, error) {
 		if err != nil {
 			return nil, err
 		}
-		if st.IsDir() {
+		if !st.Mode().IsRegular() { // a pipe would be read for ever
 			continue
 		}
 		data, err := os.ReadFile(path)
@@ -133,9 +137,11 @@ func saveFiles(paths []string) (savedFiles, error) {
 	return out, nil
 }
 
-// putBack restores the files that differ and says what it did.
+// putBack restores the files that differ and says what it did. What it replaces or removes may
+// hold a change that somebody made meanwhile, so a copy of it is kept.
 func (s savedFiles) putBack(root string) string {
-	var back, removed, failed []string
+	var back, removed, kept, saved, failed []string
+	var copies keeper
 	for _, path := range slices.Sorted(maps.Keys(s)) {
 		name := path
 		if rel, err := filepath.Rel(root, path); err == nil {
@@ -143,10 +149,21 @@ func (s savedFiles) putBack(root string) string {
 		}
 		old := s[path]
 		st, err := os.Stat(path)
-		if old == nil {
-			if errors.Is(err, fs.ErrNotExist) {
+		if old == nil && errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err == nil && st.Mode().IsRegular() {
+			now, rerr := os.ReadFile(path)
+			if rerr == nil && old != nil && st.Mode().Perm() == old.mode && bytes.Equal(now, old.data) {
 				continue
 			}
+			if rerr == nil && (old == nil || !bytes.Equal(now, old.data)) {
+				if at, kerr := copies.keep(name, now); kerr == nil {
+					kept = append(kept, at)
+				}
+			}
+		}
+		if old == nil {
 			if err := os.Remove(path); err != nil {
 				failed = append(failed, name)
 			} else {
@@ -154,26 +171,25 @@ func (s savedFiles) putBack(root string) string {
 			}
 			continue
 		}
-		if err == nil && st.Mode().Perm() == old.mode {
-			if now, err := os.ReadFile(path); err == nil && bytes.Equal(now, old.data) {
-				continue
-			}
-		}
-		err = os.WriteFile(path, old.data, old.mode)
-		if err == nil {
-			err = os.Chmod(path, old.mode)
-		}
-		if err != nil {
-			failed = append(failed, name)
-		} else {
+		if err := writeFile(path, old.data, old.mode); err == nil {
 			back = append(back, name)
+		} else if at, kerr := copies.keep(filepath.Join("before", name), old.data); kerr == nil {
+			saved = append(saved, name+" (it was: "+at+")")
+		} else {
+			failed = append(failed, name)
 		}
 	}
 	var out []string
 	for _, l := range []struct {
 		what  string
 		files []string
-	}{{"Put back: ", back}, {"Removed, because this run created it: ", removed}, {"COULD NOT be put back, check by hand: ", failed}} {
+	}{
+		{"Put back: ", back},
+		{"Removed, because this run created it: ", removed},
+		{"Copies of what was replaced or removed: ", kept},
+		{"COULD NOT be put back, copy the earlier text over it by hand: ", saved},
+		{"COULD NOT be put back, check by hand: ", failed},
+	} {
 		if len(l.files) > 0 {
 			out = append(out, l.what+strings.Join(l.files, ", "))
 		}
@@ -183,3 +199,9 @@ func (s savedFiles) putBack(root string) string {
 	}
 	return strings.Join(out, "\n")
 }
+
+// interrupted is the end of the context, in the user's words.
+type interrupted struct{}
+
+func (interrupted) Error() string        { return "interrupted" }
+func (interrupted) Is(target error) bool { return target == context.Canceled }

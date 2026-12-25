@@ -134,7 +134,7 @@ func applyNpmOverrides(b FixBatch) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, []byte(next), 0o644)
+	return rewrite(path, []byte(next))
 }
 
 // runSteps runs the steps of command in dir, one after the other, until one fails.

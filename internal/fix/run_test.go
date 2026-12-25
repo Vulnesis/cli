@@ -93,7 +93,7 @@ func TestRunPutsEveryFileBack(t *testing.T) {
 	}{
 		"install fails":             {"fail", context.Background, "install failed", true},
 		"retry with overrides":      {"peer-fail", context.Background, "after override retry", false},
-		"cancelled before it began": {"ok", func() context.Context { ctx, cancel := context.WithCancel(context.Background()); cancel(); return ctx }, "context canceled", false},
+		"cancelled before it began": {"ok", func() context.Context { ctx, cancel := context.WithCancel(context.Background()); cancel(); return ctx }, "interrupted", false},
 	} {
 		// The first folder succeeds, the second one fails: both go back.
 		root := project(t, map[string]string{".git/HEAD": "", "a/package.json": fooManifest, "package.json": fooManifest, "package-lock.json": "old lock"})
@@ -145,7 +145,7 @@ func TestPutBackNamesWhatItCannotRestore(t *testing.T) {
 	require.Equal(t, "No manifest or lock file was changed.", before.putBack(root))
 	require.NoError(t, os.Remove(path))
 	require.NoError(t, os.Mkdir(path, 0o755))
-	require.Contains(t, before.putBack(root), "COULD NOT be put back, check by hand: package.json")
+	require.Contains(t, before.putBack(root), "COULD NOT be put back, copy the earlier text over it by hand: package.json")
 }
 
 // One edit that cannot be made stops all of them, before anything is written.

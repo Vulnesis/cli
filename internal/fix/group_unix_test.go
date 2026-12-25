@@ -45,7 +45,9 @@ func TestInterruptEndsTheWholeGroup(t *testing.T) {
 	started := func() bool { _, err := os.Stat(filepath.Join(root, "started")); return err == nil }
 	require.Eventually(t, started, 2*time.Minute, 20*time.Millisecond)
 	require.NoError(t, syscall.Kill(os.Getpid(), syscall.SIGTERM))
-	require.ErrorIs(t, <-done, context.Canceled)
+	err := <-done
+	require.ErrorIs(t, err, context.Canceled)
+	require.Contains(t, err.Error(), "interrupted")
 	require.Equal(t, fooManifest, fileText(t, root, "package.json"))
 	time.Sleep(4 * time.Second) // longer than the program would have waited
 	require.NoFileExists(t, filepath.Join(root, "package-lock.json"))

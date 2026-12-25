@@ -1,6 +1,7 @@
 package fix
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -34,7 +35,7 @@ func Apply(root string, plans []FixCandidate) error {
 		plans[i].NotEdited = !alone.change()
 	}
 	for _, path := range slices.Sorted(maps.Keys(e)) {
-		if err := os.WriteFile(path, []byte(e[path]), 0o644); err != nil {
+		if err := rewrite(path, []byte(e[path])); err != nil {
 			return err
 		}
 	}
@@ -92,7 +93,31 @@ func (e edits) add(root string, p FixCandidate) error {
 	if p.Method == MethodParentUpgrade && p.commandNames(p.PackageName) {
 		return nil
 	}
-	return fmt.Errorf("could not locate %s in %s for autofix edit", p.PackageName, p.SourceFile)
+	return fmt.Errorf("%w: could not locate %s in %s for autofix edit", errNotStated, p.PackageName, p.SourceFile)
+}
+
+var errNotStated = errors.New("no version to change")
+
+// SkipUneditable marks the plans whose manifest edit cannot be made, so that the other fixes go
+// on. It writes nothing.
+func SkipUneditable(root string, plans []FixCandidate) []FixCandidate {
+	out := slices.Clone(plans)
+	for i, p := range out {
+		if p.Skipped || p.TargetVer == "" {
+			continue
+		}
+		err := edits{}.add(root, p)
+		if err == nil {
+			continue
+		}
+		why := err.Error()
+		if errors.Is(err, errNotStated) {
+			why = fmt.Sprintf("%s does not state a version of %s that fix can change (it may come from a property, a BOM or a workspace): set %s to %s by hand and install",
+				p.SourceFile, p.PackageName, p.PackageName, p.TargetVer)
+		}
+		out[i].Skipped, out[i].SkipReason, out[i].Command = true, why, ""
+	}
+	return out
 }
 
 // addToMembers applies a version edit to the workspace members that

@@ -2,7 +2,22 @@
 
 package fix
 
-import "os/exec"
+import (
+	"context"
+	"os/exec"
+	"strconv"
 
-// endWithChildren does nothing here: the end of the context ends cmd alone.
-func endWithChildren(*exec.Cmd) {}
+	"github.com/vulnesis/cli/internal/hostexec"
+)
+
+// endWithChildren makes the end of cmd's context also end the programs that cmd started: on
+// Windows npm is a script whose node would go on and write after the files were put back.
+func endWithChildren(cmd *exec.Cmd) {
+	cmd.Cancel = func() error {
+		kill := hostexec.Command(context.Background(), "taskkill", "/T", "/F", "/PID", strconv.Itoa(cmd.Process.Pid))
+		if err := kill.Run(); err != nil {
+			return cmd.Process.Kill()
+		}
+		return nil
+	}
+}
