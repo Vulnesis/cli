@@ -331,23 +331,57 @@ func TestRewriteAutofixCommandsLockfileManagerBeatsPythonFallback(t *testing.T) 
 	assert.Equal(t, "uv sync", out[0].Command)
 }
 
-// A lockfile's manager that is not installed falls back to plain pip, whose
-// command stands as planned.
-func TestRewriteAutofixCommandsMissingLockfileManagerFallsBackToPip(t *testing.T) {
-	withOnlyPackageManagers(t, "pip")
-	files := []scan.DetectedFile{{RelPath: "pyproject.toml"}, {RelPath: "uv.lock"}}
-	plans := []autofix.FixCandidate{{
-		PackageName: "requests",
-		Ecosystem:   "pypi",
-		SourceFile:  "pyproject.toml",
-		Method:      autofix.MethodDirectBump,
-		Command:     autofix.PipCommand("pyproject.toml"),
-	}}
+// A lock file belongs to one manager. When that one is not installed, the fix is manual:
+// another one would write a second lock file.
+func TestRewriteAutofixCommandsMissingLockfileManagerIsManual(t *testing.T) {
+	withOnlyPackageManagers(t, "pip", "pip3", "npm", "gem")
+	workspace := t.TempDir()
+	for rel, text := range map[string]string{"package.json": `{"workspaces":["packages/*"]}`, "bun.lockb": "", "packages/a/package.json": `{}`, "tool/pyproject.toml": "", "tool/pdm.lock": ""} {
+		requireNoErr(t, os.MkdirAll(filepath.Dir(filepath.Join(workspace, rel)), 0o755))
+		requireNoErr(t, os.WriteFile(filepath.Join(workspace, rel), []byte(text), 0o600))
+	}
+	for name, c := range map[string]struct {
+		eco     string
+		files   []scan.DetectedFile
+		missing string
+	}{
+		"uv":             {"pypi", []scan.DetectedFile{{RelPath: "pyproject.toml"}, {RelPath: "uv.lock"}}, "uv"},
+		"poetry":         {"pypi", []scan.DetectedFile{{RelPath: "pyproject.toml"}, {RelPath: "poetry.lock"}}, "poetry"},
+		"pnpm":           {"npm", []scan.DetectedFile{{RelPath: "package.json"}, {RelPath: "pnpm-lock.yaml"}}, "pnpm"},
+		"yarn":           {"npm", []scan.DetectedFile{{RelPath: "package.json"}, {RelPath: "yarn.lock"}}, "yarn"},
+		"bun workspace":  {"npm", []scan.DetectedFile{detected(workspace, "packages/a/package.json")}, "bun"},
+		"bundle, no gem": {"rubygems", []scan.DetectedFile{{RelPath: "Gemfile"}, {RelPath: "Gemfile.lock"}}, "bundle"},
+		"pdm":            {"pypi", []scan.DetectedFile{detected(workspace, "tool/pyproject.toml")}, "pdm"},
+	} {
+		plan := autofix.FixCandidate{PackageName: "foo", Ecosystem: c.eco, SourceFile: c.files[0].RelPath, Method: autofix.MethodDirectBump, TargetVer: "1.0.1", Command: "npm install"}
 
-	out := rewriteAutofixCommandsForPackageManagers(plans, files)
+		out := rewriteAutofixCommandsForPackageManagers([]autofix.FixCandidate{plan}, c.files)
 
+		assert.True(t, out[0].Skipped, name)
+		assert.Contains(t, out[0].SkipReason, c.missing, name)
+		assert.Contains(t, out[0].SkipReason, "on PATH", name)
+	}
+	// Without a lock file, another installed manager will do.
+	withOnlyPackageManagers(t, "yarn")
+	out := rewriteAutofixCommandsForPackageManagers([]autofix.FixCandidate{{PackageName: "foo", Ecosystem: "npm", SourceFile: "package.json", Method: autofix.MethodDirectBump}}, []scan.DetectedFile{{RelPath: "package.json"}})
 	assert.False(t, out[0].Skipped, out[0].SkipReason)
-	assert.Equal(t, "pip install .", out[0].Command)
+	assert.Equal(t, "yarn install", out[0].Command)
+}
+
+// One folder can hold projects of several ecosystems: each keeps its own manager.
+func TestRewriteAutofixCommandsKeepsEcosystemsApart(t *testing.T) {
+	withOnlyPackageManagers(t, "uv", "npm", "cargo", "pip")
+	files := []scan.DetectedFile{{RelPath: "pyproject.toml"}, {RelPath: "uv.lock"}, {RelPath: "package.json"}, {RelPath: "yarn.lock"}, {RelPath: "Cargo.toml"}, {RelPath: "Cargo.lock"}}
+	out := rewriteAutofixCommandsForPackageManagers([]autofix.FixCandidate{
+		{PackageName: "foo", Ecosystem: "pypi", SourceFile: "pyproject.toml", Method: autofix.MethodDirectBump, Command: "pip install ."},
+		{PackageName: "foo", Ecosystem: "npm", SourceFile: "package.json", Method: autofix.MethodDirectBump, Command: "npm install"},
+		{PackageName: "foo", Ecosystem: "cargo", SourceFile: "Cargo.toml", Method: autofix.MethodDirectBump, Command: "cargo update -p foo"},
+	}, files)
+	assert.Equal(t, "uv sync", out[0].Command)
+	assert.True(t, out[1].Skipped)
+	assert.Contains(t, out[1].SkipReason, "yarn")
+	assert.False(t, out[2].Skipped, out[2].SkipReason)
+	assert.Equal(t, "cargo update -p foo", out[2].Command)
 }
 
 func npm(packages ...string) []scan.ScopedPackage {
