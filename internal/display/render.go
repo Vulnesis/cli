@@ -2273,10 +2273,11 @@ func RenderPackagesSearch(data any, ctx *Context) string {
 			{Header: "Ecosystem", MinWidth: 5, MaxWidth: 12},
 			{Header: "Vulns", MinWidth: 5, MaxWidth: 6, Align: AlignRight,
 				Color: func(s string) string {
-					if strings.TrimSpace(s) != "0" && strings.TrimSpace(s) != "" {
-						return ErrorStyle(t, s)
+					switch strings.TrimSpace(s) {
+					case "0", "", "?":
+						return s
 					}
-					return s
+					return ErrorStyle(t, s)
 				}},
 			{Header: "Versions", MinWidth: 5, MaxWidth: 8, Align: AlignRight},
 			{Header: "Vendor", MinWidth: 8, MaxWidth: 18},
@@ -2299,8 +2300,11 @@ func RenderPackagesSearch(data any, ctx *Context) string {
 			if pm["vulnCount"] != nil {
 				vulns = FormatNumber(ToIntVal(pm["vulnCount"]))
 			}
-			if malware, _ := pm["isMalware"].(bool); malware {
-				notes = append(notes, ErrorStyle(t, name+": known malware. Do not install it without checking its advisories."))
+			// isMalware says that a record names the package, not that every version is malware.
+			if malware, there := pm["isMalware"]; malware == true {
+				notes = append(notes, ErrorStyle(t, name+": there are malware records for this package. Check which versions they name before you install it."))
+			} else if there && malware == nil {
+				notes = append(notes, Muted(t, name+": malware records: not checked"))
 			}
 			if note := ToStringVal(pm["versionsNote"]); note != "" {
 				notes = append(notes, Muted(t, name+": "+note))
