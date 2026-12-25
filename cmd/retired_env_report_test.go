@@ -225,3 +225,22 @@ func TestAddressIsShownWithoutItsLogin(t *testing.T) {
 		t.Errorf("%q, %v", vdbBaseURL, err)
 	}
 }
+
+// The one old name that changes where data goes says which host gets it instead.
+func TestOldAPIAddressNoticeNamesTheHost(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("VULNESIS_API_URL", "")
+	t.Setenv("VULNETIX_API_URL", "https://own.example")
+	oldAddressWarned.Delete("API_URL")
+	t.Cleanup(func() { oldAddressWarned.Delete("API_URL") })
+	var out strings.Builder
+	reportOldAddress(&out, "API_URL")
+	for _, want := range []string{"VULNETIX_API_URL", "is not read", "VULNESIS_API_URL", "api-vdb.vulnes.is"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("want %q in %q", want, out.String())
+		}
+	}
+	if strings.Contains(out.String(), "own.example") {
+		t.Errorf("the value is printed: %q", out.String())
+	}
+}

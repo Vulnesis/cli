@@ -60,7 +60,11 @@ func reportOldAddress(w io.Writer, setting string) {
 		return
 	}
 	if _, seen := oldAddressWarned.LoadOrStore(setting, true); !seen {
-		notice.Warnf(w, "%s. This run does NOT use your server: requests go to the built-in address", retiredenv.Message(setting))
+		to := "the built-in address"
+		if setting == "API_URL" {
+			to += " " + vdb.BaseURL() + ", with the data they carry"
+		}
+		notice.Warnf(w, "%s. This run does NOT use your server: requests go to %s", retiredenv.Message(setting), to)
 	}
 }
 
@@ -157,7 +161,7 @@ func withOldAddress(resp agent.Response, asked bool) agent.Response {
 	if !oldAPIAddress(os.Args[1:]) || (!asked && resp.Event != agent.EventSessionStart) {
 		return resp
 	}
-	warning := retiredenv.Message("API_URL") + ". Vulnesis does NOT use your server: requests go to the built-in address."
+	warning := retiredenv.Message("API_URL") + ". Vulnesis does NOT use your server: requests go to the built-in address " + vdb.BaseURL() + ", with the data they carry."
 	if resp.Decision == agent.Silent || strings.TrimSpace(resp.Message) == "" {
 		resp.Decision, resp.Message = agent.Inform, warning
 		return resp
