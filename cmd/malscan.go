@@ -800,6 +800,9 @@ func shouldRunMalscanPass(cmd *cobra.Command, blockMalware bool) bool {
 	if noMal, err := cmd.Flags().GetBool("no-malscan"); err == nil && noMal {
 		return false
 	}
+	if dryRun, err := cmd.Flags().GetBool("dry-run"); err == nil && dryRun {
+		return false // the pass uploads what it finds
+	}
 	switch cmd.Name() {
 	case "scan":
 		return true

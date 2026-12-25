@@ -88,6 +88,11 @@ func postContainerSources(cmd *cobra.Command) {
 	if vdbCreds == nil {
 		return
 	}
+	for _, name := range []string{"dry-run", "list-default-rules"} {
+		if on, _ := cmd.Flags().GetBool(name); on {
+			return
+		}
+	}
 	root, _ := cmd.Flags().GetString("path")
 	if root == "" {
 		root = "."

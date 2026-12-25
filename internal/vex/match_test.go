@@ -299,3 +299,49 @@ func TestPinnedStatementStaysOnItsVersion(t *testing.T) {
 		}
 	}
 }
+
+// This CLI writes the name of a Go module, a Composer package and an action with
+// escaped slashes. A statement in the ordinary spelling is about the same package.
+func TestStatementReachesTheEscapedSpelling(t *testing.T) {
+	for _, c := range []struct {
+		stated, found, version string
+		want                   bool
+	}{
+		{"pkg:golang/github.com/foo/bar@v1.2.3", "pkg:golang/github.com%2Ffoo%2Fbar@v1.2.3", "v1.2.3", true},
+		{"pkg:golang/github.com/foo/bar", "pkg:golang/github.com%2Ffoo%2Fbar@v1.2.3", "v1.2.3", true},
+		{"pkg:golang/github.com/foo/bar@v1.2.4", "pkg:golang/github.com%2Ffoo%2Fbar@v1.2.3", "v1.2.3", false},
+		{"pkg:golang/github.com/baz/bar@v1.2.3", "pkg:golang/github.com%2Ffoo%2Fbar@v1.2.3", "v1.2.3", false},
+		{"pkg:composer/vendor/pkg@2.0", "pkg:composer/vendor%2Fpkg@2.0", "2.0", true},
+		{"pkg:composer/other/pkg@2.0", "pkg:composer/vendor%2Fpkg@2.0", "2.0", false},
+		{"pkg:github/actions/checkout@v4", "pkg:github-actions/actions%2Fcheckout@v4", "v4", true},
+		{"pkg:github/actions/cache@v4", "pkg:github-actions/actions%2Fcheckout@v4", "v4", false},
+		{"pkg:golang/github.com/Sirupsen/logrus", "pkg:golang/github.com%2Fsirupsen%2Flogrus@v1.0.0", "v1.0.0", false},
+		{"pkg:npm/JSONStream", "pkg:npm/jsonstream@1.0.0", "1.0.0", false},
+		{"pkg:deb/debian/curl@8.0", "pkg:deb/curl@8.0", "8.0", false},
+		// What follows the "+" names another build.
+		{"pkg:pypi/torch@2.0.0%2Bcpu", "pkg:pypi/torch@2.0.0+cpu", "2.0.0+cpu", true},
+		{"pkg:pypi/torch@2.0.0%2Bcpu", "pkg:pypi/torch@2.0.0+cu118", "2.0.0+cu118", false},
+		{"pkg:npm/a@1.0.0+a", "pkg:npm/a@1.0.0+b", "1.0.0+b", false},
+		// A manifest without a lock file may name no version, or only a part of one.
+		{"pkg:npm/a@1.0.0", "pkg:npm/a@*", "*", false},
+		{"pkg:npm/a@1.0.0", "pkg:npm/a@1.x", "1.x", false},
+		{"pkg:npm/a", "pkg:npm/a@*", "*", true},
+		{"pkg:npm/a@1.0.0", "pkg:npm/a@%5E1.0.0", "^1.0.0", false},
+		{"pkg:npm/a@1.0.0", "pkg:npm/a@~1.0.0", "~1.0.0", false},
+		{"pkg:npm/a@1.0.0", "pkg:npm/a@%3E=1%20%3C2", ">=1 <2", false},
+		{"pkg:npm/a@1.0.0", "pkg:npm/a@latest", "latest", false},
+		{"pkg:npm/a@1.0.0", "pkg:npm/a@1", "1", false},
+		{"pkg:cargo/a@1.2.0", "pkg:cargo/a@1.2", "1.2", false},
+		{"pkg:pypi/a@1.2.0", "pkg:pypi/a@1.2", "1.2", true},
+		{"pkg:npm/a", "pkg:npm/a@%5E1.0.0", "^1.0.0", true},
+	} {
+		for name, p := range map[string]Product{
+			"product":      {Purl: c.stated},
+			"subcomponent": {Purl: "pkg:oci/app", Subcomponents: []string{c.stated}},
+		} {
+			if basis, ok := matchOneProduct(p, Finding{VulnID: "CVE-1", Purl: c.found, Version: c.version}); ok != c.want {
+				t.Errorf("%s %s covers %s = %v (%s), want %v", name, c.stated, c.found, ok, basis, c.want)
+			}
+		}
+	}
+}

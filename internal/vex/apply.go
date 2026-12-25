@@ -9,6 +9,7 @@ import (
 
 	cyclonedx "github.com/Vulnetix/vdb-cyclonedx"
 	"github.com/vulnesis/cli/internal/cdx"
+	"github.com/vulnesis/cli/internal/purl"
 )
 
 // apply.go folds matched statements onto a CycloneDX document.
@@ -61,6 +62,8 @@ type Result struct {
 	Annotated int `json:"annotated"`
 	// Applied lists each finding a statement reached, for reporting.
 	Applied []AppliedStatement `json:"applied,omitempty"`
+	// Open lists the packages that stay open, by the vulnerability they stay open for.
+	Open []OpenPackages `json:"-"`
 	// Unmatched is the number of statements that matched no finding. A high
 	// count usually means the documents are about a different product, which
 	// is worth telling the user rather than silently doing nothing.
@@ -68,6 +71,11 @@ type Result struct {
 	// UnmatchedImages is how many of those name only a container image, which is
 	// never the package a finding is about.
 	UnmatchedImages int `json:"-"`
+	// UnmatchedDetails is how many of those name a package that has the vulnerability,
+	// with a qualifier or subpath its purl does not have, and UnmatchedRanges how many
+	// name it with a range that is not read for its version.
+	UnmatchedDetails int `json:"-"`
+	UnmatchedRanges  int `json:"-"`
 }
 
 // AffectedPackage is one package of a vulnerability entry.
@@ -75,6 +83,12 @@ type AffectedPackage struct {
 	Purl    string
 	Name    string
 	Version string
+}
+
+// OpenPackages are the packages of an entry that no statement closed.
+type OpenPackages struct {
+	VulnID   string
+	Packages []AffectedPackage
 }
 
 // AppliedStatement records one statement reaching one finding.
@@ -137,6 +151,9 @@ func Apply(bom *cdx.BOM, set *Set) *Result {
 			if j > 0 {
 				v.BOMRef = cdx.PartRef(v.BOMRef, used)
 			}
+			if !part.matched || !part.match.Suppresses() {
+				res.Open = append(res.Open, OpenPackages{VulnID: v.ID, Packages: part.packages})
+			}
 			if !part.matched {
 				res.Effective++
 				entries = append(entries, v)
@@ -182,12 +199,43 @@ func Apply(bom *cdx.BOM, set *Set) *Result {
 		}
 		if !matchedStatements[statementKey(st)] {
 			res.Unmatched++
-			if namesOnlyImages(st) {
+			switch detail, unreadRange := whyUnmatched(st, res.Open); {
+			case namesOnlyImages(st):
 				res.UnmatchedImages++
+			case detail:
+				res.UnmatchedDetails++
+			case unreadRange:
+				res.UnmatchedRanges++
 			}
 		}
 	}
 	return res
+}
+
+// whyUnmatched reports whether a statement that matched nothing names an open package
+// of its vulnerability, and what kept it from applying: a detail of its purl that the
+// package does not have, or a range that is not read for the package's version.
+func whyUnmatched(st Statement, open []OpenPackages) (detail, unreadRange bool) {
+	for _, o := range open {
+		about := func(id string) bool { return strings.EqualFold(id, o.VulnID) }
+		if !about(st.VulnID) && !slices.ContainsFunc(st.Aliases, about) {
+			continue
+		}
+		for _, found := range o.Packages {
+			for _, p := range st.Products {
+				for _, named := range append([]string{p.Purl}, p.Subcomponents...) {
+					if !versionlessEqual(named, found.Purl) {
+						continue
+					}
+					detail = detail || !meetsQualifiers(named, found.Purl)
+					id, _ := purl.IdentityOf(found.Purl)
+					_, numbers := release(id.Type, found.Version)
+					unreadRange = unreadRange || !numbers && slices.ContainsFunc(p.Versions, looksLikeRange)
+				}
+			}
+		}
+	}
+	return detail, unreadRange
 }
 
 // namesOnlyImages reports whether every product of a statement is a container

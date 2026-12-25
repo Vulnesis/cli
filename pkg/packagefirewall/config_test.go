@@ -188,11 +188,13 @@ func TestHelmConfig(t *testing.T) {
 		`  url: "https://packages.vulnetix.com/helm"`,
 		`  username: "org-123"`,
 		`  password: "secret"`,
-		"  pass_credentials_all: true",
 	} {
 		if !strings.Contains(files[0].Content, want) {
 			t.Errorf("helm config missing %q:\n%s", want, files[0].Content)
 		}
+	}
+	if strings.Contains(files[0].Content, "pass_credentials") {
+		t.Errorf("helm config sets pass_credentials_all:\n%s", files[0].Content)
 	}
 }
 

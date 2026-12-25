@@ -201,3 +201,78 @@ func TestScanTwiceWithAStatementAboutOnePackage(t *testing.T) {
 		}
 	}
 }
+
+// A statement in the ordinary spelling reaches a Go module of a scan that has no
+// other document to go by, and leaves the other module in the gates.
+func TestScanWithAStatementAboutAGoModule(t *testing.T) {
+	vulnerableServer(t)
+	root := t.TempDir()
+	vendor := filepath.Join(t.TempDir(), "vendor.openvex.json")
+	for path, body := range map[string]string{
+		filepath.Join(root, "go.mod"): "module example.com/app\n\ngo 1.24\n\nrequire (\n\tgithub.com/foo/bar v1.2.3\n\tgithub.com/baz/bar v1.2.3\n)\n",
+		filepath.Join(root, "go.sum"): "github.com/foo/bar v1.2.3 h1:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=\ngithub.com/baz/bar v1.2.3 h1:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=\n",
+		vendor: `{"@context":"https://openvex.dev/ns/v0.2.0","@id":"urn:x:1","author":"vendor","timestamp":"2026-01-01T00:00:00Z","version":1,
+			"statements":[{"vulnerability":{"name":"CVE-2024-1"},"products":[{"@id":"pkg:golang/github.com/foo/bar@v1.2.3"}],"status":"not_affected","justification":"vulnerable_code_not_present"}]}`,
+	} {
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cmd, _, _ := rootCmd.Find([]string{"sca"})
+	reset := func() {
+		_ = cmd.Flags().Lookup("vex-file").Value.(pflag.SliceValue).Replace(nil)
+		resetScanFamilyFlags(t, "sca")
+	}
+	reset()
+	t.Cleanup(reset)
+	gate := func(args ...string) int {
+		out, err := executeCommand(t, rootCmd, append([]string{"sca", "--path", root, "--severity", "critical",
+			"--no-analytics", "--no-banner", "--no-progress"}, args...)...)
+		var n int
+		if err != nil {
+			if _, after, ok := strings.Cut(err.Error(), "critical: "); ok {
+				_, _ = fmt.Sscanf(after, "%d", &n)
+			}
+		}
+		if n == 0 {
+			t.Fatalf("no findings in the gate: %v\n%s", err, out)
+		}
+		return n
+	}
+	all := gate()
+	if left := gate("--vex-file", vendor); left*2 != all {
+		t.Errorf("%d of %d findings left, want those of the other module: half", left, all)
+	}
+}
+
+// Two images of one name are one package to a finding. A statement about the image of
+// one repository leaves it open.
+func TestFilterVEXSuppressedKeepsWhatIsClosedAndOpen(t *testing.T) {
+	bom := &cdx.BOM{
+		Components: []cdx.Component{
+			{BOMRef: "a", Name: "app", Version: "1", Purl: "pkg:oci/app@1?repository_url=ghcr.io/a/app"},
+			{BOMRef: "b", Name: "app", Version: "1", Purl: "pkg:oci/app@1?repository_url=ghcr.io/b/app"},
+		},
+		Vulnerabilities: []cdx.Vulnerability{{ID: "CVE-1", Affects: []cdx.Affect{{Ref: "a"}, {Ref: "b"}}}},
+	}
+	found := []scan.EnrichedVuln{{VulnFinding: scan.VulnFinding{CveID: "CVE-1", PackageName: "app", PackageVer: "1", Ecosystem: "oci"}}}
+	statement := func(products ...string) *vex.Document {
+		st := vex.Statement{VulnID: "CVE-1", Status: vex.StatusNotAffected, ImpactStatement: "not built in"}
+		for _, p := range products {
+			st.Products = append(st.Products, vex.Product{Purl: p})
+		}
+		return &vex.Document{Statements: []vex.Statement{st}}
+	}
+	one, both := "pkg:oci/app@1?repository_url=ghcr.io/a/app", "pkg:oci/app@1?repository_url=ghcr.io/b/app"
+	for _, c := range []struct {
+		doc  *vex.Document
+		left int
+	}{{statement(one), 1}, {statement(one, both), 0}} {
+		b := *bom
+		b.Vulnerabilities = slices.Clone(bom.Vulnerabilities)
+		pass := &VEXPassResult{Result: vex.Apply(&b, vex.NewSet([]*vex.Document{c.doc}))}
+		if got := filterVEXSuppressed(found, pass); len(got) != c.left {
+			t.Errorf("%d products: %d findings left, want %d", len(c.doc.Statements[0].Products), len(got), c.left)
+		}
+	}
+}
