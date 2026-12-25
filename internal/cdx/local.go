@@ -337,6 +337,12 @@ func BuildFromLocalScan(results []LocalScanResult, specVersion string, scanCtx *
 						Value: strings.ToLower(ev.MaxSeverity),
 					})
 				}
+				if ev.DistroUnconfirmed {
+					vuln.Properties = append(vuln.Properties, Property{
+						Name:  "vulnetix:not-confirmed-by-distribution",
+						Value: "true",
+					})
+				}
 				if ev.AffectedRange != "" {
 					vuln.Properties = append(vuln.Properties, Property{
 						Name:  "vulnetix:affected-range",

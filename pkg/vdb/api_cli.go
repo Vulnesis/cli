@@ -344,6 +344,15 @@ type CliSCAResponse struct {
 	IngestionSnapshot *CliIngestionSnapshot `json:"ingestionSnapshot,omitempty"`
 	Findings          []CliFindingResult    `json:"findings,omitempty"`
 	PackageInsights   []CliPackageInsight   `json:"packageInsights,omitempty"`
+	// NotMatched lists the packages the server compared with no advisory.
+	NotMatched []CliNotMatched `json:"notMatched,omitempty"`
+}
+
+// CliNotMatched is one package that was not compared, and why: unknown_distribution,
+// unknown_version or lookup_failed.
+type CliNotMatched struct {
+	Purl   string `json:"purl"`
+	Reason string `json:"reason"`
 }
 
 // CliPackageInsight carries per-package policy-gate signals the server computes

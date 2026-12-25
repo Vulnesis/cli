@@ -577,6 +577,9 @@ func ecoSynonym(a, b string) bool {
 // about where a fix landed, so a package long past the fix kept reporting
 // vulnerable until the advisory's own record was read.
 func needsResolution(ev EnrichedVuln) bool {
+	if ev.DistroUnconfirmed { // the record holds the upstream range again
+		return false
+	}
 	if strings.TrimSpace(ev.PackageVer) == "" {
 		return false
 	}

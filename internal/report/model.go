@@ -194,14 +194,17 @@ type Meta struct {
 	// resolved version (a range, latest, no version at all). Like Unchecked,
 	// nothing found among them is not "clean".
 	Unresolved []string
+	// NotCompared are packages the server knows no advisories to compare with, for
+	// example an OS package whose distribution is not known. Not "clean" either.
+	NotCompared []NotCompared
 	// Strict records that not-affected findings were counted anyway.
 	Strict bool
 }
 
-// CheckedPackages is how many scanned packages were actually looked up: the
-// ones with a resolved version.
+// CheckedPackages is how many scanned packages were actually compared with
+// advisories: the ones with a resolved version that the server could match.
 func (m Meta) CheckedPackages() int {
-	if n := m.ScannedPackages - len(m.Unresolved); n > 0 {
+	if n := m.ScannedPackages - len(m.Unresolved) - len(m.NotCompared); n > 0 {
 		return n
 	}
 	return 0
@@ -217,6 +220,9 @@ type Report struct {
 // exactly one of Action, Wait, Protected, Monitored, so the numbers add up.
 type Counts struct {
 	Advisories int
+	// Unconfirmed are those of Advisories that the distribution of the package has not
+	// confirmed. No gate reads them, so the summary names them.
+	Unconfirmed int
 	Packages   int
 	ByGroup    map[Group]int
 }
@@ -231,6 +237,11 @@ func (r Report) Counts() Counts {
 		}
 		c.Packages++
 		c.Advisories += len(p.Advisories)
+		for _, a := range p.Advisories {
+			if a.Verdict.Basis == "not-confirmed-by-distribution" {
+				c.Unconfirmed++
+			}
+		}
 	}
 	return c
 }

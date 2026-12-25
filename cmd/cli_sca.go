@@ -113,13 +113,14 @@ func tryCliSCA(allPackages []scan.ScopedPackage, manifestGroups []scan.ManifestG
 		return false, nil, nil, nil, "", "", nil
 	}
 
-	purls := make([]string, len(allPackages))
+	sent := lookupPurls(allPackages, scanPath)
+	toLocal := lookupToLocal(allPackages, sent)
+	purls := append([]string(nil), sent...)
 	deduped := make(map[string]bool, len(allPackages))
 	uniquePurls := make([]string, 0, len(allPackages))
 	unresolved := 0
 	for i, p := range allPackages {
-		pu := cdx.BuildLocalPurl(p.Name, p.Version, p.Ecosystem)
-		purls[i] = pu
+		pu := sent[i]
 		// A dependency with no resolved version cannot be assessed, and a versionless
 		// purl asks for every advisory it has ever had. Skip the query; the package
 		// stays in the SBOM.
@@ -192,6 +193,9 @@ func tryCliSCA(allPackages []scan.ScopedPackage, manifestGroups []scan.ManifestG
 	// Per-PURL Packages list with manifest + chain info. Sent on the chunks that
 	// carry purls so each chunk's findings get package context.
 	allCliPackages := buildCliPackages(allPackages, manifestGroups, licenseByKey)
+	for i := range allCliPackages {
+		allCliPackages[i].Purl = sent[i]
+	}
 
 	mergedComponents := make([]any, 0, len(uniquePurls))
 	mergedVulns := make([]any, 0)
@@ -201,6 +205,7 @@ func tryCliSCA(allPackages []scan.ScopedPackage, manifestGroups []scan.ManifestG
 	var anyTierGated bool
 	var snapshot *vdb.CliIngestionSnapshot
 	var persistedFindings []vdb.CliFindingResult
+	var notMatched []vdb.CliNotMatched
 
 	// Seed the self-healing job queue. The first PURL chunk is the primary job —
 	// it carries the metadata manifests + full package list and creates the
@@ -294,7 +299,14 @@ func tryCliSCA(allPackages []scan.ScopedPackage, manifestGroups []scan.ManifestG
 			mergedVulns = append(mergedVulns, vs...)
 		}
 		mergedReach = append(mergedReach, resp.Data.Reachability...)
-		mergedInsights = append(mergedInsights, resp.Data.PackageInsights...)
+		for _, in := range resp.Data.PackageInsights {
+			// The gates look an insight up by the address the CLI writes.
+			if local := toLocal[in.Purl]; local != "" {
+				in.Purl = local
+			}
+			mergedInsights = append(mergedInsights, in)
+		}
+		notMatched = append(notMatched, resp.Data.NotMatched...)
 		// Only the primary job's snapshot counts. Adopting one from any job made a
 		// server-side chunk-0 persistence failure look like success: every other
 		// batch then opened its own orphan run, and the first to answer supplied a
@@ -310,6 +322,7 @@ func tryCliSCA(allPackages []scan.ScopedPackage, manifestGroups []scan.ManifestG
 
 	unservable, anyOK, firstErr := runSCAJobs(client, jobs, buildReq, onResult, w)
 	lastSCAUnchecked = append([]string(nil), unservable...)
+	lastSCANotCompared = notComparedFrom(notMatched)
 
 	// The v2 endpoint is the only path now: there is no legacy fallback. A total
 	// failure means the API is genuinely unusable (auth/config/network), which
@@ -417,8 +430,8 @@ func postCliSCABOM(allPackages []scan.ScopedPackage, manifestGroups []scan.Manif
 
 	deduped := make(map[string]bool, len(allPackages))
 	uniquePurls := make([]string, 0, len(allPackages))
-	for _, p := range allPackages {
-		pu := cdx.BuildLocalPurl(p.Name, p.Version, p.Ecosystem)
+	sent := lookupPurls(allPackages, scanPath)
+	for _, pu := range sent {
 		if pu == "" || deduped[pu] {
 			continue
 		}
@@ -452,6 +465,9 @@ func postCliSCABOM(allPackages []scan.ScopedPackage, manifestGroups []scan.Manif
 	lightEnv.Manifests = stripManifestContent(env.Manifests)
 	bodySlots := packManifestsBySize(env.Manifests, scaManifestByteBudget)
 	allCliPackages := buildCliPackages(allPackages, manifestGroups, licenseByKey)
+	for i := range allCliPackages {
+		allCliPackages[i].Purl = sent[i]
+	}
 
 	chunks := chunkPurls(uniquePurls, sCAChunkSize)
 	jobs := make([]scaJob, 0, len(chunks)+len(bodySlots))
@@ -533,16 +549,14 @@ func postCliSCABOM(allPackages []scan.ScopedPackage, manifestGroups []scan.Manif
 // It is deliberately conservative: if the API is unreachable or any package
 // can't be re-queried after retries, it returns an error rather than an
 // incomplete result, so the caller never mistakes "couldn't check" for "fixed".
-func confirmVulnsViaCliSCA(allPackages []scan.ScopedPackage) ([]scan.EnrichedVuln, error) {
+func confirmVulnsViaCliSCA(allPackages []scan.ScopedPackage, scanPath string) ([]scan.EnrichedVuln, error) {
 	if len(allPackages) == 0 {
 		return nil, nil
 	}
-	purls := make([]string, len(allPackages))
+	purls := lookupPurls(allPackages, scanPath)
 	deduped := make(map[string]bool, len(allPackages))
 	uniquePurls := make([]string, 0, len(allPackages))
-	for i, p := range allPackages {
-		pu := cdx.BuildLocalPurl(p.Name, p.Version, p.Ecosystem)
-		purls[i] = pu
+	for _, pu := range purls {
 		if pu == "" || deduped[pu] {
 			continue
 		}
@@ -576,7 +590,13 @@ func confirmVulnsViaCliSCA(allPackages []scan.ScopedPackage) ([]scan.EnrichedVul
 			Options: vdb.CliSCAOptions{IncludeReachability: boolPtrCLI(false)},
 		}, false
 	}
+	failed := 0
 	onResult := func(_ scaJob, resp *vdb.CliResponse[vdb.CliSCAResponse]) {
+		for _, n := range resp.Data.NotMatched {
+			if n.Reason == "lookup_failed" {
+				failed++
+			}
+		}
 		if cs, ok := resp.Data.CycloneDX["components"].([]any); ok {
 			mergedComponents = append(mergedComponents, cs...)
 		}
@@ -589,8 +609,8 @@ func confirmVulnsViaCliSCA(allPackages []scan.ScopedPackage) ([]scan.EnrichedVul
 	if !anyOK {
 		return nil, fmt.Errorf("cli.sca confirmation lookup failed: %w", firstErr)
 	}
-	if len(unservable) > 0 {
-		return nil, fmt.Errorf("cli.sca confirmation could not re-query %d package(s); cannot verify autofix", len(unservable))
+	if n := len(unservable) + failed; n > 0 {
+		return nil, fmt.Errorf("cli.sca confirmation could not re-query %d package(s); cannot verify autofix", n)
 	}
 
 	merged := map[string]any{

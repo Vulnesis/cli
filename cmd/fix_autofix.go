@@ -562,7 +562,7 @@ func pythonFallbackCommand(p autofix.FixCandidate, pm string) string {
 // determine which vulnerabilities remain. It routes through the same self-healing
 // /v2/cli.sca path as the primary scan (confirmation mode: no reachability,
 // snapshot, or persistence) — there is no legacy per-PURL fallback.
-func scanAfterAutofix(files []scan.DetectedFile) ([]scan.EnrichedVuln, error) {
+func scanAfterAutofix(files []scan.DetectedFile, root string) ([]scan.EnrichedVuln, error) {
 	var allPackages []scan.ScopedPackage
 	for _, f := range files {
 		if f.FileType == scan.FileTypeCycloneDX {
@@ -589,7 +589,7 @@ func scanAfterAutofix(files []scan.DetectedFile) ([]scan.EnrichedVuln, error) {
 	if len(allPackages) == 0 {
 		return nil, nil
 	}
-	return confirmVulnsViaCliSCA(allPackages)
+	return confirmVulnsViaCliSCA(allPackages, root)
 }
 
 func resolvedAutofixFindings(plans []autofix.FixCandidate, after []scan.EnrichedVuln) []*triage.TriageFinding {
