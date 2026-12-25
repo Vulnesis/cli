@@ -344,6 +344,10 @@ type CliSCAResponse struct {
 	IngestionSnapshot *CliIngestionSnapshot `json:"ingestionSnapshot,omitempty"`
 	Findings          []CliFindingResult    `json:"findings,omitempty"`
 	PackageInsights   []CliPackageInsight   `json:"packageInsights,omitempty"`
+
+	// PersistError is set when the server answered but could not store this part
+	// of the scan.
+	PersistError string `json:"persistError,omitempty"`
 }
 
 // CliPackageInsight carries per-package policy-gate signals the server computes
