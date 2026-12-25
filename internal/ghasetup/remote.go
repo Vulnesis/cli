@@ -1,10 +1,11 @@
 package ghasetup
 
 import (
-	"os/exec"
+	"context"
 	"strings"
 
 	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/hostexec"
 )
 
 // Remote describes the repository's origin.
@@ -88,11 +89,7 @@ func RepoRoot(dir string) (string, error) {
 }
 
 func runGit(dir string, args ...string) (string, error) {
-	cmd := exec.Command("git", args...)
-	if dir != "" {
-		cmd.Dir = dir
-	}
-	out, err := cmd.Output()
+	out, err := hostexec.Git(context.Background(), dir, args...).Output()
 	if err != nil {
 		return "", err
 	}

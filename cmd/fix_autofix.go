@@ -36,7 +36,7 @@ func printAutofixProposal(plans []autofix.FixCandidate, counts autofix.ProofCoun
 		fmt.Fprintln(os.Stdout, "  No autofix candidates found.")
 		return
 	}
-	for _, p := range plans {
+	for _, p := range printablePlans(plans) {
 		status := "will fix"
 		if p.Skipped {
 			status = "manual"
@@ -68,6 +68,7 @@ func printAutofixProposal(plans []autofix.FixCandidate, counts autofix.ProofCoun
 }
 
 func printAutofixReport(plans []autofix.FixCandidate, counts autofix.ProofCounts, applied int, err error) {
+	plans = printablePlans(plans)
 	t := display.NewTerminal()
 	fmt.Fprintln(os.Stdout)
 	fmt.Fprintln(os.Stdout, display.Divider(t))
@@ -125,6 +126,18 @@ func printAutofixReport(plans []autofix.FixCandidate, counts autofix.ProofCounts
 	fmt.Fprintln(os.Stdout, display.Divider(t))
 }
 
+// printablePlans is a copy for the terminal: names and files come from the project, and one
+// with a line break could write a command line of its own.
+func printablePlans(plans []autofix.FixCandidate) []autofix.FixCandidate {
+	out := append([]autofix.FixCandidate(nil), plans...)
+	for i := range out {
+		for _, field := range []*string{&out[i].PackageName, &out[i].CurrentVer, &out[i].TargetVer, &out[i].SourceFile, &out[i].Reason, &out[i].SkipReason, &out[i].Command, &out[i].LatestAvailable} {
+			*field = autofix.Printable(*field)
+		}
+	}
+	return out
+}
+
 func printAutofixCounts(counts autofix.ProofCounts) {
 	fmt.Fprintf(os.Stdout, "  Proof-of-work: %d direct, %d transitive via parent-update, %d transitive via parent-upgrade, %d transitive via override, %d unresolved deep chains\n",
 		counts.Direct, counts.TransitiveParentUpdate, counts.TransitiveParentUpgrade, counts.TransitiveOverride, counts.UnresolvedDeepChains)
@@ -177,7 +190,8 @@ func rewriteAutofixCommandsForPackageManagers(plans []autofix.FixCandidate, file
 		if abs := absByRel[filepath.Clean(src)]; abs != "" && src != "" {
 			src = abs
 		}
-		if out[i].NotAManifest() || !autofix.IsInstallableManifest(src) {
+		// The same holds for a name or a version that no command can carry.
+		if out[i].NotAManifest() || out[i].CommandProblem() != "" || !autofix.IsInstallableManifest(src) {
 			out[i].Command = ""
 			continue
 		}

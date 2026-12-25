@@ -1,12 +1,16 @@
 package license
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"os/exec"
+	"regexp"
 	"strings"
+
+	"github.com/vulnesis/cli/internal/hostexec"
 )
 
 // FetchContainerLicense attempts to resolve a license for a container image or
@@ -68,7 +72,7 @@ func inspectLocalImage(ref string) string {
 		if _, err := exec.LookPath(tool); err != nil {
 			continue
 		}
-		cmd := exec.Command(tool, "inspect", ref)
+		cmd := hostexec.Command(context.Background(), tool, "inspect", "--", ref)
 		out, err := cmd.Output()
 		if err != nil {
 			continue
@@ -107,8 +111,8 @@ func inspectImageSource(ref string) string {
 		if _, err := exec.LookPath(tool); err != nil {
 			continue
 		}
-		cmd := exec.Command(tool, "inspect", ref, "--format",
-			`{{index .Annotations "org.opencontainers.image.source"}}`)
+		cmd := hostexec.Command(context.Background(), tool, "inspect", "--format",
+			`{{index .Annotations "org.opencontainers.image.source"}}`, "--", ref)
 		out, err := cmd.Output()
 		if err != nil {
 			continue
@@ -345,11 +349,14 @@ func resolveTerraformLicense(name string) string {
 
 // ── Nix packages ─────────────────────────────────────────────────────────
 
+// nixName is an attribute path of nixpkgs and nothing that nix reads as more than that.
+var nixName = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.+-]*$`)
+
 func resolveNixLicense(name string) string {
 	// Try nix CLI if available.
-	if _, err := exec.LookPath("nix"); err == nil {
+	if _, err := exec.LookPath("nix"); err == nil && nixName.MatchString(name) {
 		// nix eval can query package metadata.
-		cmd := exec.Command("nix", "eval", "--raw", fmt.Sprintf("nixpkgs#%s.meta.license.spdxId", name))
+		cmd := hostexec.Command(context.Background(), "nix", "eval", "--raw", fmt.Sprintf("nixpkgs#%s.meta.license.spdxId", name))
 		cmd.Stderr = io.Discard
 		out, err := cmd.Output()
 		if err == nil {

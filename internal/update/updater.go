@@ -1,14 +1,16 @@
 package update
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/vulnesis/cli/internal/hostexec"
 )
 
 // InstallMethod describes how the binary was installed.
@@ -60,7 +62,7 @@ var goInstallRunner = defaultUpdateViaGoInstall
 
 func defaultUpdateViaGoInstall() error {
 	fmt.Println("Updating via go install...")
-	cmd := exec.Command("go", "install", "github.com/vulnesis/cli@latest")
+	cmd := hostexec.Command(context.Background(), "go", "install", "github.com/vulnesis/cli@latest")
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err != nil {

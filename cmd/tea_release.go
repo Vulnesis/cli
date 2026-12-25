@@ -14,9 +14,9 @@ package cmd
 // remains is which files to publish.
 
 import (
+	"context"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -24,6 +24,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/vulnesis/cli/internal/github"
+	"github.com/vulnesis/cli/internal/hostexec"
 	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/pkg/tea"
 )
@@ -535,7 +536,7 @@ func teaReleasePURL(repository string) string {
 // have never been tagged, and without it they would fail to publish rather than
 // publish a SHA.
 func gitDescribeVersion() (string, error) {
-	out, err := exec.Command("git", "describe", "--tags", "--always", "--long").Output()
+	out, err := hostexec.Git(context.Background(), "", "describe", "--tags", "--always", "--long").Output()
 	if err != nil {
 		return "", fmt.Errorf("git describe: %w", err)
 	}
@@ -575,12 +576,12 @@ func gitCommitDate(version string) (string, error) {
 	// lightweight tag already is one, and the suffix is a no-op there.
 	rev := "HEAD"
 	if v := strings.TrimSpace(version); v != "" {
-		if err := exec.Command("git", "rev-parse", "--verify", "--quiet", v+"^{commit}").Run(); err == nil {
+		if err := hostexec.Git(context.Background(), "", "rev-parse", "--verify", "--quiet", v+"^{commit}").Run(); err == nil {
 			rev = v + "^{commit}"
 		}
 	}
 
-	out, err := exec.Command("git", "log", "-1", "--format=%cI", rev).Output()
+	out, err := hostexec.Git(context.Background(), "", "log", "-1", "--format=%cI", rev).Output()
 	if err != nil {
 		return "", fmt.Errorf("git log: %w", err)
 	}

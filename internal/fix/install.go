@@ -2,14 +2,16 @@ package fix
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"time"
+
+	"github.com/vulnesis/cli/internal/hostexec"
 )
 
 // installCommandTimeout bounds a single install command. It must accommodate one
@@ -23,6 +25,13 @@ func RunInstall(ctx context.Context, batches []FixBatch, dryRun bool, w io.Write
 	}
 	if w == nil {
 		w = io.Discard
+	}
+	for _, b := range batches {
+		for _, p := range b.Plans {
+			if why := p.CommandProblem(); why != "" && !p.Skipped {
+				return fmt.Errorf("%s: %s", p.SourceFile, why)
+			}
+		}
 	}
 	seen := map[string]bool{}
 	for _, b := range batches {
@@ -46,7 +55,7 @@ func RunInstall(ctx context.Context, batches []FixBatch, dryRun bool, w io.Write
 						return fmt.Errorf("%s failed in %s: %w; override retry failed: %v", p.Command, b.Dir, err, overrideErr)
 					}
 					retryCtx, retryCancel := context.WithTimeout(ctx, installCommandTimeout)
-					retryErr := runShell(retryCtx, b.Dir, p.Command)
+					retryErr := runSteps(retryCtx, b.Dir, p.Command)
 					retryCancel()
 					if retryErr == nil {
 						continue
@@ -62,7 +71,7 @@ func RunInstall(ctx context.Context, batches []FixBatch, dryRun bool, w io.Write
 
 // runInstallCommand runs one command in dir, deduplicated by (dir, command). It
 // returns nil when the command was already run (deduped) or succeeds, and the raw
-// shell error otherwise (callers add context). Honors dryRun and the timeout.
+// error otherwise (callers add context). Honors dryRun and the timeout.
 func runInstallCommand(ctx context.Context, dir, command string, dryRun bool, w io.Writer, seen map[string]bool) error {
 	if command == "" {
 		return nil
@@ -72,13 +81,13 @@ func runInstallCommand(ctx context.Context, dir, command string, dryRun bool, w 
 		return nil
 	}
 	seen[key] = true
-	fmt.Fprintf(w, "  $ (cd %s && %s)\n", dir, command)
+	fmt.Fprintf(w, "  $ (cd %s && %s)\n", ShellWord(dir), command)
 	if dryRun {
 		return nil
 	}
 	cmdCtx, cancel := context.WithTimeout(ctx, installCommandTimeout)
 	defer cancel()
-	return runShell(cmdCtx, dir, command)
+	return runSteps(cmdCtx, dir, command)
 }
 
 func isNpmPeerConflict(err error) bool {
@@ -117,16 +126,31 @@ func applyNpmOverrides(b FixBatch) error {
 	return applyPackageJSONOverrides(path, pm, pins)
 }
 
-func runShell(ctx context.Context, dir, command string) error {
-	shell := "sh"
-	args := []string{"-c", command}
-	if runtime.GOOS == "windows" {
-		shell = "cmd"
-		args = []string{"/C", command}
+// runSteps runs the steps of command in dir, one after the other, until one fails.
+func runSteps(ctx context.Context, dir, command string) error {
+	steps, err := commandSteps(command)
+	if err != nil {
+		return err
 	}
-	cmd := exec.CommandContext(ctx, shell, args...)
+	for _, args := range steps {
+		if err := runProgram(ctx, dir, args); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// runProgram takes the program from an absolute folder of PATH only: exec refuses one that it
+// finds in the current folder or through a relative entry such as "node_modules/.bin".
+func runProgram(ctx context.Context, dir string, args []string) error {
+	cmd := exec.CommandContext(ctx, args[0], args[1:]...)
 	cmd.Dir = dir
+	cmd.Env = hostexec.Environ(dir)
+	cmd.WaitDelay = 10 * time.Second // a child that keeps the output open does not hold us
 	out, err := cmd.CombinedOutput()
+	if errors.Is(err, exec.ErrWaitDelay) {
+		err = nil // the program itself succeeded
+	}
 	if err != nil {
 		msg := strings.TrimSpace(string(out))
 		if ctxErr := ctx.Err(); ctxErr != nil {
