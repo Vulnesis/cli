@@ -33,6 +33,8 @@ const (
 	SkipUnavailable
 	// SkipMalware: the version to pick is marked as malware.
 	SkipMalware
+	// SkipNotCompared: the server listed versions without findings, but none that can be ordered here.
+	SkipNotCompared
 )
 
 // Safety is what is known about the target.
@@ -61,10 +63,11 @@ func malwareReason(version string) string {
 	return "version " + version + " is marked as malware"
 }
 
-// newestReleaseSafety says what is known about the newest release when no pick of the server covers it.
-func newestReleaseSafety(target string, safe []vdb.CliSafeHarbourVersion, summary *vdb.CliSafeHarbourSummary) (Safety, string) {
+// findingsOf reads what the server listed for a version: its findings, "" when it has none, and
+// whether it is listed at all.
+func findingsOf(version string, safe []vdb.CliSafeHarbourVersion) (string, bool) {
 	for _, s := range safe {
-		if normalizeVersion(s.Version) != target {
+		if normalizeVersion(s.Version) != normalizeVersion(version) {
 			continue
 		}
 		var has []string
@@ -74,10 +77,32 @@ func newestReleaseSafety(target string, safe []vdb.CliSafeHarbourVersion, summar
 		if s.ExploitCount > 0 {
 			has = append(has, count(s.ExploitCount, "known exploit", "known exploits"))
 		}
-		if len(has) == 0 {
-			return SafetyStated, ""
-		}
-		return SafetyFindings, target + " is the newest release and has " + strings.Join(has, " and ")
+		return strings.Join(has, " and "), true
+	}
+	return "", false
+}
+
+// advisoryFixSafety is what the user has to know about a version that only the advisories name as the
+// fix, or "" when the server listed it without findings.
+func advisoryFixSafety(target string, safe []vdb.CliSafeHarbourVersion) string {
+	switch has, listed := findingsOf(target, safe); {
+	case has != "":
+		return target + " has " + has
+	case listed:
+		return ""
+	case len(safe) == 0:
+		return "no safety check was available for " + target
+	default:
+		return target + " is not among the versions that the server checked"
+	}
+}
+
+// newestReleaseSafety says what is known about the newest release when no pick of the server covers it.
+func newestReleaseSafety(target string, safe []vdb.CliSafeHarbourVersion, summary *vdb.CliSafeHarbourSummary) (Safety, string) {
+	if has, listed := findingsOf(target, safe); has != "" {
+		return SafetyFindings, target + " is the newest release and has " + has
+	} else if listed {
+		return SafetyStated, ""
 	}
 	if len(safe) == 0 && (summary == nil || summary.Picks == nil && summary.Recommendation == nil) {
 		return SafetyUnknown, "no safety check was available for " + target + "; it is the newest release"
@@ -151,6 +176,8 @@ func ResolveTarget(current string, strategy Strategy, latest []vdb.CliVersionSta
 		decision.Cause = SkipNoneClean
 		if !slices.ContainsFunc(safe, func(s vdb.CliSafeHarbourVersion) bool { return s.Version != "" }) {
 			decision.Reason, decision.Cause = "no Safe-Harbour fix version available: no version was checked", SkipNoAnswer
+		} else if slices.ContainsFunc(safe, isUsableSafeVersion) {
+			decision.Reason, decision.Cause = "no Safe-Harbour fix version available: the clean versions could not be compared", SkipNotCompared
 		}
 		return "", decision
 	}

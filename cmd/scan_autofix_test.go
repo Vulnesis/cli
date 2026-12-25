@@ -347,7 +347,7 @@ func TestTheReportSaysWhatIsKnownAboutTheTarget(t *testing.T) {
 func TestOnlyCheckedPackagesGetANoFixStatement(t *testing.T) {
 	var plans []autofix.FixCandidate
 	var vulns []scan.EnrichedVuln
-	for name, cause := range map[string]autofix.SkipCause{"checked": autofix.SkipNoneClean, "silent": autofix.SkipNoAnswer, "unread": autofix.SkipUnavailable, "malware": autofix.SkipMalware, "other": 0} {
+	for name, cause := range map[string]autofix.SkipCause{"checked": autofix.SkipNoneClean, "silent": autofix.SkipNoAnswer, "unread": autofix.SkipUnavailable, "malware": autofix.SkipMalware, "uncompared": autofix.SkipNotCompared, "other": 0} {
 		plans = append(plans, autofix.FixCandidate{PackageName: name, Ecosystem: "npm", Skipped: true, SkipCause: cause, SkipReason: "no Safe-Harbour fix version available"})
 		vulns = append(vulns, scan.EnrichedVuln{VulnFinding: scan.VulnFinding{CveID: "CVE-2024-1", PackageName: name, PackageVer: "1.0.0", Ecosystem: "npm"}})
 	}
@@ -362,4 +362,15 @@ func TestOnlyCheckedPackagesGetANoFixStatement(t *testing.T) {
 	assert.Contains(t, string(doc), noFixAction)
 	assert.NotContains(t, string(doc), "risk-accepted")
 	assert.NotContains(t, string(doc), "silent")
+}
+
+func TestRewriteAutofixCommandsAddsNoneForMalware(t *testing.T) {
+	root := t.TempDir()
+	for name, eco := range map[string]string{"package.json": "npm", "requirements.txt": "pypi", "go.mod": "golang"} {
+		path := filepath.Join(root, name)
+		requireNoErr(t, os.WriteFile(path, []byte("{}"), 0o600))
+		plans := rewriteAutofixCommandsForPackageManagers([]autofix.FixCandidate{{PackageName: "acme", CurrentVer: "1.0.0", Ecosystem: eco, SourceFile: name, Method: autofix.MethodDirectBump,
+			Skipped: true, SkipCause: autofix.SkipMalware, SkipReason: "version 1.2.0 is marked as malware"}}, []scan.DetectedFile{{Path: path, RelPath: name}})
+		assert.Empty(t, plans[0].Command, eco)
+	}
 }

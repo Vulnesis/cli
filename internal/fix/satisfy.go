@@ -31,6 +31,9 @@ func BestInRange(candidates []string, constraint string) string {
 	return manifest.BestInRange(candidates, constraint)
 }
 
+// NormalizeVersion is the spelling that versions are compared in: "2.1.0" for Go's "v2.1.0".
+func NormalizeVersion(v string) string { return normalizeVersion(v) }
+
 func normalizeVersion(v string) string {
 	return vers.Normalize(v)
 }

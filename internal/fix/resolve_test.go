@@ -269,6 +269,14 @@ func TestResolveTargetTellsNoAnswerFromNothingClean(t *testing.T) {
 		_, decision = ResolveTarget("1.2.0", s, nil, []vdb.CliSafeHarbourVersion{{Version: "2.0.0", VulnerabilityCount: 1}}, nil, -1)
 		require.Equal(t, SkipNoneClean, decision.Cause, string(s))
 	}
+	// Clean versions that have no order here: not every version checked has findings.
+	for _, clean := range []string{"1.2.3.4", "5.3.9.Final"} {
+		for _, s := range []Strategy{StrategyStable, StrategyRolling} {
+			_, decision := ResolveTarget("1.2.0", s, nil, []vdb.CliSafeHarbourVersion{{Version: clean}, {Version: "2.0.0", VulnerabilityCount: 1}}, nil, -1)
+			require.Equal(t, SkipNotCompared, decision.Cause, clean)
+			require.Contains(t, decision.Reason, "the clean versions could not be compared")
+		}
+	}
 	_, decision := ResolveTarget("1.2.0", StrategyStable, nil, []vdb.CliSafeHarbourVersion{{Version: "1.2.0"}}, nil, -1)
 	require.True(t, decision.Skipped)
 	require.Zero(t, decision.Cause, "already installed is no lack of a fix")

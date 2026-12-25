@@ -3,6 +3,7 @@ package fix
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -94,12 +95,19 @@ type FixCandidate struct {
 	SafetyNote       string                 // what is known about a target that nothing cleared; to be shown before it is installed
 	LatestAvailable  string                 // newest known version for context in the proof-of-work output
 
-	notManifest bool // SourceFile is not a manifest a package manager installs from
+	newerMalware bool // a version above the installed one is marked as malware
+	notManifest  bool // SourceFile is not a manifest a package manager installs from
 }
 
 // NotAManifest reports whether BuildPlans left the candidate manual because its
 // source file is not a package manifest (an SBOM, or no file at all).
 func (c FixCandidate) NotAManifest() bool { return c.notManifest }
+
+// NoCommand reports a skipped candidate whose bare command ("go get <name>", "cargo update -p <name>")
+// could install a version that is marked as malware. It gets no command to run by hand either.
+func (c FixCandidate) NoCommand() bool {
+	return c.Skipped && (c.SkipCause == SkipMalware || c.newerMalware)
+}
 
 type FixBatch struct {
 	SourceFile string
@@ -244,7 +252,7 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 		ins := insightByPurl[purl]
 		target, decision := ResolveInsight(fc.CurrentVer, opts.Strategy, &ins, opts.MaxMajorBump)
 		// "latest" asks for the newest release, and an advisory's fix version is no answer to that.
-		fallbackFor := decision.Cause == SkipNoneClean || decision.Cause == SkipNoAnswer ||
+		fallbackFor := decision.Cause == SkipNoneClean || decision.Cause == SkipNotCompared || decision.Cause == SkipNoAnswer ||
 			decision.Cause == SkipUnavailable && opts.Strategy != StrategyLatest
 		if decision.Skipped && fallbackFor {
 			planKey := packagePlanKey(fc.Ecosystem, fc.PackageName, fc.SourceFile)
@@ -257,7 +265,8 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 				if decision.Note != "" {
 					fc.Reason += "; " + decision.Note
 				}
-			} else {
+				fc.SafetyNote = advisoryFixSafety(fallback, ins.SafeVersions)
+			} else if decision.Cause == SkipNoneClean {
 				// Record why every candidate was rejected so the proof-of-work
 				// output can explain which options were considered.
 				for _, sv := range ins.SafeVersions {
@@ -281,6 +290,9 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 		if decision.Note != "" && fc.Reason == "" {
 			fc.Reason = decision.Note
 		}
+		fc.newerMalware = slices.ContainsFunc(ins.SafeVersions, func(s vdb.CliSafeHarbourVersion) bool {
+			return s.IsMalware && !lessThan(s.Version, fc.CurrentVer)
+		})
 		if decision.Skipped {
 			fc.Skipped = true
 			fc.SkipReason = decision.Reason
@@ -304,9 +316,7 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 
 		if fc.IsDirect {
 			fc.Method = MethodDirectBump
-			if fc.TargetVer == "" {
-				fc.Command = commandFor(*fc, "")
-			} else {
+			if !fc.NoCommand() {
 				fc.Command = commandFor(*fc, fc.TargetVer)
 			}
 			if !fc.Skipped {
@@ -341,7 +351,9 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 				}
 			}
 		}
-		if fc.Command == "" {
+		if fc.NoCommand() {
+			fc.Command = ""
+		} else if fc.Command == "" {
 			fc.Command = commandFor(*fc, fc.TargetVer)
 		}
 		if fc.Skipped {

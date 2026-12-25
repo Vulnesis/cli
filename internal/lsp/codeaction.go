@@ -74,7 +74,7 @@ func (e *scaEngine) actionsForPackage(a *scaAnnotation, lines []string, uri stri
 	out := make([]protocol.CodeAction, 0, len(candidates))
 
 	for idx, c := range candidates {
-		if c.Version == target {
+		if fix.NormalizeVersion(c.Version) == fix.NormalizeVersion(target) {
 			c.Safety = decision.Safety
 		}
 		edit, ok := e.manifestEdit(a, lines, uri, c.Version)
@@ -116,24 +116,30 @@ func rankedCandidates(v *scaVerdict, target string, cfg scaSettings) []fixCandid
 
 	byVersion := make(map[string]vdb.CliSafeHarbourVersion, len(safe))
 	for _, s := range safe {
-		byVersion[s.Version] = s
+		if key := fix.NormalizeVersion(s.Version); !byVersion[key].IsMalware {
+			byVersion[key] = s
+		}
 	}
 
 	out := make([]fixCandidate, 0, maxFixAlternatives+1)
 	seen := map[string]bool{}
 
 	add := func(version string) {
-		if version == "" || version == v.Version || seen[version] {
+		key := fix.NormalizeVersion(version)
+		if key == "" || key == fix.NormalizeVersion(v.Version) || seen[key] {
 			return
 		}
-		s, known := byVersion[version]
+		s, known := byVersion[key]
 		// A version the server flagged as malware is never offered, whatever
 		// its rank. Recommending a malicious package to fix a vulnerable one is
 		// the worst outcome this feature has available.
 		if known && s.IsMalware {
 			return
 		}
-		seen[version] = true
+		seen[key] = true
+		if known {
+			version = s.Version // the target carries no "v", a Go module's version does
+		}
 		out = append(out, fixCandidate{
 			Version:   version,
 			Remaining: s.VulnerabilityCount,
@@ -196,6 +202,9 @@ func fixTitle(name, current string, c fixCandidate) string {
 // history into one step and fight any concurrent edit.
 func (e *scaEngine) manifestEdit(a *scaAnnotation, lines []string, uri, target string) (*protocol.WorkspaceEdit, bool) {
 	original := strings.Join(lines, "\n")
+	if strings.EqualFold(a.Pkg.Ecosystem, "golang") {
+		target = strings.TrimPrefix(target, "v") // the editor of go.mod puts it there itself
+	}
 
 	candidate := fix.FixCandidate{
 		PackageName: a.Pkg.Name,
