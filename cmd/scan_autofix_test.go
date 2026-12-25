@@ -737,3 +737,63 @@ func TestPlanAutofixCommandsKeepsAnIndirectPythonFix(t *testing.T) {
 		})
 	}
 }
+
+func TestTheReportSaysWhatIsKnownAboutTheTarget(t *testing.T) {
+	const note = "no safety check was available for 4.18.0; it is the newest release"
+	plans := []autofix.FixCandidate{
+		{PackageName: "lodash", CurrentVer: "4.17.20", TargetVer: "4.18.0", Reason: "satisfies the range", SafetyNote: note},
+		{PackageName: "express", CurrentVer: "4.0.0", TargetVer: "4.1.0", Reason: note, SafetyNote: note},
+		{PackageName: "axios", CurrentVer: "1.0.0", Skipped: true, SkipCause: autofix.SkipNoneClean, SkipReason: "x", LatestAvailable: "1.1.0",
+			RejectedVersions: []autofix.SafeVersionRejection{{Version: "1.1.0", VulnCount: 2}}},
+	}
+	for name, show := range map[string]func(){
+		"dry run": func() { printAutofixProposal(os.Stdout, plans, autofix.ProofCounts{}) },
+		"applied": func() { printAutofixReport(os.Stdout, plans, autofix.ProofCounts{}, nil, nil) },
+	} {
+		out := captureStdout(t, show)
+		if n := strings.Count(out, note); n != 2 {
+			t.Errorf("%s: the note is there %d times, want once per package:\n%s", name, n, out)
+		}
+		if strings.Contains(out, "risk-accepted") {
+			t.Errorf("%s: nobody accepted a risk:\n%s", name, out)
+		}
+	}
+	var before strings.Builder
+	warnUnclearedTargets(&before, append(plans, autofix.FixCandidate{PackageName: "clean", TargetVer: "2.0.0"}))
+	for _, want := range []string{"lodash 4.17.20 -> 4.18.0", "express 4.0.0 -> 4.1.0", note} {
+		assert.Contains(t, before.String(), want)
+	}
+	assert.NotContains(t, before.String(), "axios")
+	assert.NotContains(t, before.String(), "clean")
+}
+
+func TestOnlyCheckedPackagesGetANoFixStatement(t *testing.T) {
+	var plans []autofix.FixCandidate
+	var vulns []scan.EnrichedVuln
+	for name, cause := range map[string]autofix.SkipCause{"checked": autofix.SkipNoneClean, "silent": autofix.SkipNoAnswer, "unread": autofix.SkipUnavailable, "malware": autofix.SkipMalware, "uncompared": autofix.SkipNotCompared, "other": 0} {
+		plans = append(plans, autofix.FixCandidate{PackageName: name, Ecosystem: "npm", Skipped: true, SkipCause: cause, SkipReason: "no Safe-Harbour fix version available"})
+		vulns = append(vulns, scan.EnrichedVuln{VulnFinding: scan.VulnFinding{CveID: "CVE-2024-1", PackageName: name, PackageVer: "1.0.0", Ecosystem: "npm"}})
+	}
+	skipped := skippedPlansWithNoSafeVersion(plans)
+	if len(skipped) != 1 || skipped[0].PackageName != "checked" {
+		t.Fatalf("got %+v", skipped)
+	}
+	path, err := writeRiskAcceptedVEX(t.TempDir(), skipped, vulns)
+	requireNoErr(t, err)
+	doc, err := os.ReadFile(path)
+	requireNoErr(t, err)
+	assert.Contains(t, string(doc), noFixAction)
+	assert.NotContains(t, string(doc), "risk-accepted")
+	assert.NotContains(t, string(doc), "silent")
+}
+
+func TestRewriteAutofixCommandsAddsNoneForMalware(t *testing.T) {
+	root := t.TempDir()
+	for name, eco := range map[string]string{"package.json": "npm", "requirements.txt": "pypi", "go.mod": "golang"} {
+		path := filepath.Join(root, name)
+		requireNoErr(t, os.WriteFile(path, []byte("{}"), 0o600))
+		plans := rewriteAutofixCommandsForPackageManagers([]autofix.FixCandidate{{PackageName: "acme", CurrentVer: "1.0.0", Ecosystem: eco, SourceFile: name, Method: autofix.MethodDirectBump,
+			Skipped: true, SkipCause: autofix.SkipMalware, SkipReason: "version 1.2.0 is marked as malware"}}, []scan.DetectedFile{{Path: path, RelPath: name}})
+		assert.Empty(t, plans[0].Command, eco)
+	}
+}

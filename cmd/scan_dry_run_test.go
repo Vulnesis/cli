@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/vulnesis/cli/internal/analytics"
+	"github.com/vulnesis/cli/internal/update"
 )
 
 // scaAnswer has a finding whose routine the fixture calls, and a snapshot to attach results to.
@@ -61,6 +62,7 @@ func signedInServer(t *testing.T) (asked func() []string, bodies func(path strin
 		srv.Close()
 	})
 	t.Setenv("HOME", t.TempDir())
+	update.RecordUpdateCheck() // or the check runs behind the test and reads http.DefaultTransport while it is put back
 	t.Setenv("VULNESIS_API_URL", srv.URL)
 	t.Setenv("VULNESIS_API_TOKEN", "test")
 	return func() []string { mu.Lock(); defer mu.Unlock(); return slices.Clone(paths) },

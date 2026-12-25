@@ -25,8 +25,9 @@ var fixCmd = &cobra.Command{
 project's own package manager, and rescan to prove the finding is gone.
 
 A fix is only applied when a safe target version exists and the upgrade is within
-policy. Packages with no vulnerability-free version are reported. When none can be
-fixed, .vulnesis/vex-risk-accepted.json (OpenVEX) lists them as "affected". Every fix
+policy, and never when it is marked as malware. Packages of which every version checked has
+vulnerabilities are reported. When none can be fixed, .vulnesis/vex-risk-accepted.json
+(OpenVEX) lists them as "affected", with no fix available. Every fix
 that the second scan confirms is recorded as OpenVEX in .vulnesis/vex-autofix.json:
 "fixed" for the new version, "affected" for the one it replaced. Where a lock file
 stands, only the versions in it confirm a fix.

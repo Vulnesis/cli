@@ -7,7 +7,9 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"github.com/vulnesis/cli/internal/cdx"
 	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 func TestEditableManifestForMapsLockToSiblingManifest(t *testing.T) {
@@ -193,4 +195,86 @@ func TestValidateStrategyRejectsUnknownAndListsAllFour(t *testing.T) {
 		require.Contains(t, err.Error(), name)
 	}
 	require.Equal(t, "safest, stable, latest or rolling", StrategyList())
+}
+
+func planLodash(s Strategy, direct bool, ins vdb.CliPackageInsight, more ...vdb.CliPackageInsight) FixCandidate {
+	ins.Purl, ins.Name, ins.Ecosystem = "pkg:npm/lodash@4.17.20", "lodash", "npm"
+	return BuildPlans([]scan.EnrichedVuln{{
+		VulnFinding: scan.VulnFinding{CveID: "CVE-2024-0001", PackageName: "lodash", PackageVer: "4.17.20", Ecosystem: "npm", SourceFile: "package.json"},
+		Remediation: &scan.RemediationInfo{FixVersion: "4.17.21"},
+	}}, []scan.ScopedPackage{{Name: "lodash", Version: "4.17.20", Ecosystem: "npm", SourceFile: "package.json", IsDirect: direct}}, nil,
+		append(more, ins), Options{Strategy: s, MaxMajorBump: 0}).Plans[0]
+}
+
+// The server could not check the package: "latest" plans nothing, and the other strategies still use
+// the advisory's fix version and say so.
+func TestBuildPlansOfAnUncheckedPackage(t *testing.T) {
+	newest := []vdb.CliVersionStamp{{Version: "4.18.0"}}
+	p := planLodash(StrategyLatest, true, vdb.CliPackageInsight{LatestVersions: newest, SafeHarbourUnavailable: "too-many-records"})
+	require.True(t, p.Skipped)
+	require.Empty(t, p.TargetVer)
+	require.Equal(t, SkipUnavailable, p.SkipCause)
+	require.Contains(t, p.SkipReason, "could not be checked")
+	p = planLodash(StrategyLatest, true, vdb.CliPackageInsight{LatestVersions: newest})
+	require.Equal(t, "4.18.0", p.TargetVer)
+	require.Contains(t, p.SafetyNote, "no safety check was available for 4.18.0")
+	p = planLodash(StrategyStable, true, vdb.CliPackageInsight{LatestVersions: newest, SafeHarbourUnavailable: "too-many-records"})
+	require.Equal(t, "4.17.21", p.TargetVer)
+	require.Contains(t, p.Reason, "legacy remediation")
+	require.Equal(t, "no safety check was available for 4.17.21", p.SafetyNote)
+	p = planLodash(StrategyStable, true, vdb.CliPackageInsight{SafeVersions: []vdb.CliSafeHarbourVersion{{Version: "4.17.20", VulnerabilityCount: 1}}})
+	require.Equal(t, "4.17.21 is not among the versions that the server checked", p.SafetyNote)
+}
+
+func TestBuildPlansNeverTakesMalware(t *testing.T) {
+	bad := func(v string) vdb.CliPackageInsight {
+		return vdb.CliPackageInsight{LatestVersions: []vdb.CliVersionStamp{{Version: v}}, SafeVersions: []vdb.CliSafeHarbourVersion{{Version: v, IsMalware: true}}}
+	}
+	p := planLodash(StrategyLatest, true, bad("4.18.0"))
+	require.True(t, p.Skipped)
+	require.Empty(t, p.TargetVer, "neither the newest release nor the advisory's fix")
+	require.Equal(t, SkipMalware, p.SkipCause)
+	for _, s := range validStrategies {
+		p = planLodash(s, true, bad("4.17.21")) // the advisory's fix version
+		require.True(t, p.Skipped, string(s))
+		require.Empty(t, p.TargetVer, string(s))
+		require.Equal(t, SkipMalware, p.SkipCause, string(s))
+	}
+
+	// A command without a version would install the newest one: there is none to run by hand.
+	for eco, command := range map[string]string{"npm": "npm", "golang": "go get", "cargo": "cargo update", "composer": "composer update", "rubygems": "bundle update", "pypi": "pip"} {
+		file := map[string]string{"npm": "package.json", "golang": "go.mod", "cargo": "Cargo.toml", "composer": "composer.json", "rubygems": "Gemfile", "pypi": "requirements.txt"}[eco]
+		plan := func(direct bool, safe ...vdb.CliSafeHarbourVersion) FixCandidate {
+			return BuildPlans([]scan.EnrichedVuln{{VulnFinding: scan.VulnFinding{CveID: "CVE-2024-0001", PackageName: "acme", PackageVer: "1.0.0", Ecosystem: eco, SourceFile: file}}},
+				[]scan.ScopedPackage{{Name: "acme", Version: "1.0.0", Ecosystem: eco, SourceFile: file, IsDirect: direct}}, nil,
+				[]vdb.CliPackageInsight{{Purl: cdx.BuildLocalPurl("acme", "1.0.0", eco), Name: "acme", Ecosystem: eco, LatestVersions: []vdb.CliVersionStamp{{Version: "1.2.0"}}, SafeVersions: safe}},
+				Options{Strategy: StrategyLatest, MaxMajorBump: 0}).Plans[0]
+		}
+		for _, direct := range []bool{true, false} {
+			p := plan(direct, vdb.CliSafeHarbourVersion{Version: "1.2.0", IsMalware: true})
+			require.Equal(t, SkipMalware, p.SkipCause, eco)
+			require.Empty(t, p.Command, eco)
+			require.True(t, p.NoCommand(), eco)
+		}
+		p := plan(true, vdb.CliSafeHarbourVersion{Version: "0.9.0", IsMalware: true}, vdb.CliSafeHarbourVersion{Version: "1.2.0"})
+		require.Equal(t, "1.2.0", p.TargetVer, eco)
+		require.Contains(t, p.Command, command, eco)
+	}
+	p = planLodash(StrategyStable, true, vdb.CliPackageInsight{SafeVersions: []vdb.CliSafeHarbourVersion{{Version: "4.18.0", IsMalware: true}, {Version: "4.17.21", VulnerabilityCount: 1}}})
+	require.Equal(t, "4.17.21", p.TargetVer)
+	require.Equal(t, "4.17.21 has 1 known vulnerability", p.SafetyNote)
+
+	// A parent upgrade that would install a marked version, of the parent or of the package.
+	fix := &vdb.CliTransitiveFix{Method: "parent-upgrade", ParentName: "app", ParentTarget: "3.0.1", ChildTarget: "4.17.21"}
+	safe := vdb.CliPackageInsight{SafeVersions: []vdb.CliSafeHarbourVersion{{Version: "4.17.21"}}, TransitiveFix: fix}
+	p = planLodash(StrategyStable, false, safe)
+	require.Equal(t, "3.0.1", p.ParentTarget)
+	parent := vdb.CliPackageInsight{Purl: "pkg:npm/app@3.0.0", Name: "app", Ecosystem: "npm", SafeVersions: []vdb.CliSafeHarbourVersion{{Version: "3.0.1", IsMalware: true}}}
+	p = planLodash(StrategyStable, false, safe, parent)
+	require.NotEqual(t, "3.0.1", p.ParentTarget)
+	child := bad("4.17.21")
+	child.TransitiveFix = fix
+	p = planLodash(StrategyStable, false, child)
+	require.True(t, p.Skipped)
+	require.Empty(t, p.TargetVer)
 }

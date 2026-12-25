@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/vulnesis/cli/internal/cdx"
+	"github.com/vulnesis/cli/internal/fix"
 	"github.com/vulnesis/cli/internal/lsp/protocol"
 	"github.com/vulnesis/cli/internal/scan"
 	"github.com/vulnesis/cli/pkg/vdb"
@@ -395,5 +397,86 @@ func TestBulkGroupingCountsEachAdvisoryOnce(t *testing.T) {
 	diags := e.SCADiagnostics("package.json", fixturePackageJSON, SeverityMapping{})
 	if !strings.Contains(diags[0].Message, "2 vulnerabilities") {
 		t.Errorf("message should count distinct advisories: %q", diags[0].Message)
+	}
+}
+
+// Go's versions carry a "v" in the server's list and none in the target.
+func TestRankedCandidatesReadBothSpellings(t *testing.T) {
+	v := &scaVerdict{Version: "v2.0.0", Insight: &vdb.CliPackageInsight{SafeVersions: []vdb.CliSafeHarbourVersion{
+		{Version: "v2.1.0", VulnerabilityCount: 3, ExploitCount: 1}, {Version: "v2.0.0"}, {Version: "v2.2.0", IsMalware: true},
+	}}}
+	got := rankedCandidates(v, "2.1.0", scaSettings{})
+	if len(got) != 1 || got[0].Version != "v2.1.0" || got[0].Remaining != 3 {
+		t.Errorf("got %+v", got)
+	}
+	if got := rankedCandidates(v, "2.2.0", scaSettings{}); len(got) != 1 || got[0].Version != "v2.1.0" {
+		t.Errorf("malware as the target: %+v", got)
+	}
+}
+
+// The newest release of a Go module is offered once, with what the server knows about it.
+func TestCodeActionsOfferAGoVersionOnce(t *testing.T) {
+	const goMod = "module example.com/app\n\ngo 1.26\n\nrequire example.com/acme v1.0.0\n"
+	e := seedEngine(t)
+	e.packagesByFile["go.mod"] = []scan.ScopedPackage{{Name: "example.com/acme", Version: "v1.0.0", Ecosystem: "golang", SourceFile: "go.mod", IsDirect: true}}
+	e.typeByFile["go.mod"] = "go.mod"
+	purl := cdx.BuildLocalPurl("example.com/acme", "v1.0.0", "golang")
+	e.verdicts[purl] = &scaVerdict{Purl: purl, Name: "example.com/acme", Version: "v1.0.0", Ecosystem: "golang", SourceFile: "go.mod", IsDirect: true,
+		Vulns: []scan.EnrichedVuln{vuln("CVE-2024-0001", "high", false)}}
+	resolveSafeVersions(e, purl, &vdb.CliPackageInsight{Purl: purl, LatestVersions: []vdb.CliVersionStamp{{Version: "v2.1.0"}},
+		SafeVersions: []vdb.CliSafeHarbourVersion{{Version: "v2.1.0", VulnerabilityCount: 3}}})
+	e.cfg.Strategy, e.cfg.MaxMajorBump = fix.StrategyLatest, -1
+	got := e.CodeActions("go.mod", goMod, "file:///repo/go.mod", protocol.Range{End: protocol.Position{Line: 100}})
+	if len(got) != 1 || got[0].Title != "Bump example.com/acme v1.0.0 → v2.1.0 (3 known vulnerabilities remain)" {
+		t.Fatalf("got %+v", got)
+	}
+	for _, edits := range got[0].Edit.Changes {
+		if len(edits) != 1 || !strings.Contains(edits[0].NewText, "example.com/acme v2.1.0") {
+			t.Errorf("edit: %+v", edits)
+		}
+	}
+}
+
+// Composer's versions can carry a "v", too. The manifest keeps the spelling without it.
+func TestCodeActionsWriteAComposerVersionWithoutV(t *testing.T) {
+	const manifest = "{\n  \"require\": {\n    \"acme/lib\": \"^8.1.0\"\n  }\n}\n"
+	e := seedEngine(t)
+	e.packagesByFile["composer.json"] = []scan.ScopedPackage{{Name: "acme/lib", Version: "8.1.0", Ecosystem: "composer", SourceFile: "composer.json", IsDirect: true}}
+	e.typeByFile["composer.json"] = "composer.json"
+	purl := cdx.BuildLocalPurl("acme/lib", "8.1.0", "composer")
+	e.verdicts[purl] = &scaVerdict{Purl: purl, Name: "acme/lib", Version: "8.1.0", Ecosystem: "composer", SourceFile: "composer.json", IsDirect: true,
+		Vulns: []scan.EnrichedVuln{vuln("CVE-2024-0001", "high", false)}}
+	resolveSafeVersions(e, purl, &vdb.CliPackageInsight{Purl: purl, SafeVersions: []vdb.CliSafeHarbourVersion{{Version: "v8.2.2"}},
+		SafeHarbour: &vdb.CliSafeHarbourSummary{Recommendation: &vdb.CliSafeHarbourRecommendation{Version: "v8.2.2"}}})
+	got := e.CodeActions("composer.json", manifest, "file:///repo/composer.json", protocol.Range{End: protocol.Position{Line: 100}})
+	if len(got) != 1 {
+		t.Fatalf("got %+v", got)
+	}
+	for _, edits := range got[0].Edit.Changes {
+		if len(edits) != 1 || !strings.Contains(edits[0].NewText, "\"^8.2.2\"") {
+			t.Errorf("edit: %+v", edits)
+		}
+	}
+}
+
+func TestTheTitleOfAnUncheckedVersionClaimsNothing(t *testing.T) {
+	c := fixCandidate{Version: "2.1.0"}
+	if got := fixTitle("lodash", "1.2.0", c); !strings.Contains(got, "no known vulnerabilities") {
+		t.Errorf("checked: %q", got)
+	}
+	for _, x := range []struct {
+		safety    fix.Safety
+		remaining int
+		want      string
+	}{
+		{fix.SafetyUnknown, 0, "(newest release, no safety check available)"},
+		{fix.SafetyNotCleared, 0, "(newest release, not cleared by the server)"},
+		{fix.SafetyFindings, 3, "(3 known vulnerabilities remain)"},
+		{fix.SafetyFindings, 0, "(newest release, has known exploits)"},
+	} {
+		c.Safety, c.Remaining = x.safety, x.remaining
+		if got := fixTitle("lodash", "1.2.0", c); !strings.HasSuffix(got, x.want) {
+			t.Errorf("%+v: %q", x, got)
+		}
 	}
 }

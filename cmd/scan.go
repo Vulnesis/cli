@@ -1512,20 +1512,20 @@ func runLocalScan(
 		} else if !hasActionableAutofixPlan(selected) {
 			autofixReportPlans = selected
 			autofixReportCounts = selectedCounts
-			// For packages skipped because every version has vulnerabilities,
-			// generate and post a risk-acceptance VEX so the snapshot records
-			// the intentional decision.
+			// For packages skipped because every version checked has
+			// vulnerabilities, write and post a VEX that says so.
 			skippedNoFix := skippedPlansWithNoSafeVersion(selected)
 			if len(skippedNoFix) > 0 {
 				vexPath, vexErr := writeRiskAcceptedVEX(rootPath, skippedNoFix, enrichedVulns)
 				if vexErr != nil {
-					notice.Warnf(progressStderr, "could not write risk-accepted VEX: %v", vexErr)
+					notice.Warnf(progressStderr, "could not write the VEX for packages without a fix: %v", vexErr)
 				} else if vexPath != "" {
-					fmt.Fprintf(progressStderr, "  VEX (risk-accepted): %s\n", vexPath)
+					fmt.Fprintf(progressStderr, "  VEX (no fix available): %s\n", vexPath)
 				}
 				postRiskAcceptedVEXToSnapshot(scaSnapshotUuid, scaPersistedFindings, skippedNoFix, enrichedVulns, selectedCounts, gitCtx, sysInfo, rootPath, allPackages, progressStderr)
 			}
 		} else {
+			warnUnclearedTargets(progressStderr, selected)
 			fmt.Fprintln(progressStderr, "Applying SCA autofix plan...")
 			var err error
 			if selected, err = autofix.Run(queryCtx, rootPath, selected, progressStderr); err != nil {
@@ -1536,9 +1536,9 @@ func runLocalScan(
 				if len(skippedNoFix) > 0 {
 					vexPath, vexErr := writeRiskAcceptedVEX(rootPath, skippedNoFix, enrichedVulns)
 					if vexErr != nil {
-						notice.Warnf(progressStderr, "could not write risk-accepted VEX: %v", vexErr)
+						notice.Warnf(progressStderr, "could not write the VEX for packages without a fix: %v", vexErr)
 					} else if vexPath != "" {
-						fmt.Fprintf(progressStderr, "  VEX (risk-accepted): %s\n", vexPath)
+						fmt.Fprintf(progressStderr, "  VEX (no fix available): %s\n", vexPath)
 					}
 					postRiskAcceptedVEXToSnapshot(scaSnapshotUuid, scaPersistedFindings, skippedNoFix, enrichedVulns, selectedCounts, gitCtx, sysInfo, rootPath, allPackages, progressStderr)
 				}

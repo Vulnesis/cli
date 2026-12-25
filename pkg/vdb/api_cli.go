@@ -363,10 +363,13 @@ type CliPackageInsight struct {
 	LatestVersions []CliVersionStamp       `json:"latestVersions,omitempty"` // newest-first by publish date (--version-lag)
 	SafeVersions   []CliSafeHarbourVersion `json:"safeVersions,omitempty"`
 	SafeHarbour    *CliSafeHarbourSummary  `json:"safeHarbour,omitempty"`
-	IsEOL          bool                    `json:"isEol,omitempty"`
-	EOLFrom        string                  `json:"eolFrom,omitempty"`
-	IsMalicious    bool                    `json:"isMalicious,omitempty"`
-	MalwareSource  string                  `json:"malwareSource,omitempty"`
+	// SafeHarbourUnavailable says why there is no SafeHarbour ("too-many-records"): the versions were not
+	// checked, which is not the same as clean.
+	SafeHarbourUnavailable string `json:"safeHarbourUnavailable,omitempty"`
+	IsEOL                  bool   `json:"isEol,omitempty"`
+	EOLFrom                string `json:"eolFrom,omitempty"`
+	IsMalicious            bool   `json:"isMalicious,omitempty"`
+	MalwareSource          string `json:"malwareSource,omitempty"`
 	// TransitiveFix is the server-resolved cross-ecosystem parent-upgrade for a
 	// transitive vulnerable package. When present, --sca-autofix prefers it over a
 	// deterministic override; the CLI no longer queries a registry directly.
