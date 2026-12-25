@@ -174,9 +174,6 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 		// sibling manifest also collapses the duplicate (manifest + lockfile)
 		// candidates the scanner reports for the same dependency.
 		editFile := editableManifestFor(p.SourceFile, groups)
-		if opts.Manifest != "" && !sameManifest(opts.Manifest, editFile) {
-			continue
-		}
 		key := packagePlanKey(v.Ecosystem, v.PackageName, editFile)
 		fc := byFinding[key]
 		if fc == nil {
@@ -624,13 +621,6 @@ func remediationFallbackTarget(current string, versions []string, maxMajorBump i
 		what = strings.Join(open, ", ")
 	}
 	return target, TargetDecision{Note: fmt.Sprintf("partial fix: %s stays open (fixed in %s, beyond --max-major-bump %d)", what, strings.Join(needs, ", "), maxMajorBump)}
-}
-
-func sameManifest(want, got string) bool {
-	if want == got {
-		return true
-	}
-	return filepath.Clean(want) == filepath.Clean(got) || filepath.Base(want) == filepath.Base(got)
 }
 
 func nonEmpty(a, b string) string {

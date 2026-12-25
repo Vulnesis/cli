@@ -1473,7 +1473,11 @@ func runLocalScan(
 		if chooseErr != nil {
 			return chooseErr
 		}
-		selected, selectErr := autofix.SelectManifests(batch.Plans, chosenManifest, scaAutofixOpts.Yes)
+		scanned := make([]string, 0, len(files))
+		for _, f := range files {
+			scanned = append(scanned, f.RelPath)
+		}
+		selected, selectErr := autofix.SelectManifests(batch.Plans, chosenManifest, rootPath, scanned)
 		if selectErr != nil {
 			return selectErr
 		}
@@ -4442,7 +4446,7 @@ func addScanFlags(cmd *cobra.Command) {
 	cmd.Flags().Int("cooldown", 0, "Exit with code 1 when any dependency version was published within the last N days (0 = disabled, best-effort).")
 	cmd.Flags().Bool("sca-autofix", false, "Apply validated SCA fixes with the project package manager, then rescan to confirm (alias: --fix)")
 	cmd.Flags().String("sca-autofix-strategy", "stable", "SCA autofix target strategy: "+autofix.StrategyList()+" (alias: --fix-strategy)")
-	cmd.Flags().String("sca-autofix-manifest", "", "Restrict SCA autofix edits to one manifest file")
+	cmd.Flags().String("sca-autofix-manifest", "", "Restrict SCA autofix edits to one manifest file: its path below the scanned folder, or its name when only one file has it")
 	cmd.Flags().Bool("yes", false, "Non-interactive mode for SCA autofix: auto-pick safe defaults and never prompt")
 	cmd.Flags().Int("sca-autofix-max-major-bump", 0, "Refuse SCA autofix targets crossing more than N major versions (0 = stay on the current major, negative = no limit)")
 	cmd.Flags().Bool("dry-run", false, "Detect files and parse packages locally, check memory, then exit — zero API calls")
