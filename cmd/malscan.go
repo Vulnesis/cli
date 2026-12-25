@@ -380,8 +380,9 @@ func resolveMalscanRoot(rootPath string, pathExplicit bool) (string, *gitctx.Git
 }
 
 // dropMalscanFalsePositives removes malware findings covered by an active
-// suppression ("ignore") rule, then IOCs the community has marked
-// false-positive (global malware-curation consensus), before report output.
+// suppression ("ignore") rule, then the indicators that a review by Vulnesis left out for
+// every customer, before report output. Such an indicator is not proven harmless: the
+// review can also find that the reason for the mark did not apply.
 func dropMalscanFalsePositives(res *malscanResult, rootPath string, gitCtx *gitctx.GitContext) {
 	dropped := 0
 	if set := scanSuppressionSetLoad(rootPath, gitCtx); set != nil && !set.Empty() {
@@ -398,7 +399,7 @@ func dropMalscanFalsePositives(res *malscanResult, rootPath string, gitCtx *gitc
 	if cur != nil && !cur.Empty() {
 		if n := filterMalscanByCuration(res, cur); n > 0 {
 			dropped += n
-			fmt.Fprintf(os.Stderr, "  %d malware indicator(s) cleared by false-positive curation\n", n)
+			fmt.Fprintf(os.Stderr, "  %d malware indicator(s) left out after review\n", n)
 		}
 	}
 	if dropped > 0 {
