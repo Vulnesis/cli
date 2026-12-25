@@ -67,7 +67,7 @@ func TestRunSCAJobsSaysWhichManifestsWereNotSaved(t *testing.T) {
 			fmt.Fprintf(w, `{"meta":{"tier":"pro"},"data":{"cyclonedx":{"components":[],"vulnerabilities":[]},"ingestionSnapshot":{"uuid":"snap-1"},%s}}`, state)
 		}))
 		var out bytes.Buffer
-		runSCAJobs(testSCAClient(srv.URL), []scaJob{
+		_, anyOK, err := runSCAJobs(testSCAClient(srv.URL), []scaJob{
 			{purls: []string{"pkg:npm/a@1"}, primary: true, manifestSlot: -1},
 			{manifestSlot: 0},
 		}, func(job scaJob) (vdb.CliEnv, vdb.CliSCARequest, bool) {
@@ -78,6 +78,9 @@ func TestRunSCAJobsSaysWhichManifestsWereNotSaved(t *testing.T) {
 		}, func(scaJob, *vdb.CliResponse[vdb.CliSCAResponse]) {}, &out)
 		waitBackground()
 		srv.Close()
+		if !anyOK || err != nil {
+			t.Errorf("stored %v: ok %v, error %v", stored, anyOK, err)
+		}
 		if said := strings.Contains(out.String(), "could not store 2 manifest(s)"); said == stored {
 			t.Errorf("stored %v, but the output is %q", stored, out.String())
 		}
