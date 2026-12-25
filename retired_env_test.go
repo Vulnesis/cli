@@ -10,90 +10,52 @@ import (
 )
 
 // retiredEnv matches a variable under the prefix from before the rename to
-// Vulnesis. Nothing may read, set or document one: the CLI ignores them
-// silently, so a missed name costs a user their sign-in with no error.
+// Vulnesis. Only internal/retiredenv and the shipped scripts read these, as
+// aliases; nothing else may read, set or document one.
 var retiredEnv = regexp.MustCompile(`VULNETIX_`)
 
 // retiredEnvAllowed names the files that mention the prefix on purpose.
 var retiredEnvAllowed = map[string]string{
-	"AGENTS.md":                              "says the prefix is not read",
-	"README.md":                              "tells users to rename",
+	"AGENTS.md":                              "says which old names are read",
+	"README.md":                              "says which old names are read",
 	"cmd/config_engine.go":                   "refuses the prefix in valueFrom.env",
 	"cmd/old_settings.go":                    "leaves the prefix to its own warning",
-	"internal/retiredenv/retiredenv.go":      "reports the prefix",
-	"internal/retiredenv/retiredenv_test.go": "reports the prefix",
-	"cmd/retired_env_report_test.go":         "reports the prefix",
+	"internal/retiredenv/retiredenv.go":      "reads the old names",
+	"internal/retiredenv/retiredenv_test.go": "reads the old names",
+	"cmd/retired_env_test.go":                "reads the old names",
+	"cmd/vulnesis-sensor/provision_cmds.go":  "old names in the sensor's env file",
+	"install.sh":                             "reads the old names",
+	"deploy/sensor/install.sh":               "reads the old names",
+	"deploy/sensor/lambda/wrapper":           "reads the old names",
+	"action-lib/run.sh":                      "reads the old names",
 	"retired_env_test.go":                    "this test",
-	"pkg/auth/credentials_test.go":           "proves the old names do not sign in",
+	"pkg/auth/credentials_test.go":           "proves that the library reads new names only",
 	".github/workflows/release.yml":          "the release signing secret, until it is copied to its new name",
 }
 
-// retiredOptOut is the one old name that is still read: whoever turned analytics off with
-// it stays opted out. Other old names stay refused in these files.
-const retiredOptOut = "VULNETIX_NO_ANALYTICS"
-
-// retiredProvenance is reported by the installer, not read.
-const retiredProvenance = "VULNETIX_REQUIRE_PROVENANCE"
-
-var retiredOptOutFiles = map[string]bool{
-	"install.sh":                     true,
-	"internal/analytics/ga4.go":      true,
-	"internal/analytics/ga4_test.go": true,
-}
-
-// TestInstallerOptOut runs the installer's own condition for its one event.
-func TestInstallerOptOut(t *testing.T) {
-	b, err := os.ReadFile("install.sh")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var conditions []string
-	for _, line := range strings.Split(string(b), "\n") {
-		if strings.Contains(line, "if ") && strings.Contains(line, "DO_NOT_TRACK") {
-			conditions = append(conditions, strings.TrimSpace(line))
-		}
-	}
-	if len(conditions) != 1 {
-		t.Fatalf("found %d conditions, want 1: %q", len(conditions), conditions)
-	}
-	for env, want := range map[string]string{
-		"UNRELATED=1":             "sends",
-		"VULNESIS_NO_ANALYTICS=1": "quiet",
-		retiredOptOut + "=1":      "quiet",
-		"DO_NOT_TRACK=1":          "quiet",
-	} {
-		cmd := exec.Command("sh", "-c", "set -e\n"+conditions[0]+" echo sends; else echo quiet; fi")
-		cmd.Env = []string{"PATH=" + os.Getenv("PATH"), env}
-		out, err := cmd.CombinedOutput()
-		if got := strings.TrimSpace(string(out)); err != nil || got != want {
-			t.Errorf("%s: %q, %v, want %q", env, got, err, want)
-		}
-	}
-}
-
-// TestInstallerReportsOldProvenanceName runs the installer up to the check, which stands
-// before anything is downloaded.
-func TestInstallerReportsOldProvenanceName(t *testing.T) {
-	run := func(args []string, env ...string) (string, error) {
-		// Skipping the check and requiring provenance contradict each other, so the other runs
-		// end at the next line.
-		cmd := exec.Command("/bin/sh", append([]string{"install.sh"}, args...)...)
+// The installer reads the old names too. It is stopped before anything is downloaded,
+// by two settings that contradict each other.
+func TestInstallerReadsOldNames(t *testing.T) {
+	run := func(env ...string) string {
+		cmd := exec.Command("/bin/sh", "install.sh")
 		cmd.Env = append([]string{"PATH=" + os.Getenv("PATH"), "HOME=" + t.TempDir(),
-			"VULNESIS_INSECURE_SKIP_VERIFY=1", "VULNESIS_NO_ANALYTICS=1", "INSTALL_DIR=/dev/null/none"}, env...)
+			"VULNESIS_NO_ANALYTICS=1", "INSTALL_DIR=/dev/null/none"}, env...)
 		out, err := cmd.CombinedOutput()
-		return string(out), err
-	}
-	out, err := run(nil, retiredProvenance+"=1")
-	if err == nil || !strings.Contains(out, "VULNESIS_REQUIRE_PROVENANCE") {
-		t.Errorf("old name alone: %v\n%s", err, out)
-	}
-	for name, c := range map[string]struct{ args, env []string }{
-		"flag":     {[]string{"--require-provenance"}, nil},
-		"new name": {nil, []string{"VULNESIS_REQUIRE_PROVENANCE=1"}},
-	} {
-		if out, _ := run(c.args, append(c.env, retiredProvenance+"=1")...); strings.Contains(out, "old name") || !strings.Contains(out, "contradict") {
-			t.Errorf("%s: %s", name, out)
+		if err == nil {
+			t.Fatalf("the installer went on:\n%s", out)
 		}
+		return string(out)
+	}
+	out := run("VULNETIX_REQUIRE_PROVENANCE=1", "VULNETIX_INSECURE_SKIP_VERIFY=1")
+	for _, want := range []string{"read as VULNESIS_REQUIRE_PROVENANCE", "read as VULNESIS_INSECURE_SKIP_VERIFY", "contradict"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q in:\n%s", want, out)
+		}
+	}
+	// The new name wins.
+	out = run("VULNETIX_REQUIRE_PROVENANCE=hidden-value", "VULNESIS_REQUIRE_PROVENANCE=1", "VULNESIS_INSECURE_SKIP_VERIFY=1")
+	if !strings.Contains(out, "not used, because VULNESIS_REQUIRE_PROVENANCE is set") || !strings.Contains(out, "contradict") || strings.Contains(out, "hidden-value") {
+		t.Errorf("both names:\n%s", out)
 	}
 }
 
@@ -115,12 +77,6 @@ func TestNoRetiredEnvNames(t *testing.T) {
 			t.Fatal(err)
 		}
 		for i, line := range strings.Split(string(b), "\n") {
-			if retiredOptOutFiles[filepath.ToSlash(f)] {
-				line = strings.ReplaceAll(line, retiredOptOut, "")
-			}
-			if f == "install.sh" {
-				line = strings.ReplaceAll(line, retiredProvenance, "")
-			}
 			if retiredEnv.MatchString(line) {
 				t.Errorf("%s:%d uses a retired VULNETIX_ name", f, i+1)
 			}

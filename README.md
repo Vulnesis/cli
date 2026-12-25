@@ -184,16 +184,20 @@ The CLI reads only `~/.vulnesis` and a project's `.vulnesis`. The `.vulnetix` di
 | `VULNESIS_BRAND` | Which hosts the CLI talks to and links: `vulnesis` (default) or the retired `vulnetix`. See [Brand selection](#brand-selection) |
 | `VULNESIS_API_URL` | VDB API base for every request, e.g. a self-hosted deployment. See [API host](#api-host) |
 
-The CLI reads only `VULNESIS_*` variables. The `VULNETIX_*` names from before v0.2.0 are ignored
-without a message: a job that still sets them runs in community mode and saves nothing. Run
-`vulnesis auth verify` to check that the new names work. The exceptions:
+#### Names from before v0.2.0
 
-- `VULNETIX_NO_ANALYTICS` still turns analytics off.
-- Old names are reported when the new one is not set. `VULNETIX_API_URL` and `VULNETIX_WEB_URL` give a
-  warning, because requests go to the built-in address (`--api-url`, `--base-url` or `api_url` in the config also count
-  as set), and `VULNETIX_REQUIRE_PROVENANCE=1` stops the installer. `VULNETIX_NO_TOKEN_CACHE` and
-  `VULNETIX_CREDENTIALS_DIR` give a warning. The Lambda extension logs `VULNETIX_SENSOR_MODE`, and with
-  `VULNETIX_ENDPOINT` it loads its rules and reports nothing.
+A `VULNETIX_X` variable is still read as `VULNESIS_X`, in `vulnesis`, `vulnesis-sensor` and the
+install scripts, with a deprecation warning on stderr that names both. Rename it when you can.
+
+- `VULNESIS_X` wins when both are set. An empty value counts as unset.
+- An aliased value is treated like one under the new name: it wins over stored sign-in details, and
+  an address passes the same host checks. So an old variable that is still set in a shell or a CI
+  job takes effect again: check where `VULNETIX_API_URL`, `VULNETIX_WEB_URL` and the credential
+  variables point.
+- A `VULNETIX_*` variable with no current counterpart is ignored, with a warning that names it.
+- No warning shows the value of a variable.
+- `valueFrom.env` in a `config apply` document does not take a `VULNETIX_` name: write the
+  `VULNESIS_` one there.
 
 ### Brand selection
 

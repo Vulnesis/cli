@@ -400,7 +400,7 @@ func legacyEnvHasCredentials() bool {
 	}
 	for _, line := range strings.Split(string(b), "\n") {
 		line = strings.TrimSpace(line)
-		for _, k := range []string{"VULNESIS_API_KEY=", "VULNESIS_API_TOKEN=", "VVD_SECRET="} {
+		for _, k := range []string{"VULNESIS_API_KEY=", "VULNESIS_API_TOKEN=", "VULNETIX_API_KEY=", "VULNETIX_API_TOKEN=", "VVD_SECRET="} {
 			if strings.HasPrefix(line, k) && len(line) > len(k) {
 				return true
 			}

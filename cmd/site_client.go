@@ -29,7 +29,6 @@ const configAuthHelp = "run 'vulnesis auth login' or set VULNESIS_API_KEY and VU
 // siteBase is the site API base URL. It follows the console base, so
 // VULNESIS_WEB_URL points both device login and the engine at a local stack.
 func siteBase() string {
-	checkOldWebAddress()
 	return webBaseURL() + "/api/site/v1"
 }
 

@@ -2,6 +2,7 @@ package vdb
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"os"
@@ -127,6 +128,9 @@ func validBaseURL(raw, from string) string {
 	u, err := validateBaseURL(raw, from)
 	if err != nil {
 		if _, seen := warnOnce.LoadOrStore(from+"\x00"+raw, true); !seen {
+			if from == APIURLEnv {
+				err = errors.New("it is not an http(s) URL of an address in use") // no value of a variable
+			}
 			notice.Warnf(os.Stderr, "ignoring %s: %v", from, err)
 		}
 		return ""
