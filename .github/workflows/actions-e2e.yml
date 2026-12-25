@@ -20,7 +20,7 @@ permissions:
 jobs:
   catalogue:
     name: Every action
-    runs-on: [self-hosted, Linux, X64, vulnesis-cf]
+    runs-on: ubuntu-latest
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     timeout-minutes: 60
     steps:
@@ -29,9 +29,6 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-          # Self-hosted runner: the Go caches persist on disk between jobs, and the
-          # post-step cache save tars several GB, which ran past timeout-minutes.
-          cache: false
 
       - name: Build the CLI
         run: go build -o "$RUNNER_TEMP/vulnetix" .

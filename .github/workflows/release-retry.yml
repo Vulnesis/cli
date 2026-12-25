@@ -16,7 +16,7 @@ permissions:
 jobs:
   retry:
     if: github.event.workflow_run.conclusion == 'failure'
-    runs-on: [self-hosted, vulnesis-cf-small]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
