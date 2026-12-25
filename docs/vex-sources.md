@@ -151,6 +151,10 @@ counting it only for:
   document. If that file is inside the scanned repository, protect it from pull requests (for
   example with required review by code owners), or give a file from outside the checkout:
   whoever can edit it can clear the gate.
+- a `VexSource` set up in the console. If it reads the scanned repository, protect the file and the
+  ref the same way: run `config apply` only after the merge. A `ref` that names a branch a
+  contributor can push to, or `config apply` on pull requests with a managing key, lets a pull
+  request clear the gate.
 
 These do not clear it: a repository ignore rule, a document that a `VexSource` in the tree names,
 a console rule made from a document that a scan or an upload ingested, and the organisation's VEX
