@@ -136,7 +136,7 @@ func explainAdvisory(p Package, a Advisory, o Options, s *Style) string {
 		case p.Fix.State == FixPartial:
 			kv("upgrade to", s.Warn(fmt.Sprintf("%s (clears %d of %d)", p.Fix.Target, p.Fix.Clears, p.Fix.Of)))
 		case p.Fix.State == FixNone:
-			kv("upgrade to", s.Hot("no fix"))
+			kv("upgrade to", s.Hot("no fix known"))
 		}
 		return b.String()
 	}

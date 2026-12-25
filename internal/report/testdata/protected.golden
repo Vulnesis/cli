@@ -2,23 +2,23 @@
 
  NEEDS ACTION · 2 packages ─────────────────────────────────────────────────────────────────────
 
- ▲ HIGH      libexample 1.8.2  no fix                                                         deb
+ ▲ HIGH      libexample 1.8.2  no fix known                                                   deb
              CVE-2025-22222 · PoC exploit
              Dockerfile
 
- ▲ HIGH      otherlib 4.0.0  no fix                                                           npm
+ ▲ HIGH      otherlib 4.0.0  no fix known                                                     npm
              CVE-2025-33333 · KEV
              package-lock.json
 
  CAN WAIT · 1 package · no known exploit ───────────────────────────────────────────────────────
 
- ▲ HIGH      oldparser 0.9.2  no fix                                                        cargo
+ ▲ HIGH      oldparser 0.9.2  no fix known                                                  cargo
              CVE-2025-44444
              Cargo.lock
 
  PROTECTED · 1 package · still affected, control recorded ──────────────────────────────────────
 
- ◇ legacy-xml 3.1.4  no fix
+ ◇ legacy-xml 3.1.4  no fix known
    CVE-2025-11111
    ModSecurity, prod-eu ingress
    recorded 2026-10-12 · review by 2026-10-13
