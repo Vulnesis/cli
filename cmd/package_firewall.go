@@ -429,7 +429,7 @@ func upsertNetrc(path, machine, orgID, apiKey string, dryRun bool) (string, erro
 			return "already configured", nil
 		}
 		if len(old) > 0 {
-			return "would write netrc credentials and remove the entry of " + strings.Join(old, ", "), nil
+			return "would write netrc credentials, remove the entry of " + strings.Join(old, ", ") + " and keep a backup", nil
 		}
 		return "would write netrc credentials", nil
 	}
@@ -437,10 +437,12 @@ func upsertNetrc(path, machine, orgID, apiKey string, dryRun bool) (string, erro
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		return "", fmt.Errorf("failed to create %s: %w", filepath.Dir(path), err)
 	}
-	if len(old) > 0 {
-		if err := backupNetrc(path, existing); err != nil {
+	backup := ""
+	if strings.TrimSpace(existing) != "" && existing != next {
+		if err := managedfile.WriteBackup(path, existing); err != nil {
 			return "", fmt.Errorf("failed to back up %s: %w", path, err)
 		}
+		backup = " (the file as it was, with its keys, is in " + path + managedfile.BackupSuffix + ": delete it when you no longer need it)"
 	}
 	if err := os.WriteFile(path, []byte(next), 0600); err != nil {
 		return "", fmt.Errorf("failed to write %s: %w", path, err)
@@ -454,10 +456,9 @@ func upsertNetrc(path, machine, orgID, apiKey string, dryRun bool) (string, erro
 		return "already configured", nil
 	}
 	if len(old) > 0 {
-		return "wrote Basic auth credentials, secured permissions and removed the entry of " + strings.Join(old, ", ") +
-			" (backup in " + path + managedfile.BackupSuffix + ")", nil
+		return "wrote Basic auth credentials, secured permissions and removed the entry of " + strings.Join(old, ", ") + backup, nil
 	}
-	return "wrote Basic auth credentials and secured permissions", nil
+	return "wrote Basic auth credentials and secured permissions" + backup, nil
 }
 
 func upsertNetrcMachine(existing, machine, orgID, apiKey string) string {
@@ -484,6 +485,15 @@ func removeNetrcMachine(existing, machine string) string {
 				if len(nextFields) > 0 && (nextFields[0] == "machine" || nextFields[0] == "default") {
 					i--
 					break
+				}
+				if len(nextFields) > 0 && nextFields[0] == "macdef" { // it ends at a blank line
+					for i < len(lines) && strings.TrimSpace(lines[i]) != "" {
+						i++
+					}
+					continue
+				}
+				if len(nextFields) > 0 && strings.HasPrefix(nextFields[0], "#") {
+					kept = append(kept, lines[i])
 				}
 				i++
 			}

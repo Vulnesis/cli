@@ -505,12 +505,13 @@ func startupHooks() {
 		return
 	}
 
-	reportOldSettings(os.Stderr, os.Args[1:])
-
-	// Update check: skip in CI, dev builds, or if checked recently
+	// Both of these are for a person: skip them in CI.
 	if config.DetectPlatform() != config.PlatformCLI {
 		return
 	}
+	warnOldSettings(os.Stderr, os.Args[1:])
+
+	// Update check: skip dev builds, or if checked recently
 	if strings.Contains(version, "-dev") {
 		return
 	}

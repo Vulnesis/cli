@@ -146,13 +146,16 @@ func TestDropOldNetrcEntries(t *testing.T) {
 		"another login":     {strings.Replace(ours, settingsOrg, "me", 1), ""},
 		"another password":  {strings.Replace(ours, earlierKey, "secret", 1), ""},
 		"a line was added":  {ours + "account x\n", ""},
+		"account below":     {ours + "\naccount x\n", ""},
+		"macro below":       {other + "\n" + ours + "\nmacdef init\ncd /\n", ""},
+		"account, comment":  {ours + "# mine\naccount x\n", ""},
 		"on one line":       {strings.ReplaceAll(strings.TrimSpace(ours), "\n", " ") + "\n", ""},
 		"another host":      {strings.Replace(ours, "packages.vulnetix.com", "packages.example.org", 1), ""},
 		"the current host":  {strings.Replace(ours, "vulnetix.com", "vulnes.is", 1), ""},
 		"inside a macro":    {"macdef init\n" + ours + "\n" + other, ""},
 	} {
 		got, removed := dropOldNetrcEntries(c.in)
-		switch keeps := map[string]bool{"another login": true, "another password": true, "a line was added": true, "on one line": true, "another host": true, "the current host": true, "inside a macro": true}[name]; {
+		switch keeps := map[string]bool{"another login": true, "another password": true, "a line was added": true, "account below": true, "macro below": true, "account, comment": true, "on one line": true, "another host": true, "the current host": true, "inside a macro": true}[name]; {
 		case keeps && (got != c.in || len(removed) != 0):
 			t.Errorf("%s: changed to %q", name, got)
 		case !keeps && (got != c.want || len(removed) != 1):
@@ -173,6 +176,10 @@ func TestNetrcSetupKeepsABackup(t *testing.T) {
 	if data, _ := os.ReadFile(path); string(data) != before {
 		t.Error("the dry run changed the file")
 	}
+	// An earlier backup that others can read must not pass its rights on.
+	if err := os.WriteFile(path+managedfile.BackupSuffix, []byte("earlier"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := upsertNetrc(path, "packages.vulnes.is", settingsOrg, currentKey, false); err != nil {
 		t.Fatal(err)
 	}
@@ -185,6 +192,71 @@ func TestNetrcSetupKeepsABackup(t *testing.T) {
 	}
 	if st, err := os.Stat(path + managedfile.BackupSuffix); err != nil || st.Mode().Perm()&0o077 != 0 {
 		t.Errorf("others can read the backup: %v %v", st, err)
+	}
+}
+
+// An entry of the current host is replaced; the notes beside it and the backup stay.
+func TestNetrcSetupKeepsComments(t *testing.T) {
+	path := filepath.Join(settingsHome(t), ".netrc")
+	before := "machine example.org\nlogin me\npassword x\n\nmachine packages.vulnes.is\nlogin " + settingsOrg + "\npassword " + earlierKey + "\n# work\nmacdef init\ncd /\n\nmachine example.net\nlogin me\npassword y\n"
+	if err := os.WriteFile(path, []byte(before), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	said, err := upsertNetrc(path, "packages.vulnes.is", settingsOrg, currentKey, false)
+	if err != nil || !strings.Contains(said, "with its keys") {
+		t.Errorf("%q, %v", said, err)
+	}
+	data, _ := os.ReadFile(path)
+	want := "machine example.org\nlogin me\npassword x\n\n# work\nmachine example.net\nlogin me\npassword y\n\nmachine packages.vulnes.is\nlogin " + settingsOrg + "\npassword " + currentKey + "\n"
+	if string(data) != want {
+		t.Errorf("file: %q\nwant: %q", data, want)
+	}
+	if data, _ := os.ReadFile(path + managedfile.BackupSuffix); string(data) != before {
+		t.Errorf("backup: %q", data)
+	}
+	if said, err := upsertNetrc(path, "packages.vulnes.is", settingsOrg, currentKey, false); err != nil || said != "already configured" {
+		t.Errorf("second run: %q, %v", said, err)
+	}
+	if data, _ := os.ReadFile(path + managedfile.BackupSuffix); string(data) != before {
+		t.Error("a run that changes nothing replaced the backup")
+	}
+}
+
+func TestWarnOldSettingsOnceADay(t *testing.T) {
+	home := settingsHome(t)
+	t.Chdir(home)
+	t.Setenv("PWD", "/src/packages.vulnetix.com")
+	t.Setenv("OLDPWD", "/src/packages.vulnetix.com")
+	t.Setenv(noSettingsWarning, "")
+	wasSilent := silent
+	silent = false
+	t.Cleanup(func() { silent = wasSilent })
+	said := func() bool {
+		var out bytes.Buffer
+		warnOldSettings(&out, []string{"scan"})
+		return out.Len() > 0
+	}
+	if said() {
+		t.Error("a directory is no setting")
+	}
+	if err := os.WriteFile(filepath.Join(home, ".npmrc"), []byte("registry=https://packages.vulnetix.com/npm/\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	silent = true
+	if said() {
+		t.Error("speaks although --silent is set")
+	}
+	silent = false
+	t.Setenv(noSettingsWarning, "1")
+	if said() {
+		t.Error("speaks although it is turned off")
+	}
+	t.Setenv(noSettingsWarning, "")
+	if !said() {
+		t.Error("says nothing")
+	}
+	if said() {
+		t.Error("says it twice a day")
 	}
 }
 

@@ -118,7 +118,7 @@ func UpsertFile(f File, m Markers, dryRun bool) (WriteOutcome, error) {
 		return out, err
 	}
 	if out.BackedUp {
-		if err := os.WriteFile(f.Path+BackupSuffix, []byte(existing), 0600); err != nil {
+		if err := WriteBackup(f.Path, existing); err != nil {
 			return out, fmt.Errorf("failed to back up %s: %w", f.Path, err)
 		}
 	}
@@ -126,6 +126,27 @@ func UpsertFile(f File, m Markers, dryRun bool) (WriteOutcome, error) {
 		return out, err
 	}
 	return out, nil
+}
+
+// WriteBackup keeps content next to path. It writes a new file, readable by its owner only,
+// and puts it in place of an earlier backup: writing into that one would keep its rights,
+// and these files hold keys.
+func WriteBackup(path, content string) error {
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".vulnesis-backup-*")
+	if err != nil {
+		return err
+	}
+	_, err = tmp.WriteString(content)
+	if cerr := tmp.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = os.Rename(tmp.Name(), path+BackupSuffix)
+	}
+	if err != nil {
+		_ = os.Remove(tmp.Name())
+	}
+	return err
 }
 
 // RemoveOutcome describes what RemoveFile did (or would do under dryRun).

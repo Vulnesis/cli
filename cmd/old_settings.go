@@ -11,8 +11,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/vulnesis/cli/internal/managedfile"
 	"github.com/vulnesis/cli/internal/notice"
+	"github.com/vulnesis/cli/internal/update"
 	aifw "github.com/vulnesis/cli/pkg/aifirewall"
 	"github.com/vulnesis/cli/pkg/auth"
 	"github.com/vulnesis/cli/pkg/brand"
@@ -120,6 +120,9 @@ func findOldSettings(home, root string, environ []string) []oldSetting {
 
 	for _, kv := range environ {
 		name, value, _ := strings.Cut(kv, "=")
+		if name == "PWD" || name == "OLDPWD" {
+			continue // a directory can be called like a host
+		}
 		// The CLI's own variables are reported where they are read.
 		if host := earlierHost.FindString(value); host != "" && !strings.HasPrefix(name, "VULNESIS_") && !strings.HasPrefix(name, "VULNETIX_") {
 			out = append(out, oldSetting{Where: "the environment variable " + name, Repair: repairFor(host) + ", then open a new shell"})
@@ -146,27 +149,42 @@ func shortHome(path, home string) string {
 	return path
 }
 
-// reportOldSettings warns once per run, before the command.
-func reportOldSettings(w io.Writer, args []string) {
+// noSettingsWarning turns the warning off.
+const noSettingsWarning = "VULNESIS_NO_SETTINGS_WARNING"
+
+// warnOldSettings reports once a day, before a command that a person runs.
+func warnOldSettings(w io.Writer, args []string) {
+	const stamp = "last-settings-warning"
+	if silent || os.Getenv(noSettingsWarning) != "" || !update.Due(stamp) {
+		return
+	}
+	if reportOldSettings(w, args) {
+		update.Record(stamp)
+	}
+}
+
+// reportOldSettings says what it found, and whether it said something.
+func reportOldSettings(w io.Writer, args []string) bool {
 	if len(args) > 0 {
 		switch args[0] {
 		case cobra.ShellCompRequestCmd, cobra.ShellCompNoDescRequestCmd, "completion":
-			return
+			return false
 		}
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return
+		return false
 	}
 	found := findOldSettings(home, repositoryRoot(), os.Environ())
 	if len(found) == 0 {
-		return
+		return false
 	}
 	lines := make([]string, 0, len(found))
 	for _, f := range found {
 		lines = append(lines, f.Where+": "+f.Repair)
 	}
-	notice.Warnf(w, "%d setting(s) still name an earlier address that is not in use. To repair: %s", len(found), strings.Join(lines, "; "))
+	notice.Warnf(w, "%d setting(s) still name an earlier address that is not in use. To repair: %s. Shown once a day; %s=1 turns it off", len(found), strings.Join(lines, "; "), noSettingsWarning)
+	return true
 }
 
 // repositoryRoot is the nearest directory above with a .git, or "". It starts no git.
@@ -214,9 +232,15 @@ func dropOldNetrcEntries(existing string) (string, []string) {
 			inMacro = true
 		}
 		host := value(i, "machine")
-		// A fourth line of the entry, such as "account", means that somebody changed it.
-		alone := i+3 >= len(lines) || strings.TrimSpace(lines[i+3]) == "" || strings.HasPrefix(strings.TrimSpace(lines[i+3]), "#") ||
-			strings.HasPrefix(strings.TrimSpace(lines[i+3]), "machine") || strings.HasPrefix(strings.TrimSpace(lines[i+3]), "default")
+		// Neither a blank line nor a comment ends an entry. If more of it follows, such as
+		// "account" or a macro, somebody changed it, and that part would fall to the host above.
+		alone := true
+		for j := i + 3; j < len(lines); j++ {
+			if f := strings.Fields(lines[j]); len(f) > 0 && !strings.HasPrefix(f[0], "#") {
+				alone = f[0] == "machine" || f[0] == "default"
+				break
+			}
+		}
 		if !inMacro && alone && strings.HasPrefix(strings.ToLower(host), "packages.") && brand.IsFormer(host) &&
 			netrcOrg.MatchString(value(i+1, "login")) && netrcKey.MatchString(value(i+2, "password")) {
 			removed = append(removed, host)
@@ -232,9 +256,4 @@ func dropOldNetrcEntries(existing string) (string, []string) {
 		return existing, nil
 	}
 	return strings.Join(kept, "\n"), removed
-}
-
-// backupNetrc keeps the file as it was, like the other setup files.
-func backupNetrc(path, existing string) error {
-	return os.WriteFile(path+managedfile.BackupSuffix, []byte(existing), 0o600)
 }
