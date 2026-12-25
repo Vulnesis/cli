@@ -1152,9 +1152,10 @@ func writeOrgVEXHeld(w io.Writer, pass *VEXPassResult) {
 }
 
 // gateVEXOptions are the statements that may take a malicious package from the gate: the
-// documents given with --vex, and the rules of a VexSource set up in the console. A rule made
-// from an ingested document has no VexSource, and the organisation's statements include what
-// scans uploaded, so both can be a file of this or an earlier tree coming back. Neither counts.
+// documents given with --vex, and the rules of a VexSource set up in the console other than a
+// path source. A path source is a file of the repository that was uploaded. A rule made from an
+// ingested document has no VexSource, and the organisation's statements include what scans
+// uploaded, so both can be a file of this or an earlier tree coming back. None of those counts.
 // Nor does a console read with the credentials in the tree.
 func gateVEXOptions(explicit []string, console []vex.ConsoleRule, bom *cdx.BOM, repo string) VEXPassOptions {
 	opts := VEXPassOptions{Paths: explicit, BOM: bom, Repo: repo}
@@ -1162,9 +1163,61 @@ func gateVEXOptions(explicit []string, console []vex.ConsoleRule, bom *cdx.BOM, 
 		return opts
 	}
 	for _, r := range console {
-		if r.SourceUUID != "" {
+		if r.SourceUUID != "" && !fromPathSource(r) {
 			opts.Console = append(opts.Console, r)
 		}
 	}
 	return opts
+}
+
+// fromPathSource reports whether a console rule is of a VexSource that reads a file of the
+// repository. A source of no stated type is taken to be one.
+func fromPathSource(r vex.ConsoleRule) bool {
+	return r.SourceType == "" || strings.EqualFold(r.SourceType, "path")
+}
+
+// gateClearer is one document or console VexSource that may clear the malware gate, with the
+// words that name it.
+type gateClearer struct {
+	label string
+	pass  VEXPassOptions
+}
+
+// gateClearers lists what may clear the gate, one by one, so that each clearance can be named.
+// given are the --vex values and explicit what each resolved to. allowed adds what only the
+// repository rule setting lets through.
+func gateClearers(given, explicit []string, console []vex.ConsoleRule, allowed bool) []gateClearer {
+	var out []gateClearer
+	for i, path := range explicit {
+		out = append(out, gateClearer{"the VEX document " + shellWord(given[i]) + " given with --vex", VEXPassOptions{Paths: []string{path}}})
+	}
+	trusted := gateVEXOptions(nil, console, nil, "").Console
+	if allowed {
+		trusted = console
+	}
+	index := map[string]int{}
+	for _, r := range trusted {
+		if r.SourceUUID == "" {
+			continue
+		}
+		i, ok := index[r.SourceUUID]
+		if !ok {
+			label := "the console VexSource " + shellWord(r.Source)
+			var why []string
+			if fromPathSource(r) {
+				why = append(why, "a path source")
+			}
+			if projectCredentials() {
+				why = append(why, "read with the credentials in the tree")
+			}
+			if len(why) > 0 {
+				label += fmt.Sprintf(" (%s), as --%s or %s allows", strings.Join(why, ", "), repositoryMalwareRulesFlag, repositoryMalwareRulesEnv)
+			}
+			i = len(out)
+			index[r.SourceUUID] = i
+			out = append(out, gateClearer{label: label})
+		}
+		out[i].pass.Console = append(out[i].pass.Console, r)
+	}
+	return out
 }

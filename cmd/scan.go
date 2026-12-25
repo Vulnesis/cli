@@ -2322,10 +2322,17 @@ func runLocalScan(
 				return fmt.Errorf("applying --vex-file: %w", err)
 			}
 			closed := vexClosedMalicious(beforeVEX, enrichedVulns, trustedPass)
-			noteVEXClearedMalicious(os.Stderr, given, explicit, untouched, beforeVEX, append(slices.Clone(enrichedVulns), closed...), scaInsights)
+			stays := append(slices.Clone(enrichedVulns), heldMalicious...)
+			if !opts.AllowRepositoryMalwareRules {
+				stays = append(stays, closed...)
+			}
+			named := noteVEXClearedMalicious(os.Stderr, gateClearers(given, explicit, consoleVEX, opts.AllowRepositoryMalwareRules), untouched, beforeVEX, stays, scaInsights)
 			if len(closed) > 0 {
 				if opts.AllowRepositoryMalwareRules {
 					for _, v := range closed {
+						if named[maliciousKey(v)] {
+							continue
+						}
 						fmt.Fprintf(os.Stderr, "  malware gate cleared by a VEX statement from the tree or from an ingested document, as --%s or %s allows: %s (%s)\n", repositoryMalwareRulesFlag, repositoryMalwareRulesEnv, shellWord(v.PackageName), shellWord(v.CveID))
 					}
 				} else {
