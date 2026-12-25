@@ -315,6 +315,8 @@ github.com/vektah/gqlparser/v2 v2.5.34 h1:MEea5P0qhdcqfBL45ghKE+qr9laidVHTMHjav5
 github.com/vektah/gqlparser/v2 v2.5.34/go.mod h1:mFdHLGCio7OGX1fby9ZjTW6FN+qxgmbnBcRIeeScE5s=
 github.com/vulnesis/malscan-engine v0.10.1 h1:KEdegfTC/4q+f9/n0ptrAA6QSXh/fst6fH7emH0YsEg=
 github.com/vulnesis/malscan-engine v0.10.1/go.mod h1:7uATilAG97TXIbCXtMk9DbjBctxFAtYQ/Y6kkJcJkOQ=
+github.com/vulnesis/malscan-engine v0.11.1 h1:PYW0YQzeW8GLG+G2NoZKxBpOuGvWgQExI7a+/6+4H7s=
+github.com/vulnesis/malscan-engine v0.11.1/go.mod h1:7uATilAG97TXIbCXtMk9DbjBctxFAtYQ/Y6kkJcJkOQ=
 github.com/vulnetix/config-schemas v1.21.2 h1:ihxuGqyETQvRYwZUwAQOy/6teHM/6CzJgcD6r1rPyNM=
 github.com/vulnetix/config-schemas v1.21.2/go.mod h1:ZzpFRYhOvxtd9a4fEFEujdAr73Z7NoOvhDb8/NggBxo=
 github.com/xanzy/ssh-agent v0.3.3 h1:+/15pJfg/RsTxqYcX6fHqOXZwwMP+2VyYWJeWM2qQFM=

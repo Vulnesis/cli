@@ -101,6 +101,6 @@ func TestIOCScanSplitDeclinesWhatItCannotReproduce(t *testing.T) {
 func TestMalscanEnginePinnedForSplit(t *testing.T) {
 	mod, err := os.ReadFile(filepath.Join("..", "go.mod"))
 	require.NoError(t, err)
-	require.Contains(t, string(mod), "github.com/vulnesis/malscan-engine v0.10.1",
+	require.Contains(t, string(mod), "github.com/vulnesis/malscan-engine v0.11.1",
 		"malscan-engine changed: check malscanTierSegments (cmd/malscan_split.go) against its iocFileTier, then update this pin")
 }
