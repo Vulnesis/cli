@@ -49,6 +49,7 @@ import (
 
 	"github.com/vulnesis/cli/internal/binpkg"
 	"github.com/vulnesis/cli/internal/dirmigrate"
+	"github.com/vulnesis/cli/internal/retiredenv"
 	"github.com/vulnesis/cli/internal/sensor/agent"
 	"github.com/vulnesis/cli/internal/sensor/decide"
 	"github.com/vulnesis/cli/internal/sensor/dnsguard"
@@ -78,6 +79,11 @@ func main() {
 	// The re-executed half of `run`: installs the seccomp filter and becomes
 	// the workload. Does not return there.
 	execguard.MaybeChild()
+
+	// After the child of `run`, which has nothing to say again.
+	for _, m := range retiredenv.Warnings() {
+		log.Print("vulnesis-sensor: warning: " + m)
+	}
 
 	// ~/.vulnetix moved to ~/.vulnesis (internal/dirmigrate); the sensor reads
 	// only the new name, so it migrates its own home first, once per host.

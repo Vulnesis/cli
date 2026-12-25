@@ -24,6 +24,15 @@ ENROLL=""
 if [ "${1:-}" = "--enroll" ]; then
   ENROLL=1
   shift
+  # The name from before the rename still works.
+  if [ -n "${VULNETIX_SENSOR_VERSION:-}" ]; then
+    if [ -z "${VULNESIS_SENSOR_VERSION:-}" ]; then
+      VULNESIS_SENSOR_VERSION="$VULNETIX_SENSOR_VERSION"
+      echo "warning: VULNETIX_SENSOR_VERSION is deprecated: it is read as VULNESIS_SENSOR_VERSION. Rename it" >&2
+    elif [ "$VULNESIS_SENSOR_VERSION" != "$VULNETIX_SENSOR_VERSION" ]; then
+      echo "warning: VULNETIX_SENSOR_VERSION is deprecated and not used, because VULNESIS_SENSOR_VERSION is set. Unset it" >&2
+    fi
+  fi
   VERSION="${VULNESIS_SENSOR_VERSION:-latest}"
 else
   VERSION="${1:?version, e.g. v0.7.0}"

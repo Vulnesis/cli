@@ -99,11 +99,6 @@ func isOptedOut() bool {
 	if os.Getenv("VULNESIS_NO_ANALYTICS") != "" {
 		return true
 	}
-	// The name from before v0.2.0. It is the only old name that is read: who said no
-	// under it did not change their mind when we changed ours.
-	if os.Getenv("VULNETIX_NO_ANALYTICS") != "" {
-		return true
-	}
 	if os.Getenv("DO_NOT_TRACK") == "1" {
 		return true
 	}

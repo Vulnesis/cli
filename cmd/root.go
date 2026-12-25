@@ -424,6 +424,7 @@ func Execute() error {
 	// Match `vulnesis version --short`, which prints the bare version.
 	// Cobra's default template prefixes "vulnesis version ".
 	rootCmd.SetVersionTemplate("{{.Version}}\n")
+	reportRetiredEnv(os.Stderr, os.Args[1:])
 	if err := checkUnknownSubcommand(rootCmd, os.Args[1:]); err != nil {
 		notice.Error(os.Stderr, err)
 		return err
@@ -476,7 +477,6 @@ func startupHooks() {
 		}
 	}
 	vdb.SetBaseURLOverride(apiURL)
-	reportRetiredEnv(os.Stderr, os.Args[1:])
 
 	// Initialize GA4 analytics (respects VULNESIS_NO_ANALYTICS / DO_NOT_TRACK / --no-analytics)
 	dryRun := asksForDryRun(os.Args[1:])

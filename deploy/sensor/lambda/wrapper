@@ -6,6 +6,9 @@
 # VULNESIS_SENSOR_EGRESS set, outbound calls from SDKs that honour HTTPS_PROXY
 # go through the sensor's egress proxy too. The Lambda and ECS metadata
 # endpoints and loopback are never proxied.
+# The names from before the rename, as the sensor reads them; it warns about them.
+VULNESIS_SENSOR_PORT="${VULNESIS_SENSOR_PORT:-${VULNETIX_SENSOR_PORT:-}}"
+VULNESIS_SENSOR_EGRESS="${VULNESIS_SENSOR_EGRESS:-${VULNETIX_SENSOR_EGRESS:-}}"
 export AWS_LAMBDA_RUNTIME_API="127.0.0.1:${VULNESIS_SENSOR_PORT:-9009}"
 if [ -n "${VULNESIS_SENSOR_EGRESS:-}" ]; then
   export HTTPS_PROXY="http://127.0.0.1:${VULNESIS_SENSOR_EGRESS}"

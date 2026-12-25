@@ -119,11 +119,6 @@ func runAgentHook(cmd *cobra.Command, _ []string) error {
 		return nil
 	}
 
-	if resp, ok := oldAddressAnswer(payload.HookEventName); ok {
-		_ = resp.Encode(cmd.OutOrStdout())
-		return nil
-	}
-
 	root := agentHookRoot
 	if root == "" {
 		root = payload.CWD
@@ -143,14 +138,14 @@ func runAgentHook(cmd *cobra.Command, _ []string) error {
 		fmt.Fprintf(cmd.ErrOrStderr(), "vulnesis agent: %v — using defaults\n", policyErr)
 	}
 
-	lookup := &askedLookup{Lookup: agent.NewVDBLookup(root, version)}
+	lookup := agent.NewVDBLookup(root, version)
 	runner := agent.Runner{
 		Policy: policy,
 		Lookup: lookup,
 		Root:   root,
 	}
 
-	resp := withOldAddress(runner.Run(context.Background(), payload), lookup.asked)
+	resp := runner.Run(context.Background(), payload)
 	if err := resp.Encode(cmd.OutOrStdout()); err != nil {
 		return nil
 	}
