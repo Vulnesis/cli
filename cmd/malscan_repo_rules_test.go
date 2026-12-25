@@ -525,6 +525,9 @@ func TestBlockMalwareAgainstAConsolePathSource(t *testing.T) {
 		{"sca", "path", "true", false, "cleared by the console VexSource own (a path source), as --" + repositoryMalwareRulesFlag},
 		{"scan", "path", "true", false, "cleared by the console VexSource own (a path source)"},
 		{"sca", "git", "", false, "cleared by the console VexSource own: left-pad (MAL-2099-0001)"},
+		{"sca", "unknown", "", true, "still failing --block-malware: left-pad"},
+		{"scan", "unknown", "", true, "still failing --block-malware: left-pad"},
+		{"sca", "unknown", "true", false, "(a source of an unknown type), as --" + repositoryMalwareRulesFlag},
 	} {
 		t.Run(tc.command+" "+tc.sourceType+" "+tc.setting, func(t *testing.T) {
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

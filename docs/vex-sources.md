@@ -150,13 +150,13 @@ counting it only for:
   document. If that file is inside the scanned repository, protect it from pull requests (for
   example with required review by code owners), or give a file from outside the checkout:
   whoever can edit it can clear the gate.
-- a rule of a `VexSource` set up in the console, of any type but `path`. Each package it clears is
+- a rule of a `VexSource` set up in the console, of type `git`, `urls`, `tea` or `s3`. Each package it clears is
   printed with the source's name. If the source reads the scanned repository (`git`, or `urls` that
   point at it), protect the file and the ref the same way: a `ref` that names a branch a contributor
   can push to lets a pull request clear the gate.
 
 These do not clear it: a repository ignore rule, a document that a `VexSource` in the tree names,
-a console `VexSource` of type `path` (its file is in the repository; the setting above lets it
+a console `VexSource` of type `path` (its file is in the repository) or of a type this version does not know (the setting above lets it
 clear, and names it),
 a console rule made from a document that a scan or an upload ingested, and the organisation's VEX
 statements about a finding, which include what scans uploaded. When an ignore rule in the

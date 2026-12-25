@@ -1152,8 +1152,8 @@ func writeOrgVEXHeld(w io.Writer, pass *VEXPassResult) {
 }
 
 // gateVEXOptions are the statements that may take a malicious package from the gate: the
-// documents given with --vex, and the rules of a VexSource set up in the console other than a
-// path source. A path source is a file of the repository that was uploaded. A rule made from an
+// documents given with --vex, and the rules of a VexSource set up in the console of the types
+// clearsTheGate names. A path source is a file of the repository that was uploaded. A rule made from an
 // ingested document has no VexSource, and the organisation's statements include what scans
 // uploaded, so both can be a file of this or an earlier tree coming back. None of those counts.
 // Nor does a console read with the credentials in the tree.
@@ -1163,17 +1163,22 @@ func gateVEXOptions(explicit []string, console []vex.ConsoleRule, bom *cdx.BOM, 
 		return opts
 	}
 	for _, r := range console {
-		if r.SourceUUID != "" && !fromPathSource(r) {
+		if r.SourceUUID != "" && clearsTheGate(r) {
 			opts.Console = append(opts.Console, r)
 		}
 	}
 	return opts
 }
 
-// fromPathSource reports whether a console rule is of a VexSource that reads a file of the
-// repository. A source of no stated type is taken to be one.
-func fromPathSource(r vex.ConsoleRule) bool {
-	return r.SourceType == "" || strings.EqualFold(r.SourceType, "path")
+// clearsTheGate reports whether a console rule is of a VexSource type that reads from outside the
+// scanned tree's own files. Every other type, a path source and one this version does not know
+// included, needs the repository rule setting.
+func clearsTheGate(r vex.ConsoleRule) bool {
+	switch strings.ToLower(r.SourceType) {
+	case "git", "urls", "tea", "s3":
+		return true
+	}
+	return false
 }
 
 // gateClearer is one document or console VexSource that may clear the malware gate, with the
@@ -1204,8 +1209,12 @@ func gateClearers(given, explicit []string, console []vex.ConsoleRule, allowed b
 		if !ok {
 			label := "the console VexSource " + shellWord(r.Source)
 			var why []string
-			if fromPathSource(r) {
-				why = append(why, "a path source")
+			if !clearsTheGate(r) {
+				kind := "a source of an unknown type"
+				if strings.EqualFold(r.SourceType, "path") {
+					kind = "a path source"
+				}
+				why = append(why, kind)
 			}
 			if projectCredentials() {
 				why = append(why, "read with the credentials in the tree")
