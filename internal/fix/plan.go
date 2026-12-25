@@ -95,7 +95,7 @@ type FixCandidate struct {
 	SafetyNote       string                 // what is known about a target that nothing cleared; to be shown before it is installed
 	LatestAvailable  string                 // newest known version for context in the proof-of-work output
 
-	newerMalware bool // a version above the installed one is marked as malware
+	newerMalware bool // the installed version, or one that is not below it, is marked as malware
 	notManifest  bool // SourceFile is not a manifest a package manager installs from
 }
 

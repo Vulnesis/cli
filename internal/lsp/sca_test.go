@@ -437,6 +437,28 @@ func TestCodeActionsOfferAGoVersionOnce(t *testing.T) {
 	}
 }
 
+// Composer's versions can carry a "v", too. The manifest keeps the spelling without it.
+func TestCodeActionsWriteAComposerVersionWithoutV(t *testing.T) {
+	const manifest = "{\n  \"require\": {\n    \"acme/lib\": \"^8.1.0\"\n  }\n}\n"
+	e := seedEngine(t)
+	e.packagesByFile["composer.json"] = []scan.ScopedPackage{{Name: "acme/lib", Version: "8.1.0", Ecosystem: "composer", SourceFile: "composer.json", IsDirect: true}}
+	e.typeByFile["composer.json"] = "composer.json"
+	purl := cdx.BuildLocalPurl("acme/lib", "8.1.0", "composer")
+	e.verdicts[purl] = &scaVerdict{Purl: purl, Name: "acme/lib", Version: "8.1.0", Ecosystem: "composer", SourceFile: "composer.json", IsDirect: true,
+		Vulns: []scan.EnrichedVuln{vuln("CVE-2024-0001", "high", false)}}
+	resolveSafeVersions(e, purl, &vdb.CliPackageInsight{Purl: purl, SafeVersions: []vdb.CliSafeHarbourVersion{{Version: "v8.2.2"}},
+		SafeHarbour: &vdb.CliSafeHarbourSummary{Recommendation: &vdb.CliSafeHarbourRecommendation{Version: "v8.2.2"}}})
+	got := e.CodeActions("composer.json", manifest, "file:///repo/composer.json", protocol.Range{End: protocol.Position{Line: 100}})
+	if len(got) != 1 {
+		t.Fatalf("got %+v", got)
+	}
+	for _, edits := range got[0].Edit.Changes {
+		if len(edits) != 1 || !strings.Contains(edits[0].NewText, "\"^8.2.2\"") {
+			t.Errorf("edit: %+v", edits)
+		}
+	}
+}
+
 func TestTheTitleOfAnUncheckedVersionClaimsNothing(t *testing.T) {
 	c := fixCandidate{Version: "2.1.0"}
 	if got := fixTitle("lodash", "1.2.0", c); !strings.Contains(got, "no known vulnerabilities") {

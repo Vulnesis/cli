@@ -202,9 +202,7 @@ func fixTitle(name, current string, c fixCandidate) string {
 // history into one step and fight any concurrent edit.
 func (e *scaEngine) manifestEdit(a *scaAnnotation, lines []string, uri, target string) (*protocol.WorkspaceEdit, bool) {
 	original := strings.Join(lines, "\n")
-	if strings.EqualFold(a.Pkg.Ecosystem, "golang") {
-		target = strings.TrimPrefix(target, "v") // the editor of go.mod puts it there itself
-	}
+	target = fix.NormalizeVersion(target) // the manifest's own editor writes the "v" of a Go module
 
 	candidate := fix.FixCandidate{
 		PackageName: a.Pkg.Name,
