@@ -147,10 +147,34 @@ func fetchRemoteSuppressions(client *vdb.Client, git *gitctx.GitContext, req vdb
 			ExpiresAt:          s.ExpiresAt,
 			IsActive:           s.IsActive,
 			Source:             suppress.SourceRemote,
+			Organisation:       isOrganisationRule(s),
 		})
 	}
 	data.Rules = rules
 	return data
+}
+
+// isOrganisationRule reports whether a fetched rule is one the organisation made: with 'ignore
+// add' or in the console, one by one or in bulk. A scan uploads a repository's own rules as "nosec" or "cli", so those,
+// and any kind not known here, count as the repository's.
+func isOrganisationRule(s vdb.CliSuppression) bool {
+	switch strings.ToLower(s.SourceKind) {
+	case "cli_ignore", "console", "bulk":
+		return true
+	}
+	return false
+}
+
+// preferOrganisation is the rule that hides f: the organisation's if there is one, since only
+// that may clear the malware gate, then any other from the server, then the repository's.
+func preferOrganisation(set *suppress.Set, f suppress.Finding) (suppress.Rule, bool) {
+	if r, ok := set.MatchOrganisation(f); ok {
+		return r, true
+	}
+	if r, ok := set.MatchFrom(suppress.SourceRemote, f); ok {
+		return r, true
+	}
+	return set.Match(f)
 }
 
 // scanSuppressionSetLoad loads local memory + remote rules into a matcher,
@@ -171,10 +195,7 @@ func filterSuppressedVulns(vulns []scan.EnrichedVuln, set *suppress.Set) ([]scan
 	dropped := 0
 	for _, v := range vulns {
 		m := suppress.Finding{Category: "sca", FindingID: v.CveID, FilePath: v.SourceFile}
-		r, ok := set.MatchFrom(suppress.SourceRemote, m)
-		if !ok {
-			r, ok = set.Match(m)
-		}
+		r, ok := preferOrganisation(set, m)
 		if ok {
 			recordLocalSuppression(r, vdb.CliLocalSuppression{
 				Category: "sca", FindingID: v.CveID, FilePath: v.SourceFile,
@@ -232,10 +253,7 @@ func filterSuppressedMalscanFindings(findings []malscanFinding, set *suppress.Se
 		}
 		// An organisation rule is preferred: it may clear the malware gate, one in the repository
 		// may not.
-		r, ok := set.MatchFrom(suppress.SourceRemote, m)
-		if !ok {
-			r, ok = set.Match(m)
-		}
+		r, ok := preferOrganisation(set, m)
 		if ok {
 			recordLocalSuppression(r, vdb.CliLocalSuppression{
 				Category: "malware", RuleID: f.RuleID, FilePath: f.File, Line: f.StartLine,
