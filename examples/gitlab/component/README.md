@@ -54,7 +54,7 @@ One job, `vulnetix-scan`, running `vulnesis scan` (SCA + SAST + secrets + licens
 |-------|---------|-------------|
 | `stage` | `test` | Stage the job runs in |
 | `severity` | `''` | Fail on findings at or above this severity. Empty disables the gate |
-| `version` | `v0.6.2` | CLI release to install |
+| `version` | `v0.7.0` | CLI release to install |
 | `path` | `.` | Directory to scan |
 | `image` | `alpine:3.20` | Base image |
 

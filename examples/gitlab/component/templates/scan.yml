@@ -9,7 +9,7 @@ spec:
         Fail the job when a finding meets or exceeds this severity
         (low, medium, high, critical). Empty disables the gate.
     version:
-      default: v0.6.2
+      default: v0.7.0
       description: Vulnesis CLI release to install. Pin an exact tag.
     path:
       default: .

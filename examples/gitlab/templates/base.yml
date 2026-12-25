@@ -13,7 +13,7 @@
 #         - /vulnetix/scan.yml
 
 variables:
-  VULNESIS_VERSION: v0.6.2
+  VULNESIS_VERSION: v0.7.0
   VULNESIS_IMAGE: alpine:3.20
 
 .vulnetix-install:
