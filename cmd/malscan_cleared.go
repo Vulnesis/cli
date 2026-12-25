@@ -38,7 +38,7 @@ const malscanExtracted = "MALSCAN-DETECT"
 const choiceIgnored = "ignored"
 
 // curationReason is why a finding that malware curation cleared is not reported.
-const curationReason = "The malware indicator behind this finding was left out after a review. This is about the indicator only and does not say that the file is harmless. The file was not changed."
+const curationReason = "The malware indicator behind this finding was left out by malware curation. This is about the indicator only and does not say that the file is harmless. The file was not changed."
 
 // ignoredByRule states what a rule says about f. Only a rule that calls it a false positive
 // claims that the file is harmless. Any other leaves it affected, with the rule as the action.
