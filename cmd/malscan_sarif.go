@@ -38,6 +38,9 @@ const (
 func buildMalscanSARIFBytes(res *malscanResult, root string, gitCtx *gitctx.GitContext) ([]byte, error) {
 	sastFindings, rules := malscanToSAST(res)
 	log := sast.BuildSARIF(sastFindings, rules, version)
+	// Without its category a run with no results counts as SAST: publishing it would close the SAST
+	// alerts and leave the malware alerts open.
+	sast.SetCategory(log, "malware")
 	doc := sarifLogToMap(log)
 	injectMalscanRunProperties(doc, res, root, gitCtx)
 	if !res.omitIgnored {

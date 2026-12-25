@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -440,6 +441,43 @@ func TestIgnoredMalwareIsNotPublishedToCodeScanning(t *testing.T) {
 		if len(byKind) != 1 || byKind["malware"] == nil || len(byKind["malware"].Runs) != 1 || len(byKind["malware"].Runs[0].Results) != c.want {
 			got, _ := json.Marshal(byKind)
 			t.Errorf("%s: %s", name, got)
+		}
+	}
+}
+
+func TestCleanMalscanPublishesAsMalware(t *testing.T) {
+	load := func(doc []byte) *sast.SARIFLog {
+		path := filepath.Join(t.TempDir(), "x.sarif")
+		if err := os.WriteFile(path, doc, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		log, err := sast.LoadExistingSARIF(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return log
+	}
+	doc, err := buildMalscanSARIFBytes(&malscanResult{omitIgnored: true}, "/x", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	clean := load(doc)
+	other := sast.BuildSARIF([]sast.Finding{{RuleID: "S-1", ArtifactURI: "a.go", StartLine: 1, Level: "error"}}, nil, version)
+	for name, c := range map[string]struct {
+		logs []*sast.SARIFLog
+		want map[string]int // results per kind
+	}{
+		"alone":       {[]*sast.SARIFLog{clean}, map[string]int{"malware": 0}},
+		"beside SAST": {[]*sast.SARIFLog{clean, other}, map[string]int{"malware": 0, "sast": 1}},
+	} {
+		got := map[string]int{}
+		for kind, log := range codeScanningLogs(c.logs, nil) {
+			for _, run := range log.Runs {
+				got[kind] += len(run.Results)
+			}
+		}
+		if !maps.Equal(got, c.want) {
+			t.Errorf("%s: %v", name, got)
 		}
 	}
 }

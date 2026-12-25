@@ -138,17 +138,13 @@ type codeScanningPublishOptions struct {
 }
 
 // withoutIgnoredMalware is run without the malware findings that an ignore rule hid. GitHub does not
-// read SARIF suppressions, so it would open an alert for each. A run that holds nothing else stays a
-// malware run: by itself it would count as SAST, and an empty SAST upload closes its alerts.
+// read SARIF suppressions, so it would open an alert for each.
 func withoutIgnoredMalware(run sast.SARIFRun) sast.SARIFRun {
 	kept := make([]sast.SARIFResult, 0, len(run.Results))
 	for _, r := range run.Results {
 		if r.Properties["vulnetix/kind"] != "malware" || len(r.Suppressions) == 0 {
 			kept = append(kept, r)
 		}
-	}
-	if len(kept) == 0 && len(run.Results) > 0 && run.AutomationDetails == nil {
-		run.AutomationDetails = &sast.SARIFAutomationDetails{ID: sast.AutomationID("malware")}
 	}
 	run.Results = kept
 
