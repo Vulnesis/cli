@@ -424,21 +424,26 @@ func upsertNetrc(path, machine, orgID, apiKey string, dryRun bool) (string, erro
 
 	current, old := dropOldNetrcEntries(existing)
 	next := upsertNetrcMachine(current, machine, orgID, apiKey)
+	backs := strings.TrimSpace(existing) != "" && existing != next
 	if dryRun {
 		if existing == next {
 			return "already configured", nil
 		}
+		would := "would write netrc credentials"
 		if len(old) > 0 {
-			return "would write netrc credentials, remove the entry of " + strings.Join(old, ", ") + " and keep a backup", nil
+			would += ", remove the entry of " + strings.Join(old, ", ")
 		}
-		return "would write netrc credentials", nil
+		if backs {
+			would += " and keep a backup"
+		}
+		return would, nil
 	}
 
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		return "", fmt.Errorf("failed to create %s: %w", filepath.Dir(path), err)
 	}
 	backup := ""
-	if strings.TrimSpace(existing) != "" && existing != next {
+	if backs {
 		if err := managedfile.WriteBackup(path, existing); err != nil {
 			return "", fmt.Errorf("failed to back up %s: %w", path, err)
 		}
@@ -1031,19 +1036,38 @@ func removeNetrcCredential(path, machine string, dryRun bool) (string, error) {
 	if next == existing {
 		return "not configured", nil
 	}
+	note := ""
+	for _, word := range []string{"account", "macdef"} {
+		if countWord(existing, word) > countWord(next, word) {
+			note += ", with the " + word + " that somebody added to its entry"
+		}
+	}
+	if backup := path + managedfile.BackupSuffix; fileExists(backup) {
+		note += "; an earlier copy, with its keys, stays in " + backup + ": delete it when you no longer need it"
+	}
 	if dryRun {
-		return "would remove netrc credential", nil
+		return "would remove netrc credential" + note, nil
 	}
 	if strings.TrimSpace(next) == "" {
 		if err := os.Remove(path); err != nil {
 			return "", err
 		}
-		return "removed netrc credential (file deleted)", nil
+		return "removed netrc credential (file deleted)" + note, nil
 	}
 	if err := os.WriteFile(path, []byte(next), 0600); err != nil {
 		return "", err
 	}
-	return "removed netrc credential", nil
+	return "removed netrc credential" + note, nil
+}
+
+func countWord(text, word string) int {
+	n := 0
+	for _, f := range strings.Fields(text) {
+		if f == word {
+			n++
+		}
+	}
+	return n
 }
 
 // configuredEcosystems lists ecosystems still pointing at the firewall that are
