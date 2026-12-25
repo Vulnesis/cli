@@ -131,8 +131,10 @@ not read `suppressions`, so it shows them as open alerts. `--sarif-omit-ignored`
 An organisation rule hides the finding and clears the malware verdict (the exit code of
 `malscan`, and `--block-malware` on `scan` and `sca`). A rule from the scanned repository
 (`.vulnesis/memory.yaml`) arrives with the code, so it hides and names the finding and the
-verdict still counts it. The same applies to organisation rules and review entries read with
-the credentials in the tree's `.vulnesis/credentials.json`.
+verdict still counts it. The same applies to a rule that a scan uploaded from a repository (the console lists it as
+`nosec` or `cli`) or that a platform configuration file applied (`config`), and to organisation rules and review entries read with the credentials in
+the tree's `.vulnesis/credentials.json`. An organisation rule is one made with `ignore add`
+or in the console, one by one or in bulk.
 
 To let what comes with the tree clear the verdict, give `--allow-repository-malware-rules`, or set
 `VULNESIS_ALLOW_REPOSITORY_MALWARE_RULES=true`, where the scan is run. It is off by default,

@@ -52,7 +52,7 @@ func repoMemory(t *testing.T, root string) {
 // A rule from the repository hides and names the finding, and the gate still fails. The invoker
 // can allow it; nothing in the tree can.
 func TestRepositoryRuleAndTheMalwareGate(t *testing.T) {
-	const orgRule = `{"uuid":"o-1","category":"malware","suppressionType":"false_positive","ruleId":"IOC-STIX-MATCH","targetValue":"docs.example","isActive":true}`
+	const orgRule = `{"uuid":"o-1","category":"malware","suppressionType":"false_positive","ruleId":"IOC-STIX-MATCH","targetValue":"docs.example","isActive":true,"sourceKind":"cli_ignore"}`
 	docs := func() *malscanResult {
 		return &malscanResult{Malicious: true, Findings: []malscanFinding{iocFinding("a/METADATA", "evidence", "domain", "docs.example")}}
 	}
@@ -162,7 +162,7 @@ func TestRepositoryMalwareRulesSetting(t *testing.T) {
 
 // Two files of one rule, one cleared: the VEX document never clears anything it does not name.
 func TestMalwareVEXNamesWhatItClears(t *testing.T) {
-	const falsePositive = `{"uuid":"i-1","category":"malware","suppressionType":"false_positive","ruleId":"IOC-STIX-MATCH","targetValue":"docs.example","isActive":true}`
+	const falsePositive = `{"uuid":"i-1","category":"malware","suppressionType":"false_positive","ruleId":"IOC-STIX-MATCH","targetValue":"docs.example","isActive":true,"sourceKind":"cli_ignore"}`
 	const clears = `{"falsePositiveIocs":[{"type":"domain","value":"docs.example"}]}`
 	docs := iocFinding("a/METADATA", "evidence", "domain", "docs.example")
 	otherFile := iocFinding("b/x.py", "evidence", "domain", "bad.example")
@@ -240,7 +240,7 @@ func writeProjectCredentials(t *testing.T, root string) {
 // A finding that still fails the gate is sent as open, with its sample. Review entries read with
 // the credentials in the tree are such a case.
 func TestHeldMalwareIsUploadedOpen(t *testing.T) {
-	const orgRule = `{"uuid":"o-1","category":"malware","suppressionType":"false_positive","ruleId":"IOC-STIX-MATCH","targetValue":"docs.example","isActive":true}`
+	const orgRule = `{"uuid":"o-1","category":"malware","suppressionType":"false_positive","ruleId":"IOC-STIX-MATCH","targetValue":"docs.example","isActive":true,"sourceKind":"cli_ignore"}`
 	const review = `{"falsePositiveIocs":[{"type":"domain","value":"docs.example"}]}`
 	for _, tc := range []struct {
 		name, org, curation       string
@@ -322,6 +322,8 @@ func TestMaliciousPackagesHiddenFromTheTreeStillCount(t *testing.T) {
 	rule := func(source string) suppress.Rule {
 		return suppress.Rule{Category: "sca", FindingID: "MAL-1", IsActive: true, Source: source}
 	}
+	org := rule(suppress.SourceRemote)
+	org.Organisation = true
 	t.Setenv("HOME", t.TempDir())
 	t.Chdir(t.TempDir())
 	for _, tc := range []struct {
@@ -332,7 +334,8 @@ func TestMaliciousPackagesHiddenFromTheTreeStillCount(t *testing.T) {
 	}{
 		{"repository rule", []suppress.Rule{rule(suppress.SourceMemory)}, false, 1},
 		{"repository rule, allowed", []suppress.Rule{rule(suppress.SourceMemory)}, true, 0},
-		{"organisation rule too", []suppress.Rule{rule(suppress.SourceMemory), rule(suppress.SourceRemote)}, false, 0},
+		{"organisation rule too", []suppress.Rule{rule(suppress.SourceMemory), org}, false, 0},
+		{"a repository rule that the server holds", []suppress.Rule{rule(suppress.SourceRemote)}, false, 1},
 		{"no rule", nil, false, 0},
 	} {
 		if got := heldMaliciousVulns(&strings.Builder{}, []scan.EnrichedVuln{bad, plain}, suppress.NewSet(tc.rules, 1), tc.allowed); len(got) != tc.want {
@@ -340,7 +343,7 @@ func TestMaliciousPackagesHiddenFromTheTreeStillCount(t *testing.T) {
 		}
 	}
 	writeProjectCredentials(t, t.TempDir())
-	if got := heldMaliciousVulns(&strings.Builder{}, []scan.EnrichedVuln{bad}, suppress.NewSet([]suppress.Rule{rule(suppress.SourceRemote)}, 1), false); len(got) != 1 {
+	if got := heldMaliciousVulns(&strings.Builder{}, []scan.EnrichedVuln{bad}, suppress.NewSet([]suppress.Rule{org}, 1), false); len(got) != 1 {
 		t.Errorf("tree credentials: held %d", len(got))
 	}
 

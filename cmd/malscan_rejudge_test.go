@@ -101,14 +101,14 @@ func curationServer(t *testing.T, suppressions, curationReply string) {
 // that are left. The second is what `vulnesis scan` and `vulnesis sca` run.
 func TestClearsAndIgnoreRulesReachTheVerdict(t *testing.T) {
 	const clearsDocs = `{"falsePositiveIocs":[{"type":"domain","value":"docs.example"}]}`
-	const ignoresA = `{"uuid":"i-1","ruleId":"IOC-STIX-MATCH","category":"malware","suppressionType":"false_positive","targetValue":"docs.example","filePath":"a/METADATA","isActive":true}`
+	const ignoresA = `{"uuid":"i-1","ruleId":"IOC-STIX-MATCH","category":"malware","suppressionType":"false_positive","targetValue":"docs.example","filePath":"a/METADATA","isActive":true,"sourceKind":"cli_ignore"}`
 	docs := iocFinding("a/METADATA", "evidence", "domain", "docs.example")
 	bad := iocFinding("a/METADATA", "evidence", "domain", "bad.example")
 	badElsewhere := iocFinding("b/x.py", "evidence", "domain", "bad.example")
 	hook := malscanFinding{RuleID: "P-CURL-PIPE", Ecosystem: "npm", File: "p/package.json", Class: string(detect.ClassEvidence), Fingerprint: "fp-hook"}
 
 	rule := func(fields string) string {
-		return `{"uuid":"i-2","category":"malware","isActive":true,` + fields + `}`
+		return `{"uuid":"i-2","category":"malware","isActive":true,"sourceKind":"cli_ignore",` + fields + `}`
 	}
 	// docs.example, as the rule for it is written
 	named := func(fields string) string {
@@ -152,8 +152,8 @@ func TestClearsAndIgnoreRulesReachTheVerdict(t *testing.T) {
 		{"a known-bad hash and a rule for its line", []malscanFinding{badHash}, rule(`"filePath":"a/METADATA","lineNumber":1`), `{}`, []string{"a/METADATA"}},
 		{"a value without the rule id names no finding", []malscanFinding{docs}, rule(`"targetValue":"docs.example"`), `{}`, []string{"a/METADATA"}},
 		{"a rule id alone names no finding", []malscanFinding{hook}, rule(`"ruleId":"P-CURL-PIPE"`), `{}`, []string{"p/package.json"}},
-		{"an old rule without a category", []malscanFinding{docs}, `{"uuid":"i-3","isActive":true,"ruleId":"IOC-STIX-MATCH","targetValue":"docs.example","filePath":"a/METADATA"}`, `{}`, []string{"a/METADATA"}},
-		{"a rule of another scanner for the file", []malscanFinding{docs}, `{"uuid":"i-3","isActive":true,"category":"secrets","filePath":"a/METADATA"}`, `{}`, []string{"a/METADATA"}},
+		{"an old rule without a category", []malscanFinding{docs}, `{"uuid":"i-3","isActive":true,"sourceKind":"cli_ignore","ruleId":"IOC-STIX-MATCH","targetValue":"docs.example","filePath":"a/METADATA"}`, `{}`, []string{"a/METADATA"}},
+		{"a rule of another scanner for the file", []malscanFinding{docs}, `{"uuid":"i-3","isActive":true,"sourceKind":"cli_ignore","category":"secrets","filePath":"a/METADATA"}`, `{}`, []string{"a/METADATA"}},
 		{"the fingerprint of another finding", []malscanFinding{docs}, rule(`"targetValue":"fp-hook"`), `{}`, []string{"a/METADATA"}},
 	} {
 		run := func() *malscanResult {
@@ -224,8 +224,8 @@ func TestOneSamplePerFile(t *testing.T) {
 // A cleared finding is still in the tree. The VEX document says that it was ignored and why,
 // and never that it was fixed.
 func TestClearedMalwareIsNeverFixed(t *testing.T) {
-	const falsePositive = `{"uuid":"i-1","category":"malware","suppressionType":"false_positive","reason":"documentation host","ruleId":"IOC-STIX-MATCH","targetValue":"docs.example","isActive":true}`
-	const accepted = `{"uuid":"i-1","category":"malware","suppressionType":"risk_accepted","reason":"test lab","ruleId":"IOC-STIX-MATCH","targetValue":"docs.example","isActive":true}`
+	const falsePositive = `{"uuid":"i-1","category":"malware","suppressionType":"false_positive","reason":"documentation host","ruleId":"IOC-STIX-MATCH","targetValue":"docs.example","isActive":true,"sourceKind":"cli_ignore"}`
+	const accepted = `{"uuid":"i-1","category":"malware","suppressionType":"risk_accepted","reason":"test lab","ruleId":"IOC-STIX-MATCH","targetValue":"docs.example","isActive":true,"sourceKind":"cli_ignore"}`
 	docs := iocFinding("a/METADATA", "evidence", "domain", "docs.example")
 	docs.Fingerprint = "fp-docs"
 	root := t.TempDir()
@@ -335,7 +335,7 @@ func TestIgnoredIndicatorsAreMarked(t *testing.T) {
 
 // A scan of a folder that can not be written still gives its result.
 func TestClearedFindingWithoutWritableMemory(t *testing.T) {
-	const rules = `{"uuid":"i-1","category":"malware","suppressionType":"false_positive","ruleId":"IOC-STIX-MATCH","targetValue":"docs.example","isActive":true}`
+	const rules = `{"uuid":"i-1","category":"malware","suppressionType":"false_positive","ruleId":"IOC-STIX-MATCH","targetValue":"docs.example","isActive":true,"sourceKind":"cli_ignore"}`
 	curationServer(t, rules, `{}`)
 	root := t.TempDir()
 	// Nothing can be created at the end of this link, and no memory.yaml is found there.
@@ -352,7 +352,7 @@ func TestClearedFindingWithoutWritableMemory(t *testing.T) {
 // An ignored finding is named, with who ignored it, also one without an indicator.
 func TestIgnoredFindingsAreListed(t *testing.T) {
 	f := malscanFinding{RuleID: "P-CURL-PIPE", File: "a\x1b[2J/package.json", StartLine: 3, Fingerprint: "fp"}
-	cleared := []clearedMalscanFinding{ignoredByRule(f, suppress.Rule{Type: "risk_accepted", Reason: "lab\x1b]0;x", Source: suppress.SourceMemory}), ignoredByRule(f, suppress.Rule{Source: suppress.SourceRemote})}
+	cleared := []clearedMalscanFinding{ignoredByRule(f, suppress.Rule{Type: "risk_accepted", Reason: "lab\x1b]0;x", Source: suppress.SourceMemory}), ignoredByRule(f, suppress.Rule{Source: suppress.SourceRemote, Organisation: true})}
 	var out strings.Builder
 	printIgnored(&out, cleared)
 	for _, want := range []string{"P-CURL-PIPE in ", ":3: repository rule. Ignored by a rule (risk_accepted): lab", "organisation rule."} {

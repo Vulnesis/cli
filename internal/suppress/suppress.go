@@ -41,6 +41,23 @@ type Rule struct {
 	// Source is where the rule was loaded from: SourceMemory or SourceRemote.
 	// Reported back to the server with every finding the rule hid.
 	Source string
+	// Organisation is true only of a rule that a person or the console made for the
+	// organisation. Only such a rule clears the malware gate. A rule that a scan uploaded
+	// from a repository comes back from the server too, and is not one.
+	Organisation bool
+}
+
+// MatchOrganisation is Match among the organisation's rules.
+func (s *Set) MatchOrganisation(f Finding) (Rule, bool) {
+	if s == nil {
+		return Rule{}, false
+	}
+	for _, r := range s.rules {
+		if r.Organisation && ruleMatches(r, f) {
+			return r, true
+		}
+	}
+	return Rule{}, false
 }
 
 // Rule sources, in the wire vocabulary of CliLocalSuppression.Source.

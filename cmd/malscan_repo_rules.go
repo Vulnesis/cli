@@ -143,7 +143,7 @@ func heldFingerprints(res *malscanResult) map[string]bool {
 // finding from the report. What comes with the tree does not take it from the gate.
 
 // heldMaliciousVulns are the malicious findings that an ignore rule hides and that still count:
-// those only a repository rule covers, and all of them when the rules were read with the
+// those only a repository's rule covers (in the tree, or uploaded from a repository), and all of them when the rules were read with the
 // credentials in the tree.
 func heldMaliciousVulns(w io.Writer, vulns []scan.EnrichedVuln, set *suppress.Set, allowed bool) []scan.EnrichedVuln {
 	var held []scan.EnrichedVuln
@@ -152,7 +152,7 @@ func heldMaliciousVulns(w io.Writer, vulns []scan.EnrichedVuln, set *suppress.Se
 			continue
 		}
 		m := suppress.Finding{Category: "sca", FindingID: v.CveID, FilePath: v.SourceFile}
-		r, org := set.MatchFrom(suppress.SourceRemote, m)
+		r, org := set.MatchOrganisation(m)
 		if org && !projectCredentials() {
 			continue
 		}

@@ -68,7 +68,7 @@ func ignoredByRule(f malscanFinding, r suppress.Rule) clearedMalscanFinding {
 	}
 
 	source := ignoredByRepository
-	if r.Source == suppress.SourceRemote {
+	if r.Organisation {
 		source = ignoredByOrganisation
 	}
 
