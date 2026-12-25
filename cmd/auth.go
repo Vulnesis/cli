@@ -607,6 +607,9 @@ func trimAPIVersion(raw string) string {
 
 // parseAPIBaseURL validates a --base-url and returns the VDB client base.
 func parseAPIBaseURL(raw string) (string, error) {
+	if err := brand.CheckURL(brand.URL(strings.TrimSpace(raw))); err != nil {
+		return "", fmt.Errorf("--base-url: %w", err)
+	}
 	b, err := vdb.ValidateBaseURL(raw)
 	if err != nil {
 		return "", fmt.Errorf("--base-url must be an http(s) URL, got: %s", vdb.MaskLogin(raw))
