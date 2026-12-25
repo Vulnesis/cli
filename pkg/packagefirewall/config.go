@@ -425,7 +425,6 @@ func helmConfig(eco Ecosystem, opts ConfigOptions) string {
 		"  url: " + yamlString(ProxyURL(opts.ProxyURL, eco)),
 		"  username: " + yamlString(opts.OrgID),
 		"  password: " + yamlString(opts.APIKey),
-		"  pass_credentials_all: true",
 		"",
 	}, "\n")
 }

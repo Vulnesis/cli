@@ -20,6 +20,8 @@ func TestMain(m *testing.M) {
 	// (pkg/brand covers it); pin Vulnetix before anything reads the brand.
 	os.Setenv("VULNESIS_BRAND", "vulnetix")
 	brand.Set(brand.Vulnetix)
+	// The analytics client is made once, by the first command a test runs.
+	os.Setenv("VULNESIS_NO_ANALYTICS", "1")
 	b, err := json.Marshal(BuildCommandManifest())
 	if err != nil {
 		panic(err)

@@ -251,7 +251,13 @@ func (r Range) contains(v Version, p PseudoPolicy) bool {
 	return len(r.Constraints) > 0
 }
 
+// satisfies reads a bound with an open part as the whole line: after "1.2.x" means after
+// every 1.2 release, and up to "1.2.x" includes them all. Compare reads it as 1.2.0, which
+// is right for "<" and ">=".
 func (c Constraint) satisfies(v Version, p PseudoPolicy) bool {
+	if c.Version.SegWildcard && (c.Op == OpGt || c.Op == OpLte) && segPrefixEqual(v, c.Version) {
+		return c.Op == OpLte
+	}
 	switch c.Op {
 	case OpWildcard:
 		return true

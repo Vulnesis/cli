@@ -92,6 +92,9 @@ type cliSCAGateOptions struct {
 	// persisted. --explain sets it: its package list is narrowed to what the
 	// query names, and a snapshot of that fragment would read as the project's.
 	Ephemeral bool
+	// DryRun keeps the results of the local code analysis here: a fix plan needs the
+	// answer to the query and nothing more.
+	DryRun bool
 }
 
 // reachabilityMode resolves the gate options' --reachability value. The value
@@ -377,7 +380,9 @@ func tryCliSCA(allPackages []scan.ScopedPackage, manifestGroups []scan.ManifestG
 	// Post reachability evidence back to the server when persistence
 	// succeeded. Best-effort: a failure here doesn't break the local scan.
 	if snapshot != nil {
-		postReachabilityToSnapshot(client, env, snapshot, persistedFindings, enriched, gitCtx, w)
+		if !gateOpts.DryRun {
+			postReachabilityToSnapshot(client, env, snapshot, persistedFindings, enriched, gitCtx, w)
+		}
 		if !silent {
 			fmt.Fprintln(w, snapshotLine("Snapshot", snapshot))
 		}

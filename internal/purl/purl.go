@@ -1,6 +1,7 @@
 package purl
 
 import (
+	"errors"
 	"fmt"
 	"net/url"
 	"strings"
@@ -30,8 +31,11 @@ func Parse(raw string) (*PackageURL, error) {
 
 	// 2. Strip subpath (after #)
 	var subpath string
+	var err error
 	if idx := strings.Index(remainder, "#"); idx != -1 {
-		subpath, _ = url.PathUnescape(remainder[idx+1:])
+		if subpath, err = url.PathUnescape(remainder[idx+1:]); err != nil {
+			return nil, fmt.Errorf("invalid PURL: %w", err)
+		}
 		remainder = remainder[:idx]
 	}
 
@@ -42,18 +46,24 @@ func Parse(raw string) (*PackageURL, error) {
 		remainder = remainder[:idx]
 		for _, pair := range strings.Split(qStr, "&") {
 			if kv := strings.SplitN(pair, "=", 2); len(kv) == 2 {
-				k, _ := url.PathUnescape(kv[0])
-				v, _ := url.PathUnescape(kv[1])
-				qualifiers[k] = v
+				k, errKey := url.PathUnescape(kv[0])
+				v, errValue := url.PathUnescape(kv[1])
+				if err := errors.Join(errKey, errValue); err != nil {
+					return nil, fmt.Errorf("invalid PURL: %w", err)
+				}
+				qualifiers[strings.ToLower(k)] = v
 			}
 		}
 	}
 
 	// 4. Strip version (after the last @ that follows the last /: the @ of an
-	// unversioned scoped npm name, pkg:npm/@angular/core, is not a version)
+	// unversioned scoped npm name, pkg:npm/@angular/core or @angular%2Fcore, is
+	// not a version)
 	var version string
-	if idx := strings.LastIndex(remainder, "@"); idx != -1 && idx > strings.LastIndex(remainder, "/") {
-		version, _ = url.PathUnescape(remainder[idx+1:])
+	if idx := strings.LastIndex(remainder, "@"); idx > strings.LastIndex(remainder, "/")+1 {
+		if version, err = url.PathUnescape(remainder[idx+1:]); err != nil {
+			return nil, fmt.Errorf("invalid PURL: %w", err)
+		}
 		remainder = remainder[:idx]
 	}
 
@@ -72,10 +82,14 @@ func Parse(raw string) (*PackageURL, error) {
 	// 6. Split namespace and name (last /)
 	var namespace, name string
 	if lastSlash := strings.LastIndex(remainder, "/"); lastSlash != -1 {
-		namespace, _ = url.PathUnescape(remainder[:lastSlash])
-		name, _ = url.PathUnescape(remainder[lastSlash+1:])
-	} else {
-		name, _ = url.PathUnescape(remainder)
+		namespace, remainder = remainder[:lastSlash], remainder[lastSlash+1:]
+	}
+	// A broken escape must not turn the name into another one.
+	if namespace, err = url.PathUnescape(namespace); err != nil {
+		return nil, fmt.Errorf("invalid PURL: %w", err)
+	}
+	if name, err = url.PathUnescape(remainder); err != nil {
+		return nil, fmt.Errorf("invalid PURL: %w", err)
 	}
 
 	if name == "" {

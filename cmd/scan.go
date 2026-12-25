@@ -300,7 +300,8 @@ The flags --severity, --block-malware, --block-eol, --block-unpinned, --exploits
 	RunE: func(cmd *cobra.Command, args []string) error {
 		// --dry-run and --list-default-rules are handled inside
 		// runScanWithFeatures, so every scan-family command honours them.
-		if dryRun, _ := cmd.Flags().GetBool("dry-run"); dryRun {
+		dryRun, _ := cmd.Flags().GetBool("dry-run")
+		if dryRun {
 			for _, freshFlag := range []string{"fresh-exploits", "fresh-advisories", "fresh-vulns"} {
 				if v, _ := cmd.Flags().GetBool(freshFlag); v {
 					return fmt.Errorf("--%s cannot be used with --dry-run (dry run makes no API calls)", freshFlag)
@@ -378,6 +379,9 @@ The flags --severity, --block-malware, --block-eol, --block-unpinned, --exploits
 		}
 
 		scanErr := runScanWithFeatures(cmd.Context(), cmd, noSAST, noSCA, noLicenses, noSecrets, noContainers, noIAC)
+		if listing, _ := cmd.Flags().GetBool("list-default-rules"); dryRun || listing {
+			return scanErr // the inventories below are uploaded and written to memory
+		}
 
 		// Capture AI coding-agent / SDK / model inventory alongside the scan.
 		// Best-effort and authenticated-only; never changes the scan's exit code.
@@ -727,18 +731,22 @@ func runScanWithFeatures(ctx context.Context, cmd *cobra.Command, noSAST, noSCA,
 	// a quality-gate policy, a set org value overwrites the local in place —
 	// org policy always wins, even over an explicitly-passed flag. Unauthenticated
 	// / community scans and orgs without a policy leave these values untouched.
-	applyOrgQualityGate(cmd, qualityGateOverridePointers{
-		blockEol:               &blockEOL,
-		eolBuckets:             &orgEOLBuckets,
-		blockMalware:           &blockMalware,
-		blockUnpinned:          &blockUnpinned,
-		cooldown:               &cooldownDays,
-		versionLag:             &versionLag,
-		scaAutofixMaxMajorBump: &scaAutofixMaxMajorBump,
-		exploits:               &exploitThreshold,
-		severity:               &severityThreshold,
-		scaAutofixStrategy:     &scaAutofixStrategyRaw,
-	})
+	// A dry run asks nothing, except for a fix plan, which depends on the policy.
+	planned := scaAutofix && !noSCA && opts.Explain == ""
+	if !dryRun || planned {
+		applyOrgQualityGate(cmd, qualityGateOverridePointers{
+			blockEol:               &blockEOL,
+			eolBuckets:             &orgEOLBuckets,
+			blockMalware:           &blockMalware,
+			blockUnpinned:          &blockUnpinned,
+			cooldown:               &cooldownDays,
+			versionLag:             &versionLag,
+			scaAutofixMaxMajorBump: &scaAutofixMaxMajorBump,
+			exploits:               &exploitThreshold,
+			severity:               &severityThreshold,
+			scaAutofixStrategy:     &scaAutofixStrategyRaw,
+		})
+	}
 
 	scaAutofixStrategy, err := autofix.ValidateStrategy(scaAutofixStrategyRaw)
 	if err != nil {
@@ -767,7 +775,9 @@ func runScanWithFeatures(ctx context.Context, cmd *cobra.Command, noSAST, noSCA,
 		noLicenses = true
 		scaAutofix = false
 		opts.Jail = false
-		ruleID = explainRuleID(cmd, &opts, ruleID)
+		if !dryRun { // it can fetch rule packs
+			ruleID = explainRuleID(cmd, &opts, ruleID)
+		}
 	}
 	if ruleID != "" {
 		// Single-rule mode: run exactly the one named SAST rule.
@@ -1353,6 +1363,7 @@ func runLocalScan(
 				Malware:      blockMalware,
 				Reachability: opts.Reachability,
 				Ephemeral:    explaining,
+				DryRun:       dryRun,
 			}
 			scaToolName := ""
 			if containerOnly {
@@ -4354,7 +4365,7 @@ func addScanFlags(cmd *cobra.Command) {
 	cmd.Flags().String("sca-autofix-manifest", "", "Restrict SCA autofix edits to one manifest file")
 	cmd.Flags().Bool("yes", false, "Non-interactive mode for SCA autofix: auto-pick safe defaults and never prompt")
 	cmd.Flags().Int("sca-autofix-max-major-bump", 0, "Refuse SCA autofix targets crossing more than N major versions (0 = stay on the current major, negative = no limit)")
-	cmd.Flags().Bool("dry-run", false, "Detect files and parse packages locally, check memory, then exit — zero API calls")
+	cmd.Flags().Bool("dry-run", false, "Detect files and parse packages locally, check memory, then exit — zero API calls. With --sca-autofix it shows the fix plan, which needs the VDB: see 'vulnesis fix --help'")
 	cmd.Flags().String("reachability", "both",
 		"Tree-sitter reachability mode for the CVEs this scan produces: \"direct\" (scan only each vulnerable package's installed directory), \"transitive\" (sweep the rest of the project for callers), \"both\" (default), or \"off\" (skip the analysis and the server-side query fetch). Use \"off\" or \"direct\" on large monorepos where the whole-tree sweep is too slow.")
 	_ = cmd.RegisterFlagCompletionFunc("reachability",

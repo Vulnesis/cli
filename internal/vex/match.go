@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/vulnesis/cli/internal/purl"
 	"github.com/vulnesis/cli/internal/versions"
 )
 
@@ -200,32 +201,41 @@ func matchProduct(st Statement, f Finding) (MatchBasis, bool) {
 }
 
 func matchOneProduct(p Product, f Finding) (MatchBasis, bool) {
+	kind := ""
+	if id, ok := purl.IdentityOf(f.Purl); ok {
+		kind = id.Type
+	}
+
 	// Subcomponents are the narrowest claim a statement can make, so they are
 	// checked before the product itself.
 	for _, sub := range p.Subcomponents {
-		if f.Purl != "" && purlEqual(sub, f.Purl) {
-			return BasisSubcomponent, true
+		if f.Purl == "" || !versionlessEqual(sub, f.Purl) || !meetsQualifiers(sub, f.Purl) {
+			continue
 		}
-		if versionlessEqual(sub, f.Purl) && versionMatches(purlVersion(sub), f.Version) {
+		if v := unescaped(purlVersion(sub)); v == "" || sameVersion(kind, v, f.Version) {
 			return BasisSubcomponent, true
 		}
 	}
 
 	if p.Purl != "" && f.Purl != "" {
-		if purlEqual(p.Purl, f.Purl) {
+		if !meetsQualifiers(p.Purl, f.Purl) {
+			return "", false
+		}
+		pinned := unescaped(purlVersion(p.Purl))
+		if purlEqual(p.Purl, f.Purl) && (pinned != "" || len(p.Versions) == 0) {
 			return BasisExactPurl, true
 		}
 		if versionlessEqual(p.Purl, f.Purl) {
 			// Same package, different version scope. What the statement says
 			// about versions decides whether it reaches this one.
-			if v := unescaped(purlVersion(p.Purl)); v != "" && !versionMatches(v, f.Version) {
+			if pinned != "" && !sameVersion(kind, pinned, f.Version) {
 				// The purl pins a version that is not this one; only an
 				// explicit version list or range can still bring it in.
 				// An empty list says nothing, and matchVersions reads it as every version.
 				if len(p.Versions) == 0 {
 					return "", false
 				}
-				if basis, ok := matchVersions(p.Versions, f.Version); ok {
+				if basis, ok := matchVersions(kind, p.Versions, f.Version); ok {
 					return basis, true
 				}
 				return "", false
@@ -233,7 +243,7 @@ func matchOneProduct(p Product, f Finding) (MatchBasis, bool) {
 			if len(p.Versions) == 0 {
 				return BasisPurlAnyVersion, true
 			}
-			return matchVersions(p.Versions, f.Version)
+			return matchVersions(kind, p.Versions, f.Version)
 		}
 		return "", false
 	}
@@ -245,7 +255,7 @@ func matchOneProduct(p Product, f Finding) (MatchBasis, bool) {
 			if len(p.Versions) == 0 {
 				return BasisNameVersion, true
 			}
-			if _, ok := matchVersions(p.Versions, f.Version); ok {
+			if _, ok := matchVersions(kind, p.Versions, f.Version); ok {
 				return BasisNameVersion, true
 			}
 		}
@@ -253,46 +263,19 @@ func matchOneProduct(p Product, f Finding) (MatchBasis, bool) {
 	return "", false
 }
 
-// matchVersions tests a finding version against a statement's version scope.
-//
-// An entry is either a literal version or a constraint expression. Trying the
-// literal first is deliberate: `1.2.3` is a valid constraint too, and parsing
-// it as one would be slower and no more correct.
-func matchVersions(entries []string, findingVersion string) (MatchBasis, bool) {
+// matchVersions tests a finding version against a statement's version scope. An entry
+// is a version or a range.
+func matchVersions(kind string, entries []string, findingVersion string) (MatchBasis, bool) {
 	if len(entries) == 0 {
 		return BasisPurlAnyVersion, true
 	}
-	if findingVersion == "" {
-		return "", false
-	}
 	for _, e := range entries {
-		if e == findingVersion {
+		if sameVersion(kind, e, findingVersion) {
 			return BasisPurlVersionListed, true
 		}
 	}
-
-	fv, err := versions.Parse(findingVersion)
-	if err != nil {
-		return "", false
-	}
 	for _, e := range entries {
-		if !looksLikeRange(e) {
-			// Compare as versions so "v1.2.3" and "1.2.3" agree.
-			if ev, err := versions.Parse(e); err == nil && versions.Compare(ev, fv) == 0 {
-				return BasisPurlVersionListed, true
-			}
-			continue
-		}
-		rs, err := versions.ParseRange(e)
-		if err != nil {
-			continue
-		}
-		// PseudoBaseEqual, not PseudoStrict: a VEX statement scoping a range of
-		// "5.3.2" is a claim about that release, and a consumer running the
-		// pseudo-version built from it is running that code. Treating them as
-		// distinct would silently drop the statement for every Go module
-		// pinned to a commit.
-		if rs.Contains(fv, versions.PseudoBaseEqual) {
+		if (looksLikeRange(e) || isWildcard(e)) && inRange(kind, e, findingVersion) {
 			return BasisPurlVersionRange, true
 		}
 	}
@@ -306,22 +289,42 @@ func looksLikeRange(s string) bool {
 		strings.HasPrefix(s, "[") || strings.HasPrefix(s, "(")
 }
 
-// versionMatches reports whether a pinned version equals a finding version,
-// treating an unpinned statement as matching anything.
-func versionMatches(stmtVersion, findingVersion string) bool {
-	if stmtVersion == "" {
-		return true
-	}
-	if stmtVersion == findingVersion {
-		return true
-	}
-	a, errA := versions.Parse(stmtVersion)
-	b, errB := versions.Parse(findingVersion)
-	return errA == nil && errB == nil && versions.Compare(a, b) == 0
+// isWildcard reports whether an entry leaves out a part of the version, as 1.2.x does.
+func isWildcard(entry string) bool {
+	v, err := versions.Parse(entry)
+	return err == nil && (v.Wildcard || v.SegWildcard)
 }
 
-// purlEqual compares two purls for identity, ignoring qualifier ordering.
+// meetsQualifiers reports whether a finding's purl has every qualifier and the subpath
+// of the statement's. They can name another image, build or part of a module, so a
+// statement that has one is not about a finding that does not say the same.
+func meetsQualifiers(stated, found string) bool {
+	if !strings.ContainsAny(stated, "?#") {
+		return true
+	}
+	s, errS := purl.Parse(stated)
+	f, errF := purl.Parse(found)
+	if errS != nil || errF != nil || s.Subpath != "" && s.Subpath != f.Subpath {
+		return false
+	}
+	for key, value := range s.Qualifiers {
+		// What the purl says anyway, written out.
+		usual := s.Type == "golang" && key == "type" && value == "module" || s.Type == "maven" && key == "type" && value == "jar"
+		if value != "" && !usual && f.Qualifiers[key] != value {
+			return false
+		}
+	}
+	return true
+}
+
+// purlEqual reports whether two purls name the same version of the same package,
+// however each of them spells it.
 func purlEqual(a, b string) bool {
+	ia, okA := purl.IdentityOf(a)
+	ib, okB := purl.IdentityOf(b)
+	if okA && okB {
+		return ia == ib
+	}
 	return stripQualifiers(a) == stripQualifiers(b)
 }
 
@@ -329,6 +332,11 @@ func purlEqual(a, b string) bool {
 func versionlessEqual(a, b string) bool {
 	if a == "" || b == "" {
 		return false
+	}
+	ia, okA := purl.IdentityOf(a)
+	ib, okB := purl.IdentityOf(b)
+	if okA && okB {
+		return ia.Unversioned() == ib.Unversioned()
 	}
 	return purlWithoutVersion(a) == purlWithoutVersion(b)
 }
