@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/vulnesis/cli/internal/retiredenv"
 	"github.com/vulnesis/cli/internal/sensor/agent"
 	"github.com/vulnesis/cli/internal/sensor/decide"
 	"github.com/vulnesis/cli/internal/sensor/feed"
@@ -74,7 +75,14 @@ func lambdaExtensionCmd(_ []string) error {
 		// flushes on every invoke rather than waiting on a ticker.
 		FlushEvery: time.Second,
 	}
-	if creds, err := auth.LoadCredentials(); err == nil && creds != nil {
+	for _, m := range retiredenv.Messages("SENSOR_MODE", "CREDENTIALS_DIR") {
+		log.Printf("vulnesis-sensor: %s", m)
+	}
+	// Not an error: an extension that exits takes the customer's function down with it.
+	// Nothing is reported, so nothing goes to a server they did not choose.
+	if err := retiredenv.Error("ENDPOINT"); err != nil {
+		log.Printf("vulnesis-sensor: %v; rules load and nothing is reported", err)
+	} else if creds, err := auth.LoadCredentials(); err == nil && creds != nil {
 		cfg.Uplink = &uplink.Client{Endpoint: envOr("VULNESIS_ENDPOINT", brand.URL(uplink.DefaultEndpoint)), Creds: creds, Version: version}
 	} else {
 		log.Printf("vulnesis-sensor: no credentials; rules load and nothing is reported")

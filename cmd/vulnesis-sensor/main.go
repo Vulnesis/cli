@@ -80,11 +80,6 @@ func main() {
 	// the workload. Does not return there.
 	execguard.MaybeChild()
 
-	// After the child of `run`, which has nothing to say again.
-	for _, m := range retiredenv.Warnings() {
-		log.Print("vulnesis-sensor: warning: " + m)
-	}
-
 	// ~/.vulnetix moved to ~/.vulnesis (internal/dirmigrate); the sensor reads
 	// only the new name, so it migrates its own home first, once per host.
 	if notes, err := dirmigrate.Run(dirmigrate.Options{Version: version}); err != nil {
@@ -96,6 +91,14 @@ func main() {
 	}
 
 	args := os.Args[1:]
+	// Old names are not read. The lambda wrapper reports some of them itself.
+	var said []string
+	if len(args) > 0 && args[0] == "lambda" {
+		said = []string{"SENSOR_MODE", "CREDENTIALS_DIR", "ENDPOINT"}
+	}
+	for _, m := range retiredenv.Rest(os.Environ(), said...) {
+		log.Print("vulnesis-sensor: warning: " + m)
+	}
 	run := run
 	if len(args) > 0 {
 		switch args[0] {

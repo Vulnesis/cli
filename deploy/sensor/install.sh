@@ -20,19 +20,20 @@
 # example from Secrets Manager in the same SSM run.
 set -eu
 
+# BEGIN old names: they are not read. Say so for each one that is set, by name only.
+env | sed -n 's/^\(VULNETIX_[A-Za-z0-9_]*\)=..*/\1/p' | sort -u | while read -r old; do
+  case "$old" in
+    VULNETIX_REQUIRE_PROVENANCE | VULNETIX_NO_ANALYTICS) ;; # handled where they apply
+    VULNETIX_INSECURE_SKIP_VERIFY) echo "warning: $old is an old name and is not read. The download is verified" >&2 ;;
+    *) echo "warning: $old is an old name and is not read. Current names begin with VULNESIS_" >&2 ;;
+  esac
+done
+# END old names
+
 ENROLL=""
 if [ "${1:-}" = "--enroll" ]; then
   ENROLL=1
   shift
-  # The name from before the rename still works.
-  if [ -n "${VULNETIX_SENSOR_VERSION:-}" ]; then
-    if [ -z "${VULNESIS_SENSOR_VERSION:-}" ]; then
-      VULNESIS_SENSOR_VERSION="$VULNETIX_SENSOR_VERSION"
-      echo "warning: VULNETIX_SENSOR_VERSION is deprecated: it is read as VULNESIS_SENSOR_VERSION. Rename it" >&2
-    elif [ "$VULNESIS_SENSOR_VERSION" != "$VULNETIX_SENSOR_VERSION" ]; then
-      echo "warning: VULNETIX_SENSOR_VERSION is deprecated and not used, because VULNESIS_SENSOR_VERSION is set. Unset it" >&2
-    fi
-  fi
   VERSION="${VULNESIS_SENSOR_VERSION:-latest}"
 else
   VERSION="${1:?version, e.g. v0.7.0}"

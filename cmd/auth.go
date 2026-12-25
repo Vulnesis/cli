@@ -369,6 +369,7 @@ func webBaseURL() string {
 }
 
 func deviceAPIBase() string {
+	checkOldWebAddress()
 	return webBaseURL() + "/api/site/v1/cli/device"
 }
 

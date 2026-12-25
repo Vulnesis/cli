@@ -26,14 +26,6 @@ action="${VX_ACTION:-info}"
 if [ "$action" = "gha" ]; then action=gha-upload; fi
 out="${GITHUB_OUTPUT:-/dev/null}"
 
-# The name from before the rename still works.
-if [ -n "${VULNETIX_ARTIFACT_MANIFEST:-}" ]; then
-  if [ -z "${VULNESIS_ARTIFACT_MANIFEST:-}" ]; then
-    VULNESIS_ARTIFACT_MANIFEST="$VULNETIX_ARTIFACT_MANIFEST"
-    echo "::warning::VULNETIX_ARTIFACT_MANIFEST is deprecated: it is read as VULNESIS_ARTIFACT_MANIFEST. Rename it" >&2
-  fi
-fi
-
 # One manifest per step, so the outputs list only what this step wrote.
 if [ -z "${VULNESIS_ARTIFACT_MANIFEST:-}" ]; then
   VULNESIS_ARTIFACT_MANIFEST="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/vulnetix-${action}-${GITHUB_ACTION:-$$}.jsonl"

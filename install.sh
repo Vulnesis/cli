@@ -2,26 +2,22 @@
 
 set -e
 
+# BEGIN old names: they are not read. Say so for each one that is set, by name only.
+env | sed -n 's/^\(VULNETIX_[A-Za-z0-9_]*\)=..*/\1/p' | sort -u | while read -r old; do
+  case "$old" in
+    VULNETIX_REQUIRE_PROVENANCE | VULNETIX_NO_ANALYTICS) ;; # handled where they apply
+    VULNETIX_INSECURE_SKIP_VERIFY) echo "warning: $old is an old name and is not read. The download is verified" >&2 ;;
+    *) echo "warning: $old is an old name and is not read. Current names begin with VULNESIS_" >&2 ;;
+  esac
+done
+# END old names
+
 INSTALL_DIR="${INSTALL_DIR:-/usr/local/bin}"
 VERSION="${VERSION:-latest}"
 BINARY_NAME="vulnesis"
 GITHUB_REPO="Vulnesis/cli"
 GITHUB_BASE="https://github.com/${GITHUB_REPO}/releases"
 DOCS_URL="https://docs.vulnes.is/cli/"
-# Names from before the rename still work: VULNETIX_X is read as VULNESIS_X when
-# that is not set. See internal/retiredenv.
-for n in INSECURE_SKIP_VERIFY REQUIRE_PROVENANCE PROVENANCE_WAIT_TRIES NO_ANALYTICS; do
-  eval "old=\${VULNETIX_$n:-} new=\${VULNESIS_$n:-}"
-  [ -n "$old" ] || continue
-  if [ -z "$new" ]; then
-    eval "VULNESIS_$n=\$old; export VULNESIS_$n"
-    echo "warning: VULNETIX_$n is deprecated: it is read as VULNESIS_$n. Rename it" >&2
-  elif [ "$new" != "$old" ]; then
-    echo "warning: VULNETIX_$n is deprecated and not used, because VULNESIS_$n is set. Unset it" >&2
-  fi
-done
-unset n old new
-
 INSECURE_SKIP_VERIFY="${VULNESIS_INSECURE_SKIP_VERIFY:-0}"
 REQUIRE_PROVENANCE="${VULNESIS_REQUIRE_PROVENANCE:-0}"
 
@@ -532,6 +528,11 @@ main() {
   SHA_TOOL=$(detect_sha256)
   echo "info: os=$OS arch=$ARCH platform=$PLATFORM downloader=$DOWNLOADER sha256=$SHA_TOOL"
 
+  # The name from before v0.2.0 is not read. Whoever set it wants a signed release.
+  if [ "${VULNETIX_REQUIRE_PROVENANCE:-0}" = "1" ] && [ -z "${VULNESIS_REQUIRE_PROVENANCE:-}" ] && [ "$REQUIRE_PROVENANCE" != "1" ]; then
+    echo "error: VULNETIX_REQUIRE_PROVENANCE is an old name and is not read. Rename it to VULNESIS_REQUIRE_PROVENANCE, or unset it" >&2
+    exit 1
+  fi
   if [ "$INSECURE_SKIP_VERIFY" = "1" ] && [ "$REQUIRE_PROVENANCE" = "1" ]; then
     echo "error: --insecure-skip-verify and --require-provenance contradict each other; pick one" >&2
     exit 1
@@ -663,7 +664,8 @@ main() {
 
   # Fire-and-forget install beacon (respects opt-out; never blocks or fails install).
   # The client id is random per install, so GA4 counts installs, not platforms.
-  if [ "${VULNESIS_NO_ANALYTICS:-0}" != "1" ] && [ "${DO_NOT_TRACK:-0}" != "1" ]; then
+  # VULNETIX_NO_ANALYTICS is the name from before v0.2.0.
+  if [ "${VULNESIS_NO_ANALYTICS:-0}" != "1" ] && [ "${VULNETIX_NO_ANALYTICS:-0}" != "1" ] && [ "${DO_NOT_TRACK:-0}" != "1" ]; then
     echo "info: sending one anonymous install event (set VULNESIS_NO_ANALYTICS=1 or DO_NOT_TRACK=1 to opt out)"
     _GA4_CLIENT_ID=$(install_client_id)
     _GA4_PAYLOAD="{\"client_id\":\"${_GA4_CLIENT_ID}\",\"events\":[{\"name\":\"cli_install\",\"params\":{\"os\":\"${OS}\",\"arch\":\"${ARCH}\",\"version\":\"${VERSION}\"}}]}"

@@ -6,7 +6,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -14,51 +13,52 @@ import (
 	"testing"
 )
 
-func TestApply(t *testing.T) {
-	set := map[string]string{}
-	got := apply([]string{
-		"VULNETIX_API_URL=https://u:s3cret@own.example",
-		"VULNETIX_ORG_ID=old-org",
-		"VULNESIS_ORG_ID=new-org",
-		"VULNETIX_API_KEY=k3y",
-		"VULNESIS_API_KEY=", // a GitHub Action input that was not given
-		"VULNETIX_WEB_URL=https://same.example",
-		"VULNESIS_WEB_URL=https://same.example",
-		"VULNETIX_SIEM_TOKEN=",
-		"VULNETIX_AIFW_OPENAI_BASE_URL=https://ai.example",
-		"VULNETIX_NOT_A_SETTING=hidden-1",
-		"VULNETIX_AIFW_BASE_URL=hidden-2",
-		"OTHER=x",
-	}, func(n, v string) error { set[n] = v; return nil })
-
-	if want := map[string]string{
-		"VULNESIS_API_URL":              "https://u:s3cret@own.example",
-		"VULNESIS_API_KEY":              "k3y",
-		"VULNESIS_AIFW_OPENAI_BASE_URL": "https://ai.example",
-	}; !reflect.DeepEqual(set, want) {
-		t.Errorf("set %v", set)
-	}
-	want := []string{
-		"VULNETIX_AIFW_OPENAI_BASE_URL is deprecated: it is read as VULNESIS_AIFW_OPENAI_BASE_URL. Rename it",
-		"VULNETIX_API_KEY is deprecated: it is read as VULNESIS_API_KEY. Rename it",
-		"VULNETIX_API_URL is deprecated: it is read as VULNESIS_API_URL. Rename it",
-		"VULNETIX_ORG_ID is deprecated and not used, because VULNESIS_ORG_ID is set. Unset it",
-		"ignored, because no current setting has the name: VULNETIX_AIFW_BASE_URL, VULNETIX_NOT_A_SETTING",
-	}
-	if !slices.Equal(got, want) {
-		t.Errorf("warnings:\n%s", strings.Join(got, "\n"))
-	}
-	for _, no := range []string{"s3cret", "example", "k3y", "-org", "hidden"} {
-		if strings.Contains(strings.Join(got, "\n"), no) {
-			t.Errorf("a warning holds the value %q", no)
+func TestOnly(t *testing.T) {
+	for name, c := range map[string]struct {
+		old, now string
+		want     bool
+	}{
+		"neither": {"", "", false},
+		"old":     {"x", "", true},
+		"both":    {"x", "y", false},
+		"new":     {"", "y", false},
+		"blank":   {" ", "", false},
+	} {
+		t.Setenv("VULNETIX_API_URL", c.old)
+		t.Setenv("VULNESIS_API_URL", c.now)
+		if got := Only("API_URL"); got != c.want {
+			t.Errorf("%s: %v", name, got)
 		}
 	}
 }
 
-// read by a script or a step of ours only, and never set by a person; and names added after the
-// rename, which have no old form.
+func TestErrorNamesTheVariablesAndNotTheirValues(t *testing.T) {
+	t.Setenv("VULNETIX_API_URL", "https://user:s3cret@db.internal.example")
+	t.Setenv("VULNETIX_WEB_URL", "https://console.internal.example")
+	t.Setenv("VULNESIS_API_URL", "")
+	t.Setenv("VULNESIS_WEB_URL", "")
+	err := Error("API_URL", "WEB_URL", "ENDPOINT")
+	if err == nil {
+		t.Fatal("no error")
+	}
+	for _, want := range []string{"VULNETIX_API_URL", "VULNESIS_API_URL", "VULNETIX_WEB_URL", "VULNESIS_WEB_URL"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("%q does not name %s", err, want)
+		}
+	}
+	for _, no := range []string{"s3cret", "internal.example", "ENDPOINT"} {
+		if strings.Contains(err.Error(), no) {
+			t.Errorf("%q contains %s", err, no)
+		}
+	}
+	if err := Error("ENDPOINT"); err != nil {
+		t.Errorf("unset: %v", err)
+	}
+}
+
+// read by a script or a step of ours only, and never set by a person.
 var notSettings = []string{
-	"ALLOW_REPOSITORY_MALWARE_RULES", // added after the rename
+	"ALLOW_REPOSITORY_MALWARE_RULES", // added after the rename: it never had an old name
 	"BIN",                            // benchmark/
 	"CLI_INSTALLED",                  // from one step of an action to the next
 	"FEED_PUBLIC_KEY",                // a build variable, compiled in
@@ -137,5 +137,28 @@ func TestSettingsMatchWhatIsRead(t *testing.T) {
 		if _, ok := read[n]; !ok {
 			t.Errorf("settings holds %s, which nothing reads", n)
 		}
+	}
+}
+
+// Every old name gets one line that says it is not read, and never its value.
+func TestRestNamesEveryOldName(t *testing.T) {
+	got := Rest([]string{
+		"VULNETIX_API_KEY=k3y",
+		"VULNETIX_ORG_ID=old-org",
+		"VULNESIS_ORG_ID=new-org",
+		"VULNETIX_INSECURE_SKIP_VERIFY=1",
+		"VULNETIX_NOT_A_SETTING=hidden",
+		"VULNETIX_SIEM_TOKEN=",
+		"VULNETIX_WEB_URL=https://u:s3cret@own.example",
+		"OTHER=x",
+	}, "WEB_URL")
+	want := []string{
+		"VULNETIX_API_KEY is an old name and is not read. Rename it to VULNESIS_API_KEY, or unset it",
+		"VULNETIX_INSECURE_SKIP_VERIFY is an old name and is not read. Unset it",
+		"VULNETIX_NOT_A_SETTING is an old name and is not read. No current setting has the name: unset it",
+		"VULNETIX_ORG_ID is an old name and is not read. Unset it",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("lines:\n%s", strings.Join(got, "\n"))
 	}
 }

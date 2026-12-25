@@ -27,6 +27,16 @@ func TestIsOptedOut(t *testing.T) {
 			expected: true,
 		},
 		{
+			name:     "the name from before v0.2.0",
+			envVars:  map[string]string{"VULNETIX_NO_ANALYTICS": "1"},
+			expected: true,
+		},
+		{
+			name:     "the old name in a GitHub Action",
+			envVars:  map[string]string{"VULNETIX_NO_ANALYTICS": "1", "CI": "true", "GITHUB_ACTIONS": "true"},
+			expected: true,
+		},
+		{
 			name:     "DO_NOT_TRACK set",
 			envVars:  map[string]string{"DO_NOT_TRACK": "1"},
 			expected: true,
@@ -46,11 +56,11 @@ func TestIsOptedOut(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// Clear all relevant env vars
-			for _, k := range []string{"VULNESIS_NO_ANALYTICS", "DO_NOT_TRACK", "CI", "GITHUB_ACTIONS"} {
+			for _, k := range []string{"VULNETIX_NO_ANALYTICS", "VULNESIS_NO_ANALYTICS", "DO_NOT_TRACK", "CI", "GITHUB_ACTIONS"} {
 				t.Setenv(k, "")
 			}
 			// Unset them properly
-			for _, k := range []string{"VULNESIS_NO_ANALYTICS", "DO_NOT_TRACK", "CI", "GITHUB_ACTIONS"} {
+			for _, k := range []string{"VULNETIX_NO_ANALYTICS", "VULNESIS_NO_ANALYTICS", "DO_NOT_TRACK", "CI", "GITHUB_ACTIONS"} {
 				if v, ok := tt.envVars[k]; ok {
 					t.Setenv(k, v)
 				} else {
