@@ -2,6 +2,7 @@ package report
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -38,6 +39,11 @@ func RenderPlain(r Report, o Options, t *display.Terminal) string {
 			}
 		} else if u := len(r.Meta.Unresolved); u > 0 && r.Meta.CheckedPackages() == 0 {
 			fmt.Fprintf(&b, "vulnesis %s: NOT CHECKED  none of %s has a resolved version; generate a lock file or pin exact versions", cmd, plural(u, "package"))
+		} else if slices.ContainsFunc(r.Meta.NotCompared, NotCompared.MayPass) {
+			fmt.Fprintf(&b, "vulnesis %s: INCOMPLETE  no vulnerabilities in %s", cmd, plural(r.Meta.CheckedPackages(), "package"))
+			if u := len(r.Meta.Unresolved); u > 0 {
+				fmt.Fprintf(&b, ", %d not checked (no resolved version)", u)
+			}
 		} else if u := len(r.Meta.Unresolved); u > 0 {
 			fmt.Fprintf(&b, "vulnesis %s: CLEAN  no vulnerabilities in %s, %d not checked (no resolved version)", cmd, plural(r.Meta.CheckedPackages(), "package"), u)
 		} else if r.Meta.ScannedPackages > 0 {

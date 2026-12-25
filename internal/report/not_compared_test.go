@@ -45,7 +45,7 @@ func TestNotComparedPackagesAreNeverReportedClean(t *testing.T) {
 			t.Errorf("%s, two of five not compared:\n%s", view, text)
 		}
 	}
-	if got := NotComparedText([]NotCompared{{Reason: "new_reason"}}); got != "1 package (1 for another reason)" {
+	if got := NotComparedText([]NotCompared{{Reason: "new_reason"}, {Reason: "old_server"}}); got != "2 packages (1 with a distribution that this server is too old to compare, 1 for another reason)" {
 		t.Error(got)
 	}
 }
@@ -66,5 +66,16 @@ func TestSummariesCountWhatTheDistributionDidNotConfirm(t *testing.T) {
 	}
 	if tag := verdictTag(open, plainStyle(nil, Options{})); !strings.Contains(tag, "not confirmed by the distribution") {
 		t.Errorf("tag %q", tag)
+	}
+}
+
+// Nothing found is not clean while a package could still be compared.
+func TestNeverCleanWhileAPackageCanStillBeCompared(t *testing.T) {
+	for reason, clean := range map[string]bool{"old_server": false, "lookup_failed": false, "unknown_distribution": true} {
+		r := Report{Meta: Meta{ScannedPackages: 3, NotCompared: []NotCompared{{Purl: "pkg:deb/debian/curl@1?distro=debian-12", Reason: reason}}}}
+		text := RenderPlain(r, Options{Command: "sca"}, nil)
+		if strings.Contains(text, "CLEAN") != clean || strings.Contains(text, "INCOMPLETE") == clean || strings.Count(text, "not compared: ") != 1 {
+			t.Errorf("%s:\n%s", reason, text)
+		}
 	}
 }

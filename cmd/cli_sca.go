@@ -20,6 +20,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -32,6 +33,7 @@ import (
 	"github.com/vulnesis/cli/internal/memory"
 	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/reachability"
+	"github.com/vulnesis/cli/internal/report"
 	"github.com/vulnesis/cli/internal/scan"
 	"github.com/vulnesis/cli/pkg/brand"
 	"github.com/vulnesis/cli/pkg/vdb"
@@ -306,7 +308,7 @@ func tryCliSCA(allPackages []scan.ScopedPackage, manifestGroups []scan.ManifestG
 			}
 			mergedInsights = append(mergedInsights, in)
 		}
-		notMatched = append(notMatched, resp.Data.NotMatched...)
+		notMatched = append(notMatched, notMatchedIn(job.purls, resp.Data.NotMatched)...)
 		// Only the primary job's snapshot counts. Adopting one from any job made a
 		// server-side chunk-0 persistence failure look like success: every other
 		// batch then opened its own orphan run, and the first to answer supplied a
@@ -411,6 +413,7 @@ func tryCliSCA(allPackages []scan.ScopedPackage, manifestGroups []scan.ManifestG
 	finalSnapshotUuid := ""
 	finalSnapshotURL := ""
 	if snapshot != nil {
+		noteIncompleteSnapshot(snapshot.Uuid, unservable, lastSCANotCompared)
 		finalSnapshotUuid = snapshot.Uuid
 		finalSnapshotURL = snapshot.URL
 	}
@@ -484,6 +487,7 @@ func postCliSCABOM(allPackages []scan.ScopedPackage, manifestGroups []scan.Manif
 	var snapshot *vdb.CliIngestionSnapshot
 	var mergedInsights []vdb.CliPackageInsight
 	var persistedFindings []vdb.CliFindingResult
+	var notMatched []vdb.CliNotMatched
 	buildReq := func(job scaJob) (vdb.CliEnv, vdb.CliSCARequest, bool) {
 		req := vdb.CliSCARequest{
 			Purls: job.purls,
@@ -515,6 +519,7 @@ func postCliSCABOM(allPackages []scan.ScopedPackage, manifestGroups []scan.Manif
 		return reqEnv, req, false
 	}
 	onResult := func(job scaJob, resp *vdb.CliResponse[vdb.CliSCAResponse]) {
+		notMatched = append(notMatched, notMatchedIn(job.purls, resp.Data.NotMatched)...)
 		// Primary job only — see tryCliSCA's onResult.
 		if job.primary && snapshot == nil && resp.Data.IngestionSnapshot != nil {
 			snapshot = resp.Data.IngestionSnapshot
@@ -536,6 +541,7 @@ func postCliSCABOM(allPackages []scan.ScopedPackage, manifestGroups []scan.Manif
 	if snapshot == nil {
 		return true, mergedInsights, "", "", persistedFindings
 	}
+	noteIncompleteSnapshot(snapshot.Uuid, unservable, notComparedFrom(notMatched))
 	return true, mergedInsights, snapshot.Uuid, snapshot.URL, persistedFindings
 }
 
@@ -591,9 +597,9 @@ func confirmVulnsViaCliSCA(allPackages []scan.ScopedPackage, scanPath string) ([
 		}, false
 	}
 	failed := 0
-	onResult := func(_ scaJob, resp *vdb.CliResponse[vdb.CliSCAResponse]) {
-		for _, n := range resp.Data.NotMatched {
-			if n.Reason == "lookup_failed" {
+	onResult := func(job scaJob, resp *vdb.CliResponse[vdb.CliSCAResponse]) {
+		for _, n := range notMatchedIn(job.purls, resp.Data.NotMatched) {
+			if (report.NotCompared{Reason: n.Reason}).MayPass() {
 				failed++
 			}
 		}
@@ -1763,6 +1769,18 @@ func resolveScanSourcePath(scanRoot, sourceFile string) (string, bool) {
 	return "", false
 }
 
+// incompleteSnapshots holds the snapshots whose scan lost a part, a lookup or an upload. The
+// server must close no finding because such a scan does not report it.
+var incompleteSnapshots sync.Map
+
+// noteIncompleteSnapshot marks the snapshot of a scan, if a request of it was lost or a package was
+// not compared for a reason that may pass.
+func noteIncompleteSnapshot(uuid string, unservable []string, notCompared []report.NotCompared) {
+	if len(unservable) > 0 || slices.ContainsFunc(notCompared, report.NotCompared.MayPass) {
+		incompleteSnapshots.Store(uuid, true)
+	}
+}
+
 func boolPtrCLI(b bool) *bool { return &b }
 
 // reportScanFinalization posts the scan's policy-gate decision back to the
@@ -1788,6 +1806,10 @@ func reportScanFinalization(snapshotUuid string, breaches []GateBreach, controlF
 		exitCode = 1
 	}
 	env := buildCliEnv(gitCtx, sysInfo)
+	var coverageComplete *bool // absent: the server checks what it can
+	if _, incomplete := incompleteSnapshots.Load(snapshotUuid); incomplete {
+		coverageComplete = boolPtrCLI(false)
+	}
 	resp, err := client.CliFinalizeDeferred(env, vdb.CliFinalizeRequest{
 		IngestionSnapshotUuid: snapshotUuid,
 		ExitCode:              exitCode,
@@ -1795,6 +1817,7 @@ func reportScanFinalization(snapshotUuid string, breaches []GateBreach, controlF
 		Gates:                 gates,
 		ControlFlags:          controlFlags,
 		LocalSuppressions:     localSuppressionsForFinalize(),
+		CoverageComplete:      coverageComplete,
 	})
 	if err != nil {
 		if verbose {

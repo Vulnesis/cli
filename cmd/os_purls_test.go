@@ -18,6 +18,7 @@ import (
 	"github.com/vulnesis/cli/internal/pipeline"
 	"github.com/vulnesis/cli/internal/report"
 	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 func TestLookupPurlsNameTheDistribution(t *testing.T) {
@@ -156,5 +157,79 @@ func TestGatesLeaveOutWhatTheDistributionDidNotConfirm(t *testing.T) {
 		if len(got) != 1 || got[0].CveID != "CVE-1" {
 			t.Errorf("strict %v: %v", strict, got)
 		}
+	}
+}
+
+// A server from before the distributions finds nothing for such an address and does not say so.
+func TestAnOlderServerNeverMakesAnOSPackageClean(t *testing.T) {
+	const curl = "pkg:deb/debian/curl@7.88.1-10?distro=debian-12"
+	list := ""
+	var finalized []vdb.CliFinalizeRequest
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "cli.finalize") {
+			var req struct {
+				Payload vdb.CliFinalizeRequest `json:"payload"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+				t.Error(err)
+			}
+			finalized = append(finalized, req.Payload)
+			fmt.Fprint(w, `{"data":{"persisted":true}}`)
+			return
+		}
+		fmt.Fprintf(w, `{"meta":{"tier":"pro"},"data":{"cyclonedx":{"components":[],"vulnerabilities":[]},
+			"ingestionSnapshot":{"uuid":"snap","scannerRunUuid":"run"}%s}}`, list)
+	}))
+	defer srv.Close()
+	t.Setenv("VULNESIS_API_URL", srv.URL)
+	t.Cleanup(func() { lastSCANotCompared = nil; incompleteSnapshots.Clear() })
+
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "Dockerfile"), []byte("FROM debian:12\nRUN apt install curl=7.88.1-10\nFROM python:3\nRUN apt install git=1\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	pkgs := []scan.ScopedPackage{
+		{Name: "curl", Version: "7.88.1-10", Ecosystem: "deb", SourceFile: "Dockerfile"},
+		{Name: "git", Version: "1", Ecosystem: "deb", SourceFile: "Dockerfile"},
+		{Name: "lodash", Version: "4.17.20", Ecosystem: "npm", SourceFile: "package.json"},
+	}
+	for _, c := range []struct {
+		name, list string
+		want       []report.NotCompared
+		incomplete bool
+	}{
+		{"no list", "", []report.NotCompared{{Purl: curl, Reason: oldServer}}, true},
+		{"an empty list", `,"notMatched":[]`, nil, false},
+		{"a package that is never compared", `,"notMatched":[{"purl":"pkg:deb/git@1","reason":"unknown_distribution"}]`,
+			[]report.NotCompared{{Purl: "pkg:deb/git@1", Reason: "unknown_distribution"}}, false},
+		{"a failed lookup", `,"notMatched":[{"purl":"pkg:deb/git@1","reason":"lookup_failed"}]`,
+			[]report.NotCompared{{Purl: "pkg:deb/git@1", Reason: "lookup_failed"}}, true},
+	} {
+		list = c.list
+		incompleteSnapshots.Clear()
+		finalized = nil
+		var out bytes.Buffer
+		if ok, _, _, _, uuid, _, _ := tryCliSCA(pkgs, nil, nil, nil, nil, root, "", cliSCAGateOptions{}, &out); !ok || uuid != "snap" {
+			t.Fatalf("%s: served %v, snapshot %q\n%s", c.name, ok, uuid, out.String())
+		}
+		if !slices.Equal(lastSCANotCompared, c.want) {
+			t.Errorf("%s: not compared %v, want %v", c.name, lastSCANotCompared, c.want)
+		}
+		waitBackground()
+		reportScanFinalization("snap", nil, nil, nil, nil)
+		if len(finalized) != 1 || (finalized[0].CoverageComplete != nil) != c.incomplete || c.incomplete && *finalized[0].CoverageComplete {
+			t.Errorf("%s: finalize sent %+v, want coverageComplete false: %v", c.name, finalized, c.incomplete)
+		}
+		if _, err := confirmVulnsViaCliSCA(pkgs, root); (err != nil) != c.incomplete {
+			t.Errorf("%s: the check after a fix says %v", c.name, err)
+		}
+		incompleteSnapshots.Clear()
+		if ok, _, uuid, _, _ := postCliSCABOM(pkgs, nil, nil, nil, nil, root, "", &out); !ok || uuid != "snap" {
+			t.Fatalf("%s: package list served %v, snapshot %q", c.name, ok, uuid)
+		}
+		if _, incomplete := incompleteSnapshots.Load("snap"); incomplete != c.incomplete {
+			t.Errorf("%s: package list marked incomplete %v, want %v", c.name, incomplete, c.incomplete)
+		}
+		waitBackground()
 	}
 }

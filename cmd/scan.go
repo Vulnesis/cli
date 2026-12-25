@@ -1021,6 +1021,7 @@ func runLocalScan(
 	// not in the SCA branch, so an in-process run that skips SCA (sast after
 	// sca, the language server) never reports the previous run's packages.
 	lastSCAUnresolved, lastSCAUnchecked, lastSCANotCompared = nil, nil, nil
+	incompleteSnapshots.Clear()
 	files := opts.Files
 	rootPath := opts.RootPath
 	depth := opts.Depth

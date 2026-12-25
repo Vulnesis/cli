@@ -135,6 +135,26 @@ func lookupToLocal(pkgs []scan.ScopedPackage, sent []string) map[string]string {
 	return out
 }
 
+// oldServer is the reason for a package whose address names its distribution, asked of a server
+// that does not know such addresses. That server finds nothing for it and does not say so.
+const oldServer = "old_server"
+
+// notMatchedIn is what one answer did not compare. A server that knows the distributions always sends
+// its list, also an empty one; without the list (nil) it is an older one.
+func notMatchedIn(asked []string, list []vdb.CliNotMatched) []vdb.CliNotMatched {
+	if list != nil {
+		return list
+	}
+	for _, purl := range asked {
+		typeName, rest, _ := strings.Cut(strings.TrimPrefix(purl, "pkg:"), "/")
+		name, _, _ := strings.Cut(rest, "@")
+		if osEcosystem(typeName) && strings.Contains(name, "/") {
+			list = append(list, vdb.CliNotMatched{Purl: purl, Reason: oldServer})
+		}
+	}
+	return list
+}
+
 // lastSCANotCompared are the packages the last SCA round-trip could not compare
 // with any advisory, and why.
 var lastSCANotCompared []report.NotCompared

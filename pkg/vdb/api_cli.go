@@ -344,8 +344,9 @@ type CliSCAResponse struct {
 	IngestionSnapshot *CliIngestionSnapshot `json:"ingestionSnapshot,omitempty"`
 	Findings          []CliFindingResult    `json:"findings,omitempty"`
 	PackageInsights   []CliPackageInsight   `json:"packageInsights,omitempty"`
-	// NotMatched lists the packages the server compared with no advisory.
-	NotMatched []CliNotMatched `json:"notMatched,omitempty"`
+	// NotMatched lists the packages the server compared with no advisory. It is nil when the
+	// answer has no such list: the server is then too old to know the addresses of OS packages.
+	NotMatched []CliNotMatched `json:"notMatched"`
 }
 
 // CliNotMatched is one package that was not compared, and why: unknown_distribution,
@@ -514,6 +515,8 @@ type CliFinalizeRequest struct {
 	// LocalSuppressions are the findings this run's ignore rules hid before
 	// upload, so the server can record which rule hid which snapshot finding.
 	LocalSuppressions []CliLocalSuppression `json:"localSuppressions,omitempty"`
+	// CoverageComplete is false when the scan lost a part. The server then closes no finding.
+	CoverageComplete *bool `json:"coverageComplete,omitempty"`
 }
 
 // CliLocalSuppression is one finding a suppression rule hid locally. RuleUUID
