@@ -3,6 +3,7 @@ package cmd
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -397,7 +398,7 @@ func TestWhichVEXStatementsClearTheMalwareGate(t *testing.T) {
 	t.Chdir(t.TempDir())
 	rule := vex.ConsoleRule{VulnerabilityID: "MAL-1", ProductPurl: "pkg:npm/evil@1.0.0", Status: "not_affected"}
 	owned := rule
-	owned.SourceUUID = "vs-1"
+	owned.SourceUUID, owned.SourceType = "vs-1", "git"
 	org := []vex.OrgStatement{{VulnID: "MAL-1", Status: "fixed", Tooling: "ingest:scan_vex_file", Repository: "o/r", Products: []string{"pkg:npm/evil@1.0.0"}}}
 	held := func(o VEXPassOptions) int {
 		t.Helper()
@@ -422,6 +423,13 @@ func TestWhichVEXStatementsClearTheMalwareGate(t *testing.T) {
 	}
 	if held(gateVEXOptions(nil, []vex.ConsoleRule{owned}, nil, "o/r")) != 0 {
 		t.Error("a VexSource rule did not clear the gate")
+	}
+	for _, typ := range []string{"path", ""} {
+		file := owned
+		file.SourceType = typ
+		if held(gateVEXOptions(nil, []vex.ConsoleRule{file}, nil, "o/r")) != 1 {
+			t.Errorf("a rule of a source of type %q cleared the gate", typ)
+		}
 	}
 	writeProjectCredentials(t, t.TempDir())
 	if held(gateVEXOptions(nil, []vex.ConsoleRule{owned}, nil, "o/r")) != 1 {
@@ -488,6 +496,75 @@ func TestBlockMalwareAgainstATreeVEXDocument(t *testing.T) {
 			out, err := executeCommand(t, rootCmd, args...)
 			failed := err != nil && strings.Contains(err.Error()+out, "--block-malware: ")
 			if failed != tc.blocked || (!tc.blocked && err != nil) {
+				t.Errorf("err = %v\n%s", err, out)
+			}
+			if !strings.Contains(out, tc.says) {
+				t.Errorf("want %q in\n%s", tc.says, out)
+			}
+		})
+	}
+}
+
+// A console VexSource of type path holds a file of the repository, so it counts as a repository
+// rule: through `scan` and `sca` it clears the gate only with the setting on, and is named.
+func TestBlockMalwareAgainstAConsolePathSource(t *testing.T) {
+	const answer = `{"meta":{"tier":"pro"},"data":{
+	"cyclonedx":{
+		"components":[{"bom-ref":"pkg:npm/left-pad@1.3.0","purl":"pkg:npm/left-pad@1.3.0","name":"left-pad","version":"1.3.0"}],
+		"vulnerabilities":[{"id":"MAL-2099-0001","affects":[{"ref":"pkg:npm/left-pad@1.3.0"}],
+			"properties":[{"name":"vulnetix:isMalicious","value":"true"}]}]},
+	"findings":[{"findingId":"MAL-2099-0001","findingUuid":"f-1","packageName":"left-pad","packageVersion":"1.3.0"}]}}`
+	const rule = `{"meta":{},"data":{"suppressions":[{"uuid":"s-1","isActive":true,"sourceKind":"vex","vexSourceUuid":"vs-1","source":"own","sourceType":"%s","vulnerabilityId":"MAL-2099-0001","productPurl":"pkg:npm/left-pad@1.3.0","status":"not_affected","suppressionType":"false_positive"}]}}`
+	for _, tc := range []struct {
+		command, sourceType, setting string
+		blocked                      bool
+		says                         string
+	}{
+		{"sca", "path", "", true, "still failing --block-malware: left-pad"},
+		{"scan", "path", "", true, "still failing --block-malware: left-pad"},
+		{"sca", "path", "true", false, "cleared by the console VexSource own (a path source), as --" + repositoryMalwareRulesFlag},
+		{"scan", "path", "true", false, "cleared by the console VexSource own (a path source)"},
+		{"sca", "git", "", false, "cleared by the console VexSource own: left-pad (MAL-2099-0001)"},
+		{"sca", "unknown", "", true, "still failing --block-malware: left-pad"},
+		{"scan", "unknown", "", true, "still failing --block-malware: left-pad"},
+		{"sca", "unknown", "true", false, "(a source of an unknown type), as --" + repositoryMalwareRulesFlag},
+	} {
+		t.Run(tc.command+" "+tc.sourceType+" "+tc.setting, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				switch r.URL.Path {
+				case "/v2/cli.sca":
+					_, _ = io.WriteString(w, answer)
+				case "/v2/cli.suppressions-get":
+					_, _ = fmt.Fprintf(w, rule, tc.sourceType)
+				default:
+					_, _ = io.WriteString(w, `{"meta":{"tier":"pro"},"data":{}}`)
+				}
+			}))
+			outside := http.DefaultTransport
+			http.DefaultTransport = noOutside{outside}
+			t.Cleanup(func() {
+				waitBackground()
+				http.DefaultTransport = outside
+				srv.Close()
+			})
+			t.Setenv("HOME", t.TempDir())
+			t.Setenv("XDG_CACHE_HOME", t.TempDir())
+			t.Setenv("VULNESIS_API_URL", srv.URL)
+			t.Setenv("VULNESIS_API_TOKEN", "test")
+			t.Setenv(repositoryMalwareRulesEnv, tc.setting)
+			resetRemoteSuppressions(t)
+			root := dryRunFixture(t)
+			resetScanFamilyFlags(t, tc.command)
+			t.Cleanup(func() { resetScanFamilyFlags(t, tc.command) })
+			args := []string{tc.command, "--path", root, "--block-malware", "--no-analytics", "--no-banner", "--no-progress"}
+			if tc.command == "scan" {
+				args = append(args, "--no-malscan")
+				t.Cleanup(func() { _ = scanCmd.Flags().Set("no-malscan", "false") })
+			}
+			out, err := executeCommand(t, rootCmd, args...)
+			failed := err != nil && strings.Contains(err.Error()+out, "--block-malware: ")
+			if failed != tc.blocked {
 				t.Errorf("err = %v\n%s", err, out)
 			}
 			if !strings.Contains(out, tc.says) {

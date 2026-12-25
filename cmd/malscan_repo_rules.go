@@ -176,26 +176,22 @@ func heldMaliciousVulns(w io.Writer, vulns []scan.EnrichedVuln, set *suppress.Se
 // and that the trusted statements alone (--vex on the command line, and the organisation's) do
 // not take out.
 func vexClosedMalicious(before, after []scan.EnrichedVuln, trusted *VEXPassResult) []scan.EnrichedVuln {
-	key := func(v scan.EnrichedVuln) string {
-		return v.CveID + "\x00" + v.Ecosystem + "\x00" + v.PackageName + "\x00" + v.PackageVer + "\x00" + v.SourceFile
-	}
 	left := map[string]bool{}
 	for _, v := range after {
-		left[key(v)] = true
+		left[maliciousKey(v)] = true
 	}
 	var closed []scan.EnrichedVuln
 	for _, v := range before {
-		if v.IsMalicious && !left[key(v)] {
+		if v.IsMalicious && !left[maliciousKey(v)] {
 			closed = append(closed, v)
 		}
 	}
 	return filterVEXSuppressed(closed, trusted)
 }
 
-// noteVEXClearedMalicious names each malicious package that a --vex document takes from the
-// gate, with the document. given are the --vex values and paths what each resolved to. stays
-// are the findings that still count.
-func noteVEXClearedMalicious(w io.Writer, given, paths []string, bom []byte, before, stays []scan.EnrichedVuln, insights []vdb.CliPackageInsight) {
+// noteVEXClearedMalicious names each malicious package that a clearer takes from the gate, with
+// the clearer, and returns the findings it named. stays are the findings that still count.
+func noteVEXClearedMalicious(w io.Writer, clearers []gateClearer, bom []byte, before, stays []scan.EnrichedVuln, insights []vdb.CliPackageInsight) map[string]bool {
 	failing := map[string]bool{}
 	for _, v := range stays {
 		if v.IsMalicious {
@@ -207,12 +203,15 @@ func noteVEXClearedMalicious(w io.Writer, given, paths []string, bom []byte, bef
 			failing[i.Name] = true
 		}
 	}
-	for i, path := range paths {
+	named := map[string]bool{}
+	for _, c := range clearers {
 		var copied cdx.BOM
 		if json.Unmarshal(bom, &copied) != nil {
-			return
+			break
 		}
-		pass, err := runVEXPass(VEXPassOptions{Paths: []string{path}, BOM: &copied})
+		opts := c.pass
+		opts.BOM = &copied
+		pass, err := runVEXPass(opts)
 		if err != nil {
 			continue
 		}
@@ -222,16 +221,22 @@ func noteVEXClearedMalicious(w io.Writer, given, paths []string, bom []byte, bef
 				candidates = append(candidates, v)
 			}
 		}
-		left := map[string]int{}
+		left := map[string]bool{}
 		for _, v := range filterVEXSuppressed(candidates, pass) {
-			left[v.CveID+"\x00"+v.PackageName]++
+			left[maliciousKey(v)] = true
 		}
 		for _, v := range candidates {
-			if left[v.CveID+"\x00"+v.PackageName] == 0 {
-				fmt.Fprintf(w, "  malware gate cleared by the VEX document %s given with --vex: %s (%s)\n", shellWord(given[i]), shellWord(v.PackageName), shellWord(v.CveID))
+			if key := maliciousKey(v); !left[key] {
+				named[key] = true
+				fmt.Fprintf(w, "  malware gate cleared by %s: %s (%s)\n", c.label, shellWord(v.PackageName), shellWord(v.CveID))
 			}
 		}
 	}
+	return named
+}
+
+func maliciousKey(v scan.EnrichedVuln) string {
+	return v.CveID + "\x00" + v.Ecosystem + "\x00" + v.PackageName + "\x00" + v.PackageVer + "\x00" + v.SourceFile
 }
 
 // noteHeldMalicious says which packages still fail --block-malware although they are hidden.
@@ -254,6 +259,6 @@ func noteHeldMalicious(w io.Writer, held []scan.EnrichedVuln, insights []vdb.Cli
 		return
 	}
 	fmt.Fprintf(w, "  Hidden by an ignore rule or a VEX statement that does not clear the gate, and still failing --block-malware: %s\n", strings.Join(names, ", "))
-	fmt.Fprintf(w, "  An organisation rule clears it. So does a --vex document or a console VexSource, unless an ignore rule in the repository hides the finding too. Or allow what comes with the tree, where the scan is run: --%s or %s=true.\n",
+	fmt.Fprintf(w, "  An organisation rule clears it. So does a --vex document or a console VexSource (not one of type path), unless an ignore rule in the repository hides the finding too. Or allow what comes with the tree, where the scan is run: --%s or %s=true.\n",
 		repositoryMalwareRulesFlag, repositoryMalwareRulesEnv)
 }
