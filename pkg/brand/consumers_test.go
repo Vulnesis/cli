@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/vulnesis/cli/internal/upload"
 	"github.com/vulnesis/cli/pkg/aifirewall"
 	"github.com/vulnesis/cli/pkg/auth"
 	"github.com/vulnesis/cli/pkg/brand"
@@ -93,6 +94,15 @@ func TestFormerAddressesGetNoCredential(t *testing.T) {
 	}
 	if got, err := vdb.ValidateBaseURL("https://api.vulnetix.app"); err == nil {
 		t.Errorf("ValidateBaseURL accepted %q", got)
+	}
+
+	for _, base := range []string{"https://www.vulnetix.com/api", "https://www.vulnetix.app/api"} {
+		hosts = nil
+		up := upload.NewClient(base, creds)
+		up.BaseURL, up.HTTPClient = base, &http.Client{Transport: rt}
+		if _, err := up.UploadChunk("s", 1, []byte("x")); err == nil || len(hosts) != 0 {
+			t.Errorf("upload %s: hosts %v, err %v", base, hosts, err)
+		}
 	}
 
 	hosts = nil

@@ -26,6 +26,8 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 const (
@@ -184,8 +186,10 @@ func ParsePublicKey(encoded string) (ed25519.PublicKey, error) {
 
 // checkBase refuses anything but https, except loopback for tests and local
 // mirrors: a rule set fetched over plain http from elsewhere can be swapped in
-// transit, and the hash check alone cannot catch a swapped manifest.
+// transit, and the hash check alone cannot catch a swapped manifest. An earlier
+// address becomes the current one, with a note, or is refused.
 func checkBase(raw string) (string, error) {
+	raw = brand.Endpoint(raw, "a feed URL")
 	u, err := url.Parse(strings.TrimRight(strings.TrimSpace(raw), "/"))
 	if err != nil || u.Host == "" {
 		return "", fmt.Errorf("feed URL %q is not a URL", raw)
@@ -194,6 +198,9 @@ func checkBase(raw string) (string, error) {
 	loopback := host == "localhost" || host == "127.0.0.1" || host == "::1"
 	if u.Scheme != "https" && !(u.Scheme == "http" && loopback) {
 		return "", fmt.Errorf("feed URL must be https")
+	}
+	if err := brand.CheckHost(u.Host); err != nil {
+		return "", err
 	}
 
 	return u.String(), nil
