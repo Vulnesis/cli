@@ -368,7 +368,10 @@ func webBaseURL() string {
 	return brand.URL(defaultWebURL)
 }
 
-func deviceAPIBase() string { return webBaseURL() + "/api/site/v1/cli/device" }
+func deviceAPIBase() string {
+	checkOldWebAddress()
+	return webBaseURL() + "/api/site/v1/cli/device"
+}
 
 // deviceAuth is the /authorize response (RFC 8628 §3.2).
 type deviceAuth struct {
@@ -606,7 +609,7 @@ func trimAPIVersion(raw string) string {
 func parseAPIBaseURL(raw string) (string, error) {
 	b, err := vdb.ValidateBaseURL(raw)
 	if err != nil {
-		return "", fmt.Errorf("--base-url must be an http(s) URL, got: %s", raw)
+		return "", fmt.Errorf("--base-url must be an http(s) URL, got: %s", vdb.MaskLogin(raw))
 	}
 	return b, nil
 }
@@ -627,7 +630,7 @@ func saveLoginAPIURL(cmd *cobra.Command, _ []string) error {
 		return fmt.Errorf("save api_url to %s: %w", vdb.ConfigPath(), err)
 	}
 	if v := strings.TrimSpace(f.Value.String()); v != "" {
-		fmt.Fprintf(cmd.ErrOrStderr(), "Saved API URL %s to %s\n", vdb.NormalizeBaseURL(v), vdb.ConfigPath())
+		fmt.Fprintf(cmd.ErrOrStderr(), "Saved API URL %s to %s\n", vdb.MaskLogin(vdb.NormalizeBaseURL(v)), vdb.ConfigPath())
 	} else {
 		fmt.Fprintf(cmd.ErrOrStderr(), "Removed api_url from %s\n", vdb.ConfigPath())
 	}

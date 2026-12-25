@@ -518,6 +518,11 @@ main() {
   SHA_TOOL=$(detect_sha256)
   echo "info: os=$OS arch=$ARCH platform=$PLATFORM downloader=$DOWNLOADER sha256=$SHA_TOOL"
 
+  # The name from before v0.2.0 is not read. Whoever set it wants a signed release.
+  if [ "${VULNETIX_REQUIRE_PROVENANCE:-0}" = "1" ] && [ -z "${VULNESIS_REQUIRE_PROVENANCE:-}" ] && [ "$REQUIRE_PROVENANCE" != "1" ]; then
+    echo "error: VULNETIX_REQUIRE_PROVENANCE is an old name and is not read. Rename it to VULNESIS_REQUIRE_PROVENANCE, or unset it" >&2
+    exit 1
+  fi
   if [ "$INSECURE_SKIP_VERIFY" = "1" ] && [ "$REQUIRE_PROVENANCE" = "1" ]; then
     echo "error: --insecure-skip-verify and --require-provenance contradict each other; pick one" >&2
     exit 1

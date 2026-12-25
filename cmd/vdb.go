@@ -131,6 +131,9 @@ Examples:
 		if err := validateOutputFlags(); err != nil {
 			return err
 		}
+		if err := validateVDBBaseURL(); err != nil {
+			return err
+		}
 		if err := validateAPIVersion(); err != nil {
 			return err
 		}
@@ -802,6 +805,9 @@ Examples:
 		if err := validateOutputFlags(); err != nil {
 			return err
 		}
+		if err := validateVDBBaseURL(); err != nil {
+			return err
+		}
 		_ = resolveVDBCredentials(false)
 		return nil
 	},
@@ -966,6 +972,20 @@ func validateAPIVersion() error {
 	default:
 		return fmt.Errorf("invalid --api-version %q: expected \"v1\" or \"v2\"", vdbAPIVersion)
 	}
+}
+
+// validateVDBBaseURL refuses a --base-url that is no address before any request is made with it: the
+// error of a failed request would show it whole, with a login in it.
+func validateVDBBaseURL() error {
+	if strings.TrimSpace(vdbBaseURL) == "" {
+		return nil
+	}
+	b, err := vdb.ValidateBaseURL(vdbBaseURL)
+	if err != nil {
+		return fmt.Errorf("--base-url: %w", err)
+	}
+	vdbBaseURL = b
+	return nil
 }
 
 // normalizeAPIVersion normalizes user input into a clean version path prefix.
@@ -1719,6 +1739,9 @@ Examples:
 		if err := validateOutputFlags(); err != nil {
 			return err
 		}
+		if err := validateVDBBaseURL(); err != nil {
+			return err
+		}
 		_ = resolveVDBCredentials(false)
 		return nil
 	},
@@ -1783,7 +1806,7 @@ Examples:
 				GoVersion:  runtime.Version(),
 				Platform:   runtime.GOOS + "/" + runtime.GOARCH,
 				APIVersion: client.APIVersion,
-				OASSpecURL: client.BaseURL + client.APIVersion + "/spec",
+				OASSpecURL: vdb.MaskLogin(client.BaseURL) + client.APIVersion + "/spec",
 			},
 			API:  apiHealth,
 			Auth: authResult,

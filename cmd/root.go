@@ -476,6 +476,7 @@ func startupHooks() {
 		}
 	}
 	vdb.SetBaseURLOverride(apiURL)
+	reportRetiredEnv(os.Stderr, os.Args[1:])
 
 	// Initialize GA4 analytics (respects VULNESIS_NO_ANALYTICS / DO_NOT_TRACK / --no-analytics)
 	dryRun := asksForDryRun(os.Args[1:])

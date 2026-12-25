@@ -162,6 +162,7 @@ func runAiFirewallKiroLogin(cmd *cobra.Command, _ []string) error {
 		login = login.WithProfile(p)
 	}
 
+	checkOldWebAddress()
 	vc := aifw.VaultClient{BaseURL: webBaseURL(), Authorization: authz}
 	entry, created, err := saveKiroLogin(bg, vc, login, name, owners, days)
 	if err != nil {

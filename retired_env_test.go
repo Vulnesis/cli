@@ -16,18 +16,24 @@ var retiredEnv = regexp.MustCompile(`VULNETIX_`)
 
 // retiredEnvAllowed names the files that mention the prefix on purpose.
 var retiredEnvAllowed = map[string]string{
-	"AGENTS.md":                     "says the prefix is not read",
-	"README.md":                     "tells users to rename",
-	"cmd/config_engine.go":          "refuses the prefix in valueFrom.env",
-	"cmd/old_settings.go":           "leaves the prefix to its own warning",
-	"retired_env_test.go":           "this test",
-	"pkg/auth/credentials_test.go":  "proves the old names do not sign in",
-	".github/workflows/release.yml": "the release signing secret, until it is copied to its new name",
+	"AGENTS.md":                              "says the prefix is not read",
+	"README.md":                              "tells users to rename",
+	"cmd/config_engine.go":                   "refuses the prefix in valueFrom.env",
+	"cmd/old_settings.go":                    "leaves the prefix to its own warning",
+	"internal/retiredenv/retiredenv.go":      "reports the prefix",
+	"internal/retiredenv/retiredenv_test.go": "reports the prefix",
+	"cmd/retired_env_report_test.go":         "reports the prefix",
+	"retired_env_test.go":                    "this test",
+	"pkg/auth/credentials_test.go":           "proves the old names do not sign in",
+	".github/workflows/release.yml":          "the release signing secret, until it is copied to its new name",
 }
 
 // retiredOptOut is the one old name that is still read: whoever turned analytics off with
 // it stays opted out. Other old names stay refused in these files.
 const retiredOptOut = "VULNETIX_NO_ANALYTICS"
+
+// retiredProvenance is reported by the installer, not read.
+const retiredProvenance = "VULNETIX_REQUIRE_PROVENANCE"
 
 var retiredOptOutFiles = map[string]bool{
 	"install.sh":                     true,
@@ -65,6 +71,32 @@ func TestInstallerOptOut(t *testing.T) {
 	}
 }
 
+// TestInstallerReportsOldProvenanceName runs the installer up to the check, which stands
+// before anything is downloaded.
+func TestInstallerReportsOldProvenanceName(t *testing.T) {
+	run := func(args []string, env ...string) (string, error) {
+		// Skipping the check and requiring provenance contradict each other, so the other runs
+		// end at the next line.
+		cmd := exec.Command("/bin/sh", append([]string{"install.sh"}, args...)...)
+		cmd.Env = append([]string{"PATH=" + os.Getenv("PATH"), "HOME=" + t.TempDir(),
+			"VULNESIS_INSECURE_SKIP_VERIFY=1", "VULNESIS_NO_ANALYTICS=1", "INSTALL_DIR=/dev/null/none"}, env...)
+		out, err := cmd.CombinedOutput()
+		return string(out), err
+	}
+	out, err := run(nil, retiredProvenance+"=1")
+	if err == nil || !strings.Contains(out, "VULNESIS_REQUIRE_PROVENANCE") {
+		t.Errorf("old name alone: %v\n%s", err, out)
+	}
+	for name, c := range map[string]struct{ args, env []string }{
+		"flag":     {[]string{"--require-provenance"}, nil},
+		"new name": {nil, []string{"VULNESIS_REQUIRE_PROVENANCE=1"}},
+	} {
+		if out, _ := run(c.args, append(c.env, retiredProvenance+"=1")...); strings.Contains(out, "old name") || !strings.Contains(out, "contradict") {
+			t.Errorf("%s: %s", name, out)
+		}
+	}
+}
+
 func TestNoRetiredEnvNames(t *testing.T) {
 	out, err := exec.Command("git", "ls-files", "-z").Output()
 	if err != nil {
@@ -85,6 +117,9 @@ func TestNoRetiredEnvNames(t *testing.T) {
 		for i, line := range strings.Split(string(b), "\n") {
 			if retiredOptOutFiles[filepath.ToSlash(f)] {
 				line = strings.ReplaceAll(line, retiredOptOut, "")
+			}
+			if f == "install.sh" {
+				line = strings.ReplaceAll(line, retiredProvenance, "")
 			}
 			if retiredEnv.MatchString(line) {
 				t.Errorf("%s:%d uses a retired VULNETIX_ name", f, i+1)
