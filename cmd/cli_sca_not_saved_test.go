@@ -53,3 +53,33 @@ func TestRunSCAJobsSaysWhatWasNotSaved(t *testing.T) {
 		}
 	}
 }
+
+// A manifest is sent in the background, so its warning comes when that work is
+// joined.
+func TestRunSCAJobsSaysWhichManifestsWereNotSaved(t *testing.T) {
+	waitBackground()
+	for _, stored := range []bool{true, false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			state := `"persisted":true`
+			if len(reqPurls(r)) == 0 && !stored {
+				state = `"persisted":false,"persistError":"results could not be stored"`
+			}
+			fmt.Fprintf(w, `{"meta":{"tier":"pro"},"data":{"cyclonedx":{"components":[],"vulnerabilities":[]},"ingestionSnapshot":{"uuid":"snap-1"},%s}}`, state)
+		}))
+		var out bytes.Buffer
+		runSCAJobs(testSCAClient(srv.URL), []scaJob{
+			{purls: []string{"pkg:npm/a@1"}, primary: true, manifestSlot: -1},
+			{manifestSlot: 0},
+		}, func(job scaJob) (vdb.CliEnv, vdb.CliSCARequest, bool) {
+			if job.manifestSlot < 0 {
+				return vdb.CliEnv{}, vdb.CliSCARequest{Purls: job.purls}, false
+			}
+			return vdb.CliEnv{Manifests: make([]vdb.CliManifestMetadata, 2)}, vdb.CliSCARequest{IngestionSnapshotUuid: "snap-1"}, false
+		}, func(scaJob, *vdb.CliResponse[vdb.CliSCAResponse]) {}, &out)
+		waitBackground()
+		srv.Close()
+		if said := strings.Contains(out.String(), "could not store 2 manifest(s)"); said == stored {
+			t.Errorf("stored %v, but the output is %q", stored, out.String())
+		}
+	}
+}
