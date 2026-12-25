@@ -140,7 +140,7 @@ func saveFiles(paths []string) (savedFiles, error) {
 // putBack restores the files that differ and says what it did. What it replaces or removes may
 // hold a change that somebody made meanwhile, so a copy of it is kept.
 func (s savedFiles) putBack(root string) string {
-	var back, removed, kept, saved, failed []string
+	var back, removed, kept, saved, failed, uncopied []string
 	var copies keeper
 	for _, path := range slices.Sorted(maps.Keys(s)) {
 		name := path
@@ -152,18 +152,28 @@ func (s savedFiles) putBack(root string) string {
 		if old == nil && errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
+		copied := true
 		if err == nil && st.Mode().IsRegular() {
 			now, rerr := os.ReadFile(path)
 			if rerr == nil && old != nil && st.Mode().Perm() == old.mode && bytes.Equal(now, old.data) {
 				continue
 			}
-			if rerr == nil && (old == nil || !bytes.Equal(now, old.data)) {
-				if at, kerr := copies.keep(name, now); kerr == nil {
+			switch {
+			case rerr != nil:
+				copied = false
+			case old == nil || !bytes.Equal(now, old.data):
+				at, kerr := copies.keep(name, now)
+				if kerr == nil {
 					kept = append(kept, at)
 				}
+				copied = kerr == nil
 			}
 		}
 		if old == nil {
+			if !copied {
+				failed = append(failed, name+" (new, not removed: no copy of it could be kept)")
+				continue
+			}
 			if err := os.Remove(path); err != nil {
 				failed = append(failed, name)
 			} else {
@@ -173,7 +183,10 @@ func (s savedFiles) putBack(root string) string {
 		}
 		if err := writeFile(path, old.data, old.mode); err == nil {
 			back = append(back, name)
-		} else if at, kerr := copies.keep(filepath.Join("before", name), old.data); kerr == nil {
+			if !copied {
+				uncopied = append(uncopied, name)
+			}
+		} else if at, kerr := copies.keep(name, old.data); kerr == nil {
 			saved = append(saved, name+" (it was: "+at+")")
 		} else {
 			failed = append(failed, name)
@@ -187,6 +200,7 @@ func (s savedFiles) putBack(root string) string {
 		{"Put back: ", back},
 		{"Removed, because this run created it: ", removed},
 		{"Copies of what was replaced or removed: ", kept},
+		{"No copy could be kept of what was replaced in: ", uncopied},
 		{"COULD NOT be put back, copy the earlier text over it by hand: ", saved},
 		{"COULD NOT be put back, check by hand: ", failed},
 	} {

@@ -91,3 +91,30 @@ func TestSkipUneditableLetsTheRestGoOn(t *testing.T) {
 	require.Equal(t, pom, fileText(t, root, "pom.xml"))
 	require.Equal(t, fooManifest, fileText(t, root, "package.json"))
 }
+
+func TestKeepNeverOverwritesACopy(t *testing.T) {
+	var k keeper
+	first, err := k.keep("package.json", []byte("one"))
+	require.NoError(t, err)
+	second, err := k.keep("../package.json", []byte("two"))
+	require.NoError(t, err)
+	require.NotEqual(t, first, second)
+	require.Equal(t, "one", fileText(t, first))
+}
+
+// Without a copy, a new file is not removed.
+func TestPutBackRemovesNothingWithoutACopy(t *testing.T) {
+	root := t.TempDir()
+	created, notAFolder := filepath.Join(root, "package-lock.json"), filepath.Join(root, "file")
+	saved, err := saveFiles([]string{created})
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(created, []byte("new"), 0o600))
+	require.NoError(t, os.WriteFile(notAFolder, nil, 0o600))
+	was := userCacheDir
+	userCacheDir = func() (string, error) { return notAFolder, nil }
+	t.Cleanup(func() { userCacheDir = was })
+	t.Setenv("TMPDIR", notAFolder)
+
+	require.Contains(t, saved.putBack(root), "not removed")
+	require.Equal(t, "new", fileText(t, created))
+}

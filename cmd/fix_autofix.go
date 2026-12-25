@@ -199,6 +199,12 @@ func hasActionableAutofixPlan(plans []autofix.FixCandidate) bool {
 	return false
 }
 
+// planAutofixCommands gives each plan its command and then skips those whose manifest edit
+// cannot be made. In this order: whether a package can be pinned depends on the command.
+func planAutofixCommands(root string, plans []autofix.FixCandidate, files []scan.DetectedFile) []autofix.FixCandidate {
+	return autofix.SkipUneditable(root, rewriteAutofixCommandsForPackageManagers(plans, files))
+}
+
 func rewriteAutofixCommandsForPackageManagers(plans []autofix.FixCandidate, files []scan.DetectedFile) []autofix.FixCandidate {
 	if len(plans) == 0 {
 		return plans

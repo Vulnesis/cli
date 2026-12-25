@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strconv"
 )
 
 // writeFile puts data at path so that the file holds either the old or the new text, never a
@@ -58,7 +59,10 @@ func target(path string) (string, error) {
 var userCacheDir = os.UserCacheDir
 
 // keeper holds copies of files outside the project, for the user to look at.
-type keeper struct{ dir string }
+type keeper struct {
+	dir string
+	n   int // each copy has its own folder, so that two names cannot meet
+}
 
 // keep stores data under name and says where. It tries the user's cache folder first and then
 // the temporary folder, which is often another disk.
@@ -84,7 +88,8 @@ func (k *keeper) keep(name string, data []byte) (string, error) {
 			}
 			k.dir = dir
 		}
-		path := filepath.Join(k.dir, name)
+		k.n++
+		path := filepath.Join(k.dir, strconv.Itoa(k.n), name)
 		err := os.MkdirAll(filepath.Dir(path), 0o700)
 		if err == nil {
 			err = os.WriteFile(path, data, 0o600)

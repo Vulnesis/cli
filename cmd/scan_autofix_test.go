@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/vulnesis/cli/internal/cdx"
 	autofix "github.com/vulnesis/cli/internal/fix"
 	"github.com/vulnesis/cli/internal/memory"
@@ -699,4 +700,21 @@ func TestAutofixMemoryKeepsAVulnerabilityOpen(t *testing.T) {
 	assert.Equal(t, "not_affected", rec.Status)
 	assert.Equal(t, "vulnerable_code_not_present", rec.Justification)
 	assert.Len(t, rec.History, 1)
+}
+
+// A Python fix of an indirect package stays: the command pins it, the manifest need not.
+func TestPlanAutofixCommandsKeepsAnIndirectPythonFix(t *testing.T) {
+	for _, c := range []struct{ manager, lock string }{{"poetry", "poetry.lock"}, {"uv", "uv.lock"}} {
+		t.Run(c.manager, func(t *testing.T) {
+			withOnlyPackageManagers(t, c.manager)
+			root := t.TempDir()
+			require.NoError(t, os.WriteFile(filepath.Join(root, "pyproject.toml"), []byte("[project]\nname = \"x\"\ndependencies = []\n"), 0o600))
+			out := planAutofixCommands(root, []autofix.FixCandidate{{
+				PackageName: "urllib3", Ecosystem: "pypi", SourceFile: "pyproject.toml",
+				TargetVer: "2.0.1", Method: autofix.MethodOverride, Command: "pip install .",
+			}}, []scan.DetectedFile{{RelPath: "pyproject.toml"}, {RelPath: c.lock}})
+			require.Len(t, out, 1)
+			assert.False(t, out[0].Skipped, "%s: %s", out[0].Command, out[0].SkipReason)
+		})
+	}
 }
