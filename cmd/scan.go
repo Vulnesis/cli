@@ -1509,7 +1509,7 @@ func runLocalScan(
 			}
 		} else {
 			fmt.Fprintln(progressStderr, "Applying SCA autofix plan...")
-			if err := autofix.Apply(rootPath, selected); err != nil {
+			if err := autofix.Run(queryCtx, rootPath, selected, progressStderr); err != nil {
 				autofixReportPlans = selected
 				autofixReportCounts = selectedCounts
 				autofixReportErr = err
@@ -1524,66 +1524,59 @@ func runLocalScan(
 					postRiskAcceptedVEXToSnapshot(scaSnapshotUuid, scaPersistedFindings, skippedNoFix, enrichedVulns, selectedCounts, gitCtx, sysInfo, rootPath, allPackages, progressStderr)
 				}
 			} else {
-				batches := autofix.GroupBatches(rootPath, selected)
-				if err := autofix.RunInstall(queryCtx, batches, false, progressStderr); err != nil {
-					autofixReportPlans = selected
-					autofixReportCounts = selectedCounts
-					autofixReportErr = err
+				afterPackages, afterEnriched, confirmErr := scanAfterAutofix(files, localResults)
+				var resolvedFindings []*triage.TriageFinding
+				if confirmErr != nil {
+					// Don't claim resolutions we couldn't verify — leave
+					// resolvedFindings empty so nothing is marked fixed.
+					notice.Warnf(progressStderr, "autofix confirmation scan failed; not marking fixes as resolved: %v", confirmErr)
 				} else {
-					afterPackages, afterEnriched, confirmErr := scanAfterAutofix(files, localResults)
-					var resolvedFindings []*triage.TriageFinding
-					if confirmErr != nil {
-						// Don't claim resolutions we couldn't verify — leave
-						// resolvedFindings empty so nothing is marked fixed.
-						notice.Warnf(progressStderr, "autofix confirmation scan failed; not marking fixes as resolved: %v", confirmErr)
-					} else {
-						resolvedFindings = resolvedAutofixFindings(files, selected, allPackages, afterPackages, afterEnriched)
-					}
-					vexPath, vexErr := writeAutofixVEX(rootPath, resolvedFindings)
-					if vexErr != nil {
-						notice.Warnf(progressStderr, "could not write autofix VEX: %v", vexErr)
-					}
-					postAutofixVEXToSnapshot(scaSnapshotUuid, scaPersistedFindings, resolvedFindings, selected, selectedCounts, gitCtx, sysInfo, rootPath, allPackages, progressStderr)
-					rep.Complete("autofix applied")
-					printAutofixReport(outCfg.textOut(), selected, selectedCounts, resolvedFindings, nil)
-					for _, note := range lockNotes(files, selected, resolvedFindings) {
-						notice.Notef(progressStderr, "%s", note)
-					}
-					if vexPath != "" {
-						fmt.Fprintf(outCfg.textOut(), "  VEX: %s\n", vexPath)
-					}
-					fmt.Fprintln(os.Stderr, "Re-scanning to confirm SCA autofix results...")
-
-					// Same run, four deliberate differences. Copying opts rather
-					// than re-listing every field means a new option cannot be
-					// silently dropped from the confirmation pass.
-					confirmOpts := opts
-					// SCA-only: a dependency fix changes only SCA, so re-running
-					// SAST/secrets/containers/IaC just doubles the cost. NoSCA is
-					// left as-is so SCA re-runs and confirms the fixes.
-					confirmOpts.NoSASTRules = true
-					confirmOpts.NoSecrets = true
-					confirmOpts.NoContainers = true
-					confirmOpts.NoIAC = true
-					// Autofix already ran; this pass verifies it.
-					confirmOpts.DryRun = false
-					confirmOpts.SCAAutofix = false
-					confirmOpts.SCAAutofixOpts = autofix.Options{}
-					confirmOpts.AutofixResolved = resolvedFindings
-
-					return runLocalScan(
-						ctx,
-						confirmOpts,
-						outCfg,
-						// Its own activity, not the caller's. The outer run has not
-						// finished yet, and Complete/Fail are finish-once, so sharing a
-						// reporter would let this nested confirmation scan close the
-						// outer progress row early. This matches what the nested call
-						// did before the extraction, when it built its own
-						// display.Progress internally.
-						pipeline.NewTerminalReporter("Scan", 7, silent, noProgress),
-					)
+					resolvedFindings = resolvedAutofixFindings(files, selected, allPackages, afterPackages, afterEnriched)
 				}
+				vexPath, vexErr := writeAutofixVEX(rootPath, resolvedFindings)
+				if vexErr != nil {
+					notice.Warnf(progressStderr, "could not write autofix VEX: %v", vexErr)
+				}
+				postAutofixVEXToSnapshot(scaSnapshotUuid, scaPersistedFindings, resolvedFindings, selected, selectedCounts, gitCtx, sysInfo, rootPath, allPackages, progressStderr)
+				rep.Complete("autofix applied")
+				printAutofixReport(outCfg.textOut(), selected, selectedCounts, resolvedFindings, nil)
+				for _, note := range lockNotes(files, selected, resolvedFindings) {
+					notice.Notef(progressStderr, "%s", note)
+				}
+				if vexPath != "" {
+					fmt.Fprintf(outCfg.textOut(), "  VEX: %s\n", vexPath)
+				}
+				fmt.Fprintln(os.Stderr, "Re-scanning to confirm SCA autofix results...")
+
+				// Same run, four deliberate differences. Copying opts rather
+				// than re-listing every field means a new option cannot be
+				// silently dropped from the confirmation pass.
+				confirmOpts := opts
+				// SCA-only: a dependency fix changes only SCA, so re-running
+				// SAST/secrets/containers/IaC just doubles the cost. NoSCA is
+				// left as-is so SCA re-runs and confirms the fixes.
+				confirmOpts.NoSASTRules = true
+				confirmOpts.NoSecrets = true
+				confirmOpts.NoContainers = true
+				confirmOpts.NoIAC = true
+				// Autofix already ran; this pass verifies it.
+				confirmOpts.DryRun = false
+				confirmOpts.SCAAutofix = false
+				confirmOpts.SCAAutofixOpts = autofix.Options{}
+				confirmOpts.AutofixResolved = resolvedFindings
+
+				return runLocalScan(
+					ctx,
+					confirmOpts,
+					outCfg,
+					// Its own activity, not the caller's. The outer run has not
+					// finished yet, and Complete/Fail are finish-once, so sharing a
+					// reporter would let this nested confirmation scan close the
+					// outer progress row early. This matches what the nested call
+					// did before the extraction, when it built its own
+					// display.Progress internally.
+					pipeline.NewTerminalReporter("Scan", 7, silent, noProgress),
+				)
 			}
 		}
 	}

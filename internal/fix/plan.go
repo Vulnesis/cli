@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	manifest "github.com/Vulnesis/vdb-manifest"
 	"github.com/vulnesis/cli/internal/cdx"
 	"github.com/vulnesis/cli/internal/scan"
 	"github.com/vulnesis/cli/pkg/vdb"
@@ -108,6 +109,18 @@ type FoundIn struct {
 // NotAManifest reports whether BuildPlans left the candidate manual because its
 // source file is not a package manifest (an SBOM, or no file at all).
 func (c FixCandidate) NotAManifest() bool { return c.notManifest }
+
+// byHand says why no command of ours can make the fix, or "".
+func (c FixCandidate) byHand() string {
+	file := filepath.Base(filepath.Clean(c.SourceFile))
+	if !manifest.HasWriter(file) {
+		return fmt.Sprintf("%s is not a file that fix can edit: set %s to %s by hand and install", file, c.PackageName, c.TargetVer)
+	}
+	if _, err := commandSteps(commandFor(c, c.TargetVer)); err != nil {
+		return fmt.Sprintf("fix has no install command for %s: set %s to %s by hand and install", c.Ecosystem, c.PackageName, c.TargetVer)
+	}
+	return ""
+}
 
 type FixBatch struct {
 	SourceFile string
@@ -263,6 +276,18 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 		}
 		if why := fc.CommandProblem(); why != "" {
 			fc.Skipped, fc.SkipReason, fc.TargetVer = true, why, ""
+			if fc.IsDirect {
+				fc.Method = MethodDirectBump
+			} else {
+				counts.UnresolvedDeepChains++
+			}
+			out = append(out, *fc)
+			continue
+		}
+		if why := fc.byHand(); why != "" {
+			if !fc.Skipped {
+				fc.Skipped, fc.SkipReason = true, why
+			}
 			if fc.IsDirect {
 				fc.Method = MethodDirectBump
 			} else {

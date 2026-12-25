@@ -2,6 +2,7 @@ package fix
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -106,7 +107,8 @@ func batchHasNpmPlans(b FixBatch) bool {
 
 func applyNpmOverrides(b FixBatch) error {
 	path := filepath.Join(b.Dir, "package.json")
-	if _, err := os.Stat(path); err != nil {
+	data, err := os.ReadFile(path)
+	if err != nil {
 		return err
 	}
 	pm := ""
@@ -120,7 +122,11 @@ func applyNpmOverrides(b FixBatch) error {
 			pm = p.PackageManager
 		}
 	}
-	return applyPackageJSONOverrides(path, pm, pins)
+	next, err := npmOverrides(string(data), path, pm, pins)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, []byte(next), 0o644)
 }
 
 // runSteps runs the steps of command in dir, one after the other, until one fails.
@@ -147,10 +153,10 @@ func runProgram(ctx context.Context, dir string, args []string) error {
 	if err != nil {
 		msg := strings.TrimSpace(string(out))
 		if ctxErr := ctx.Err(); ctxErr != nil {
-			if msg != "" {
-				return fmt.Errorf("%w after %s: %s", ctxErr, installCommandTimeout, msg)
+			err = ctxErr
+			if errors.Is(ctxErr, context.DeadlineExceeded) {
+				err = fmt.Errorf("%w after %s", ctxErr, installCommandTimeout)
 			}
-			return fmt.Errorf("%w after %s", ctxErr, installCommandTimeout)
 		}
 		if msg != "" {
 			return fmt.Errorf("%w: %s", err, msg)

@@ -608,7 +608,7 @@ func TestAutofixReportSaysWhatWasConfirmed(t *testing.T) {
 		"some confirmed":         {plan, []*triage.TriageFinding{confirmed("CVE-1")}, nil, []string{"Applied, not confirmed: foo 1.0.0 -> 1.0.1 "}, []string{"Fixed:"}},
 		"one in another package": {plan, []*triage.TriageFinding{confirmed("CVE-1"), other}, nil, []string{"Applied, not confirmed: foo"}, []string{"Fixed:"}},
 		"none confirmed":         {plan, nil, nil, []string{"Applied, not confirmed: foo", "Commit manifest"}, []string{"Fixed:"}},
-		"stopped":                {plan, nil, errors.New("npm failed"), []string{"Not finished: foo", "may have changed", "git diff"}, []string{"Fixed:", "Commit manifest", "used:"}},
+		"stopped":                {plan, nil, errors.New("npm failed"), []string{"Not finished: foo", "which files were put back", "git diff"}, []string{"Fixed:", "Commit manifest", "used:"}},
 		"nothing to apply":       {skipped, nil, nil, []string{"Not fixed: foo"}, []string{"Commit manifest", "Fixed:"}},
 	} {
 		var b strings.Builder

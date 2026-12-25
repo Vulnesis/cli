@@ -2,8 +2,10 @@ package fix
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -11,111 +13,144 @@ import (
 	"github.com/vulnesis/cli/internal/scan"
 )
 
+// edits are the new texts of manifests by path. They are written when all of them are known.
+type edits map[string]string
+
+// Apply makes the manifest edits of all plans, or none when one of them cannot be made. Run
+// also puts files back when a write or an install fails.
 func Apply(root string, plans []FixCandidate) error {
+	e := edits{}
 	for _, p := range plans {
 		if p.Skipped || p.TargetVer == "" {
 			continue
 		}
-		switch p.Method {
-		case MethodParentUpdate:
-			// No manifest edit: a Safe-Harbour child already satisfies the
-			// parent's declared range, so the install command re-resolves it.
-			continue
-		case MethodParentUpgrade:
-			// Bump the direct parent's declared range so the lockfile re-resolves
-			// the vulnerable child to a safe version.
-			if err := applyParentUpgrade(root, p); err != nil {
-				return err
-			}
-			continue
-		case MethodOverride:
-			// Deterministically pin the vulnerable child via the ecosystem's
-			// override / pin mechanism (cross-ecosystem).
-			if err := applyOverride(root, p); err != nil {
-				return err
-			}
-			continue
+		if err := e.add(root, p); err != nil {
+			return err
 		}
-		if err := applyOne(root, p); err != nil {
+	}
+	for _, path := range slices.Sorted(maps.Keys(e)) {
+		if err := os.WriteFile(path, []byte(e[path]), 0o644); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func applyOne(root string, p FixCandidate) error {
-	path := filepath.Join(root, p.SourceFile)
+// text is the manifest as the edits so far leave it.
+func (e edits) text(path string) (string, error) {
+	if text, ok := e[path]; ok {
+		return text, nil
+	}
 	data, err := os.ReadFile(path)
+	return string(data), err
+}
+
+func (e edits) add(root string, p FixCandidate) error {
+	path := filepath.Join(root, p.SourceFile)
+	switch p.Method {
+	case MethodParentUpdate:
+		// No manifest edit: a Safe-Harbour child already satisfies the
+		// parent's declared range, so the install command re-resolves it.
+		return nil
+	case MethodParentUpgrade:
+		// Bump the direct parent's declared range so the lockfile re-resolves
+		// the vulnerable child to a safe version.
+		if p.ParentName == "" || p.ParentTarget == "" {
+			return fmt.Errorf("no parent version is known that brings %s %s in %s", p.PackageName, p.TargetVer, p.SourceFile)
+		}
+		p.PackageName, p.TargetVer = p.ParentName, p.ParentTarget
+	case MethodOverride:
+		return e.pin(path, p)
+	}
+	text, err := e.text(path)
 	if err != nil {
 		return err
 	}
-	original := string(data)
-	next, changed := editManifest(original, p)
-	if !changed {
-		if editWorkspaceMembers(root, p, p.PackageName, p.TargetVer) > 0 {
-			return nil
-		}
-		return fmt.Errorf("could not locate %s in %s for autofix edit", p.PackageName, p.SourceFile)
+	if next, found := editManifest(text, p); found {
+		e[path] = next
+		return nil
 	}
-	return os.WriteFile(path, []byte(next), 0o644)
+	found, err := e.addToMembers(path, p)
+	if err != nil || found {
+		return err
+	}
+	if p.Method == MethodParentUpgrade && p.commandNames(p.PackageName) {
+		return nil
+	}
+	return fmt.Errorf("could not locate %s in %s for autofix edit", p.PackageName, p.SourceFile)
 }
 
-// editWorkspaceMembers applies a version edit to the workspace members that
+// addToMembers applies a version edit to the workspace members that
 // declare the package, when the manifest a finding maps to is a JavaScript
 // workspace root. A monorepo's findings come from its one lockfile, at the
 // root, but a dependency is declared by the member that uses it; the root
 // package.json often declares nothing. The install still runs at the root,
-// which is where npm, yarn, pnpm and bun re-resolve every member. Returns the
-// number of members edited.
-func editWorkspaceMembers(root string, p FixCandidate, name, target string) int {
-	if filepath.Base(p.SourceFile) != "package.json" {
-		return 0
+// which is where npm, yarn, pnpm and bun re-resolve every member. Reports
+// whether a member declares it.
+func (e edits) addToMembers(path string, p FixCandidate) (bool, error) {
+	if filepath.Base(path) != "package.json" {
+		return false, nil
 	}
-	wsRoot := filepath.Dir(filepath.Join(root, p.SourceFile))
-	edited := 0
-	for _, member := range scan.NpmWorkspaceMemberManifests(wsRoot) {
-		data, err := os.ReadFile(member)
+	found := false
+	for _, member := range scan.NpmWorkspaceMemberManifests(filepath.Dir(path)) {
+		text, err := e.text(member)
 		if err != nil {
-			continue
+			return false, err
 		}
-		next, changed := manifest.EditManifestText("package.json", string(data), name, target)
-		if !changed {
-			continue
-		}
-		if os.WriteFile(member, []byte(next), 0o644) == nil {
-			edited++
+		if next, ok := manifest.EditManifestText("package.json", text, p.PackageName, p.TargetVer); ok {
+			e[member] = next
+			found = true
 		}
 	}
-	return edited
+	return found, nil
 }
 
-// applyParentUpgrade rewrites a direct parent dependency's declared range to the
-// resolved parent target so the lockfile re-resolves the vulnerable child. If the
-// parent cannot be located in the manifest, the install command remains the
-// fallback (no error — the report still records the recommendation).
-func applyParentUpgrade(root string, p FixCandidate) error {
-	if p.ParentName == "" || p.ParentTarget == "" {
+// pin forces the safe version of a transitive package:
+//
+//	npm family  → package.json: "overrides" (npm, bun), "pnpm": { "overrides" }
+//	              or "resolutions" (yarn)
+//	go, cargo   → no manifest edit; the install command (`go get …@safe && go mod
+//	              tidy`, `cargo update -p … --precise safe`) performs the pin
+//	pypi        → pin/append the child in requirements.txt (or pyproject)
+//	maven       → add a <dependencyManagement> pin in pom.xml
+//	composer    → add the child to "require" in composer.json
+//	rubygems    → pin/append a gem entry in the Gemfile
+//
+// Where no pin can be written, a command that updates the package by name will do
+// (`poetry update <name>`).
+func (e edits) pin(path string, p FixCandidate) error {
+	eco := strings.ToLower(p.Ecosystem)
+	if eco == "golang" || eco == "cargo" {
 		return nil
 	}
-	path := filepath.Join(root, p.SourceFile)
-	data, err := os.ReadFile(path)
+	if eco == "npm" {
+		path = filepath.Join(filepath.Dir(path), "package.json")
+	}
+	text, err := e.text(path)
 	if err != nil {
 		return err
 	}
-	// Edit the PARENT dependency's declared version using the same per-manifest
-	// logic as a direct bump, so parent-upgrade works across ecosystems
-	// (package.json, go.mod, Cargo.toml, …) — not just npm.
-	next, changed := editManifest(string(data), FixCandidate{
-		PackageName: p.ParentName,
-		Ecosystem:   p.Ecosystem,
-		SourceFile:  p.SourceFile,
-		TargetVer:   p.ParentTarget,
-	})
-	if !changed {
-		editWorkspaceMembers(root, p, p.ParentName, p.ParentTarget)
-		return nil
+	if eco == "npm" {
+		next, err := npmOverrides(text, path, p.PackageManager, map[string]string{p.PackageName: p.TargetVer})
+		if err == nil {
+			e[path] = next
+		}
+		return err
 	}
-	return os.WriteFile(path, []byte(next), 0o644)
+	next, pinned := pinTransitive(text, p)
+	if pinned {
+		e[path] = next
+	} else if !p.commandNames(p.PackageName) {
+		return fmt.Errorf("could not pin %s in %s for autofix edit", p.PackageName, p.SourceFile)
+	}
+	return nil
+}
+
+// commandNames reports whether the command itself updates the package, with or without an edit.
+func (c FixCandidate) commandNames(name string) bool {
+	return slices.ContainsFunc(strings.Fields(c.Command), func(arg string) bool {
+		return arg == name || strings.HasPrefix(arg, name+"@")
+	})
 }
 
 // editManifest applies a direct version bump to one manifest's text. The
@@ -124,63 +159,10 @@ func editManifest(content string, p FixCandidate) (string, bool) {
 	return manifest.EditManifestText(p.SourceFile, content, p.PackageName, p.TargetVer)
 }
 
-// ApplyOverride pins the (transitive) package to its safe version via the
-// package manager's override mechanism in the nearest package.json:
-//
-//	npm / bun → "overrides"
-//	pnpm      → "pnpm": { "overrides" }
-//	yarn      → "resolutions"
-//
-// No-op (nil) when no package.json is found in the manifest's directory.
+// ApplyOverride pins one transitive package, see edits.pin.
 func ApplyOverride(root string, p FixCandidate) error {
-	if p.PackageName == "" || p.TargetVer == "" {
-		return nil
-	}
-	dir := filepath.Dir(filepath.Join(root, p.SourceFile))
-	path := filepath.Join(dir, "package.json")
-	if _, err := os.Stat(path); err != nil {
-		return nil
-	}
-	return applyPackageJSONOverrides(path, p.PackageManager, map[string]string{p.PackageName: p.TargetVer})
-}
-
-// applyOverride realises a transitive override/pin for the candidate's ecosystem:
-//
-//	npm family  → package.json overrides/resolutions (ApplyOverride)
-//	go, cargo   → no manifest edit; the install command (`go get …@safe && go mod
-//	              tidy`, `cargo update -p … --precise safe`) performs the pin
-//	pypi        → pin/append the child in requirements.txt (or pyproject)
-//	maven       → add a <dependencyManagement> pin in pom.xml
-//	composer    → add the child to "require" in composer.json
-//	rubygems    → pin/append a gem entry in the Gemfile
-//
-// All edits are best-effort: when the manifest cannot be located or edited the
-// install command still runs and the proof-of-work report records the pin.
-func applyOverride(root string, p FixCandidate) error {
-	switch strings.ToLower(p.Ecosystem) {
-	case "npm":
-		return ApplyOverride(root, p)
-	case "golang", "cargo":
-		return nil
-	default:
-		return applyTransitivePin(root, p)
-	}
-}
-
-func applyTransitivePin(root string, p FixCandidate) error {
-	if p.PackageName == "" || p.TargetVer == "" {
-		return nil
-	}
-	path := filepath.Join(root, p.SourceFile)
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil
-	}
-	next, changed := pinTransitive(string(data), p)
-	if !changed {
-		return nil
-	}
-	return os.WriteFile(path, []byte(next), 0o644)
+	p.Method = MethodOverride
+	return Apply(root, []FixCandidate{p})
 }
 
 // pinTransitive forces the resolver to select the safe child version by editing
@@ -207,18 +189,11 @@ func pinTransitive(content string, p FixCandidate) (string, bool) {
 	return out[file], true
 }
 
-// applyPackageJSONOverrides merges the given name→version pins into package.json
-// using the override style for the package manager. Shared by the planned
-// override path and the npm peer-conflict install retry. The edit is made on the
-// text, so the file's formatting is kept.
-func applyPackageJSONOverrides(path, pm string, pins map[string]string) error {
-	if len(pins) == 0 {
-		return nil
-	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return err
-	}
+// npmOverrides merges the given name→version pins into the text of the package.json at path,
+// in the override style of the package manager. Shared by the planned override
+// path and the npm peer-conflict install retry. The edit is made on the text, so
+// the file's formatting is kept.
+func npmOverrides(text, path, pm string, pins map[string]string) (string, error) {
 	file := filepath.Base(path)
 	names := make([]string, 0, len(pins))
 	for name, ver := range pins {
@@ -234,17 +209,14 @@ func applyPackageJSONOverrides(path, pm string, pins map[string]string) error {
 			Method: manifest.MethodOverride, File: file, PackageManager: pm,
 		})
 	}
-	out, skipped, err := manifest.Apply(map[string]string{file: string(data)}, changes)
+	out, skipped, err := manifest.Apply(map[string]string{file: text}, changes)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if len(skipped) > 0 {
-		return fmt.Errorf("could not write override for %s in %s: %s", skipped[0].Change.Name, path, skipped[0].Reason)
+		return "", fmt.Errorf("could not write override for %s in %s: %s", skipped[0].Change.Name, path, skipped[0].Reason)
 	}
-	if out[file] == string(data) {
-		return nil
-	}
-	return os.WriteFile(path, []byte(out[file]), 0o644)
+	return out[file], nil
 }
 
 // EditManifestText applies a version bump to manifest content and returns the

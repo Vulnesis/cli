@@ -135,8 +135,8 @@ func printAutofixReport(w io.Writer, plans []autofix.FixCandidate, counts autofi
 	}
 	if err != nil {
 		fmt.Fprintln(w)
-		fmt.Fprintf(w, "  %s The autofix stopped before its end. Some manifests or lockfiles may have changed.\n", display.Bold(t, "IMPORTANT:"))
-		fmt.Fprintln(w, "  See what changed with git diff, before you commit or try again.")
+		fmt.Fprintf(w, "  %s The autofix stopped before its end. The error above says which files were put back.\n", display.Bold(t, "IMPORTANT:"))
+		fmt.Fprintln(w, "  Look at git diff before you commit or try again.")
 		fmt.Fprintln(w, display.Divider(t))
 		return
 	}
@@ -220,8 +220,9 @@ func rewriteAutofixCommandsForPackageManagers(plans []autofix.FixCandidate, file
 		if abs := absByRel[filepath.Clean(src)]; abs != "" && src != "" {
 			src = abs
 		}
-		// The same holds for a name or a version that no command can carry.
-		if out[i].NotAManifest() || out[i].CommandProblem() != "" || !autofix.IsInstallableManifest(src) {
+		// The same holds for a name or a version that no command can carry, and for a plan that
+		// BuildPlans left to the user without a command.
+		if out[i].Skipped && out[i].Command == "" || out[i].NotAManifest() || out[i].CommandProblem() != "" || !autofix.IsInstallableManifest(src) {
 			out[i].Command = ""
 			continue
 		}
