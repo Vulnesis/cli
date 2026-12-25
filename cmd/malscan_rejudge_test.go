@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"encoding/json"
-	"github.com/vulnesis/cli/internal/suppress"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -11,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/vulnesis/cli/internal/ecosystems"
+	"github.com/vulnesis/cli/internal/sast"
+	"github.com/vulnesis/cli/internal/suppress"
 	"github.com/vulnesis/malscan-engine/curation"
 	"github.com/vulnesis/malscan-engine/detect"
 	"github.com/vulnesis/malscan-engine/iocscan"
@@ -407,6 +408,38 @@ func TestMalwareRuleNamesAFingerprint(t *testing.T) {
 	} {
 		if err := validateMalwareRule(c.rule, c.finding, c.value, c.scope); (err == nil) != c.ok {
 			t.Errorf("%+v: %v", c, err)
+		}
+	}
+}
+
+// The report keeps an ignored finding, and our own upload to GitHub leaves it out.
+func TestIgnoredMalwareIsNotPublishedToCodeScanning(t *testing.T) {
+	left := malscanFinding{RuleID: "P-LEFT", File: "a.js", StartLine: 1, Fingerprint: "1", Level: "error"}
+	gone := malscanFinding{RuleID: "P-GONE", File: "b.js", StartLine: 1, Fingerprint: "2", Level: "error"}
+	ignored := []clearedMalscanFinding{ignoredByRule(gone, suppress.Rule{Type: "false_positive"})}
+	for name, c := range map[string]struct {
+		res  *malscanResult
+		want int
+	}{
+		"one of each": {&malscanResult{Findings: []malscanFinding{left}, cleared: ignored}, 1},
+		"all ignored": {&malscanResult{cleared: ignored}, 0},
+	} {
+		doc, err := buildMalscanSARIFBytes(c.res, "/x", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		path := filepath.Join(t.TempDir(), "malscan.sarif")
+		if err := os.WriteFile(path, doc, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		log, err := sast.LoadExistingSARIF(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		byKind := codeScanningLogs([]*sast.SARIFLog{log}, nil)
+		if len(byKind) != 1 || byKind["malware"] == nil || len(byKind["malware"].Runs) != 1 || len(byKind["malware"].Runs[0].Results) != c.want {
+			got, _ := json.Marshal(byKind)
+			t.Errorf("%s: %s", name, got)
 		}
 	}
 }

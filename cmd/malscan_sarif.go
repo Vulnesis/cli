@@ -69,6 +69,7 @@ func addIgnoredResults(doc map[string]any, cleared []clearedMalscanFinding) {
 			"message":             map[string]any{"text": malscanMessage(c.malscanFinding)},
 			"locations":           []any{map[string]any{"physicalLocation": location}},
 			"partialFingerprints": map[string]any{"malscan/v1": c.Fingerprint},
+			"properties":          map[string]any{"vulnetix/kind": "malware"},
 			"suppressions":        []any{map[string]any{"kind": "external", "justification": c.source + ": " + c.reason}},
 		})
 	}
