@@ -259,6 +259,6 @@ func noteHeldMalicious(w io.Writer, held []scan.EnrichedVuln, insights []vdb.Cli
 		return
 	}
 	fmt.Fprintf(w, "  Hidden by an ignore rule or a VEX statement that does not clear the gate, and still failing --block-malware: %s\n", strings.Join(names, ", "))
-	fmt.Fprintf(w, "  An organisation rule clears it. So does a --vex document or a console VexSource (not one of type path), unless an ignore rule in the repository hides the finding too. Or allow what comes with the tree, where the scan is run: --%s or %s=true.\n",
+	fmt.Fprintf(w, "  An organisation rule clears it. So does a --vex document or a console VexSource of type git, urls, tea or s3, unless an ignore rule in the repository hides the finding too. Or allow what comes with the tree, where the scan is run: --%s or %s=true.\n",
 		repositoryMalwareRulesFlag, repositoryMalwareRulesEnv)
 }
