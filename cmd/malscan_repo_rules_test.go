@@ -3,18 +3,23 @@ package cmd
 import (
 	"encoding/json"
 	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 	"github.com/vulnesis/cli/internal/cdx"
 	"github.com/vulnesis/cli/internal/display"
 	"github.com/vulnesis/cli/internal/memory"
 	"github.com/vulnesis/cli/internal/report"
 	"github.com/vulnesis/cli/internal/scan"
 	"github.com/vulnesis/cli/internal/suppress"
+	"github.com/vulnesis/cli/internal/vex"
 	"github.com/vulnesis/cli/pkg/vdb"
 	"github.com/vulnesis/malscan-engine/detect"
 )
@@ -380,5 +385,114 @@ func TestNoHomeMeansNoSettingsFile(t *testing.T) {
 	}
 	if err := vdb.SaveConfigAPIURL("https://api.vulnes.is"); err == nil {
 		t.Error("wrote into the tree")
+	}
+}
+
+// An ingested document and the organisation's statements can be a file of the tree coming back,
+// so only --vex and a VexSource set up in the console take a malicious package from the gate.
+func TestWhichVEXStatementsClearTheMalwareGate(t *testing.T) {
+	bad := scan.EnrichedVuln{}
+	bad.CveID, bad.PackageName, bad.PackageVer, bad.Ecosystem, bad.IsMalicious = "MAL-1", "evil", "1.0.0", "npm", true
+	t.Setenv("HOME", t.TempDir())
+	t.Chdir(t.TempDir())
+	rule := vex.ConsoleRule{VulnerabilityID: "MAL-1", ProductPurl: "pkg:npm/evil@1.0.0", Status: "not_affected"}
+	owned := rule
+	owned.SourceUUID = "vs-1"
+	org := []vex.OrgStatement{{VulnID: "MAL-1", Status: "fixed", Tooling: "ingest:scan_vex_file", Repository: "o/r", Products: []string{"pkg:npm/evil@1.0.0"}}}
+	held := func(o VEXPassOptions) int {
+		t.Helper()
+		o.BOM = &cdx.BOM{Vulnerabilities: []cdx.Vulnerability{{ID: "MAL-1", BOMRef: "v", Affects: []cdx.Affect{{Ref: "pkg:npm/evil@1.0.0"}}}}}
+		pass, err := runVEXPass(o)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(vexClosedMalicious([]scan.EnrichedVuln{bad}, nil, pass))
+	}
+	// Each of the two closes the finding in the report.
+	for _, o := range []VEXPassOptions{{Console: []vex.ConsoleRule{rule}, Repo: "o/r"}, {Org: org, Repo: "o/r"}} {
+		if held(o) != 0 {
+			t.Fatalf("the statement does not apply: %+v", o)
+		}
+	}
+	if held(gateVEXOptions(nil, []vex.ConsoleRule{rule}, nil, "o/r")) != 1 {
+		t.Error("a rule without a VexSource cleared the gate")
+	}
+	if o := gateVEXOptions(nil, nil, nil, "o/r"); len(o.Org) != 0 {
+		t.Error("organisation statements are trusted")
+	}
+	if held(gateVEXOptions(nil, []vex.ConsoleRule{owned}, nil, "o/r")) != 0 {
+		t.Error("a VexSource rule did not clear the gate")
+	}
+	writeProjectCredentials(t, t.TempDir())
+	if held(gateVEXOptions(nil, []vex.ConsoleRule{owned}, nil, "o/r")) != 1 {
+		t.Error("a VexSource rule read with the tree's credentials cleared the gate")
+	}
+}
+
+// Through `sca`: a VEX document that the tree names hides an advisory-flagged package, and
+// --block-malware still fails. The same document given with --vex clears it, and says so.
+func TestBlockMalwareAgainstATreeVEXDocument(t *testing.T) {
+	const answer = `{"meta":{"tier":"pro"},"data":{
+	"cyclonedx":{
+		"components":[{"bom-ref":"pkg:npm/left-pad@1.3.0","purl":"pkg:npm/left-pad@1.3.0","name":"left-pad","version":"1.3.0"}],
+		"vulnerabilities":[{"id":"MAL-2099-0001","affects":[{"ref":"pkg:npm/left-pad@1.3.0"}],
+			"properties":[{"name":"vulnetix:isMalicious","value":"true"}]}]},
+	"findings":[{"findingId":"MAL-2099-0001","findingUuid":"f-1","packageName":"left-pad","packageVersion":"1.3.0"}]}}`
+	const document = `{"@context":"https://openvex.dev/ns/v0.2.0","@id":"urn:x","author":"a","timestamp":"2026-01-01T00:00:00Z","version":1,"statements":[{"vulnerability":{"name":"MAL-2099-0001"},"products":[{"@id":"pkg:npm/left-pad@1.3.0"}],"status":"not_affected","justification":"component_not_present"}]}`
+	for _, tc := range []struct {
+		name    string
+		given   bool
+		blocked bool
+		says    string
+	}{
+		{"named by the tree", false, true, "still failing --block-malware: left-pad"},
+		{"given with --vex", true, false, "given with --vex: left-pad (MAL-2099-0001)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				if r.URL.Path == "/v2/cli.sca" {
+					_, _ = io.WriteString(w, answer)
+					return
+				}
+				_, _ = io.WriteString(w, `{"meta":{"tier":"pro"},"data":{}}`)
+			}))
+			outside := http.DefaultTransport
+			http.DefaultTransport = noOutside{outside}
+			t.Cleanup(func() {
+				waitBackground()
+				http.DefaultTransport = outside
+				srv.Close()
+			})
+			t.Setenv("HOME", t.TempDir())
+			t.Setenv("XDG_CACHE_HOME", t.TempDir())
+			t.Setenv("VULNESIS_API_URL", srv.URL)
+			t.Setenv("VULNESIS_API_TOKEN", "test")
+			t.Setenv(repositoryMalwareRulesEnv, "")
+			resetRemoteSuppressions(t)
+			root := dryRunFixture(t)
+			writeTreeFile(t, root, "vex/own.openvex.json", document)
+			writeTreeFile(t, root, ".vulnesis/config/own.yaml", vexSourceYAML("own", "  path: {path: vex/own.openvex.json}\n"))
+			resetScanFamilyFlags(t, "sca")
+			t.Cleanup(func() { resetScanFamilyFlags(t, "sca") })
+			// resetScanFamilyFlags leaves a list flag as it is, and later tests share the command.
+			t.Cleanup(func() {
+				f := scaCmd.Flags().Lookup("vex")
+				_ = f.Value.(pflag.SliceValue).Replace(nil)
+				f.Changed = false
+			})
+			args := []string{"sca", "--path", root, "--block-malware", "--no-analytics", "--no-banner", "--no-progress"}
+			if tc.given {
+				args = append(args, "--vex", filepath.Join(root, "vex/own.openvex.json"))
+			}
+			out, err := executeCommand(t, rootCmd, args...)
+			failed := err != nil && strings.Contains(err.Error()+out, "--block-malware: ")
+			if failed != tc.blocked || (!tc.blocked && err != nil) {
+				t.Errorf("err = %v\n%s", err, out)
+			}
+			if !strings.Contains(out, tc.says) {
+				t.Errorf("want %q in\n%s", tc.says, out)
+			}
+		})
 	}
 }

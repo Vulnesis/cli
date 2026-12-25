@@ -6,6 +6,7 @@ package cmd
 // allow it.
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+	"github.com/vulnesis/cli/internal/cdx"
 	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/scan"
 	"github.com/vulnesis/cli/internal/suppress"
@@ -190,6 +192,48 @@ func vexClosedMalicious(before, after []scan.EnrichedVuln, trusted *VEXPassResul
 	return filterVEXSuppressed(closed, trusted)
 }
 
+// noteVEXClearedMalicious names each malicious package that a --vex document takes from the
+// gate, with the document. given are the --vex values and paths what each resolved to. stays
+// are the findings that still count.
+func noteVEXClearedMalicious(w io.Writer, given, paths []string, bom []byte, before, stays []scan.EnrichedVuln, insights []vdb.CliPackageInsight) {
+	failing := map[string]bool{}
+	for _, v := range stays {
+		if v.IsMalicious {
+			failing[v.PackageName] = true
+		}
+	}
+	for _, i := range insights {
+		if i.IsMalicious {
+			failing[i.Name] = true
+		}
+	}
+	for i, path := range paths {
+		var copied cdx.BOM
+		if json.Unmarshal(bom, &copied) != nil {
+			return
+		}
+		pass, err := runVEXPass(VEXPassOptions{Paths: []string{path}, BOM: &copied})
+		if err != nil {
+			continue
+		}
+		var candidates []scan.EnrichedVuln
+		for _, v := range before {
+			if v.IsMalicious && !failing[v.PackageName] {
+				candidates = append(candidates, v)
+			}
+		}
+		left := map[string]int{}
+		for _, v := range filterVEXSuppressed(candidates, pass) {
+			left[v.CveID+"\x00"+v.PackageName]++
+		}
+		for _, v := range candidates {
+			if left[v.CveID+"\x00"+v.PackageName] == 0 {
+				fmt.Fprintf(w, "  malware gate cleared by the VEX document %s given with --vex: %s (%s)\n", shellWord(given[i]), shellWord(v.PackageName), shellWord(v.CveID))
+			}
+		}
+	}
+}
+
 // noteHeldMalicious says which packages still fail --block-malware although they are hidden.
 // Those that the server's package verdict flags fail it whatever a rule says, and are left out.
 func noteHeldMalicious(w io.Writer, held []scan.EnrichedVuln, insights []vdb.CliPackageInsight) {
@@ -209,7 +253,7 @@ func noteHeldMalicious(w io.Writer, held []scan.EnrichedVuln, insights []vdb.Cli
 	if len(names) == 0 {
 		return
 	}
-	fmt.Fprintf(w, "  Hidden by a rule or a VEX document from the tree, and still failing --block-malware: %s\n", strings.Join(names, ", "))
-	fmt.Fprintf(w, "  An organisation rule, or a VEX document given with --vex, is not from the tree. Or allow what is, where the scan is run: --%s or %s=true.\n",
+	fmt.Fprintf(w, "  Hidden by an ignore rule or a VEX statement that does not clear the gate, and still failing --block-malware: %s\n", strings.Join(names, ", "))
+	fmt.Fprintf(w, "  An organisation rule clears it. So does a --vex document or a console VexSource, unless an ignore rule in the repository hides the finding too. Or allow what comes with the tree, where the scan is run: --%s or %s=true.\n",
 		repositoryMalwareRulesFlag, repositoryMalwareRulesEnv)
 }

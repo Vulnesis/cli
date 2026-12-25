@@ -2284,7 +2284,7 @@ func runLocalScan(
 		vexRepo = suppress.RepoFullName(gitCtx.RemoteURLs)
 	}
 	vexInputs, vexCleanup, vexResolveErr := resolveVEXInputs(ctx, vexInputsOptions{
-		Explicit: opts.VEXFiles, FromConfig: opts.VEXConfig, Root: rootPath, Repo: vexRepo, Notes: os.Stderr,
+		Explicit: dedupeStrings(opts.VEXFiles), FromConfig: opts.VEXConfig, Root: rootPath, Repo: vexRepo, Notes: os.Stderr,
 	})
 	if vexResolveErr != nil {
 		return vexResolveErr
@@ -2313,18 +2313,20 @@ func runLocalScan(
 		}
 		enrichedVulns = filterVEXSuppressed(enrichedVulns, vexPass)
 		if slices.ContainsFunc(beforeVEX, func(v scan.EnrichedVuln) bool { return v.IsMalicious }) {
-			trusted := VEXPassOptions{Paths: vexInputs[:min(len(vexInputs), len(dedupeStrings(opts.VEXFiles)))], BOM: &plain, Console: consoleVEX, Org: orgVEX, Repo: vexRepo}
-			if projectCredentials() {
-				trusted.Console, trusted.Org = nil, nil
-			}
-			trustedPass, err := runVEXPass(trusted)
+			given := dedupeStrings(opts.VEXFiles)
+			explicit := vexInputs[:min(len(vexInputs), len(given))]
+			// Each pass annotates its document, so each gets its own copy.
+			untouched, _ := json.Marshal(&plain)
+			trustedPass, err := runVEXPass(gateVEXOptions(explicit, consoleVEX, &plain, vexRepo))
 			if err != nil {
 				return fmt.Errorf("applying --vex-file: %w", err)
 			}
-			if closed := vexClosedMalicious(beforeVEX, enrichedVulns, trustedPass); len(closed) > 0 {
+			closed := vexClosedMalicious(beforeVEX, enrichedVulns, trustedPass)
+			noteVEXClearedMalicious(os.Stderr, given, explicit, untouched, beforeVEX, append(slices.Clone(enrichedVulns), closed...), scaInsights)
+			if len(closed) > 0 {
 				if opts.AllowRepositoryMalwareRules {
 					for _, v := range closed {
-						fmt.Fprintf(os.Stderr, "  malware gate cleared by a VEX document from the tree, as --%s or %s allows: %s (%s)\n", repositoryMalwareRulesFlag, repositoryMalwareRulesEnv, shellWord(v.PackageName), shellWord(v.CveID))
+						fmt.Fprintf(os.Stderr, "  malware gate cleared by a VEX statement from the tree or from an ingested document, as --%s or %s allows: %s (%s)\n", repositoryMalwareRulesFlag, repositoryMalwareRulesEnv, shellWord(v.PackageName), shellWord(v.CveID))
 					}
 				} else {
 					heldMalicious = append(heldMalicious, closed...)

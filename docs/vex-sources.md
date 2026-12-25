@@ -128,24 +128,36 @@ not read `suppressions`, so it shows them as open alerts. `--sarif-omit-ignored`
 
 ### Which rules clear the malware gate
 
-The same setting covers the packages that an advisory flags as malicious, on `scan` and `sca`
-with `--block-malware`: an `sca` ignore rule from the repository, or a VEX document that a
-`VexSource` in the tree names, hides such a finding and the gate still counts it. An
-organisation rule, or a document given with `--vex`, clears it. A package that the server's
-package verdict flags fails the gate whatever a rule says.
-
-Review entries read with the credentials in the tree do not clear the verdict either.
-
 An organisation rule hides the finding and clears the malware verdict (the exit code of
 `malscan`, and `--block-malware` on `scan` and `sca`). A rule from the scanned repository
 (`.vulnesis/memory.yaml`) arrives with the code, so it hides and names the finding and the
-verdict still counts it. The same applies to organisation rules read with the credentials in
-the tree's `.vulnesis/credentials.json`.
+verdict still counts it. The same applies to organisation rules and review entries read with
+the credentials in the tree's `.vulnesis/credentials.json`.
 
-To let repository rules clear the verdict, give `--allow-repository-malware-rules`, or set
+To let what comes with the tree clear the verdict, give `--allow-repository-malware-rules`, or set
 `VULNESIS_ALLOW_REPOSITORY_MALWARE_RULES=true`, where the scan is run. It is off by default,
-and no file in the scanned tree can turn it on. When it is on, each repository rule that
-cleared the verdict is named on stderr. In CI, set it where a pull request cannot change it.
+and no file in the scanned tree can turn it on. When it is on, what cleared the verdict is named
+on stderr. In CI, set it where a pull request cannot change it.
+
+#### Advisory-flagged packages and VEX
+
+`--block-malware` on `scan` and `sca` also reads the packages that an advisory flags as malicious.
+An `sca` ignore rule or a VEX statement hides such a finding from the report. The gate stops
+counting it only for:
+
+- an organisation ignore rule;
+- a rule of a `VexSource` set up in the console;
+- a document given with `--vex` on the command line. Each package it clears is printed with the
+  document. If that file is inside the scanned repository, protect it from pull requests (for
+  example with required review by code owners), or give a file from outside the checkout:
+  whoever can edit it can clear the gate.
+
+These do not clear it: a repository ignore rule, a document that a `VexSource` in the tree names,
+a console rule made from a document that a scan or an upload ingested, and the organisation's VEX
+statements about a finding, which include what scans uploaded. When an ignore rule in the
+repository hides a finding, a `--vex` document or a console `VexSource` does not clear it either:
+remove the rule or use an organisation rule. A package that the server's package verdict flags
+fails the gate whatever a rule or a statement says.
 
 ## Malware VEX statements
 

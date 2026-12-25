@@ -36,6 +36,9 @@ type ConsoleRule struct {
 	// Reason is the rule's own text; it supports a not_affected status as the
 	// impact statement.
 	Reason string
+	// SourceUUID is the VexSource that owns the rule. A rule made from an ingested document
+	// has none.
+	SourceUUID string
 	// Source is the VexSource's name, SourceType its type.
 	Source     string
 	SourceType string
