@@ -2282,6 +2282,8 @@ func RenderPackagesSearch(data any, ctx *Context) string {
 			{Header: "Vendor", MinWidth: 8, MaxWidth: 18},
 		}
 
+		asked := ToStringVal(m["ecosystem"])
+		var notes []string
 		rows := make([][]string, 0, len(packages))
 		for _, pkg := range packages {
 			pm, ok := pkg.(map[string]any)
@@ -2289,16 +2291,28 @@ func RenderPackagesSearch(data any, ctx *Context) string {
 				continue
 			}
 			name := ToStringVal(pm["packageName"])
-			eco := ""
-			if ecos, ok := pm["ecosystems"].([]any); ok && len(ecos) > 0 {
+			eco := asked
+			if ecos, ok := pm["ecosystems"].([]any); ok && len(ecos) > 0 && eco == "" {
 				eco = ToStringVal(ecos[0])
 			}
-			vulns := FormatNumber(ToIntVal(pm["vulnCount"]))
+			vulns := "?" // null: they could not be counted, which is not none
+			if pm["vulnCount"] != nil {
+				vulns = FormatNumber(ToIntVal(pm["vulnCount"]))
+			}
+			if malware, _ := pm["isMalware"].(bool); malware {
+				notes = append(notes, ErrorStyle(t, name+": known malware. Do not install it without checking its advisories."))
+			}
+			if note := ToStringVal(pm["versionsNote"]); note != "" {
+				notes = append(notes, Muted(t, name+": "+note))
+			}
 			versions := FormatNumber(ToIntVal(pm["versionCount"]))
 			vendor := ToStringVal(pm["vendor"])
 			rows = append(rows, []string{name, eco, vulns, versions, vendor})
 		}
 		b.WriteString(Table(t, cols, rows) + "\n")
+		for _, note := range notes {
+			b.WriteString(note + "\n")
+		}
 	}
 
 	if hasMore, _ := m["hasMore"].(bool); hasMore {
