@@ -491,6 +491,23 @@ func TestPackagesCarryTheirFullName(t *testing.T) {
 	}
 }
 
+func TestSPDXPackagesCarryTheirFullName(t *testing.T) {
+	const doc = `{"spdxVersion": "SPDX-2.3", "packages": [
+  {"name": "log4j-core", "versionInfo": "2.14.1", "externalRefs": [{"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1"}]},
+  {"name": "@babel/generator", "versionInfo": "7.29.1", "externalRefs": [{"referenceCategory": "PACKAGE_MANAGER", "referenceType": "purl", "referenceLocator": "pkg:npm/%40babel/generator@7.29.1"}]}]}`
+	parsed, err := parseSPDXPackages([]byte(doc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, p := range parsed.packages {
+		got = append(got, p.Name)
+	}
+	if want := "org.apache.logging.log4j:log4j-core @babel/generator"; strings.Join(got, " ") != want {
+		t.Fatalf("names %q, want %q", got, want)
+	}
+}
+
 func TestFullPackageName(t *testing.T) {
 	for _, tc := range []struct{ purl, sent, want string }{
 		{"pkg:npm/%40babel/generator@7.29.1", "generator", "@babel/generator"},
