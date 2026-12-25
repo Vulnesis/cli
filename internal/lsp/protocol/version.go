@@ -32,9 +32,16 @@ package protocol
 // can handle.
 //
 // The extension declares the same integer in its package.json under
-// "vulnetix.lspProtocolVersion", and an integration test asserts the two agree.
-// `vulnesis lsp --version` prints it so the client can check before connecting.
-const ProtocolVersion = 1
+// "vulnetix.lspProtocolVersion" ("vulnesis.lspProtocolVersion" from the
+// release that renames its settings), and an integration test asserts the two
+// agree. `vulnesis lsp --version` prints it so the client can check before
+// connecting.
+//
+// Version 2 marks the extension's move to vulnesis.* settings and commands
+// (Vulnesis/cli#417). The methods are unchanged; the bump exists so a CLI and
+// an extension from either side of the rename refuse each other with a clear
+// error instead of half-working.
+const ProtocolVersion = 2
 
 // ServerName is reported in the initialize result and in log messages.
 const ServerName = "vulnetix"
