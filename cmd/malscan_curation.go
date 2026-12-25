@@ -11,14 +11,15 @@ import (
 // backend (best-effort; empty set when unauthenticated or offline) and builds
 // the engine curation.Set so a local malscan honours community false-positive
 // feedback before reporting.
-func fetchMalwareCuration(git *gitctx.GitContext) *curation.Set {
+// unread says that the list could not be fetched, so nothing is known about what it clears.
+func fetchMalwareCuration(git *gitctx.GitContext) (set *curation.Set, unread bool) {
 	client := newCliClient()
 	if client == nil {
-		return curation.FromWire(curation.Wire{})
+		return curation.FromWire(curation.Wire{}), false
 	}
 	resp, err := client.CliMalwareCurationGet(envForCliWithGit(git))
 	if err != nil || resp == nil {
-		return curation.FromWire(curation.Wire{})
+		return curation.FromWire(curation.Wire{}), true
 	}
 	var w curation.Wire
 	if raw, ok := resp.Data["curation"]; ok {
@@ -26,7 +27,7 @@ func fetchMalwareCuration(git *gitctx.GitContext) *curation.Set {
 			_ = json.Unmarshal(b, &w)
 		}
 	}
-	return curation.FromWire(w)
+	return curation.FromWire(w), false
 }
 
 // filterMalscanByCuration drops IOCs and findings whose indicator a customer has
@@ -51,7 +52,7 @@ func filterMalscanByCuration(res *malscanResult, set *curation.Set) int {
 	for _, f := range res.Findings {
 		if f.IOCType != "" && set.IOCFalsePositive(f.IOCType, f.IOCValue) {
 			dropped++
-			res.cleared = append(res.cleared, clearedMalscanFinding{f, "not_affected", "Cleared as a false positive by malware curation. The file was not changed."})
+			res.cleared = append(res.cleared, clearedMalscanFinding{f, "not_affected", curationReason})
 			continue
 		}
 		finds = append(finds, f)

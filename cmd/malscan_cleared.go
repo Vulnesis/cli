@@ -26,6 +26,9 @@ const malscanExtracted = "MALSCAN-DETECT"
 // triaged the finding.
 const choiceIgnored = "ignored"
 
+// curationReason is why a finding that malware curation cleared is not reported.
+const curationReason = "Cleared as a false positive by malware curation. The file was not changed."
+
 // ignoredByRule states what a rule says about f. Only a rule that calls it a false positive
 // claims that the file is harmless. Any other leaves it affected, with the rule as the action.
 func ignoredByRule(f malscanFinding, r suppress.Rule) clearedMalscanFinding {
@@ -96,6 +99,9 @@ func recordClearedMalscan(rootPath string, res *malscanResult, changes []memory.
 	if err != nil || mem == nil {
 		return changes
 	}
+	if mem.Findings == nil { // no memory.yaml, and it could not be saved
+		mem.Findings = map[string]memory.FindingRecord{}
+	}
 	now := time.Now().UTC().Format(time.RFC3339)
 	next := map[string]clearedMalscanFinding{}
 	for _, c := range res.cleared {
@@ -131,8 +137,11 @@ func recordClearedMalscan(rootPath string, res *malscanResult, changes []memory.
 		event := "ignored"
 		rec.Status = c.status
 		if c.reason == "" {
-			event, rec.Decision = "ignore removed", nil
 			change.Comment = "The rule that ignored this finding no longer applies"
+			if res.curationUnread && rec.Decision != nil && rec.Decision.Reason == curationReason {
+				change.Comment = "The list of cleared indicators could not be read, so the finding is reported again"
+			}
+			event, rec.Decision = "ignore removed", nil
 		} else {
 			rec.Decision = &memory.Decision{Choice: choiceIgnored, Reason: c.reason, Date: now, Actor: "vulnesis malscan"}
 		}

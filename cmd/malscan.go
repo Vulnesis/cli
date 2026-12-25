@@ -214,6 +214,8 @@ type malscanResult struct {
 	MaliciousNote  string // short summary for the gate message
 	// cleared holds the findings that an ignore rule or curation removed.
 	cleared []clearedMalscanFinding
+	// curationUnread says that the list of cleared indicators could not be fetched.
+	curationUnread bool
 
 	// What was looked at, for the terminal report: a scan that looked at nothing
 	// must not read as clean.
@@ -386,7 +388,9 @@ func dropMalscanFalsePositives(res *malscanResult, rootPath string, gitCtx *gitc
 			fmt.Fprintf(os.Stderr, "  %d malware finding(s) suppressed by ignore rules\n", len(ignored))
 		}
 	}
-	if cur := fetchMalwareCuration(gitCtx); cur != nil && !cur.Empty() {
+	cur, unread := fetchMalwareCuration(gitCtx)
+	res.curationUnread = unread
+	if cur != nil && !cur.Empty() {
 		if n := filterMalscanByCuration(res, cur); n > 0 {
 			dropped += n
 			fmt.Fprintf(os.Stderr, "  %d malware indicator(s) cleared by false-positive curation\n", n)

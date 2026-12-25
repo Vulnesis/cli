@@ -320,3 +320,19 @@ func TestIgnoredIndicatorsAreMarked(t *testing.T) {
 		}
 	}
 }
+
+// A scan of a folder that can not be written still gives its result.
+func TestClearedFindingWithoutWritableMemory(t *testing.T) {
+	const rules = `{"uuid":"i-1","category":"malware","suppressionType":"false_positive","ruleId":"IOC-STIX-MATCH","targetValue":"docs.example","isActive":true}`
+	curationServer(t, rules, `{}`)
+	root := t.TempDir()
+	// Nothing can be created at the end of this link, and no memory.yaml is found there.
+	if err := os.Symlink(filepath.Join(root, "missing", "dir"), filepath.Join(root, ".vulnesis")); err != nil {
+		t.Skip(err)
+	}
+	res := &malscanResult{Findings: []malscanFinding{iocFinding("a/METADATA", "evidence", "domain", "docs.example")}}
+	finishMalscanForGate(root, nil, res, nil)
+	if len(res.cleared) != 1 {
+		t.Errorf("cleared %d", len(res.cleared))
+	}
+}
