@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/google/go-github/v66/github"
+	"github.com/vulnesis/cli/internal/hostexec"
 )
 
 // Credentials are a token and the story of where it came from. The source is reported to
@@ -132,7 +133,7 @@ func ghCLIToken(ctx context.Context) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	out, err := exec.CommandContext(ctx, "gh", "auth", "token").Output()
+	out, err := hostexec.Command(ctx, "gh", "auth", "token").Output()
 	if err != nil {
 		return "", err
 	}

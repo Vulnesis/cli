@@ -2,6 +2,8 @@ package cmd
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -12,6 +14,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/hostexec"
 )
 
 var (
@@ -474,13 +477,14 @@ func commandExists(cmd string) bool {
 }
 
 func runCommand(name string, arg ...string) error {
-	cmd := exec.Command(name, arg...)
+	// Outside the project: npx takes a program from node_modules/.bin before the registry.
+	cmd := hostexec.Command(context.Background(), name, arg...)
 	var out bytes.Buffer
 	var stderr bytes.Buffer
 	cmd.Stdout = &out
 	cmd.Stderr = &stderr
 	err := cmd.Run()
-	if err != nil {
+	if err != nil && !errors.Is(err, exec.ErrWaitDelay) {
 		// A refused flag makes gh print its whole help text; keep the tail.
 		msg := strings.TrimSpace(stderr.String())
 		if len(msg) > 600 {

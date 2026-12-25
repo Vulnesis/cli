@@ -6,6 +6,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/vulnesis/cli/internal/hostexec"
 )
 
 // ConfigIdentity is the user.name and user.email git would stamp on a commit
@@ -37,11 +39,7 @@ func gitConfigGet(dir, key string) string {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	args := []string{"config", "--get", key}
-	if dir != "" {
-		args = append([]string{"-C", dir}, args...)
-	}
-	out, err := exec.CommandContext(ctx, "git", args...).Output()
+	out, err := hostexec.Git(ctx, dir, "config", "--get", key).Output()
 	if err != nil {
 		// Exit status 1 means the key is unset, which is an answer, not a fault.
 		return ""

@@ -7,6 +7,8 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+
+	"github.com/vulnesis/cli/internal/hostexec"
 )
 
 // GHStatus holds the results of GitHub health checks.
@@ -66,7 +68,7 @@ func DetectRepo() string {
 }
 
 func detectGitRemote() string {
-	cmd := exec.Command("git", "remote", "get-url", "origin")
+	cmd := hostexec.Git(context.Background(), "", "remote", "get-url", "origin")
 	out, err := cmd.Output()
 	if err != nil {
 		return ""

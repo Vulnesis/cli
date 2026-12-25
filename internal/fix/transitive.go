@@ -22,6 +22,9 @@ func resolveTransitive(fc *FixCandidate, groups []scan.ManifestGroup) {
 			continue
 		}
 		for _, parent := range immediateParents(g.Graph, fc.PackageName) {
+			if !validPackageName(fc.Ecosystem, parent) {
+				continue // no command can name it: the override below pins the child
+			}
 			rng := ""
 			if g.Graph.EdgeRanges != nil && g.Graph.EdgeRanges[parent] != nil {
 				rng = g.Graph.EdgeRanges[parent][fc.PackageName]

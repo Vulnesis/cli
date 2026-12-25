@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/vulnesis/cli/internal/hostexec"
 )
 
 // Package-manager binary resolution.
@@ -143,6 +145,7 @@ func ResolvePackageManagerBinaries(presentFiles []string) []ResolvedBinary {
 			Authoritative: authoritative[bin],
 		})
 	}
+	ask := !insideAProject(hostexec.NeutralDir())
 	var wg sync.WaitGroup
 	for i := range out {
 		rb := &out[i]
@@ -157,22 +160,43 @@ func ResolvePackageManagerBinaries(presentFiles []string) []ResolvedBinary {
 			args = []string{"--version"}
 		}
 		rb.VersionCommand = rb.Binary + " " + strings.Join(args, " ")
+		if !ask {
+			continue // found, version unknown
+		}
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			rb.Version = binaryVersion(rb.Binary, path, args)
+			rb.Version = binaryVersion(path, args)
 		}()
 	}
 	wg.Wait()
 	return out
 }
 
-// runBinaryVersion executes `<bin> <args...>` with a short timeout and extracts
+// insideAProject reports whether dir or a folder above it holds a project, as in a CI job
+// whose home folder is the checkout. A tool started there would find the project's settings.
+func insideAProject(dir string) bool {
+	for ; ; dir = filepath.Dir(dir) {
+		entries, _ := os.ReadDir(dir)
+		for _, e := range entries {
+			name := e.Name()
+			if manifestBinaries[name] != nil || lockfileBinary[name] != "" || name == ".git" || name == ".mvn" {
+				return true
+			}
+		}
+		if filepath.Dir(dir) == dir {
+			return false
+		}
+	}
+}
+
+// runBinaryVersion executes `<bin> <args...>` outside the project, whose settings many
+// package managers load even for a version, with a short timeout, and extracts
 // the first semver-looking token from stdout/stderr. Returns "" on any failure.
 func runBinaryVersion(bin string, args []string) string {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, bin, args...).CombinedOutput()
+	out, err := hostexec.Probe(ctx, bin, args...).CombinedOutput()
 	if err != nil && len(out) == 0 {
 		return ""
 	}
@@ -184,14 +208,14 @@ func runBinaryVersion(bin string, args []string) string {
 // arguments, so the same file always reports the version it reported before,
 // and an upgrade (a new file, or a new Cellar path) is asked again. Only a
 // version found is stored. VULNESIS_NO_BINARY_CACHE disables the store.
-func binaryVersion(bin, path string, args []string) string {
+func binaryVersion(path string, args []string) string {
 	key := binaryVersionKey(path, args)
 	if key != "" {
 		if raw, err := os.ReadFile(filepath.Join(binaryVersionDir, key)); err == nil && len(raw) > 0 {
 			return string(raw)
 		}
 	}
-	v := runBinaryVersion(bin, args)
+	v := runBinaryVersion(path, args)
 	if v != "" && key != "" && os.MkdirAll(binaryVersionDir, 0o700) == nil {
 		tmp, err := os.CreateTemp(binaryVersionDir, ".tmp-*")
 		if err == nil {

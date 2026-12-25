@@ -14,6 +14,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"github.com/vulnesis/cli/internal/hostexec"
 )
 
 // Kiro's IDE keeps its AWS sign-in in the AWS SSO cache, naming the client
@@ -183,7 +185,7 @@ func runSQLite(db, query string) ([]byte, error) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, bin, "-readonly", "-json", db, query)
+	cmd := hostexec.Command(ctx, bin, "-readonly", "-json", db, query)
 	cmd.Env = []string{"PATH=" + os.Getenv("PATH")}
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
