@@ -481,6 +481,9 @@ func runVulnetixTriage(cmd *cobra.Command, args []string) error {
 
 		// Apply explicit VEX status/justification if provided (non-interactive mode).
 		if triageVEXStatus != "" {
+			if finding.Status != triageVEXStatus && existing != nil && finding.Decision != nil && finding.Decision == existing.Decision {
+				finding.Decision, finding.ActionResponse = nil, "" // the new status replaces the old decision
+			}
 			finding.Status = triageVEXStatus
 			finding.Justification = triageVEXJustification
 		}
