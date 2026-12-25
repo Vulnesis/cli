@@ -36,7 +36,7 @@ func printAutofixProposal(plans []autofix.FixCandidate, counts autofix.ProofCoun
 		fmt.Fprintln(os.Stdout, "  No autofix candidates found.")
 		return
 	}
-	for _, p := range plans {
+	for _, p := range printablePlans(plans) {
 		status := "will fix"
 		if p.Skipped {
 			status = "manual"
@@ -68,6 +68,7 @@ func printAutofixProposal(plans []autofix.FixCandidate, counts autofix.ProofCoun
 }
 
 func printAutofixReport(plans []autofix.FixCandidate, counts autofix.ProofCounts, applied int, err error) {
+	plans = printablePlans(plans)
 	t := display.NewTerminal()
 	fmt.Fprintln(os.Stdout)
 	fmt.Fprintln(os.Stdout, display.Divider(t))
@@ -123,6 +124,18 @@ func printAutofixReport(plans []autofix.FixCandidate, counts autofix.ProofCounts
 	fmt.Fprintf(os.Stdout, "  %s Commit manifest and lockfile changes together.\n", display.Bold(t, "IMPORTANT:"))
 	fmt.Fprintln(os.Stdout, "  Include the edited manifest and regenerated lockfile in the same commit.")
 	fmt.Fprintln(os.Stdout, display.Divider(t))
+}
+
+// printablePlans is a copy for the terminal: names and files come from the project, and one
+// with a line break could write a command line of its own.
+func printablePlans(plans []autofix.FixCandidate) []autofix.FixCandidate {
+	out := append([]autofix.FixCandidate(nil), plans...)
+	for i := range out {
+		for _, field := range []*string{&out[i].PackageName, &out[i].CurrentVer, &out[i].TargetVer, &out[i].SourceFile, &out[i].Reason, &out[i].SkipReason, &out[i].Command, &out[i].LatestAvailable} {
+			*field = autofix.Printable(*field)
+		}
+	}
+	return out
 }
 
 func printAutofixCounts(counts autofix.ProofCounts) {

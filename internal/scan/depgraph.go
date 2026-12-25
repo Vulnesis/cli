@@ -1,14 +1,16 @@
 package scan
 
 import (
+	"context"
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/BurntSushi/toml"
+	"github.com/vulnesis/cli/internal/hostexec"
 
 	"github.com/Vulnesis/vdb-sca-match/parse"
 )
@@ -153,8 +155,16 @@ func (g *DepGraph) PopulateGoModGraph(dir string) error {
 	if g == nil {
 		return nil
 	}
-	cmd := exec.Command("go", "mod", "graph")
-	cmd.Dir = dir
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	// The installed go reads the module: not the toolchain that go.mod or go.work asks for,
+	// and no version control program for a module that only its own server has.
+	cmd := hostexec.Command(ctx, "go", "-C", abs, "mod", "graph")
+	cmd.Env = append(cmd.Env, "GOTOOLCHAIN=local", "GOFLAGS=-mod=readonly", "GOVCS=*:off")
 	out, err := cmd.Output()
 	if err != nil {
 		return err

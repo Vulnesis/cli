@@ -30,8 +30,7 @@ func PopulateInstalledEdges(groups []ManifestGroup, rootPath string) {
 		case "pypi":
 			populatePypiInstalledEdges(mg.Graph, projectDir)
 		case "cargo":
-			populateCargoInstalledEdges(mg.Graph, projectDir, mg.Dir)
-			mg.Graph.PopulateCargoLockEdges(projectDir) // offline fallback / merge from Cargo.lock
+			populateCargoEdges(mg.Graph, rootPath, mg.Dir)
 		case "rubygems":
 			populateRubyInstalledEdges(mg.Graph, projectDir)
 			mg.Graph.PopulateGemfileLockEdges(projectDir)
@@ -46,7 +45,7 @@ func PopulateInstalledEdges(groups []ManifestGroup, rootPath string) {
 			if err := mg.Graph.PopulateGoModGraph(projectDir); err != nil {
 				// Non-fatal: without go tooling / go.sum the transitive tree is
 				// simply unavailable (go.mod is still scanned at exact versions).
-				notice.Warnf(os.Stderr, "go mod graph failed in %s: %v", mg.Dir, err)
+				notice.Warnf(os.Stderr, "go mod graph failed in %s: %s", mg.Dir, toolFailureReason(err))
 			}
 		}
 	}
@@ -303,48 +302,20 @@ func parsePythonMetadata(path string) (name string, deps []string) {
 
 // ── Rust ────────────────────────────────────────────────────────────────────
 
-// populateCargoInstalledEdges runs "cargo metadata" and builds edges from the
-// resolve graph. Prints a warning to stderr on failure (like Go).
-func populateCargoInstalledEdges(g *DepGraph, projectDir, relDir string) {
-	cmd := exec.Command("cargo", "metadata", "--format-version", "1")
-	cmd.Dir = projectDir
-	out, err := cmd.Output()
-	if err != nil {
-		notice.Warnf(os.Stderr, "cargo metadata failed in %s: %s; the crate's dependency tree is not shown (Cargo.toml and Cargo.lock are still scanned)",
-			relDir, toolFailureReason(err))
-		return
-	}
-
-	var metadata struct {
-		Resolve struct {
-			Nodes []struct {
-				ID   string `json:"id"`
-				Deps []struct {
-					Name string `json:"name"`
-				} `json:"deps"`
-			} `json:"nodes"`
-		} `json:"resolve"`
-	}
-	if err := json.Unmarshal(out, &metadata); err != nil {
-		return
-	}
-
-	if g.Edges == nil {
-		g.Edges = make(map[string][]string)
-	}
-
-	for _, node := range metadata.Resolve.Nodes {
-		// ID format: "name version (source+...)" — extract name.
-		parts := strings.SplitN(node.ID, " ", 2)
-		nodeName := parts[0]
-		var deps []string
-		for _, d := range node.Deps {
-			deps = append(deps, d.Name)
+// populateCargoEdges reads the edges from Cargo.lock. The members of a workspace share the
+// lock file of a folder above them. cargo itself is not asked: it runs what the project's
+// .cargo/config.toml names.
+func populateCargoEdges(g *DepGraph, rootPath, relDir string) {
+	for dir := filepath.Clean(relDir); ; dir = filepath.Dir(dir) {
+		if _, err := os.Stat(filepath.Join(rootPath, dir, "Cargo.lock")); err == nil {
+			g.PopulateCargoLockEdges(filepath.Join(rootPath, dir))
+			return
 		}
-		if len(deps) > 0 {
-			g.Edges[nodeName] = deps
+		if parent := filepath.Dir(dir); parent == dir {
+			break
 		}
 	}
+	notice.Warnf(os.Stderr, "no Cargo.lock for %s: the crate's dependency tree is not shown (Cargo.toml is still scanned); cargo generate-lockfile writes one", relDir)
 }
 
 // ── Ruby ────────────────────────────────────────────────────────────────────

@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"unicode"
 )
 
 // programs are the package managers that a fix starts.
@@ -78,4 +79,29 @@ func commandSteps(command string) ([][]string, error) {
 		steps = append(steps, args)
 	}
 	return steps, nil
+}
+
+// ShellWord writes a folder or file name so that a command printed with it can be copied: a
+// shell reads it as one word, and it cannot start a new line.
+func ShellWord(s string) string {
+	s = Printable(s)
+	if s != "" && !strings.HasPrefix(s, "-") && plainWord.MatchString(s) {
+		return s
+	}
+	if strings.HasPrefix(s, "-") {
+		s = "./" + s
+	}
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+
+var plainWord = regexp.MustCompile(`^[\p{L}\p{N}@%+=:,./_-]+$`)
+
+// Printable replaces what would move the cursor, break the line or turn the text around.
+func Printable(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) || unicode.Is(unicode.Cf, r) || r == '\u2028' || r == '\u2029' {
+			return '?'
+		}
+		return r
+	}, s)
 }

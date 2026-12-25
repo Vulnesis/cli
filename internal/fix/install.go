@@ -2,6 +2,7 @@ package fix
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -9,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/vulnesis/cli/internal/hostexec"
 )
 
 // installCommandTimeout bounds a single install command. It must accommodate one
@@ -78,7 +81,7 @@ func runInstallCommand(ctx context.Context, dir, command string, dryRun bool, w 
 		return nil
 	}
 	seen[key] = true
-	fmt.Fprintf(w, "  $ (cd %s && %s)\n", dir, command)
+	fmt.Fprintf(w, "  $ (cd %s && %s)\n", ShellWord(dir), command)
 	if dryRun {
 		return nil
 	}
@@ -142,8 +145,12 @@ func runSteps(ctx context.Context, dir, command string) error {
 func runProgram(ctx context.Context, dir string, args []string) error {
 	cmd := exec.CommandContext(ctx, args[0], args[1:]...)
 	cmd.Dir = dir
+	cmd.Env = hostexec.Environ(dir)
 	cmd.WaitDelay = 10 * time.Second // a child that keeps the output open does not hold us
 	out, err := cmd.CombinedOutput()
+	if errors.Is(err, exec.ErrWaitDelay) {
+		err = nil // the program itself succeeded
+	}
 	if err != nil {
 		msg := strings.TrimSpace(string(out))
 		if ctxErr := ctx.Err(); ctxErr != nil {

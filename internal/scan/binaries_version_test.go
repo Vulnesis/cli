@@ -2,7 +2,9 @@ package scan
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -32,7 +34,7 @@ func TestBinaryVersionIsRememberedPerFile(t *testing.T) {
 
 	write("1.2.3")
 	for i := 0; i < 3; i++ {
-		if v := binaryVersion(tool, tool, []string{"--version"}); v != "1.2.3" {
+		if v := binaryVersion(tool, []string{"--version"}); v != "1.2.3" {
 			t.Fatalf("version %q, want 1.2.3", v)
 		}
 	}
@@ -43,12 +45,65 @@ func TestBinaryVersionIsRememberedPerFile(t *testing.T) {
 	// An upgrade is a different file: it is asked again.
 	time.Sleep(10 * time.Millisecond)
 	write("2.0.0")
-	if v := binaryVersion(tool, tool, []string{"--version"}); v != "2.0.0" {
+	if v := binaryVersion(tool, []string{"--version"}); v != "2.0.0" {
 		t.Fatalf("after an upgrade the stale version %q was reused", v)
 	}
 }
 
+// TestVersionCallsDoNotSeeTheProject: many package managers load settings or plugins of the
+// folder they start in, even for a version.
+func TestVersionCallsDoNotSeeTheProject(t *testing.T) {
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	bin, project := t.TempDir(), t.TempDir()
+	var files []string
+	for file := range manifestBinaries {
+		files = append(files, file)
+	}
+	for tool := range binaryEcosystem {
+		if err := os.Symlink(self, filepath.Join(bin, tool)); err != nil {
+			t.Skip("no symlinks here:", err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(project, "in-the-project"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin)
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("MAVEN_OPTS", "-Dx=y")
+	t.Chdir(project)
+
+	// The stand-in does tell the difference.
+	if out, _ := exec.Command(filepath.Join(bin, "poetry"), "--version").Output(); !strings.Contains(string(out), "9.9.9") {
+		t.Fatalf("the stand-in did not see the project: %q", out)
+	}
+	got := map[string]string{}
+	for _, rb := range ResolvePackageManagerBinaries(files) {
+		got[rb.Binary] = rb.Version
+	}
+	for _, tool := range []string{"yarn", "pnpm", "poetry", "pdm", "lein", "mvn", "bundle", "dotnet", "cargo", "go"} {
+		if got[tool] != "1.2.3" {
+			t.Errorf("%s answered %q, want 1.2.3: it saw the project or its settings", tool, got[tool])
+		}
+	}
+}
+
+// standIn is what the symlinks of the test above run.
+func standIn() {
+	if _, err := os.Stat("in-the-project"); err == nil || os.Getenv("MAVEN_OPTS") != "" {
+		os.Stdout.WriteString("tool 9.9.9\n")
+	} else {
+		os.Stdout.WriteString("tool 1.2.3\n")
+	}
+	os.Exit(0)
+}
+
 func TestMain(m *testing.M) {
+	if _, ok := binaryEcosystem[filepath.Base(os.Args[0])]; ok {
+		standIn()
+	}
 	// No test in this package may write the developer's real version store.
 	binaryVersionDir = ""
 	os.Exit(m.Run())

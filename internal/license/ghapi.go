@@ -1,19 +1,20 @@
 package license
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
-	"os/exec"
 	"regexp"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/vulnesis/cli/internal/ghquota"
+	"github.com/vulnesis/cli/internal/hostexec"
 	"github.com/vulnesis/cli/internal/notice"
 )
 
@@ -52,7 +53,7 @@ func ghAuthToken() string {
 		if os.Getenv("GH_HOST") != "" && os.Getenv("GH_HOST") != "github.com" {
 			return
 		}
-		out, err := exec.Command("gh", "auth", "token").Output()
+		out, err := hostexec.Command(context.Background(), "gh", "auth", "token").Output()
 		if err == nil {
 			ghToken = strings.TrimSpace(string(out))
 		}

@@ -1,10 +1,12 @@
 package github
 
 import (
+	"context"
 	"errors"
 	"os"
-	"os/exec"
 	"strings"
+
+	"github.com/vulnesis/cli/internal/hostexec"
 )
 
 // ErrNoToken is returned when no GitHub token can be found.
@@ -21,7 +23,7 @@ func ResolveToken() (token, source string, err error) {
 	if t := strings.TrimSpace(os.Getenv("GH_TOKEN")); t != "" {
 		return t, "env:GH_TOKEN", nil
 	}
-	if out, err := exec.Command("gh", "auth", "token").Output(); err == nil {
+	if out, err := hostexec.Command(context.Background(), "gh", "auth", "token").Output(); err == nil {
 		if t := strings.TrimSpace(string(out)); t != "" {
 			return t, "gh-cli", nil
 		}

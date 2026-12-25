@@ -9,13 +9,13 @@ import (
 	"bufio"
 	"context"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/vulnesis/cli/internal/hostexec"
 	"github.com/vulnesis/cli/internal/report"
 )
 
@@ -52,14 +52,14 @@ func blameSecrets(cr *report.CodeReport, root string) {
 	ctx, cancel := context.WithTimeout(context.Background(), blameTimeout)
 	defer cancel()
 	inRepo := false
-	if out, err := exec.CommandContext(ctx, "git", "-C", root, "rev-parse", "--is-inside-work-tree").Output(); err == nil && strings.TrimSpace(string(out)) == "true" {
+	if out, err := hostexec.Git(ctx, root, "rev-parse", "--is-inside-work-tree").Output(); err == nil && strings.TrimSpace(string(out)) == "true" {
 		inRepo = true
 	}
 	asked := 0
 	times := map[string]time.Time{}
 	for i := range cr.Findings {
 		f := &cr.Findings[i]
-		if rest, ok := strings.CutPrefix(f.Path, historyPrefix); ok {
+		if rest, ok := strings.CutPrefix(f.Path, historyPrefix); ok && historyPath.MatchString(rest) {
 			sha, path, _ := strings.Cut(rest, "/")
 			if sha == "loose" {
 				sha, _, _ = strings.Cut(path, "/")
@@ -86,9 +86,13 @@ func blameSecrets(cr *report.CodeReport, root string) {
 	}
 }
 
+// historyPath is what the history scan writes after its prefix: "<commit>/<path>" or
+// "loose/<object>". A folder of that name in the project is an ordinary folder.
+var historyPath = regexp.MustCompile(`^(loose/)?[0-9a-f]{7,64}(/|$)`)
+
 // commitTime is when a commit was made, or the zero time when git cannot say.
 func commitTime(ctx context.Context, root, sha string) time.Time {
-	out, err := exec.CommandContext(ctx, "git", "-C", root, "show", "-s", "--format=%ct", sha).Output()
+	out, err := hostexec.Git(ctx, root, "show", "-s", "--format=%ct", "--end-of-options", sha).Output()
 	if err != nil {
 		return time.Time{}
 	}
@@ -104,7 +108,7 @@ func commitTime(ctx context.Context, root, sha string) time.Time {
 // commit it uses for working-tree changes.
 func blameLine(ctx context.Context, root, path string, line int) (sha string, at time.Time, ok bool) {
 	rng := strconv.Itoa(line) + "," + strconv.Itoa(line)
-	out, err := exec.CommandContext(ctx, "git", "-C", root, "blame", "--porcelain", "-L", rng, "--", path).Output()
+	out, err := hostexec.Git(ctx, root, "blame", "--porcelain", "-L", rng, "--", path).Output()
 	if err != nil {
 		return "", time.Time{}, false
 	}

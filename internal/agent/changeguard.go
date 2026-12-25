@@ -6,13 +6,13 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path"
 	"path/filepath"
 	"sort"
 	"strings"
 	"time"
 
+	"github.com/vulnesis/cli/internal/hostexec"
 	"github.com/vulnesis/cli/internal/sast"
 )
 
@@ -378,7 +378,7 @@ func (r Runner) readDoc(ctx context.Context, blobRef, rel string) (string, bool)
 		spec = blobRef + ":" + rel
 	}
 
-	out, err := r.gitOutput(ctx, "show", spec)
+	out, err := r.gitOutput(ctx, "cat-file", "blob", spec)
 	if err != nil {
 		return "", false
 	}
@@ -495,8 +495,7 @@ func (r Runner) git(ctx context.Context, args ...string) []string {
 
 // gitOutput runs one git command in the repository root.
 func (r Runner) gitOutput(ctx context.Context, args ...string) ([]byte, error) {
-	cmd := exec.CommandContext(ctx, "git", args...)
-	cmd.Dir = r.Root
+	cmd := hostexec.Git(ctx, r.Root, args...)
 	// git reads config from the environment; leaving it inherited is right, but
 	// stderr is not, because a hook owns stdout and must not leak onto it.
 	cmd.Stderr = io.Discard
