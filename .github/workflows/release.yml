@@ -33,7 +33,7 @@ env:
 
 jobs:
   version:
-    runs-on: [self-hosted, vulnesis-cf-small]
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       version: ${{ steps.version.outputs.VERSION }}
@@ -52,9 +52,7 @@ jobs:
   build-cross:
     # Linux + Windows targets are cross-compiled from ubuntu using zig cc.
     needs: version
-    # standard-4: on the standard-2 container (vulnesis-cf) the cross builds
-    # took 40 of their 45 minutes (v4.26.2, run 45341768693); 6 on the EC2 pool.
-    runs-on: [self-hosted, vulnesis-cf-large]
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
       contents: read
@@ -72,8 +70,7 @@ jobs:
             zig version
             exit 0
           fi
-          # Into the job's own temp dir, not /opt: the runner pools grant no
-          # general sudo, and a blind sudo dies on a password prompt.
+          # Into the job's own temp dir, which needs no sudo.
           ZIG_VER="0.13.0"
           curl -fsSL "https://ziglang.org/download/${ZIG_VER}/zig-linux-x86_64-${ZIG_VER}.tar.xz" -o "$RUNNER_TEMP/zig.tar.xz"
           tar -xJf "$RUNNER_TEMP/zig.tar.xz" -C "$RUNNER_TEMP"
@@ -82,9 +79,8 @@ jobs:
 
       - name: Build linux + windows binaries
         env:
-          # /tmp on the self-hosted pools is a 3.8 GB tmpfs; six CGO targets
-          # link past it and die with "no space left on device". runner.temp is
-          # on the root volume.
+          # Six CGO targets need more temp space than a small /tmp holds;
+          # runner.temp is on the root volume.
           GOTMPDIR: ${{ runner.temp }}
           # The feed signing public key pinned into vulnesis-sensor. A repository
           # variable, not a secret: it is public by design. Empty fails the build:
@@ -184,7 +180,7 @@ jobs:
 
   release:
     needs: [version, build-cross, build-darwin]
-    runs-on: [self-hosted, vulnesis-cf]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: write
@@ -343,7 +339,7 @@ jobs:
   canary:
     needs: [version, release, provenance]
     if: needs.release.outputs.newest == 'true'
-    runs-on: [self-hosted, vulnesis-cf-small]
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
@@ -394,7 +390,7 @@ jobs:
   move-major:
     needs: [version, release, canary]
     if: needs.release.outputs.newest == 'true'
-    runs-on: [self-hosted, vulnesis-cf-small]
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
@@ -455,7 +451,7 @@ jobs:
 
   test-go-install:
     needs: release
-    runs-on: [self-hosted, vulnesis-cf-large]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       # This job deliberately does not check out the repo — it proves the
@@ -498,7 +494,7 @@ jobs:
     needs: [release, canary]
     # An older release finishing after a newer one must not roll the flake back.
     if: needs.release.outputs.newest == 'true'
-    runs-on: [self-hosted, vulnesis-cf-small]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     # main takes changes only through a pull request (ruleset protect-main), so
     # the bump is a PR from this job's token, merged by auto-merge when it may.
@@ -562,7 +558,7 @@ jobs:
       ${{ !cancelled() && needs.release.result == 'success' && needs.provenance.result == 'success'
       && (needs.update-flake.result == 'success'
       || (needs.update-flake.result == 'skipped' && needs.release.outputs.newest != 'true')) }}
-    runs-on: [self-hosted, vulnesis-cf]
+    runs-on: ubuntu-latest
     # Room for the signature upload to wait out a spent REST quota.
     timeout-minutes: 90
     # id-token lets this job get an OIDC token from GitHub, which is the
