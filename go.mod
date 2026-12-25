@@ -32,7 +32,7 @@ require (
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.10
 	github.com/stretchr/testify v1.12.1
-	github.com/vulnesis/malscan-engine v0.10.1
+	github.com/vulnesis/malscan-engine v0.11.1
 	github.com/zalando/go-keyring v0.2.8
 	golang.org/x/net v0.64.0
 	golang.org/x/sync v0.25.0
