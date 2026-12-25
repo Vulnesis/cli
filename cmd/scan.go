@@ -1486,11 +1486,15 @@ func runLocalScan(
 		if chooseErr != nil {
 			return chooseErr
 		}
-		selected, selectErr := autofix.SelectManifests(batch.Plans, chosenManifest, scaAutofixOpts.Yes)
+		scanned := make([]string, 0, len(files))
+		for _, f := range files {
+			scanned = append(scanned, f.RelPath)
+		}
+		selected, selectErr := autofix.SelectManifests(batch.Plans, chosenManifest, rootPath, scanned)
 		if selectErr != nil {
 			return selectErr
 		}
-		selected = rewriteAutofixCommandsForPackageManagers(selected, files)
+		selected = planAutofixCommands(rootPath, selected, files)
 		selectedCounts := autofix.CountPlans(selected)
 		if dryRun {
 			rep.Complete("autofix dry run complete")
@@ -1518,7 +1522,8 @@ func runLocalScan(
 			}
 		} else {
 			fmt.Fprintln(progressStderr, "Applying SCA autofix plan...")
-			if err := autofix.Apply(rootPath, selected); err != nil {
+			var err error
+			if selected, err = autofix.Run(queryCtx, rootPath, selected, progressStderr); err != nil {
 				autofixReportPlans = selected
 				autofixReportCounts = selectedCounts
 				autofixReportErr = err
@@ -1533,66 +1538,59 @@ func runLocalScan(
 					postRiskAcceptedVEXToSnapshot(scaSnapshotUuid, scaPersistedFindings, skippedNoFix, enrichedVulns, selectedCounts, gitCtx, sysInfo, rootPath, allPackages, progressStderr)
 				}
 			} else {
-				batches := autofix.GroupBatches(rootPath, selected)
-				if err := autofix.RunInstall(queryCtx, batches, false, progressStderr); err != nil {
-					autofixReportPlans = selected
-					autofixReportCounts = selectedCounts
-					autofixReportErr = err
+				afterPackages, afterEnriched, confirmErr := scanAfterAutofix(files, localResults)
+				var resolvedFindings []*triage.TriageFinding
+				if confirmErr != nil {
+					// Don't claim resolutions we couldn't verify — leave
+					// resolvedFindings empty so nothing is marked fixed.
+					notice.Warnf(progressStderr, "autofix confirmation scan failed; not marking fixes as resolved: %v", confirmErr)
 				} else {
-					afterPackages, afterEnriched, confirmErr := scanAfterAutofix(files, localResults)
-					var resolvedFindings []*triage.TriageFinding
-					if confirmErr != nil {
-						// Don't claim resolutions we couldn't verify — leave
-						// resolvedFindings empty so nothing is marked fixed.
-						notice.Warnf(progressStderr, "autofix confirmation scan failed; not marking fixes as resolved: %v", confirmErr)
-					} else {
-						resolvedFindings = resolvedAutofixFindings(files, selected, allPackages, afterPackages, afterEnriched)
-					}
-					vexPath, vexErr := writeAutofixVEX(rootPath, resolvedFindings)
-					if vexErr != nil {
-						notice.Warnf(progressStderr, "could not write autofix VEX: %v", vexErr)
-					}
-					postAutofixVEXToSnapshot(scaSnapshotUuid, scaPersistedFindings, resolvedFindings, selected, selectedCounts, gitCtx, sysInfo, rootPath, allPackages, progressStderr)
-					rep.Complete("autofix applied")
-					printAutofixReport(outCfg.textOut(), selected, selectedCounts, resolvedFindings, nil)
-					for _, note := range lockNotes(files, selected, resolvedFindings) {
-						notice.Notef(progressStderr, "%s", note)
-					}
-					if vexPath != "" {
-						fmt.Fprintf(outCfg.textOut(), "  VEX: %s\n", vexPath)
-					}
-					fmt.Fprintln(os.Stderr, "Re-scanning to confirm SCA autofix results...")
-
-					// Same run, four deliberate differences. Copying opts rather
-					// than re-listing every field means a new option cannot be
-					// silently dropped from the confirmation pass.
-					confirmOpts := opts
-					// SCA-only: a dependency fix changes only SCA, so re-running
-					// SAST/secrets/containers/IaC just doubles the cost. NoSCA is
-					// left as-is so SCA re-runs and confirms the fixes.
-					confirmOpts.NoSASTRules = true
-					confirmOpts.NoSecrets = true
-					confirmOpts.NoContainers = true
-					confirmOpts.NoIAC = true
-					// Autofix already ran; this pass verifies it.
-					confirmOpts.DryRun = false
-					confirmOpts.SCAAutofix = false
-					confirmOpts.SCAAutofixOpts = autofix.Options{}
-					confirmOpts.AutofixResolved = resolvedFindings
-
-					return runLocalScan(
-						ctx,
-						confirmOpts,
-						outCfg,
-						// Its own activity, not the caller's. The outer run has not
-						// finished yet, and Complete/Fail are finish-once, so sharing a
-						// reporter would let this nested confirmation scan close the
-						// outer progress row early. This matches what the nested call
-						// did before the extraction, when it built its own
-						// display.Progress internally.
-						pipeline.NewTerminalReporter("Scan", 7, silent, noProgress),
-					)
+					resolvedFindings = resolvedAutofixFindings(files, selected, allPackages, afterPackages, afterEnriched)
 				}
+				vexPath, vexErr := writeAutofixVEX(rootPath, resolvedFindings)
+				if vexErr != nil {
+					notice.Warnf(progressStderr, "could not write autofix VEX: %v", vexErr)
+				}
+				postAutofixVEXToSnapshot(scaSnapshotUuid, scaPersistedFindings, resolvedFindings, selected, selectedCounts, gitCtx, sysInfo, rootPath, allPackages, progressStderr)
+				rep.Complete("autofix applied")
+				printAutofixReport(outCfg.textOut(), selected, selectedCounts, resolvedFindings, nil)
+				for _, note := range lockNotes(files, selected, resolvedFindings) {
+					notice.Notef(progressStderr, "%s", note)
+				}
+				if vexPath != "" {
+					fmt.Fprintf(outCfg.textOut(), "  VEX: %s\n", vexPath)
+				}
+				fmt.Fprintln(os.Stderr, "Re-scanning to confirm SCA autofix results...")
+
+				// Same run, four deliberate differences. Copying opts rather
+				// than re-listing every field means a new option cannot be
+				// silently dropped from the confirmation pass.
+				confirmOpts := opts
+				// SCA-only: a dependency fix changes only SCA, so re-running
+				// SAST/secrets/containers/IaC just doubles the cost. NoSCA is
+				// left as-is so SCA re-runs and confirms the fixes.
+				confirmOpts.NoSASTRules = true
+				confirmOpts.NoSecrets = true
+				confirmOpts.NoContainers = true
+				confirmOpts.NoIAC = true
+				// Autofix already ran; this pass verifies it.
+				confirmOpts.DryRun = false
+				confirmOpts.SCAAutofix = false
+				confirmOpts.SCAAutofixOpts = autofix.Options{}
+				confirmOpts.AutofixResolved = resolvedFindings
+
+				return runLocalScan(
+					ctx,
+					confirmOpts,
+					outCfg,
+					// Its own activity, not the caller's. The outer run has not
+					// finished yet, and Complete/Fail are finish-once, so sharing a
+					// reporter would let this nested confirmation scan close the
+					// outer progress row early. This matches what the nested call
+					// did before the extraction, when it built its own
+					// display.Progress internally.
+					pipeline.NewTerminalReporter("Scan", 7, silent, noProgress),
+				)
 			}
 		}
 	}
@@ -4369,7 +4367,7 @@ func addScanFlags(cmd *cobra.Command) {
 	cmd.Flags().Int("cooldown", 0, "Exit with code 1 when any dependency version was published within the last N days (0 = disabled). Versions with no known publish date are named, not failed. A quality gate saved for the organisation wins over this flag.")
 	cmd.Flags().Bool("sca-autofix", false, "Apply validated SCA fixes with the project package manager, then rescan to confirm (alias: --fix)")
 	cmd.Flags().String("sca-autofix-strategy", "stable", "SCA autofix target strategy: "+autofix.StrategyList()+" (alias: --fix-strategy)")
-	cmd.Flags().String("sca-autofix-manifest", "", "Restrict SCA autofix edits to one manifest file")
+	cmd.Flags().String("sca-autofix-manifest", "", "Restrict SCA autofix edits to one manifest file: its path below the scanned folder, or its name when only one file has it")
 	cmd.Flags().Bool("yes", false, "Non-interactive mode for SCA autofix: auto-pick safe defaults and never prompt")
 	cmd.Flags().Int("sca-autofix-max-major-bump", 0, "Refuse SCA autofix targets crossing more than N major versions (0 = stay on the current major, negative = no limit)")
 	cmd.Flags().Bool("dry-run", false, "Detect files and parse packages locally, check memory, then exit — zero API calls. With --sca-autofix it shows the fix plan, which needs the VDB: see 'vulnesis fix --help'")

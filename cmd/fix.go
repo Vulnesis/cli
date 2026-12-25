@@ -31,6 +31,10 @@ that the second scan confirms is recorded as OpenVEX in .vulnesis/vex-autofix.js
 "fixed" for the new version, "affected" for the one it replaced. Where a lock file
 stands, only the versions in it confirm a fix.
 
+Applying a fix runs the project's package manager, which can run code of the project
+(install scripts, for example). Use --dry-run for a project that you do not trust. When a
+step fails, the manifests and lock files are put back; installed packages may stay changed.
+
 This is the SCA pipeline with remediation enabled: the same discovery, the same
 VDB lookup, the same gates. "vulnesis scan --sca-autofix" and
 "vulnesis sca --sca-autofix" run it as part of a wider scan.
@@ -42,7 +46,7 @@ Examples:
   vulnesis fix --strategy safest          # the highest stable release Safe Harbour clears
   vulnesis fix --strategy latest          # the highest stable release, never a pre-release
   vulnesis fix --strategy rolling         # from the release day of the highest version (malware excluded), the closest to yours
-  vulnesis fix --manifest package.json    # restrict edits to one manifest
+  vulnesis fix --manifest web/package.json # restrict edits to one manifest
   vulnesis fix --max-major-bump 1         # refuse targets crossing >1 major version`,
 	Args: cobra.MaximumNArgs(1),
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
@@ -114,7 +118,7 @@ func init() {
 	}
 
 	fixCmd.Flags().String("strategy", "stable", "Fix target strategy: "+autofix.StrategyList())
-	fixCmd.Flags().String("manifest", "", "Restrict fixes to one manifest file")
+	fixCmd.Flags().String("manifest", "", "Restrict fixes to one manifest file: its path below the scanned folder, or its name when only one file has it")
 	fixCmd.Flags().Int("max-major-bump", 0, "Refuse fix targets crossing more than N major versions (0 = stay on the current major, negative = no limit)")
 	_ = fixCmd.RegisterFlagCompletionFunc("strategy", cobra.FixedCompletions(
 		autofix.ValidStrategies(), cobra.ShellCompDirectiveNoFileComp))

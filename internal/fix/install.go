@@ -39,6 +39,11 @@ func RunInstall(ctx context.Context, batches []FixBatch, dryRun bool, w io.Write
 		// install command (e.g. `go get m1@v m2@v … && go mod tidy`) so the
 		// expensive dependency re-resolution runs once, not once per fix.
 		if cmd, ok := batchInstallCommand(b); ok {
+			for i := range b.Plans {
+				if !b.Plans[i].Skipped {
+					b.Plans[i].Command = cmd // what the report says was used
+				}
+			}
 			if err := runInstallCommand(ctx, b.Dir, cmd, dryRun, w, seen); err != nil {
 				return fmt.Errorf("%s failed in %s: %w", cmd, b.Dir, err)
 			}
@@ -109,21 +114,27 @@ func batchHasNpmPlans(b FixBatch) bool {
 
 func applyNpmOverrides(b FixBatch) error {
 	path := filepath.Join(b.Dir, "package.json")
-	if _, err := os.Stat(path); err != nil {
+	data, err := os.ReadFile(path)
+	if err != nil {
 		return err
 	}
 	pm := ""
 	pins := map[string]string{}
-	for _, p := range b.Plans {
+	for i, p := range b.Plans {
 		if p.Skipped || !strings.EqualFold(p.Ecosystem, "npm") || p.PackageName == "" || p.TargetVer == "" {
 			continue
 		}
 		pins[p.PackageName] = p.TargetVer
+		b.Plans[i].Overridden, b.Plans[i].NotEdited = true, false
 		if pm == "" && p.PackageManager != "" {
 			pm = p.PackageManager
 		}
 	}
-	return applyPackageJSONOverrides(path, pm, pins)
+	next, err := npmOverrides(string(data), path, pm, pins)
+	if err != nil {
+		return err
+	}
+	return rewrite(path, []byte(next))
 }
 
 // runSteps runs the steps of command in dir, one after the other, until one fails.
@@ -147,6 +158,7 @@ func runProgram(ctx context.Context, dir string, args []string) error {
 	cmd.Dir = dir
 	cmd.Env = hostexec.Environ(dir)
 	cmd.WaitDelay = 10 * time.Second // a child that keeps the output open does not hold us
+	endWithChildren(cmd)
 	out, err := cmd.CombinedOutput()
 	if errors.Is(err, exec.ErrWaitDelay) {
 		err = nil // the program itself succeeded
@@ -154,10 +166,10 @@ func runProgram(ctx context.Context, dir string, args []string) error {
 	if err != nil {
 		msg := strings.TrimSpace(string(out))
 		if ctxErr := ctx.Err(); ctxErr != nil {
-			if msg != "" {
-				return fmt.Errorf("%w after %s: %s", ctxErr, installCommandTimeout, msg)
+			err = ctxErr
+			if errors.Is(ctxErr, context.DeadlineExceeded) {
+				err = fmt.Errorf("%w after %s", ctxErr, installCommandTimeout)
 			}
-			return fmt.Errorf("%w after %s", ctxErr, installCommandTimeout)
 		}
 		if msg != "" {
 			return fmt.Errorf("%w: %s", err, msg)

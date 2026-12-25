@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	manifest "github.com/Vulnesis/vdb-manifest"
 	"github.com/vulnesis/cli/internal/cdx"
 	"github.com/vulnesis/cli/internal/scan"
 	"github.com/vulnesis/cli/pkg/vdb"
@@ -94,6 +95,10 @@ type FixCandidate struct {
 	RejectedVersions []SafeVersionRejection // populated when SkipReason contains "no Safe-Harbour"
 	LatestAvailable  string                 // newest known version for context in the proof-of-work output
 
+	// What Run did, for the report.
+	NotEdited  bool // no manifest was changed for the plan: only the command ran
+	Overridden bool // an override was added to package.json after a peer conflict
+
 	notManifest bool // SourceFile is not a manifest a package manager installs from
 }
 
@@ -108,6 +113,18 @@ type FoundIn struct {
 // NotAManifest reports whether BuildPlans left the candidate manual because its
 // source file is not a package manifest (an SBOM, or no file at all).
 func (c FixCandidate) NotAManifest() bool { return c.notManifest }
+
+// byHand says why no command of ours can make the fix, or "".
+func (c FixCandidate) byHand() string {
+	file := filepath.Base(filepath.Clean(c.SourceFile))
+	if !manifest.HasWriter(file) {
+		return fmt.Sprintf("%s is not a file that fix can edit: set %s to %s by hand and install", file, c.PackageName, c.TargetVer)
+	}
+	if _, err := commandSteps(commandFor(c, c.TargetVer)); err != nil {
+		return fmt.Sprintf("fix has no install command for %s: set %s to %s by hand and install", c.Ecosystem, c.PackageName, c.TargetVer)
+	}
+	return ""
+}
 
 type FixBatch struct {
 	SourceFile string
@@ -174,9 +191,6 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 		// sibling manifest also collapses the duplicate (manifest + lockfile)
 		// candidates the scanner reports for the same dependency.
 		editFile := editableManifestFor(p.SourceFile, groups)
-		if opts.Manifest != "" && !sameManifest(opts.Manifest, editFile) {
-			continue
-		}
 		key := packagePlanKey(v.Ecosystem, v.PackageName, editFile)
 		fc := byFinding[key]
 		if fc == nil {
@@ -266,6 +280,18 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 		}
 		if why := fc.CommandProblem(); why != "" {
 			fc.Skipped, fc.SkipReason, fc.TargetVer = true, why, ""
+			if fc.IsDirect {
+				fc.Method = MethodDirectBump
+			} else {
+				counts.UnresolvedDeepChains++
+			}
+			out = append(out, *fc)
+			continue
+		}
+		if why := fc.byHand(); why != "" {
+			if !fc.Skipped {
+				fc.Skipped, fc.SkipReason = true, why
+			}
 			if fc.IsDirect {
 				fc.Method = MethodDirectBump
 			} else {
@@ -624,13 +650,6 @@ func remediationFallbackTarget(current string, versions []string, maxMajorBump i
 		what = strings.Join(open, ", ")
 	}
 	return target, TargetDecision{Note: fmt.Sprintf("partial fix: %s stays open (fixed in %s, beyond --max-major-bump %d)", what, strings.Join(needs, ", "), maxMajorBump)}
-}
-
-func sameManifest(want, got string) bool {
-	if want == got {
-		return true
-	}
-	return filepath.Clean(want) == filepath.Clean(got) || filepath.Base(want) == filepath.Base(got)
 }
 
 func nonEmpty(a, b string) string {

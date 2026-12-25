@@ -121,11 +121,16 @@ func printAutofixReport(w io.Writer, plans []autofix.FixCandidate, counts autofi
 			status, command = "Not finished", "planned"
 		} else if installed := confirmedVersions(plans[i], resolved); len(installed) > 0 {
 			status, target = "Fixed", autofix.Printable(strings.Join(installed, ", "))
+		} else if p.NotEdited {
+			status = "Command ran, not confirmed"
 		}
 		fmt.Fprintf(w, "  %s: %s %s -> %s  %s  %s\n",
 			status, p.PackageName, p.CurrentVer, target, p.Method, display.Muted(t, p.SourceFile))
 		if p.Command != "" {
 			fmt.Fprintf(w, "    %s: %s\n", command, p.Command)
+		}
+		if p.Overridden && err == nil {
+			fmt.Fprintf(w, "    added after a peer conflict: an override of %s to %s in package.json\n", p.PackageName, p.TargetVer)
 		}
 	}
 	printAutofixCounts(w, counts)
@@ -135,8 +140,8 @@ func printAutofixReport(w io.Writer, plans []autofix.FixCandidate, counts autofi
 	}
 	if err != nil {
 		fmt.Fprintln(w)
-		fmt.Fprintf(w, "  %s The autofix stopped before its end. Some manifests or lockfiles may have changed.\n", display.Bold(t, "IMPORTANT:"))
-		fmt.Fprintln(w, "  See what changed with git diff, before you commit or try again.")
+		fmt.Fprintf(w, "  %s The autofix stopped before its end. The error above says which files were put back.\n", display.Bold(t, "IMPORTANT:"))
+		fmt.Fprintln(w, "  Look at git diff before you commit or try again.")
 		fmt.Fprintln(w, display.Divider(t))
 		return
 	}
@@ -208,6 +213,12 @@ func hasActionableAutofixPlan(plans []autofix.FixCandidate) bool {
 	return false
 }
 
+// planAutofixCommands gives each plan its command and then skips those whose manifest edit
+// cannot be made. In this order: whether a package can be pinned depends on the command.
+func planAutofixCommands(root string, plans []autofix.FixCandidate, files []scan.DetectedFile) []autofix.FixCandidate {
+	return autofix.SkipUneditable(root, rewriteAutofixCommandsForPackageManagers(plans, files))
+}
+
 func rewriteAutofixCommandsForPackageManagers(plans []autofix.FixCandidate, files []scan.DetectedFile) []autofix.FixCandidate {
 	if len(plans) == 0 {
 		return plans
@@ -228,7 +239,14 @@ func rewriteAutofixCommandsForPackageManagers(plans []autofix.FixCandidate, file
 		}
 	}
 
-	pmByDir := packageManagersByDir(files)
+	// By ecosystem: a folder can hold a yarn.lock and a uv.lock.
+	pmByDir := map[string]map[string]string{}
+	for _, eco := range []string{"npm", "pypi"} {
+		pmByDir[eco] = packageManagersByDir(slices.DeleteFunc(slices.Clone(files), func(f scan.DetectedFile) bool {
+			base := filepath.Base(f.RelPath)
+			return scan.ManifestFiles[base].Ecosystem != eco && unreadLocks[base] != eco
+		}))
+	}
 	absByRel := map[string]string{}
 	for _, f := range files {
 		if f.Path != "" {
@@ -246,30 +264,40 @@ func rewriteAutofixCommandsForPackageManagers(plans []autofix.FixCandidate, file
 		if abs := absByRel[filepath.Clean(src)]; abs != "" && src != "" {
 			src = abs
 		}
-		// The same holds for a name or a version that no command can carry.
-		if out[i].NotAManifest() || out[i].CommandProblem() != "" || !autofix.IsInstallableManifest(src) {
+		// The same holds for a name or a version that no command can carry, and for a plan that
+		// BuildPlans left to the user without a command.
+		if out[i].Skipped && out[i].Command == "" || out[i].NotAManifest() || out[i].CommandProblem() != "" || !autofix.IsInstallableManifest(src) {
 			out[i].Command = ""
 			continue
 		}
 		eco := strings.ToLower(out[i].Ecosystem)
 		dir := filepath.Dir(filepath.Clean(out[i].SourceFile))
-		pm := pmByDir[dir]
+		pm := pmByDir[eco][dir]
+		if _, err := exec.LookPath(pm); pm != "" && err != nil {
+			// Another manager would write a second lock file.
+			if !out[i].Skipped {
+				out[i].Skipped = true
+				out[i].SkipReason = fmt.Sprintf("the lock file of this project belongs to %s, which was not found on PATH: install %s and try again", pm, pm)
+			}
+			out[i].Command = ""
+			continue
+		}
 		if pm == "" {
 			pm = defaultPackageManagerForEcosystem(eco)
 		}
-		// Prefer the lockfile-implied PM; if it is not installed, fall back to any
+		// No lock file names a manager. If the usual one is not installed, fall back to any
 		// installed resolver for the same ecosystem. If none is installed we
 		// cannot install/re-resolve, so mark the fix manual rather than emit a
 		// command that will fail.
-		fallback := pm != "" && !detected[pm]
+		fallback := pm != "" && pmByDir[eco][dir] == "" && !detected[pm]
 		if fallback {
 			if eco == "pypi" && pm == "pip" && hasPip3(out[i].SourceFile) {
 				pm = "pip3"
-			} else if alt := firstInstalledForEcosystem(eco, detectedByEcosystem); alt != "" {
+			} else if alt := firstInstalledForEcosystem(eco, detectedByEcosystem); alt != "" && (eco == "npm" || eco == "pypi") {
 				pm = alt
 			} else if requiresInstalledManager(eco) && !out[i].Skipped {
 				out[i].Skipped = true
-				out[i].SkipReason = fmt.Sprintf("no %s package manager detected on PATH to apply and re-resolve the fix", eco)
+				out[i].SkipReason = fmt.Sprintf("no %s package manager detected on PATH to apply and re-resolve the fix (looked for %s)", eco, pm)
 				continue
 			}
 		}
@@ -431,15 +459,22 @@ func packageManagersByDir(files []scan.DetectedFile) map[string]string {
 	// root's package manager, which a bare default of npm would contradict
 	// (npm install in a bun monorepo writes a second, competing lockfile).
 	for _, f := range files {
-		if filepath.Base(f.RelPath) != "package.json" || f.Path == "" {
+		dir, base := filepath.Dir(filepath.Clean(f.RelPath)), filepath.Base(f.RelPath)
+		if f.Path == "" || out[dir] != "" {
 			continue
 		}
-		dir := filepath.Dir(filepath.Clean(f.RelPath))
-		if out[dir] != "" {
+		if base == "pyproject.toml" && fileExists(filepath.Join(filepath.Dir(f.Path), "pdm.lock")) {
+			out[dir] = "pdm" // no scan reads this lock file
+		}
+		if base != "package.json" {
 			continue
 		}
-		if ws, ok := scan.FindNpmWorkspace(filepath.Dir(f.Path)); ok && ws.LockPath != "" {
-			out[dir] = npmManagerForLock(filepath.Base(ws.LockPath))
+		if ws, ok := scan.FindNpmWorkspace(filepath.Dir(f.Path)); ok {
+			if ws.LockPath != "" {
+				out[dir] = npmManagerForLock(filepath.Base(ws.LockPath))
+			} else if fileExists(filepath.Join(ws.RootDir, "bun.lockb")) {
+				out[dir] = "bun"
+			}
 		}
 	}
 	return out
