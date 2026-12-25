@@ -78,11 +78,13 @@ var NotReplayed = map[string]string{
 	"fresh-exploits": "mode", "fresh-advisories": "mode", "fresh-vulns": "mode",
 	"sca-autofix": "mode", "sca-autofix-strategy": "mode", "sca-autofix-manifest": "mode",
 	"sca-autofix-max-major-bump": "mode", "yes": "mode",
-	"disable-memory": "an explain run writes no memory anyway",
-	"no-aibom":       "an explain run skips the AIBOM pass",
-	"no-cbom":        "an explain run skips the CBOM pass",
-	"no-malscan":     "an explain run skips the malscan pass",
-	"no-upload":      "an explain run uploads nothing",
+	"disable-memory":                 "an explain run writes no memory anyway",
+	"no-aibom":                       "an explain run skips the AIBOM pass",
+	"no-cbom":                        "an explain run skips the CBOM pass",
+	"no-malscan":                     "an explain run skips the malscan pass",
+	"sarif-omit-ignored":             "an explain run skips the malscan pass",
+	"allow-repository-malware-rules": "an explain run skips the malscan pass",
+	"no-upload":                      "an explain run uploads nothing",
 }
 
 // ReplayArgs returns the flags the user set on cmd that a suggested command on

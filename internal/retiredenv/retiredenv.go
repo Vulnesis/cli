@@ -27,6 +27,7 @@ const (
 var settings = []string{
 	"API_KEY",
 	"API_TOKEN",
+	"ALLOW_REPOSITORY_MALWARE_RULES",
 	"API_URL",
 	"ARTIFACT_MANIFEST",
 	"BOM_AUTHORS",

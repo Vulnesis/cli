@@ -236,11 +236,11 @@ func TestClearedMalwareIsNeverFixed(t *testing.T) {
 		want                []string // in the VEX document; nil means that no document is written
 	}{
 		{"found", "", `{}`, []malscanFinding{docs}, nil},
-		{"ignored as a false positive", falsePositive, `{}`, []malscanFinding{docs}, []string{`"not_affected"`, "documentation host"}},
+		{"ignored as a false positive", falsePositive, `{}`, []malscanFinding{docs}, []string{`"not_affected"`, "documentation host", "file:a/METADATA"}},
 		{"ignored again", falsePositive, `{}`, []malscanFinding{docs}, nil},
 		{"the rule is gone", "", `{}`, []malscanFinding{docs}, []string{`"affected"`}},
 		{"risk accepted", accepted, `{}`, []malscanFinding{docs}, []string{`"affected"`, "risk_accepted", "test lab"}},
-		{"cleared by curation", "", `{"falsePositiveIocs":[{"type":"domain","value":"docs.example"}]}`, []malscanFinding{docs}, []string{`"not_affected"`, "curation"}},
+		{"cleared by curation", "", `{"falsePositiveIocs":[{"type":"domain","value":"docs.example"}]}`, []malscanFinding{docs}, []string{`"under_investigation"`, "curation", "file:a/METADATA"}},
 		{"the rule is gone again", "", `{}`, []malscanFinding{docs}, []string{`"affected"`}},
 		{"the package is gone", "", `{}`, nil, []string{`"fixed"`}},
 	} {

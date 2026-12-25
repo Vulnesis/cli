@@ -4561,6 +4561,8 @@ func init() {
 	rootCmd.AddCommand(scanCmd)
 
 	addScanFlags(scanCmd)
+	addSARIFOmitIgnoredFlag(scanCmd)
+	addRepositoryMalwareRulesFlag(scanCmd)
 	addSASTFlags(scanCmd)
 
 	// Feature selection (scan command only — specialized commands hard-code

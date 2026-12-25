@@ -70,7 +70,11 @@ var suppressAddCmd = &cobra.Command{
 A rule for malware has to name the finding: --rule with --value (the matched indicator), or the
 fingerprint of the finding. The scanner reports only the first matching line of a rule in a file,
 so when that line is ignored, a later line of the same rule in the same file is not shown. Read the
-whole file before you ignore a finding.`,
+whole file before you ignore a finding.
+
+A malware rule from this repository hides and names the finding, and the malware gate still fails. An
+organisation rule (--scope org) clears the gate. To let repository rules clear it, run the scan with
+--allow-repository-malware-rules or VULNESIS_ALLOW_REPOSITORY_MALWARE_RULES=true.`,
 	RunE: runSuppressAdd,
 }
 
@@ -233,6 +237,9 @@ func runSuppressAdd(cmd *cobra.Command, _ []string) error {
 		fmt.Printf("Suppression rule added (%s) to .vulnesis/memory.yaml and your organisation.\n", suppressAnchorLabel(rec))
 	} else {
 		fmt.Printf("Suppression rule added (%s) to .vulnesis/memory.yaml. Commit the file to apply it for everyone scanning this repository.\n", suppressAnchorLabel(rec))
+	}
+	if category == suppress.CategoryMalware && !shared {
+		fmt.Printf("A malware rule in the repository hides the finding but does not clear the malware gate, unless the scan is run with --%s or %s=true. --scope org saves it to your organisation.\n", repositoryMalwareRulesFlag, repositoryMalwareRulesEnv)
 	}
 	return nil
 }

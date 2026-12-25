@@ -53,7 +53,7 @@ func filterMalscanByCuration(res *malscanResult, set *curation.Set) int {
 	for _, f := range res.Findings {
 		if f.IOCType != "" && set.IOCFalsePositive(f.IOCType, f.IOCValue) {
 			dropped++
-			res.cleared = append(res.cleared, clearedMalscanFinding{f, "not_affected", curationReason, ignoredByCuration})
+			res.cleared = append(res.cleared, clearedMalscanFinding{f, "under_investigation", curationReason, ignoredByCuration, ""})
 			continue
 		}
 		finds = append(finds, f)

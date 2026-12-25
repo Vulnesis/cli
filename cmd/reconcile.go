@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
@@ -227,12 +228,24 @@ func writeOpenVEXFile(rootPath, fileName string, changes []memory.StateChange) (
 			Package:   sc.Package,
 			Ecosystem: sc.Ecosystem,
 		}
+		if fileName == toolVEXFile[memory.ToolMalscan] {
+			// The vulnerability is only a rule name, so the statement has to say which file or
+			// package it is about.
+			if locs := sc.Finding.Locations; len(locs) > 0 && locs[0].File != "" {
+				tf.ProductID = "file:" + (&url.URL{Path: filepath.ToSlash(locs[0].File)}).EscapedPath()
+			} else if tf.Package == "" {
+				tf.Package = sc.Finding.Package
+			}
+			if tf.Status == "not_affected" && tf.ProductID == "" && tf.Package == "" {
+				tf.Status = "under_investigation"
+			}
+		}
 		if (sc.NewStatus == "fixed" || (sc.Finding.Decision != nil && sc.Finding.Decision.Choice == choiceIgnored)) && sc.Comment != "" {
 			tf.ActionResponse = sc.Comment
 		}
 		findings = append(findings, tf)
 	}
-	sort.Slice(findings, func(i, j int) bool { return findings[i].CVEID < findings[j].CVEID })
+	sort.SliceStable(findings, func(i, j int) bool { return findings[i].CVEID < findings[j].CVEID })
 
 	tooling := vexFileTooling[fileName]
 	if tooling == "" {

@@ -167,6 +167,9 @@ func statementTimestamp(f *TriageFinding, generated string) string {
 // productID is the statement's product: a purl carrying the installed
 // version, so the statement names the exact release it was made about.
 func productID(f *TriageFinding) string {
+	if f.ProductID != "" {
+		return f.ProductID
+	}
 	if f.Package == "" {
 		return ""
 	}

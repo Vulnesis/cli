@@ -225,7 +225,13 @@ func filterSuppressedMalscanFindings(findings []malscanFinding, set *suppress.Se
 		m := suppress.Finding{
 			Category: suppress.CategoryMalware, RuleID: f.RuleID, Value: f.IOCValue, Fingerprint: f.Fingerprint, FilePath: f.File, Line: f.StartLine,
 		}
-		if r, ok := set.Match(m); ok {
+		// An organisation rule is preferred: it may clear the malware gate, one in the repository
+		// may not.
+		r, ok := set.MatchFrom(suppress.SourceRemote, m)
+		if !ok {
+			r, ok = set.Match(m)
+		}
+		if ok {
 			recordLocalSuppression(r, vdb.CliLocalSuppression{
 				Category: "malware", RuleID: f.RuleID, FilePath: f.File, Line: f.StartLine,
 			})
@@ -284,7 +290,8 @@ func warnUnnamedMalware(w io.Writer, findings []malscanFinding) {
 		return
 	}
 	fmt.Fprintf(w, "  %d malware finding(s) are not ignored: an ignore rule covers the file, line or rule, but does not name the finding.\n", len(findings))
-	fmt.Fprintln(w, "  If you have checked a finding, name it:")
+	fmt.Fprintln(w, "  If you have checked a finding, name it. A rule in this repository hides it, but does not clear the malware gate")
+	fmt.Fprintln(w, "  unless that is allowed where the scan runs; --scope org saves the rule to your organisation:")
 	for i, f := range findings {
 		if i == maxUnnamedShown {
 			fmt.Fprintf(w, "    … and %d more\n", len(findings)-i)
