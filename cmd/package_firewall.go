@@ -422,16 +422,32 @@ func upsertNetrc(path, machine, orgID, apiKey string, dryRun bool) (string, erro
 		return "", fmt.Errorf("failed to read %s: %w", path, err)
 	}
 
-	next := upsertNetrcMachine(existing, machine, orgID, apiKey)
+	current, old := dropOldNetrcEntries(existing)
+	next := upsertNetrcMachine(current, machine, orgID, apiKey)
+	backs := strings.TrimSpace(existing) != "" && existing != next
 	if dryRun {
 		if existing == next {
 			return "already configured", nil
 		}
-		return "would write netrc credentials", nil
+		would := "would write netrc credentials"
+		if len(old) > 0 {
+			would += ", remove the entry of " + strings.Join(old, ", ")
+		}
+		if backs {
+			would += " and keep a backup"
+		}
+		return would, nil
 	}
 
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		return "", fmt.Errorf("failed to create %s: %w", filepath.Dir(path), err)
+	}
+	backup := ""
+	if backs {
+		if err := managedfile.WriteBackup(path, existing); err != nil {
+			return "", fmt.Errorf("failed to back up %s: %w", path, err)
+		}
+		backup = " (the file as it was, with its keys, is in " + path + managedfile.BackupSuffix + ": delete it when you no longer need it)"
 	}
 	if err := os.WriteFile(path, []byte(next), 0600); err != nil {
 		return "", fmt.Errorf("failed to write %s: %w", path, err)
@@ -444,7 +460,10 @@ func upsertNetrc(path, machine, orgID, apiKey string, dryRun bool) (string, erro
 	if existing == next {
 		return "already configured", nil
 	}
-	return "wrote Basic auth credentials and secured permissions", nil
+	if len(old) > 0 {
+		return "wrote Basic auth credentials, secured permissions and removed the entry of " + strings.Join(old, ", ") + backup, nil
+	}
+	return "wrote Basic auth credentials and secured permissions" + backup, nil
 }
 
 func upsertNetrcMachine(existing, machine, orgID, apiKey string) string {
@@ -471,6 +490,15 @@ func removeNetrcMachine(existing, machine string) string {
 				if len(nextFields) > 0 && (nextFields[0] == "machine" || nextFields[0] == "default") {
 					i--
 					break
+				}
+				if len(nextFields) > 0 && nextFields[0] == "macdef" { // it ends at a blank line
+					for i < len(lines) && strings.TrimSpace(lines[i]) != "" {
+						i++
+					}
+					continue
+				}
+				if len(nextFields) > 0 && strings.HasPrefix(nextFields[0], "#") {
+					kept = append(kept, lines[i])
 				}
 				i++
 			}
@@ -1008,19 +1036,38 @@ func removeNetrcCredential(path, machine string, dryRun bool) (string, error) {
 	if next == existing {
 		return "not configured", nil
 	}
+	note := ""
+	for _, word := range []string{"account", "macdef"} {
+		if countWord(existing, word) > countWord(next, word) {
+			note += ", with the " + word + " that somebody added to its entry"
+		}
+	}
+	if backup := path + managedfile.BackupSuffix; fileExists(backup) {
+		note += "; an earlier copy, with its keys, stays in " + backup + ": delete it when you no longer need it"
+	}
 	if dryRun {
-		return "would remove netrc credential", nil
+		return "would remove netrc credential" + note, nil
 	}
 	if strings.TrimSpace(next) == "" {
 		if err := os.Remove(path); err != nil {
 			return "", err
 		}
-		return "removed netrc credential (file deleted)", nil
+		return "removed netrc credential (file deleted)" + note, nil
 	}
 	if err := os.WriteFile(path, []byte(next), 0600); err != nil {
 		return "", err
 	}
-	return "removed netrc credential", nil
+	return "removed netrc credential" + note, nil
+}
+
+func countWord(text, word string) int {
+	n := 0
+	for _, f := range strings.Fields(text) {
+		if f == word {
+			n++
+		}
+	}
+	return n
 }
 
 // configuredEcosystems lists ecosystems still pointing at the firewall that are

@@ -19,6 +19,7 @@ var retiredEnvAllowed = map[string]string{
 	"AGENTS.md":                     "says the prefix is not read",
 	"README.md":                     "tells users to rename",
 	"cmd/config_engine.go":          "refuses the prefix in valueFrom.env",
+	"cmd/old_settings.go":           "leaves the prefix to its own warning",
 	"retired_env_test.go":           "this test",
 	"pkg/auth/credentials_test.go":  "proves the old names do not sign in",
 	".github/workflows/release.yml": "the release signing secret, until it is copied to its new name",

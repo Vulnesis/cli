@@ -178,6 +178,7 @@ The CLI reads only `~/.vulnesis` and a project's `.vulnesis`. The `.vulnetix` di
 | `~/.vulnesis/config.json` | Global config. `migrations` records the one-time move of `~/.vulnetix` and `.vulnetix` to their Vulnesis names ([docs/state-directories.md](./docs/state-directories.md)) |
 | `VULNESIS_ORG_ID`, `VULNESIS_API_KEY`, `VULNESIS_API_TOKEN` | Credentials from the environment, read before any file |
 | `VULNESIS_NO_ANALYTICS`, `DO_NOT_TRACK` | Turn off anonymous usage analytics |
+| `VULNESIS_NO_SETTINGS_WARNING` | Turn off the daily warning about settings that still name an earlier address |
 | `VULNESIS_BRAND` | Which hosts the CLI talks to and links: `vulnesis` (default) or the retired `vulnetix`. See [Brand selection](#brand-selection) |
 | `VULNESIS_API_URL` | VDB API base for every request, e.g. a self-hosted deployment. See [API host](#api-host) |
 

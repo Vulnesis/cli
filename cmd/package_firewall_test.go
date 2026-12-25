@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/vulnesis/cli/internal/managedfile"
 	pfw "github.com/vulnesis/cli/pkg/packagefirewall"
 )
 
@@ -319,6 +320,30 @@ func TestRemoveNetrcCredential(t *testing.T) {
 	}
 	if _, err := os.Stat(solo); !os.IsNotExist(err) {
 		t.Fatal("expected netrc deleted")
+	}
+
+	// What somebody added to the entry goes with it, and an earlier copy stays: both are said.
+	writeFile(t, solo, "machine example.com\nlogin a\npassword b\naccount c\n\nmachine packages.vulnes.is\nlogin org\npassword key\naccount d\n")
+	writeFile(t, solo+managedfile.BackupSuffix, "machine packages.vulnes.is\nlogin org\npassword old\n")
+	for _, dry := range []bool{true, false} {
+		res, err := removeNetrcCredential(solo, "packages.vulnes.is", dry)
+		if err != nil || !strings.Contains(res, "with the account") || strings.Contains(res, "macdef") || !strings.Contains(res, solo+managedfile.BackupSuffix) {
+			t.Errorf("dry run %v: %q, %v", dry, res, err)
+		}
+	}
+	if got := readFile(t, solo); got != "machine example.com\nlogin a\npassword b\naccount c\n" {
+		t.Errorf("netrc after removal:\n%s", got)
+	}
+
+	// The dry run of a setup says that a backup is kept, and only when there is one.
+	for existing, want := range map[string]string{
+		"machine packages.vulnes.is\nlogin org\npassword old\n": "would write netrc credentials and keep a backup",
+		"\n": "would write netrc credentials",
+	} {
+		writeFile(t, solo, existing)
+		if res, err := upsertNetrc(solo, "packages.vulnes.is", "org", "key", true); err != nil || res != want {
+			t.Errorf("setup, dry run: %q, %v, want %q", res, err, want)
+		}
 	}
 
 	// Absent.
