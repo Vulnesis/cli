@@ -1,6 +1,8 @@
 package cmd
 
 import (
+	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -8,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/vulnesis/cli/internal/cdx"
 	autofix "github.com/vulnesis/cli/internal/fix"
 	"github.com/vulnesis/cli/internal/memory"
 	"github.com/vulnesis/cli/internal/scan"
@@ -23,10 +26,11 @@ func TestRecordAutofixMemoryEventsCreatesFixedRecord(t *testing.T) {
 		Ecosystem:    "npm",
 		InstalledVer: "4.17.20",
 		FixedVer:     "4.17.21",
-	}})
+	}}, nil)
 
 	rec := mem.Findings["CVE-2024-0001"]
 	assert.Equal(t, "fixed", rec.Status)
+	assert.Empty(t, rec.Justification, "a justification belongs to not_affected only")
 	assert.Equal(t, "lodash", rec.Package)
 	assert.Equal(t, "npm", rec.Ecosystem)
 	assert.Equal(t, memory.ToolSCA, rec.Tool)
@@ -36,6 +40,37 @@ func TestRecordAutofixMemoryEventsCreatesFixedRecord(t *testing.T) {
 	assert.Equal(t, "sca-autofix", rec.Versions.FixSource)
 	assert.Equal(t, "autofix-applied", rec.History[len(rec.History)-1].Event)
 	assert.Contains(t, rec.History[len(rec.History)-1].Detail, "lodash 4.17.20 -> 4.17.21")
+}
+
+// The version that was replaced stays affected; only the new one is fixed.
+func TestAutofixVEXNamesBothVersions(t *testing.T) {
+	plans := []autofix.FixCandidate{
+		{PackageName: "lodash", SourceFile: "package-lock.json", Ecosystem: "npm", CurrentVer: "4.17.20", TargetVer: "4.17.21", Found: []autofix.FoundIn{{CveID: "CVE-2024-0001", Version: "4.17.20"}}},
+		{PackageName: "still-there", SourceFile: "package-lock.json", Ecosystem: "npm", CurrentVer: "1.0.0", TargetVer: "1.0.1", Found: []autofix.FoundIn{{CveID: "CVE-2024-0002", Version: "1.0.0"}}},
+	}
+	after := []scan.EnrichedVuln{{}}
+	after[0].CveID, after[0].PackageName, after[0].Ecosystem = "CVE-2024-0002", "still-there", "npm"
+
+	path, err := writeAutofixVEX(t.TempDir(), resolvedAutofixFindings([]scan.DetectedFile{detected("", "package-lock.json")}, plans, npm("lodash 4.17.20", "still-there 1.0.0"), npm("lodash 4.17.21", "still-there 1.0.1"), after))
+	requireNoErr(t, err)
+	data, err := os.ReadFile(path)
+	requireNoErr(t, err)
+	var doc struct {
+		Statements []struct {
+			Status        string
+			Justification string
+			Products      []struct {
+				ID string `json:"@id"`
+			}
+		}
+	}
+	requireNoErr(t, json.Unmarshal(data, &doc))
+	got := map[string]string{}
+	for _, s := range doc.Statements {
+		assert.Empty(t, s.Justification)
+		got[s.Products[0].ID] = s.Status
+	}
+	assert.Equal(t, map[string]string{"pkg:npm/lodash@4.17.21": "fixed", "pkg:npm/lodash@4.17.20": "affected"}, got)
 }
 
 func TestRecordAutofixMemoryEventsDoesNotDuplicateHistory(t *testing.T) {
@@ -48,8 +83,8 @@ func TestRecordAutofixMemoryEventsDoesNotDuplicateHistory(t *testing.T) {
 		FixedVer:     "4.17.21",
 	}
 
-	recordAutofixMemoryEvents(mem, []*triage.TriageFinding{finding})
-	recordAutofixMemoryEvents(mem, []*triage.TriageFinding{finding})
+	recordAutofixMemoryEvents(mem, []*triage.TriageFinding{finding}, nil)
+	recordAutofixMemoryEvents(mem, []*triage.TriageFinding{finding}, nil)
 
 	rec := mem.Findings["CVE-2024-0001"]
 	var autofixEvents int
@@ -313,4 +348,315 @@ func TestRewriteAutofixCommandsMissingLockfileManagerFallsBackToPip(t *testing.T
 
 	assert.False(t, out[0].Skipped, out[0].SkipReason)
 	assert.Equal(t, "pip install .", out[0].Command)
+}
+
+func npm(packages ...string) []scan.ScopedPackage {
+	var out []scan.ScopedPackage
+	for _, p := range packages {
+		name, version, _ := strings.Cut(p, " ")
+		out = append(out, scan.ScopedPackage{Name: name, Version: version, Ecosystem: "npm", SourceFile: "package-lock.json"})
+	}
+	return out
+}
+
+// What an autofix claims: only pairs the first scan reported, and only a new version that
+// the second scan read.
+func TestResolvedAutofixFindings(t *testing.T) {
+	lock := []scan.DetectedFile{detected("", "package-lock.json")}
+	foo := autofix.FixCandidate{PackageName: "foo", SourceFile: "package-lock.json", Ecosystem: "npm", CurrentVer: "1.0.0", TargetVer: "2.0.1", CveIDs: []string{"CVE-1", "CVE-2"},
+		Found: []autofix.FoundIn{{CveID: "CVE-1", Version: "1.0.0"}, {CveID: "CVE-2", Version: "2.0.0"}}}
+	stillOpen := []scan.EnrichedVuln{{}}
+	stillOpen[0].CveID, stillOpen[0].PackageName, stillOpen[0].Ecosystem = "CVE-1", "foo", "npm"
+	ranged := npm("foo ^2.0.1")
+
+	cases := []struct {
+		name          string
+		before, after []scan.ScopedPackage
+		remaining     []scan.EnrichedVuln
+		want          []string
+	}{
+		{"both versions replaced", npm("foo 1.0.0", "foo 2.0.0"), npm("foo 2.0.1"), nil, []string{"CVE-1 1.0.0 > 2.0.1", "CVE-2 2.0.0 > 2.0.1"}},
+		{"another version than planned", npm("foo 1.0.0", "foo 2.0.0"), npm("foo 2.0.5"), nil, []string{"CVE-1 1.0.0 > 2.0.5", "CVE-2 2.0.0 > 2.0.5"}},
+		{"one version is still there", npm("foo 1.0.0", "foo 2.0.0"), npm("foo 1.0.0", "foo 2.0.1"), nil, []string{"CVE-2 2.0.0 > 2.0.1"}},
+		{"one advisory is still reported", npm("foo 1.0.0", "foo 2.0.0"), npm("foo 2.0.1"), stillOpen, []string{"CVE-2 2.0.0 > 2.0.1"}},
+		{"the package was not read", npm("foo 1.0.0", "foo 2.0.0"), npm("bar 1.0.0"), nil, nil},
+		{"only a range was read", npm("foo 1.0.0", "foo 2.0.0"), ranged, nil, nil},
+		{"an untouched version beside it", npm("foo 1.0.0", "foo 2.0.0", "foo 3.0.0"), npm("foo 3.0.0"), nil, nil},
+		{"the target was there before", npm("foo 1.0.0", "foo 2.0.0", "foo 2.0.1"), npm("foo 2.0.1"), nil, []string{"CVE-1 1.0.0 > 2.0.1", "CVE-2 2.0.0 > 2.0.1"}},
+	}
+	for _, tc := range cases {
+		var got []string
+		findings := resolvedAutofixFindings(lock, []autofix.FixCandidate{foo}, tc.before, tc.after, tc.remaining)
+		for _, f := range findings {
+			got = append(got, f.CVEID+" "+f.InstalledVer+" > "+f.FixedVer)
+		}
+		assert.Equal(t, tc.want, got, tc.name)
+		for _, row := range autofixRows(nil, findings, nil, autofix.ProofCounts{}) {
+			assert.Empty(t, row.FixedVersion, tc.name)
+			assert.Empty(t, row.MemoryVexJustification, tc.name)
+			assert.Equal(t, "fixed", row.MemoryVexStatus, tc.name)
+		}
+	}
+}
+
+// detected is a dependency file as the scan finds it; root is "" when it is not on disk.
+func detected(root, rel string) scan.DetectedFile {
+	info := scan.ManifestFiles[filepath.Base(rel)]
+	f := scan.DetectedFile{RelPath: rel, ManifestInfo: &info, Supported: true}
+	if root != "" {
+		f.Path = filepath.Join(root, rel)
+	}
+	return f
+}
+
+// An autofix edits the manifest, so with a lock file only that one proves a fix, and only the
+// files that are installed together count for a plan.
+func TestAutofixTakesTheLockFileAsProof(t *testing.T) {
+	const manifest, member, lock = `{"dependencies":{"foo":"1.0.1"}}`, `{"name":"a","dependencies":{"foo":"1.0.1"}}`, `{}`
+	pkg := func(file, version, spec string) scan.ScopedPackage {
+		return scan.ScopedPackage{Name: "foo", Ecosystem: "npm", Version: version, VersionSpec: spec, SourceFile: file}
+	}
+	for name, c := range map[string]struct {
+		disk    map[string]string
+		scanned []string // what the first scan found
+		plan    string
+		after   []scan.ScopedPackage
+		want    string
+	}{
+		"the lock has it":          {map[string]string{"package.json": manifest, "package-lock.json": lock}, []string{"package.json", "package-lock.json"}, "package.json", []scan.ScopedPackage{pkg("package.json", "1.0.1", "1.0.1"), pkg("package-lock.json", "1.0.1", "")}, "1.0.1"},
+		"only our own edit":        {map[string]string{"package.json": manifest, "package-lock.json": lock}, []string{"package.json", "package-lock.json"}, "package.json", []scan.ScopedPackage{pkg("package.json", "1.0.1", "1.0.1")}, ""},
+		"the lock is still old":    {map[string]string{"package.json": manifest, "package-lock.json": lock}, []string{"package.json", "package-lock.json"}, "package.json", []scan.ScopedPackage{pkg("package.json", "1.0.1", "1.0.1"), pkg("package-lock.json", "1.0.0", "")}, ""},
+		"the install wrote a lock": {map[string]string{"package.json": manifest, "package-lock.json": lock}, []string{"package.json"}, "package.json", []scan.ScopedPackage{pkg("package.json", "1.0.1", "1.0.1")}, ""},
+		"a lock nobody can read":   {map[string]string{"package.json": manifest, "bun.lockb": "x"}, []string{"package.json", "bun.lockb"}, "package.json", []scan.ScopedPackage{pkg("package.json", "1.0.1", "1.0.1")}, ""},
+		"no lock, one version":     {map[string]string{"package.json": manifest}, []string{"package.json"}, "package.json", []scan.ScopedPackage{pkg("package.json", "1.0.1", "1.0.1")}, "1.0.1"},
+		"no lock, 1.x":             {map[string]string{"package.json": manifest}, []string{"package.json"}, "package.json", []scan.ScopedPackage{pkg("package.json", "1.x", "1.x")}, ""},
+		"no lock, 1.0.*":           {map[string]string{"package.json": manifest}, []string{"package.json"}, "package.json", []scan.ScopedPackage{pkg("package.json", "1.0.*", "1.0.*")}, ""},
+		"no lock, 1.1":             {map[string]string{"package.json": manifest}, []string{"package.json"}, "package.json", []scan.ScopedPackage{pkg("package.json", "1.1", "1.1")}, ""},
+		"another project has it":   {map[string]string{"a/package-lock.json": lock, "b/package-lock.json": lock}, []string{"a/package-lock.json", "b/package-lock.json"}, "a/package-lock.json", []scan.ScopedPackage{pkg("b/package-lock.json", "1.0.1", "")}, ""},
+		"another project is old":   {map[string]string{"a/package-lock.json": lock, "b/package-lock.json": lock}, []string{"a/package-lock.json", "b/package-lock.json"}, "a/package-lock.json", []scan.ScopedPackage{pkg("a/package-lock.json", "1.0.1", ""), pkg("b/package-lock.json", "1.0.0", "")}, "1.0.1"},
+		"member of a workspace":    {map[string]string{"package.json": `{"workspaces":["packages/*"]}`, "package-lock.json": lock, "packages/a/package.json": member}, []string{"package.json", "package-lock.json", "packages/a/package.json"}, "packages/a/package.json", []scan.ScopedPackage{pkg("packages/a/package.json", "1.0.1", "1.0.1"), pkg("package-lock.json", "1.0.1", "")}, "1.0.1"},
+		"member, only our edit":    {map[string]string{"package.json": `{"workspaces":["packages/*"]}`, "package-lock.json": lock, "packages/a/package.json": member}, []string{"package.json", "package-lock.json", "packages/a/package.json"}, "packages/a/package.json", []scan.ScopedPackage{pkg("packages/a/package.json", "1.0.1", "1.0.1")}, ""},
+	} {
+		root := t.TempDir()
+		for rel, text := range c.disk {
+			requireNoErr(t, os.MkdirAll(filepath.Dir(filepath.Join(root, rel)), 0o755))
+			requireNoErr(t, os.WriteFile(filepath.Join(root, rel), []byte(text), 0o600))
+		}
+		var files []scan.DetectedFile
+		for _, rel := range c.scanned {
+			files = append(files, detected(root, rel))
+		}
+		plan := autofix.FixCandidate{PackageName: "foo", Ecosystem: "npm", SourceFile: c.plan, CurrentVer: "1.0.0", TargetVer: "1.0.1", Found: []autofix.FoundIn{{CveID: "CVE-1", Version: "1.0.0"}}}
+		got := ""
+		for _, f := range resolvedAutofixFindings(files, []autofix.FixCandidate{plan}, []scan.ScopedPackage{pkg(c.plan, "1.0.0", "")}, c.after, nil) {
+			got += f.FixedVer
+		}
+		assert.Equal(t, c.want, got, name)
+	}
+}
+
+// A member that is scanned by itself is installed by the lock file of its root.
+func TestAutofixFindsTheLockFileOfTheRoot(t *testing.T) {
+	const uvLock = "version = 1\n[[package]]\nname = \"foo\"\nversion = \"1.0.0\"\n"
+	for name, c := range map[string]struct {
+		disk    map[string]string
+		from    string   // where the scan starts
+		scanned []string // relative to it
+		plan    string
+		eco     string
+		lockHas string // the version read from the root lock file, when it is scanned
+		want    string
+	}{
+		"npm member alone":          {map[string]string{"package.json": `{"workspaces":["packages/*"]}`, "package-lock.json": `{}`, "packages/a/package.json": `{}`}, "packages/a", []string{"package.json"}, "package.json", "npm", "", ""},
+		"npm root lock left out":    {map[string]string{"package.json": `{"workspaces":["packages/*"]}`, "package-lock.json": `{}`, "packages/a/package.json": `{}`}, "", []string{"packages/a/package.json"}, "packages/a/package.json", "npm", "", ""},
+		"npm project of its own":    {map[string]string{"package.json": `{}`, "package-lock.json": `{}`, "tools/package.json": `{}`}, "tools", []string{"package.json"}, "package.json", "npm", "", "1.0.1"},
+		"uv member alone":           {map[string]string{".git/HEAD": "", "uv.lock": uvLock, "libs/a/pyproject.toml": ""}, "libs/a", []string{"pyproject.toml"}, "pyproject.toml", "pypi", "", ""},
+		"uv member, old root lock":  {map[string]string{".git/HEAD": "", "uv.lock": uvLock, "libs/a/pyproject.toml": ""}, "", []string{"uv.lock", "libs/a/pyproject.toml"}, "libs/a/pyproject.toml", "pypi", "1.0.0", ""},
+		"uv member, new root lock":  {map[string]string{".git/HEAD": "", "uv.lock": uvLock, "libs/a/pyproject.toml": ""}, "", []string{"uv.lock", "libs/a/pyproject.toml"}, "libs/a/pyproject.toml", "pypi", "1.0.1", "1.0.1"},
+		"a lock above the repo":     {map[string]string{"uv.lock": uvLock, "repo/.git/HEAD": "", "repo/pyproject.toml": ""}, "repo", []string{"pyproject.toml"}, "pyproject.toml", "pypi", "", "1.0.1"},
+		"requirements under a lock": {map[string]string{".git/HEAD": "", "uv.lock": uvLock, "docs/requirements.txt": ""}, "", []string{"docs/requirements.txt"}, "docs/requirements.txt", "pypi", "", "1.0.1"},
+		"pdm project":               {map[string]string{"pyproject.toml": "", "pdm.lock": ""}, "", []string{"pyproject.toml"}, "pyproject.toml", "pypi", "", ""},
+		"pdm member alone":          {map[string]string{".git/HEAD": "", "pdm.lock": "", "libs/a/pyproject.toml": ""}, "libs/a", []string{"pyproject.toml"}, "pyproject.toml", "pypi", "", ""},
+		"uv lock beside pdm lock":   {map[string]string{"pyproject.toml": "", "uv.lock": uvLock, "pdm.lock": ""}, "", []string{"uv.lock", "pyproject.toml"}, "pyproject.toml", "pypi", "1.0.1", ""},
+		"uv lock beside a broken":   {map[string]string{"pyproject.toml": "", "uv.lock": uvLock, "poetry.lock": "<<<<<<<"}, "", []string{"uv.lock", "poetry.lock", "pyproject.toml"}, "pyproject.toml", "pypi", "1.0.1", ""},
+		"second root lock left out": {map[string]string{".git/HEAD": "", "uv.lock": uvLock, "poetry.lock": "", "libs/a/pyproject.toml": ""}, "", []string{"uv.lock", "libs/a/pyproject.toml"}, "libs/a/pyproject.toml", "pypi", "1.0.1", ""},
+		"a folder without Git":      {map[string]string{"uv.lock": uvLock, "a/b/pyproject.toml": ""}, "a/b", []string{"pyproject.toml"}, "pyproject.toml", "pypi", "", ""},
+		"a submodule":               {map[string]string{".git/HEAD": "", "uv.lock": uvLock, "sub/.git": "gitdir: ../.git/modules/sub", "sub/pyproject.toml": ""}, "sub", []string{"pyproject.toml"}, "pyproject.toml", "pypi", "", ""},
+		"npm submodule member":      {map[string]string{".git/HEAD": "", "package.json": `{"workspaces":["sub"]}`, "package-lock.json": `{}`, "sub/.git": "gitdir: ../.git/modules/sub", "sub/package.json": `{}`}, "sub", []string{"package.json"}, "package.json", "npm", "", ""},
+		"go module":                 {map[string]string{"go.mod": "module x\nrequire foo v1.0.1\n"}, "", []string{"go.mod"}, "go.mod", "golang", "", "1.0.1"},
+		"go replace":                {map[string]string{"go.mod": "module x\nrequire foo v1.0.1\nreplace foo => ../foo\n"}, "", []string{"go.mod"}, "go.mod", "golang", "", ""},
+		"go replace block":          {map[string]string{"go.mod": "module x\nreplace (\n\tbar => ../bar // foo\n\tfoo v1.0.1 => foo v1.0.0\n)\n"}, "", []string{"go.mod"}, "go.mod", "golang", "", ""},
+		"go replaces another":       {map[string]string{"go.mod": "module x\nreplace(\n\tbar => foo v1.0.0\n)\nrequire foo v1.0.1\n"}, "", []string{"go.mod"}, "go.mod", "golang", "", "1.0.1"},
+		"go workspace replace":      {map[string]string{".git/HEAD": "", "go.work": "use ./a\nreplace foo => ./foo\n", "a/go.mod": "module x\n"}, "a", []string{"go.mod"}, "go.mod", "golang", "", ""},
+		"go workspace elsewhere":    {map[string]string{"go.work": "replace foo => ./foo\n", "a/.git/HEAD": "", "a/go.mod": "module x\n"}, "a", []string{"go.mod"}, "go.mod", "golang", "", "1.0.1"},
+		"cargo member alone":        {map[string]string{".git/HEAD": "", "Cargo.lock": "", "crates/a/Cargo.toml": ""}, "crates/a", []string{"Cargo.toml"}, "Cargo.toml", "cargo", "", ""},
+	} {
+		root := t.TempDir()
+		for rel, text := range c.disk {
+			requireNoErr(t, os.MkdirAll(filepath.Dir(filepath.Join(root, rel)), 0o755))
+			requireNoErr(t, os.WriteFile(filepath.Join(root, rel), []byte(text), 0o600))
+		}
+		var files []scan.DetectedFile
+		for _, rel := range c.scanned {
+			files = append(files, detected(filepath.Join(root, c.from), rel))
+		}
+		pkg := func(file, version, spec string) scan.ScopedPackage {
+			return scan.ScopedPackage{Name: "foo", Ecosystem: c.eco, Version: version, VersionSpec: spec, SourceFile: file}
+		}
+		exact := map[string]string{"npm": "1.0.1", "pypi": "==1.0.1", "cargo": "=1.0.1", "golang": "v1.0.1"}[c.eco]
+		after := []scan.ScopedPackage{pkg(c.plan, "1.0.1", exact)}
+		if c.lockHas != "" {
+			after = append(after, pkg("uv.lock", c.lockHas, ""))
+		}
+		plan := autofix.FixCandidate{PackageName: "foo", Ecosystem: c.eco, SourceFile: c.plan, CurrentVer: "1.0.0", TargetVer: "1.0.1", Found: []autofix.FoundIn{{CveID: "CVE-1", Version: "1.0.0"}}}
+		got := ""
+		for _, f := range resolvedAutofixFindings(files, []autofix.FixCandidate{plan}, []scan.ScopedPackage{pkg(c.plan, "1.0.0", "")}, after, nil) {
+			got += f.FixedVer
+		}
+		assert.Equal(t, c.want, got, name)
+	}
+}
+
+// A plan that stays unconfirmed because of a lock file above says where to scan.
+func TestLockNotes(t *testing.T) {
+	root := t.TempDir()
+	for rel, text := range map[string]string{".git/HEAD": "", "uv.lock": "", "libs/a/pyproject.toml": "", "own/pyproject.toml": "", "own/uv.lock": ""} {
+		requireNoErr(t, os.MkdirAll(filepath.Dir(filepath.Join(root, rel)), 0o755))
+		requireNoErr(t, os.WriteFile(filepath.Join(root, rel), []byte(text), 0o600))
+	}
+	plan := []autofix.FixCandidate{{PackageName: "foo", Ecosystem: "pypi", SourceFile: "pyproject.toml", TargetVer: "1.0.1", Found: []autofix.FoundIn{{CveID: "CVE-1", Version: "1.0.0"}}}}
+	member := []scan.DetectedFile{detected(filepath.Join(root, "libs/a"), "pyproject.toml")}
+	notes := lockNotes(member, plan, nil)
+	if assert.Len(t, notes, 1) {
+		assert.Contains(t, notes[0], root+". Scan that folder")
+	}
+	assert.Empty(t, lockNotes([]scan.DetectedFile{detected(filepath.Join(root, "own"), "pyproject.toml")}, plan, nil))
+	done := []*triage.TriageFinding{{CVEID: "CVE-1", Package: "foo", Ecosystem: "pypi", InstalledVer: "1.0.0", FixedVer: "1.0.1"}}
+	assert.Empty(t, lockNotes(member, plan, done))
+}
+
+// The lock file that the install wrote is read, and so is an SPDX file.
+func TestScanAfterAutofixReadsEveryFile(t *testing.T) {
+	root := t.TempDir()
+	write := func(name, text string) {
+		requireNoErr(t, os.WriteFile(filepath.Join(root, name), []byte(text), 0o600))
+	}
+	write("package.json", `{"dependencies":{"foo":"^1.0.0"}}`)
+	write("package-lock.json", `{"lockfileVersion":3,"packages":{"":{"dependencies":{"foo":"^1.0.0"}},"node_modules/foo":{"version":"1.0.7"}}}`)
+	write("app.spdx.json", `{"spdxVersion":"SPDX-2.3","SPDXID":"SPDXRef-DOCUMENT","name":"app","packages":[{"SPDXID":"SPDXRef-a","name":"bar","versionInfo":"3.0.0","externalRefs":[{"referenceCategory":"PACKAGE-MANAGER","referenceType":"purl","referenceLocator":"pkg:npm/bar@3.0.0"}]}]}`)
+	files := []scan.DetectedFile{detected(root, "package.json"), {Path: filepath.Join(root, "app.spdx.json"), RelPath: "app.spdx.json", FileType: scan.FileTypeSPDX, Supported: true}}
+	packages, err := packagesAfterAutofix(withNewLocks(files), nil)
+	requireNoErr(t, err)
+	read := map[string]bool{}
+	for _, p := range packages {
+		read[p.Name+"@"+p.Version] = true
+	}
+	assert.True(t, read["foo@1.0.7"], "the new lock file: %v", read)
+	assert.True(t, read["bar@3.0.0"], "the SPDX file: %v", read)
+}
+
+// A plan covers both versions of a package; each advisory keeps the one it was reported for.
+func TestPlanKeepsTheVersionOfEachAdvisory(t *testing.T) {
+	vuln := func(id, version string) (v scan.EnrichedVuln) {
+		v.CveID, v.PackageName, v.PackageVer, v.Ecosystem, v.SourceFile = id, "foo", version, "npm", "package-lock.json"
+		return v
+	}
+	packages := npm("foo 1.0.0", "foo 2.0.0")
+	for i := range packages {
+		packages[i].SourceFile = "package-lock.json"
+	}
+	batch := autofix.BuildPlans([]scan.EnrichedVuln{vuln("CVE-1", "1.0.0"), vuln("CVE-2", "2.0.0"), vuln("CVE-2", "2.0.0")}, packages, nil, nil, autofix.Options{})
+	if len(batch.Plans) != 1 {
+		t.Fatalf("plans = %+v", batch.Plans)
+	}
+	assert.Equal(t, []autofix.FoundIn{{CveID: "CVE-1", Version: "1.0.0"}, {CveID: "CVE-2", Version: "2.0.0"}}, batch.Plans[0].Found)
+}
+
+// A manifest that cannot be read after the upgrade proves nothing, so it is an error.
+func TestScanAfterAutofixRefusesAnUnreadableFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "package.json")
+	requireNoErr(t, os.WriteFile(path, []byte(`{"dependencies": {`), 0o600))
+	files := []scan.DetectedFile{{Path: path, RelPath: "package.json", Supported: true, ManifestInfo: &scan.ManifestInfo{Type: "package.json", Ecosystem: "npm"}}}
+	_, _, err := scanAfterAutofix(files, []cdx.LocalScanResult{{File: files[0]}})
+	if err == nil || !strings.Contains(err.Error(), "package.json") {
+		t.Errorf("err = %v, want one that names the file", err)
+	}
+	// A broken test fixture, which the first scan could not read either.
+	if _, err := packagesAfterAutofix(files, nil); err != nil {
+		t.Errorf("a file that was never read: %v", err)
+	}
+}
+
+// The report says "Fixed" only for what the second scan confirmed.
+func TestAutofixReportSaysWhatWasConfirmed(t *testing.T) {
+	plan := autofix.FixCandidate{PackageName: "foo", Ecosystem: "npm", CurrentVer: "1.0.0", TargetVer: "1.0.1", Command: "npm install",
+		Found: []autofix.FoundIn{{CveID: "CVE-1", Version: "1.0.0"}, {CveID: "CVE-2", Version: "1.0.0"}}}
+	confirmed := func(id string) *triage.TriageFinding {
+		return &triage.TriageFinding{CVEID: id, Package: "foo", Ecosystem: "npm", InstalledVer: "1.0.0", FixedVer: "1.0.2"}
+	}
+	other := confirmed("CVE-2")
+	other.Package = "bar"
+	skipped := autofix.FixCandidate{PackageName: "foo", CurrentVer: "1.0.0", Skipped: true, SkipReason: "no safe version"}
+	for name, c := range map[string]struct {
+		plan     autofix.FixCandidate
+		resolved []*triage.TriageFinding
+		err      error
+		want     []string
+		not      []string
+	}{
+		"all confirmed":          {plan, []*triage.TriageFinding{confirmed("CVE-1"), confirmed("CVE-2")}, nil, []string{"Fixed: foo 1.0.0 -> 1.0.2 ", "Commit manifest"}, []string{"not confirmed"}},
+		"some confirmed":         {plan, []*triage.TriageFinding{confirmed("CVE-1")}, nil, []string{"Applied, not confirmed: foo 1.0.0 -> 1.0.1 "}, []string{"Fixed:"}},
+		"one in another package": {plan, []*triage.TriageFinding{confirmed("CVE-1"), other}, nil, []string{"Applied, not confirmed: foo"}, []string{"Fixed:"}},
+		"none confirmed":         {plan, nil, nil, []string{"Applied, not confirmed: foo", "Commit manifest"}, []string{"Fixed:"}},
+		"stopped":                {plan, nil, errors.New("npm failed"), []string{"Not finished: foo", "may have changed", "git diff"}, []string{"Fixed:", "Commit manifest", "used:"}},
+		"nothing to apply":       {skipped, nil, nil, []string{"Not fixed: foo"}, []string{"Commit manifest", "Fixed:"}},
+	} {
+		var b strings.Builder
+		printAutofixReport(&b, []autofix.FixCandidate{c.plan}, autofix.ProofCounts{}, c.resolved, c.err)
+		for _, s := range c.want {
+			assert.Contains(t, b.String(), s, name)
+		}
+		for _, s := range c.not {
+			assert.NotContains(t, b.String(), s, name)
+		}
+	}
+}
+
+// With JSON on stdout, the text of an autofix must not come before it.
+func TestTextStaysOutOfJSONOutput(t *testing.T) {
+	for _, format := range []string{"json-cyclonedx", "json-report", "json-sarif"} {
+		cfg, err := parseOutputFlags([]string{format})
+		requireNoErr(t, err)
+		assert.Same(t, os.Stderr, cfg.textOut(), format)
+	}
+	cfg, err := parseOutputFlags(nil)
+	requireNoErr(t, err)
+	assert.Same(t, os.Stdout, cfg.textOut())
+}
+
+// The memory has one record for a vulnerability, so it stays open while any package has it.
+func TestAutofixMemoryKeepsAVulnerabilityOpen(t *testing.T) {
+	mem := &memory.Memory{Findings: map[string]memory.FindingRecord{"CVE-1": {Package: "bar", Status: "under_investigation"}}}
+	fixed := []*triage.TriageFinding{{CVEID: "CVE-1", Package: "foo", Ecosystem: "npm", InstalledVer: "1.0.0", FixedVer: "1.0.1"}}
+	open := make([]scan.EnrichedVuln, 1)
+	open[0].CveID, open[0].PackageName = "CVE-1", "bar"
+
+	recordAutofixMemoryEvents(mem, fixed, open)
+	rec := mem.Findings["CVE-1"]
+	assert.Equal(t, "under_investigation", rec.Status)
+	assert.Empty(t, rec.ActionResponse)
+	assert.Len(t, rec.History, 1)
+
+	recordAutofixMemoryEvents(mem, fixed, nil)
+	rec = mem.Findings["CVE-1"]
+	assert.Equal(t, "fixed", rec.Status)
+	assert.Len(t, rec.History, 1)
+
+	// A judgement that somebody made is not replaced.
+	mem.Findings["CVE-1"] = memory.FindingRecord{Package: "foo", Status: "not_affected", Justification: "vulnerable_code_not_present"}
+	recordAutofixMemoryEvents(mem, fixed, nil)
+	rec = mem.Findings["CVE-1"]
+	assert.Equal(t, "not_affected", rec.Status)
+	assert.Equal(t, "vulnerable_code_not_present", rec.Justification)
+	assert.Len(t, rec.History, 1)
 }

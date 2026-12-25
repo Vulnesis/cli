@@ -131,6 +131,14 @@ type outputConfig struct {
 	prettyOnly bool   // true when no stdout format → emit pretty output
 }
 
+// textOut is where text for a person goes: to stderr when stdout is a JSON document.
+func (c *outputConfig) textOut() io.Writer {
+	if c != nil && c.stdoutFmt != "" {
+		return os.Stderr
+	}
+	return os.Stdout
+}
+
 // parseOutputFlags classifies each --output value.
 func parseOutputFlags(args []string) (*outputConfig, error) {
 	cfg := &outputConfig{}
@@ -1486,7 +1494,8 @@ func runLocalScan(
 		selectedCounts := autofix.CountPlans(selected)
 		if dryRun {
 			rep.Complete("autofix dry run complete")
-			printAutofixProposal(selected, selectedCounts)
+			// A dry run writes no JSON document that the text could spoil.
+			printAutofixProposal(os.Stdout, selected, selectedCounts)
 			return nil
 		}
 		if len(selected) == 0 {
@@ -1530,14 +1539,14 @@ func runLocalScan(
 					autofixReportCounts = selectedCounts
 					autofixReportErr = err
 				} else {
-					afterEnriched, confirmErr := scanAfterAutofix(files)
+					afterPackages, afterEnriched, confirmErr := scanAfterAutofix(files, localResults)
 					var resolvedFindings []*triage.TriageFinding
 					if confirmErr != nil {
 						// Don't claim resolutions we couldn't verify — leave
-						// resolvedFindings empty so nothing is marked not_affected.
+						// resolvedFindings empty so nothing is marked fixed.
 						notice.Warnf(progressStderr, "autofix confirmation scan failed; not marking fixes as resolved: %v", confirmErr)
 					} else {
-						resolvedFindings = resolvedAutofixFindings(selected, afterEnriched)
+						resolvedFindings = resolvedAutofixFindings(files, selected, allPackages, afterPackages, afterEnriched)
 					}
 					vexPath, vexErr := writeAutofixVEX(rootPath, resolvedFindings)
 					if vexErr != nil {
@@ -1545,9 +1554,12 @@ func runLocalScan(
 					}
 					postAutofixVEXToSnapshot(scaSnapshotUuid, scaPersistedFindings, resolvedFindings, selected, selectedCounts, gitCtx, sysInfo, rootPath, allPackages, progressStderr)
 					rep.Complete("autofix applied")
-					printAutofixReport(selected, selectedCounts, len(resolvedFindings), nil)
+					printAutofixReport(outCfg.textOut(), selected, selectedCounts, resolvedFindings, nil)
+					for _, note := range lockNotes(files, selected, resolvedFindings) {
+						notice.Notef(progressStderr, "%s", note)
+					}
 					if vexPath != "" {
-						fmt.Fprintf(os.Stdout, "  VEX: %s\n", vexPath)
+						fmt.Fprintf(outCfg.textOut(), "  VEX: %s\n", vexPath)
 					}
 					fmt.Fprintln(os.Stderr, "Re-scanning to confirm SCA autofix results...")
 
@@ -2242,7 +2254,7 @@ func runLocalScan(
 	if explaining {
 		rep.Update(6, "Skipped local scan state (--explain)")
 	} else if !disableMemory {
-		recordAutofixMemoryEvents(mem, autofixResolved)
+		recordAutofixMemoryEvents(mem, autofixResolved, enrichedVulns)
 		mem.RecordScan(rec)
 		if err := memory.Save(vulnetixDir, mem); err != nil {
 			notice.Warnf(os.Stderr, "could not update memory.yaml: %v", err)
@@ -2772,6 +2784,10 @@ func runLocalScan(
 		publishScanToGitHub(ctx, opts, rootPath, sastReport, scaPublishableKinds(githubPublishKinds(noSASTRules, noSecrets, noIAC, noContainers, noSCA), scanReport, progressStderr), progressStderr)
 	}
 
+	if outCfg.stdoutFmt != "" && autofixReportPlans != nil {
+		printAutofixReport(outCfg.textOut(), autofixReportPlans, autofixReportCounts, nil, autofixReportErr)
+	}
+
 	// Stdout format: emit machine-readable JSON, no pretty output. The pretty
 	// artefact summary is skipped, so echo any ingestion snapshot URLs to stderr
 	// instead of losing them.
@@ -2875,13 +2891,13 @@ func runLocalScan(
 			// release so anything that read it has time to move.
 			scaTotalPkgs, scaTotalVulns = printPrettyScanSummary(enrichedVulns, manifestGroups, allPackages, showPaths, noExploits, noRemediation, resultsOnly)
 			if autofixReportPlans != nil {
-				printAutofixReport(autofixReportPlans, autofixReportCounts, 0, autofixReportErr)
+				printAutofixReport(os.Stdout, autofixReportPlans, autofixReportCounts, nil, autofixReportErr)
 			}
 			printScanSummaryFooter(scaTotalPkgs, scaTotalVulns, enrichedVulns, vexSuppressedCount(vexPass))
 		} else {
 			explained = printScanReport(scanReport, activeSurface) && explainOnly
 			if autofixReportPlans != nil && !explainOnly {
-				printAutofixReport(autofixReportPlans, autofixReportCounts, 0, autofixReportErr)
+				printAutofixReport(os.Stdout, autofixReportPlans, autofixReportCounts, nil, autofixReportErr)
 			}
 		}
 	}
@@ -4325,7 +4341,7 @@ func addScanFlags(cmd *cobra.Command) {
 	cmd.Flags().Int("depth", 3, "Max recursion depth")
 	cmd.Flags().StringArray("exclude", nil, "Exclude paths matching glob (repeatable)")
 	cmd.Flags().StringArrayP("output", "o", nil,
-		"Output target (repeatable): json-cyclonedx or json-sarif for stdout; file path (.cdx.json, .sarif, .report.json) to write to file")
+		"Output target (repeatable): json-cyclonedx, json-sarif or json-report for stdout; file path (.cdx.json, .sarif, .report.json) to write to file")
 	cmd.Flags().StringP("format", "f", "", "Deprecated: use --output instead")
 	// Retired. It was parsed and threaded through the whole scan engine without
 	// ever being read; SCA fan-out is governed by VULNESIS_SCA_CONCURRENCY

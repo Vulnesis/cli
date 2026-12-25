@@ -25,16 +25,18 @@ var fixCmd = &cobra.Command{
 project's own package manager, and rescan to prove the finding is gone.
 
 A fix is only applied when a safe target version exists and the upgrade is within
-policy. Packages with no vulnerability-free version are reported and attested as
-risk-accepted rather than silently skipped, and every applied fix is recorded as
-CycloneDX VEX so the next scan knows why the finding disappeared.
+policy. Packages with no vulnerability-free version are reported. When none can be
+fixed, .vulnesis/vex-risk-accepted.json (OpenVEX) lists them as "affected". Every fix
+that the second scan confirms is recorded as OpenVEX in .vulnesis/vex-autofix.json:
+"fixed" for the new version, "affected" for the one it replaced. Where a lock file
+stands, only the versions in it confirm a fix.
 
 This is the SCA pipeline with remediation enabled: the same discovery, the same
 VDB lookup, the same gates. "vulnesis scan --sca-autofix" and
 "vulnesis sca --sca-autofix" run it as part of a wider scan.
 
 Examples:
-  vulnesis fix                            # propose and apply fixes interactively
+  vulnesis fix                            # apply fixes; asks which manifest when several need one
   vulnesis fix --dry-run                  # show the plan, change nothing
   vulnesis fix --yes                      # non-interactive: safe defaults, no prompts
   vulnesis fix --strategy safest          # the highest stable release Safe Harbour clears
@@ -108,7 +110,7 @@ func init() {
 	// before touching a manifest. Saying so in the help avoids a promise of
 	// "zero API calls" that the command cannot keep.
 	if f := fixCmd.Flags().Lookup("dry-run"); f != nil {
-		f.Usage = "Show the fix plan and change nothing. Unlike the rest of the scan family this still queries the VDB — the plan is built from it — but no manifest is edited, no install runs and no rescan runs. It sends what a dependency scan sends: the package list, the manifests and the repository context, which the server stores as a scan when you are signed in. Licences that are not known locally are looked up at Vulnesis, the package registries, deps.dev and GitHub"
+		f.Usage = "Show the fix plan and change nothing. Unlike the rest of the scan family this still queries the VDB — the plan is built from it — but no manifest is edited, no install runs and no rescan runs. It sends what a dependency scan sends: the package list, the manifests and the repository context, which the server stores as a scan when you are signed in. Licences that are not known locally are looked up at Vulnesis, the package registries, deps.dev and GitHub. The plan is text, also with a JSON -o"
 	}
 
 	fixCmd.Flags().String("strategy", "stable", "Fix target strategy: "+autofix.StrategyList())
