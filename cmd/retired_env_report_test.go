@@ -2,6 +2,8 @@ package cmd
 
 import (
 	"bytes"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -201,13 +203,20 @@ func TestAddressIsShownWithoutItsLogin(t *testing.T) {
 		t.Errorf("auth status shows %q", got)
 	}
 
-	before := vdbBaseURL
-	t.Cleanup(func() { vdbBaseURL = before })
+	before, format := vdbBaseURL, vdbOutput
+	t.Cleanup(func() { vdbBaseURL, vdbOutput = before, format })
 	for _, args := range [][]string{{"vdb", "status"}, {"vdb", "spec"}, {"vdb", "ecosystems"}} {
 		out, err := executeCommand(t, rootCmd, append(args, "--base-url", "https://user:s3cret@own.example:port", "--no-banner")...)
 		if err == nil || strings.Contains(out+err.Error(), "s3cret") || !strings.Contains(err.Error(), "--base-url") {
 			t.Errorf("%v: %v\n%s", args, err, out)
 		}
+	}
+	srv := httptest.NewServer(http.NotFoundHandler())
+	defer srv.Close()
+	host := strings.TrimPrefix(srv.URL, "http://")
+	out, err := executeCommand(t, rootCmd, "vdb", "status", "--base-url", "http://user:s3cret@"+host, "--output", "json", "--no-banner")
+	if err != nil || strings.Contains(out, "s3cret") || !strings.Contains(out, "http://***@"+host) {
+		t.Errorf("vdb status: %v\n%s", err, out)
 	}
 	vdbBaseURL = "https://own.example/v2/"
 	if err := validateVDBBaseURL(); err != nil || vdbBaseURL != "https://own.example" {

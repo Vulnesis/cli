@@ -1805,7 +1805,7 @@ Examples:
 				GoVersion:  runtime.Version(),
 				Platform:   runtime.GOOS + "/" + runtime.GOARCH,
 				APIVersion: client.APIVersion,
-				OASSpecURL: client.BaseURL + client.APIVersion + "/spec",
+				OASSpecURL: vdb.MaskLogin(client.BaseURL) + client.APIVersion + "/spec",
 			},
 			API:  apiHealth,
 			Auth: authResult,
