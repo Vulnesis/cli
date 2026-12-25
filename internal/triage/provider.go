@@ -115,6 +115,7 @@ type TriageFinding struct {
 	CVEID          string
 	Package        string
 	Ecosystem      string
+	ProductID      string // names the OpenVEX product where no package does
 	InstalledVer   string
 	FixedVer       string
 	Status         string // not_affected | affected | fixed | under_investigation

@@ -6,6 +6,7 @@ import (
 	"os"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/vulnesis/cli/internal/memory"
@@ -21,6 +22,7 @@ type clearedMalscanFinding struct {
 	status string // OpenVEX status: not_affected | affected
 	reason string
 	source string // who cleared it: ignoredByRepository, ignoredByOrganisation or ignoredByCuration
+	rule   string // the rule that hid it, by what it names; "" for curation
 }
 
 // Who cleared a finding. A repository rule comes with the code, so a pull request can bring its own.
@@ -39,6 +41,17 @@ const choiceIgnored = "ignored"
 
 // curationReason is why a finding that malware curation cleared is not reported.
 const curationReason = "The malware indicator behind this finding was left out by malware curation. This is about the indicator only and does not say that the file is harmless. The file was not changed."
+
+// ruleAnchors says which rule r is, by what it names.
+func ruleAnchors(r suppress.Rule) string {
+	var parts []string
+	for _, p := range [][2]string{{"uuid", r.UUID}, {"rule", r.RuleID}, {"value", r.TargetValue}, {"finding", r.FindingID}, {"file", r.FilePath}, {"lines", r.LineRange}} {
+		if p[1] != "" {
+			parts = append(parts, p[0]+"="+p[1])
+		}
+	}
+	return strings.Join(parts, " ")
+}
 
 // ignoredByRule states what a rule says about f. Only a rule that calls it a false positive
 // claims that the file is harmless. Any other leaves it affected, with the rule as the action.
@@ -59,7 +72,7 @@ func ignoredByRule(f malscanFinding, r suppress.Rule) clearedMalscanFinding {
 		source = ignoredByOrganisation
 	}
 
-	return clearedMalscanFinding{f, status, reason + ". The file was not changed.", source}
+	return clearedMalscanFinding{f, status, reason + ". The file was not changed.", source, ruleAnchors(r)}
 }
 
 func clearedFindings(cleared []clearedMalscanFinding) []malscanFinding {
@@ -79,15 +92,23 @@ func printIgnored(w io.Writer, ignored []clearedMalscanFinding) {
 		if c.StartLine > 0 {
 			where += ":" + strconv.Itoa(c.StartLine)
 		}
-		fmt.Fprintf(w, "    %s in %s: %s rule. %s\n", shellWord(c.RuleID), where, c.source, printable(c.reason))
+		named := ""
+		if c.rule != "" {
+			named = " Rule: " + printable(c.rule)
+		}
+		fmt.Fprintf(w, "    %s in %s: %s rule. %s%s\n", shellWord(c.RuleID), where, c.source, printable(c.reason), named)
 	}
 }
 
 // ignoredFindings is the cleared findings as the JSON output lists them.
-func ignoredFindings(cleared []clearedMalscanFinding) []map[string]any {
+func ignoredFindings(cleared []clearedMalscanFinding, held map[string]bool) []map[string]any {
 	out := make([]map[string]any, 0, len(cleared))
 	for _, c := range cleared {
-		out = append(out, map[string]any{"ruleId": c.RuleID, "file": c.File, "line": c.StartLine, "reason": c.reason, "source": c.source, "fingerprint": c.Fingerprint})
+		m := map[string]any{"ruleId": c.RuleID, "file": c.File, "line": c.StartLine, "reason": c.reason, "source": c.source, "fingerprint": c.Fingerprint}
+		if held[c.Fingerprint] {
+			m["countsForMalwareGate"] = true
+		}
+		out = append(out, m)
 	}
 
 	return out
@@ -110,8 +131,10 @@ func markIgnoredIOCs(res *malscanResult) {
 	for _, c := range res.cleared {
 		why[of(c.malscanFinding)], whyFile[c.File] = c.reason, c.reason
 	}
-	labels := maliciousPackages(res)
-	for _, f := range res.Findings {
+	// A finding that still counts for the verdict keeps its indicator open.
+	findings := gateFindings(res)
+	labels := maliciousIn(findings)
+	for _, f := range findings {
 		left[of(f)] = true
 		if labels[malwareLabel(f.Ecosystem, f.File)] {
 			badFile[f.File] = true
@@ -153,6 +176,7 @@ func recordClearedMalscan(rootPath string, res *malscanResult, changes []memory.
 			delete(next, f.Fingerprint)
 		}
 	}
+	qualifyNotAffected(res, next)
 	ids := make([]string, 0, len(next))
 	for id := range next {
 		ids = append(ids, id)
@@ -176,7 +200,7 @@ func recordClearedMalscan(rootPath string, res *malscanResult, changes []memory.
 		rec.Status = c.status
 		if c.reason == "" {
 			change.Comment = "The rule that ignored this finding no longer applies"
-			if res.curationUnread && rec.Decision != nil && rec.Decision.Reason == curationReason {
+			if res.curationUnread && rec.Decision != nil && strings.HasPrefix(rec.Decision.Reason, curationReason) {
 				change.Comment = "The list of cleared indicators could not be read, so the finding is reported again"
 			}
 			event, rec.Decision = "ignore removed", nil
@@ -207,5 +231,68 @@ func recordClearedMalscan(rootPath string, res *malscanResult, changes []memory.
 		}
 	}
 
+	return out
+}
+
+// ruleInFile is what a malware VEX statement is about: the rule is the vulnerability and the file
+// the product, so it speaks for every finding of that rule in that file.
+type ruleInFile struct{ rule, file string }
+
+// qualifyNotAffected lets "not_affected" stand only where it is true of everything the statement
+// names: the file or package is known, and no other finding of the rule in that file is left.
+func qualifyNotAffected(res *malscanResult, next map[string]clearedMalscanFinding) {
+	left, unsettled := map[ruleInFile]bool{}, map[ruleInFile]bool{}
+	held := heldFingerprints(res)
+	for _, f := range res.Findings {
+		left[ruleInFile{f.RuleID, f.File}] = true
+	}
+	for _, c := range res.cleared {
+		if c.status != "not_affected" || held[c.Fingerprint] {
+			unsettled[ruleInFile{c.RuleID, c.File}] = true
+		}
+	}
+	for id, c := range next {
+		if c.status != "not_affected" {
+			continue
+		}
+		key := ruleInFile{c.RuleID, c.File}
+		// A file outside the scan root is known by its bare name only.
+		outside := (res.IncludeHome || res.IncludeSystem) && c.File != "" && !strings.Contains(c.File, "/")
+		switch {
+		case held[id]:
+			// The gate does not accept the rule, so it is no proof either.
+			c.status, c.reason = "under_investigation", c.reason+" The rule does not clear the malware gate."
+		case left[key]:
+			c.status, c.reason = "affected", c.reason+" Another finding of this rule in the same file is not ignored."
+		case unsettled[key]:
+			c.status, c.reason = "under_investigation", c.reason+" Another finding of this rule in the same file is not settled."
+		case outside || (c.File == "" && c.Package == ""):
+			c.status, c.reason = "under_investigation", c.reason+" The file or package cannot be named."
+		}
+		next[id] = c
+	}
+}
+
+// dropUnqualifiedFixed leaves out a "fixed" statement while the same rule still has a finding in
+// the same file, for one on another line or for another indicator.
+func dropUnqualifiedFixed(res *malscanResult, changes []memory.StateChange) []memory.StateChange {
+	there := map[ruleInFile]bool{}
+	for _, f := range append(append([]malscanFinding(nil), res.Findings...), clearedFindings(res.cleared)...) {
+		there[ruleInFile{f.RuleID, f.File}] = true
+	}
+	out := changes[:0]
+	for _, c := range changes {
+		var key ruleInFile
+		if len(c.Finding.Aliases) > 0 {
+			key.rule = c.Finding.Aliases[0]
+		}
+		if len(c.Finding.Locations) > 0 {
+			key.file = c.Finding.Locations[0].File
+		}
+		if c.NewStatus == "fixed" && there[key] {
+			continue
+		}
+		out = append(out, c)
+	}
 	return out
 }

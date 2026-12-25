@@ -48,7 +48,7 @@ func TestReconcileStandalone_WritesMemoryUnderScanRoot(t *testing.T) {
 	t.Chdir(cwd)
 
 	reconcileStandalone(root, nil, memory.ToolMalscan, map[string]memory.FindingRecord{
-		"fp-1": {Aliases: []string{"IOC-STIX-MATCH"}, Severity: "critical", Status: "affected"},
+		"fp-1": {Aliases: []string{"IOC-STIX-MATCH"}, Severity: "critical", Status: "affected", Locations: []memory.Location{{File: "node_modules/a/x.js"}}},
 	}, reconcileOptions{Mode: memory.ResolveOnAbsence})
 
 	if _, err := os.Stat(filepath.Join(root, ".vulnesis", "memory.yaml")); err != nil {
@@ -66,7 +66,7 @@ func TestReconcileStandalone_ResolvesDisappearedFinding(t *testing.T) {
 	root := t.TempDir()
 
 	current := map[string]memory.FindingRecord{
-		"fp-1": {Aliases: []string{"IOC-STIX-MATCH"}, Severity: "critical", Status: "affected"},
+		"fp-1": {Aliases: []string{"IOC-STIX-MATCH"}, Severity: "critical", Status: "affected", Locations: []memory.Location{{File: "node_modules/a/x.js"}}},
 	}
 	if changes := reconcileStandalone(root, nil, memory.ToolMalscan, current,
 		reconcileOptions{Mode: memory.ResolveOnAbsence}); len(changes) != 0 {
@@ -188,7 +188,7 @@ func TestWriteOpenVEXFile_VulnerabilityNaming(t *testing.T) {
 			change: memory.StateChange{
 				CveID:   "9f2b1c",
 				Tool:    memory.ToolMalscan,
-				Finding: memory.FindingRecord{Aliases: []string{"IOC-STIX-MATCH"}},
+				Finding: memory.FindingRecord{Aliases: []string{"IOC-STIX-MATCH"}, Locations: []memory.Location{{File: "node_modules/a/x.js"}}},
 			},
 			wantVEX: "IOC-STIX-MATCH",
 		},

@@ -55,13 +55,15 @@ func TestApply(t *testing.T) {
 	}
 }
 
-// read by a script or a step of ours only, and never set by a person.
+// read by a script or a step of ours only, and never set by a person; and names added after the
+// rename, which have no old form.
 var notSettings = []string{
-	"BIN",                // benchmark/
-	"CLI_INSTALLED",      // from one step of an action to the next
-	"FEED_PUBLIC_KEY",    // a build variable, compiled in
-	"RELEASE_PUBLIC_KEY", // a build variable, compiled in
-	"SCA_FIXTURES",       // benchmark/
+	"ALLOW_REPOSITORY_MALWARE_RULES", // added after the rename
+	"BIN",                            // benchmark/
+	"CLI_INSTALLED",                  // from one step of an action to the next
+	"FEED_PUBLIC_KEY",                // a build variable, compiled in
+	"RELEASE_PUBLIC_KEY",             // a build variable, compiled in
+	"SCA_FIXTURES",                   // benchmark/
 }
 
 // The list must name every variable that is read, and nothing else: a name that

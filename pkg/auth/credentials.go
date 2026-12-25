@@ -432,6 +432,16 @@ func (c *Credentials) usesKeyring() bool {
 	return c != nil && (c.HMACInKeyring || c.TokenInKeyring || c.APIKeyInKeyring)
 }
 
+// HasDir reports whether there is a home directory for Dir to name. Without one Dir is
+// relative to the working directory, which can be a tree that somebody else wrote.
+func HasDir() bool {
+	if os.Getenv(CredentialsDirEnv) != "" {
+		return true
+	}
+	home, err := os.UserHomeDir()
+	return err == nil && filepath.IsAbs(home)
+}
+
 // Dir is the CLI's home directory: VULNESIS_CREDENTIALS_DIR when set, else
 // ~/.vulnesis. config.json and credentials.json live here.
 func Dir() string { return credentialsBaseDir("") }

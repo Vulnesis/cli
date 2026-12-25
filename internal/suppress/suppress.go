@@ -103,6 +103,19 @@ func (s *Set) Match(f Finding) (Rule, bool) {
 	return Rule{}, false
 }
 
+// MatchFrom is Match among the rules of one source.
+func (s *Set) MatchFrom(source string, f Finding) (Rule, bool) {
+	if s == nil {
+		return Rule{}, false
+	}
+	for _, r := range s.rules {
+		if r.Source == source && ruleMatches(r, f) {
+			return r, true
+		}
+	}
+	return Rule{}, false
+}
+
 // Suppresses is Match without the matched rule.
 func (s *Set) Suppresses(f Finding) bool {
 	_, ok := s.Match(f)

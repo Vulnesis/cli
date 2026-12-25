@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -668,6 +669,7 @@ func runScanWithFeatures(ctx context.Context, cmd *cobra.Command, noSAST, noSCA,
 	if err != nil {
 		return err
 	}
+	opts.AllowRepositoryMalwareRules = repositoryRulesClearMalwareGate(cmd)
 
 	// The output and gating vocabulary (--view, --filter, --fail-on, ...). It is
 	// parsed once and handed to the renderer through activeSurface; the gates
@@ -1427,8 +1429,11 @@ func runLocalScan(
 
 	// Drop SCA vulns covered by an active suppression ("ignore") rule before any
 	// downstream use (autofix, VEX, BOM ratings, summary, persistence).
+	// heldMalicious still counts for --block-malware although it is hidden (malscan_repo_rules.go).
+	var heldMalicious []scan.EnrichedVuln
 	if !noSCA {
 		if set := scanSuppressionSetLoad(rootPath, gitCtx); set != nil && !set.Empty() {
+			heldMalicious = heldMaliciousVulns(os.Stderr, enrichedVulns, set, opts.AllowRepositoryMalwareRules)
 			if kept, n := filterSuppressedVulns(enrichedVulns, set); n > 0 {
 				enrichedVulns = kept
 				fmt.Fprintf(progressStderr, "  %d SCA finding(s) suppressed by ignore rules\n", n)
@@ -2279,7 +2284,7 @@ func runLocalScan(
 		vexRepo = suppress.RepoFullName(gitCtx.RemoteURLs)
 	}
 	vexInputs, vexCleanup, vexResolveErr := resolveVEXInputs(ctx, vexInputsOptions{
-		Explicit: opts.VEXFiles, FromConfig: opts.VEXConfig, Root: rootPath, Repo: vexRepo, Notes: os.Stderr,
+		Explicit: dedupeStrings(opts.VEXFiles), FromConfig: opts.VEXConfig, Root: rootPath, Repo: vexRepo, Notes: os.Stderr,
 	})
 	if vexResolveErr != nil {
 		return vexResolveErr
@@ -2294,6 +2299,12 @@ func runLocalScan(
 	orgVEX := scanOrgVEX(opts.VEXConfig && !noSCA, gitCtx, bom, os.Stderr)
 	if len(vexInputs) > 0 || len(consoleVEX) > 0 || len(orgVEX) > 0 {
 		var vexErr error
+		// For the malware gate: what the findings and the document were before any statement.
+		beforeVEX := slices.Clone(enrichedVulns)
+		var plain cdx.BOM
+		if data, err := json.Marshal(bom); err == nil {
+			_ = json.Unmarshal(data, &plain)
+		}
 		vexPass, vexErr = runVEXPass(VEXPassOptions{Paths: vexInputs, BOM: bom, Console: consoleVEX, Org: orgVEX, Repo: vexRepo})
 		if vexErr != nil {
 			// A malformed VEX document must not silently widen the gate. Fail
@@ -2301,6 +2312,29 @@ func runLocalScan(
 			return fmt.Errorf("applying --vex-file: %w", vexErr)
 		}
 		enrichedVulns = filterVEXSuppressed(enrichedVulns, vexPass)
+		if slices.ContainsFunc(beforeVEX, func(v scan.EnrichedVuln) bool { return v.IsMalicious }) {
+			given := dedupeStrings(opts.VEXFiles)
+			explicit := vexInputs[:min(len(vexInputs), len(given))]
+			// Each pass annotates its document, so each gets its own copy.
+			untouched, _ := json.Marshal(&plain)
+			trustedPass, err := runVEXPass(gateVEXOptions(explicit, consoleVEX, &plain, vexRepo))
+			if err != nil {
+				return fmt.Errorf("applying --vex-file: %w", err)
+			}
+			closed := vexClosedMalicious(beforeVEX, enrichedVulns, trustedPass)
+			noteVEXClearedMalicious(os.Stderr, given, explicit, untouched, beforeVEX, append(slices.Clone(enrichedVulns), closed...), scaInsights)
+			if len(closed) > 0 {
+				if opts.AllowRepositoryMalwareRules {
+					for _, v := range closed {
+						fmt.Fprintf(os.Stderr, "  malware gate cleared by a VEX statement from the tree or from an ingested document, as --%s or %s allows: %s (%s)\n", repositoryMalwareRulesFlag, repositoryMalwareRulesEnv, shellWord(v.PackageName), shellWord(v.CveID))
+					}
+				} else {
+					heldMalicious = append(heldMalicious, closed...)
+					// What this run does not accept is not offered to the server as a rule.
+					vexPass.Raw = trustedPass.Raw
+				}
+			}
+		}
 		if bomWritten {
 			// The annotations landed after the file was written, so rewrite it.
 			if err := writeBOMToFile(bom, sbomPath); err != nil {
@@ -2388,7 +2422,9 @@ func runLocalScan(
 	if blockMalware {
 		maliciousNames := map[string]bool{}
 		var malwareLabels []string
-		for _, ev := range gateInput {
+		held := gateVulns(heldMalicious, opts, scanControls, time.Now())
+		noteHeldMalicious(os.Stderr, held, scaInsights)
+		for _, ev := range append(slices.Clone(gateInput), held...) {
 			if ev.IsMalicious && !maliciousNames[ev.PackageName] {
 				maliciousNames[ev.PackageName] = true
 				malwareLabels = append(malwareLabels, ev.PackageName)
@@ -4561,6 +4597,8 @@ func init() {
 	rootCmd.AddCommand(scanCmd)
 
 	addScanFlags(scanCmd)
+	addSARIFOmitIgnoredFlag(scanCmd)
+	addRepositoryMalwareRulesFlag(scanCmd)
 	addSASTFlags(scanCmd)
 
 	// Feature selection (scan command only — specialized commands hard-code

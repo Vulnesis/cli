@@ -175,6 +175,10 @@ func uploadMalscanTo(res *malscanResult, gitCtx *gitctx.GitContext, w io.Writer)
 	if w == nil {
 		w = io.Discard
 	}
+	// A finding that still fails the gate is sent as an open finding.
+	open := *res
+	open.Findings = gateFindings(res)
+	res = &open
 	creds, err := auth.LoadCredentials()
 	if err != nil || creds == nil || auth.IsCommunity(creds) {
 		return

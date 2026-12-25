@@ -38,6 +38,7 @@ func malscanReportFrom(res *malscanResult) report.MalscanReport {
 			Packages: c.Packages, Files: c.Files,
 		})
 	}
+	m.Held = len(convictingFindings(res, res.held))
 	malicious := maliciousPackages(res)
 	for _, f := range res.Findings {
 		m.Findings = append(m.Findings, report.MalscanFinding{

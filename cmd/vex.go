@@ -993,7 +993,7 @@ func consoleVEXRules(rows []vdb.CliSuppression, repo, branch string) []vex.Conso
 		out = append(out, vex.ConsoleRule{
 			VulnerabilityID: s.VulnerabilityID, ProductPurl: s.ProductPurl, ProductPurlBase: s.ProductPurlBase,
 			Status: s.Status, Justification: s.Justification, Reason: s.Reason,
-			Source: s.Source, SourceType: s.SourceType, SourceRef: s.SourceRef, DocumentID: s.SourceDocumentID,
+			SourceUUID: s.VexSourceUUID, Source: s.Source, SourceType: s.SourceType, SourceRef: s.SourceRef, DocumentID: s.SourceDocumentID,
 			Timestamp: s.StatementTimestamp,
 		})
 	}
@@ -1149,4 +1149,22 @@ func writeOrgVEXHeld(w io.Writer, pass *VEXPassResult) {
 		}
 		fmt.Fprintf(w, "  %s %s (%s)\n", h.VulnID, h.Purl, h.Reason)
 	}
+}
+
+// gateVEXOptions are the statements that may take a malicious package from the gate: the
+// documents given with --vex, and the rules of a VexSource set up in the console. A rule made
+// from an ingested document has no VexSource, and the organisation's statements include what
+// scans uploaded, so both can be a file of this or an earlier tree coming back. Neither counts.
+// Nor does a console read with the credentials in the tree.
+func gateVEXOptions(explicit []string, console []vex.ConsoleRule, bom *cdx.BOM, repo string) VEXPassOptions {
+	opts := VEXPassOptions{Paths: explicit, BOM: bom, Repo: repo}
+	if projectCredentials() {
+		return opts
+	}
+	for _, r := range console {
+		if r.SourceUUID != "" {
+			opts.Console = append(opts.Console, r)
+		}
+	}
+	return opts
 }

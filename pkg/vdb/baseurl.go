@@ -157,6 +157,9 @@ func ConfigAPIURL() string {
 // SaveConfigAPIURL persists the API base to config.json, keeping every other
 // key (the dirmigrate ledger lives in the same file). An empty value removes it.
 func SaveConfigAPIURL(raw string) error {
+	if !auth.HasDir() {
+		return errors.New("there is no home folder to save the API URL in")
+	}
 	cfg, err := readConfig()
 	if err != nil {
 		return err
@@ -188,6 +191,9 @@ func SaveConfigAPIURL(raw string) error {
 
 func readConfig() (map[string]json.RawMessage, error) {
 	cfg := map[string]json.RawMessage{}
+	if !auth.HasDir() {
+		return cfg, nil // no home folder, no settings file
+	}
 	b, err := os.ReadFile(ConfigPath())
 	if os.IsNotExist(err) {
 		return cfg, nil

@@ -123,8 +123,52 @@ A rule for a malware finding has to name it: the rule id with the matched value
 file, a line or a rule id hides nothing. Each ignored finding is printed with the
 rule's origin (repository or organisation) and reason, and listed in the JSON and
 SARIF output. In the SARIF they are suppressed results. GitHub code scanning does
-not read `suppressions`, so it shows them as open alerts. `malscan
---sarif-omit-ignored` leaves them out; GitHub then closes their alerts as fixed.
+not read `suppressions`, so it shows them as open alerts. `--sarif-omit-ignored` (on
+`malscan`, `scan` and `sca`) leaves them out; GitHub then closes their alerts as fixed.
+
+### Which rules clear the malware gate
+
+An organisation rule hides the finding and clears the malware verdict (the exit code of
+`malscan`, and `--block-malware` on `scan` and `sca`). A rule from the scanned repository
+(`.vulnesis/memory.yaml`) arrives with the code, so it hides and names the finding and the
+verdict still counts it. The same applies to organisation rules and review entries read with
+the credentials in the tree's `.vulnesis/credentials.json`.
+
+To let what comes with the tree clear the verdict, give `--allow-repository-malware-rules`, or set
+`VULNESIS_ALLOW_REPOSITORY_MALWARE_RULES=true`, where the scan is run. It is off by default,
+and no file in the scanned tree can turn it on. When it is on, what cleared the verdict is named
+on stderr. In CI, set it where a pull request cannot change it.
+
+#### Advisory-flagged packages and VEX
+
+`--block-malware` on `scan` and `sca` also reads the packages that an advisory flags as malicious.
+An `sca` ignore rule or a VEX statement hides such a finding from the report. The gate stops
+counting it only for:
+
+- an organisation ignore rule;
+- a rule of a `VexSource` set up in the console;
+- a document given with `--vex` on the command line. Each package it clears is printed with the
+  document. If that file is inside the scanned repository, protect it from pull requests (for
+  example with required review by code owners), or give a file from outside the checkout:
+  whoever can edit it can clear the gate.
+- a `VexSource` set up in the console. If it reads the scanned repository, protect the file and the
+  ref the same way: run `config apply` only after the merge. A `ref` that names a branch a
+  contributor can push to, or `config apply` on pull requests with a managing key, lets a pull
+  request clear the gate.
+
+These do not clear it: a repository ignore rule, a document that a `VexSource` in the tree names,
+a console rule made from a document that a scan or an upload ingested, and the organisation's VEX
+statements about a finding, which include what scans uploaded. When an ignore rule in the
+repository hides a finding, a `--vex` document or a console `VexSource` does not clear it either:
+remove the rule or use an organisation rule. A package that the server's package verdict flags
+fails the gate whatever a rule or a statement says.
+
+## Malware VEX statements
+
+`.vulnesis/vex-malscan.openvex.json` names the file of each statement as its product. It says
+`affected` and `fixed` are left out where no file or package can be named. It says `not_affected` only for a `false_positive` rule, and only when no other finding of the same
+rule in that file is left. An indicator that a review left out is `under_investigation`, and so
+is a finding that a repository rule hid while that rule may not clear the malware verdict.
 
 The engine reports only the first matching line of a rule in a file. When that
 line is ignored, a later line that matches the same rule stays unseen. Read the
