@@ -57,10 +57,12 @@ func TestInstallerOptOut(t *testing.T) {
 		t.Fatalf("found %d conditions, want 1: %q", len(conditions), conditions)
 	}
 	for env, want := range map[string]string{
-		"UNRELATED=1":             "sends",
-		"VULNESIS_NO_ANALYTICS=1": "quiet",
-		retiredOptOut + "=1":      "quiet",
-		"DO_NOT_TRACK=1":          "quiet",
+		"UNRELATED=1":                "sends",
+		"VULNESIS_NO_ANALYTICS=1":    "quiet",
+		"VULNESIS_NO_ANALYTICS=true": "quiet",
+		retiredOptOut + "=true":      "quiet",
+		retiredOptOut + "=1":         "quiet",
+		"DO_NOT_TRACK=1":             "quiet",
 	} {
 		cmd := exec.Command("sh", "-c", "set -e\n"+conditions[0]+" echo sends; else echo quiet; fi")
 		cmd.Env = []string{"PATH=" + os.Getenv("PATH"), env}
