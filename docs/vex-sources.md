@@ -128,6 +128,14 @@ not read `suppressions`, so it shows them as open alerts. `--sarif-omit-ignored`
 
 ### Which rules clear the malware gate
 
+The same setting covers the packages that an advisory flags as malicious, on `scan` and `sca`
+with `--block-malware`: an `sca` ignore rule from the repository, or a VEX document that a
+`VexSource` in the tree names, hides such a finding and the gate still counts it. An
+organisation rule, or a document given with `--vex`, clears it. A package that the server's
+package verdict flags fails the gate whatever a rule says.
+
+Review entries read with the credentials in the tree do not clear the verdict either.
+
 An organisation rule hides the finding and clears the malware verdict (the exit code of
 `malscan`, and `--block-malware` on `scan` and `sca`). A rule from the scanned repository
 (`.vulnesis/memory.yaml`) arrives with the code, so it hides and names the finding and the
@@ -142,7 +150,7 @@ cleared the verdict is named on stderr. In CI, set it where a pull request canno
 ## Malware VEX statements
 
 `.vulnesis/vex-malscan.openvex.json` names the file of each statement as its product. It says
-`not_affected` only for a `false_positive` rule, and only when no other finding of the same
+`affected` and `fixed` are left out where no file or package can be named. It says `not_affected` only for a `false_positive` rule, and only when no other finding of the same
 rule in that file is left. An indicator that a review left out is `under_investigation`, and so
 is a finding that a repository rule hid while that rule may not clear the malware verdict.
 

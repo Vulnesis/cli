@@ -170,7 +170,12 @@ func filterSuppressedVulns(vulns []scan.EnrichedVuln, set *suppress.Set) ([]scan
 	kept := vulns[:0]
 	dropped := 0
 	for _, v := range vulns {
-		if r, ok := set.Match(suppress.Finding{Category: "sca", FindingID: v.CveID, FilePath: v.SourceFile}); ok {
+		m := suppress.Finding{Category: "sca", FindingID: v.CveID, FilePath: v.SourceFile}
+		r, ok := set.MatchFrom(suppress.SourceRemote, m)
+		if !ok {
+			r, ok = set.Match(m)
+		}
+		if ok {
 			recordLocalSuppression(r, vdb.CliLocalSuppression{
 				Category: "sca", FindingID: v.CveID, FilePath: v.SourceFile,
 				Purl: cdx.BuildLocalPurl(v.PackageName, v.PackageVer, v.Ecosystem),

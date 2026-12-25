@@ -131,8 +131,10 @@ func markIgnoredIOCs(res *malscanResult) {
 	for _, c := range res.cleared {
 		why[of(c.malscanFinding)], whyFile[c.File] = c.reason, c.reason
 	}
-	labels := maliciousPackages(res)
-	for _, f := range res.Findings {
+	// A finding that still counts for the verdict keeps its indicator open.
+	findings := gateFindings(res)
+	labels := maliciousIn(findings)
+	for _, f := range findings {
 		left[of(f)] = true
 		if labels[malwareLabel(f.Ecosystem, f.File)] {
 			badFile[f.File] = true
@@ -198,7 +200,7 @@ func recordClearedMalscan(rootPath string, res *malscanResult, changes []memory.
 		rec.Status = c.status
 		if c.reason == "" {
 			change.Comment = "The rule that ignored this finding no longer applies"
-			if res.curationUnread && rec.Decision != nil && rec.Decision.Reason == curationReason {
+			if res.curationUnread && rec.Decision != nil && strings.HasPrefix(rec.Decision.Reason, curationReason) {
 				change.Comment = "The list of cleared indicators could not be read, so the finding is reported again"
 			}
 			event, rec.Decision = "ignore removed", nil

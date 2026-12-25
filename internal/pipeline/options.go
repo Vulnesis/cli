@@ -65,6 +65,10 @@ type Options struct { // nosec VNX-1043 -- the one scan options struct every sub
 	// (path and urls sources) as well. False when --no-vex was passed.
 	VEXConfig bool
 
+	// AllowRepositoryMalwareRules lets ignore rules and VEX documents from the tree clear
+	// the malware gate (--allow-repository-malware-rules).
+	AllowRepositoryMalwareRules bool
+
 	// ── Feature toggles ─────────────────────────────────────────────────────
 	//
 	// Negative names throughout, matching the flags they come from. The scan

@@ -9,9 +9,13 @@ import (
 	"testing"
 
 	"github.com/spf13/cobra"
+	"github.com/vulnesis/cli/internal/cdx"
 	"github.com/vulnesis/cli/internal/display"
 	"github.com/vulnesis/cli/internal/memory"
 	"github.com/vulnesis/cli/internal/report"
+	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/internal/suppress"
+	"github.com/vulnesis/cli/pkg/vdb"
 	"github.com/vulnesis/malscan-engine/detect"
 )
 
@@ -215,5 +219,166 @@ func TestMalwareVEXNamesWhatItClears(t *testing.T) {
 	finishMalscanForGate(root, nil, &malscanResult{Findings: []malscanFinding{sameFile}}, nil)
 	if doc, err := os.ReadFile(filepath.Join(root, ".vulnesis", "vex-malscan.openvex.json")); err == nil {
 		t.Errorf("%s", doc)
+	}
+}
+
+// writeProjectCredentials puts credentials in the tree and takes away those of the environment.
+func writeProjectCredentials(t *testing.T, root string) {
+	t.Helper()
+	for _, name := range []string{"VULNESIS_API_TOKEN", "VULNESIS_API_KEY", "VVD_ORG"} {
+		t.Setenv(name, "")
+	}
+	writeTreeFile(t, root, ".vulnesis/credentials.json", `{"org_id":"11111111-1111-1111-1111-111111111111","api_key":"abc","method":"apikey"}`)
+	t.Chdir(root)
+}
+
+// A finding that still fails the gate is sent as open, with its sample. Review entries read with
+// the credentials in the tree are such a case.
+func TestHeldMalwareIsUploadedOpen(t *testing.T) {
+	const orgRule = `{"uuid":"o-1","category":"malware","suppressionType":"false_positive","ruleId":"IOC-STIX-MATCH","targetValue":"docs.example","isActive":true}`
+	const review = `{"falsePositiveIocs":[{"type":"domain","value":"docs.example"}]}`
+	for _, tc := range []struct {
+		name, org, curation       string
+		repoRule, treeCredentials bool
+		open                      bool
+	}{
+		{name: "repository rule", repoRule: true, open: true},
+		{name: "organisation rule", org: orgRule},
+		{name: "review", curation: review},
+		{name: "review read with the tree's credentials", curation: review, treeCredentials: true, open: true},
+		{name: "organisation rule read with the tree's credentials", org: orgRule, treeCredentials: true, open: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			curation := tc.curation
+			if curation == "" {
+				curation = `{}`
+			}
+			curationServer(t, tc.org, curation)
+			root := t.TempDir()
+			if tc.repoRule {
+				repoMemory(t, root)
+			}
+			if tc.treeCredentials {
+				writeProjectCredentials(t, root)
+			}
+			res := &malscanResult{
+				Findings: []malscanFinding{iocFinding("a/METADATA", "evidence", "domain", "docs.example")},
+				IOCs: []malscanIOC{{Type: "domain", Value: "docs.example", FilePath: "a/METADATA", RuleID: "IOC-STIX-MATCH",
+					Sample: &malscanSample{Name: "METADATA", Content: []byte("x"), SHA256: "00"}}},
+			}
+			captureStderr(t, func() { dropMalscanFalsePositives(res, root, nil) })
+			if res.Malicious != tc.open || (len(gateFindings(res)) == 1) != tc.open {
+				t.Errorf("malicious = %v, findings for the upload %d", res.Malicious, len(gateFindings(res)))
+			}
+			sent := malscanToAPIIOCs(res)
+			// A review takes the indicator out altogether.
+			if tc.open && (len(sent) != 1 || sent[0].Ignored || sent[0].SampleBase64 == "") {
+				t.Errorf("sent %+v", sent)
+			}
+			if !tc.open && len(sent) == 1 && (!sent[0].Ignored || sent[0].SampleBase64 != "") {
+				t.Errorf("sent %+v", sent)
+			}
+		})
+	}
+}
+
+// No "affected" or "fixed" statement without a file or package, and no "fixed" about a file
+// that is only known by its name.
+func TestMalwareVEXNeedsAProduct(t *testing.T) {
+	change := func(status, file string) memory.StateChange {
+		rec := memory.FindingRecord{Aliases: []string{"R-" + status}}
+		if file != "" {
+			rec.Locations = []memory.Location{{File: file}}
+		}
+		return memory.StateChange{CveID: status + file, Tool: memory.ToolMalscan, NewStatus: status, Finding: rec}
+	}
+	root := t.TempDir()
+	if path, err := writeToolOpenVEX(root, memory.ToolMalscan, []memory.StateChange{change("affected", ""), change("fixed", ""), change("fixed", "sshd")}); err != nil || path != "" {
+		t.Fatalf("%q %v", path, err)
+	}
+	path, err := writeToolOpenVEX(root, memory.ToolMalscan, []memory.StateChange{change("fixed", "node_modules/a/x.js"), change("fixed", "sshd"), change("affected", "")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Count(string(doc), `"status"`); got != 1 || !strings.Contains(string(doc), "file:node_modules/a/x.js") {
+		t.Errorf("%s", doc)
+	}
+}
+
+func TestMaliciousPackagesHiddenFromTheTreeStillCount(t *testing.T) {
+	bad := scan.EnrichedVuln{}
+	bad.CveID, bad.PackageName, bad.PackageVer, bad.Ecosystem, bad.SourceFile, bad.IsMalicious = "MAL-1", "evil", "1.0.0", "npm", "package.json", true
+	plain := bad
+	plain.CveID, plain.IsMalicious = "CVE-1", false
+	rule := func(source string) suppress.Rule {
+		return suppress.Rule{Category: "sca", FindingID: "MAL-1", IsActive: true, Source: source}
+	}
+	t.Setenv("HOME", t.TempDir())
+	t.Chdir(t.TempDir())
+	for _, tc := range []struct {
+		name    string
+		rules   []suppress.Rule
+		allowed bool
+		want    int
+	}{
+		{"repository rule", []suppress.Rule{rule(suppress.SourceMemory)}, false, 1},
+		{"repository rule, allowed", []suppress.Rule{rule(suppress.SourceMemory)}, true, 0},
+		{"organisation rule too", []suppress.Rule{rule(suppress.SourceMemory), rule(suppress.SourceRemote)}, false, 0},
+		{"no rule", nil, false, 0},
+	} {
+		if got := heldMaliciousVulns(&strings.Builder{}, []scan.EnrichedVuln{bad, plain}, suppress.NewSet(tc.rules, 1), tc.allowed); len(got) != tc.want {
+			t.Errorf("%s: held %d, want %d", tc.name, len(got), tc.want)
+		}
+	}
+	writeProjectCredentials(t, t.TempDir())
+	if got := heldMaliciousVulns(&strings.Builder{}, []scan.EnrichedVuln{bad}, suppress.NewSet([]suppress.Rule{rule(suppress.SourceRemote)}, 1), false); len(got) != 1 {
+		t.Errorf("tree credentials: held %d", len(got))
+	}
+
+	// A VEX document takes it from the report. Only one given on the command line takes it from
+	// the gate.
+	doc := filepath.Join(t.TempDir(), "v.openvex.json")
+	writeTreeFile(t, filepath.Dir(doc), "v.openvex.json", `{"@context":"https://openvex.dev/ns/v0.2.0","@id":"urn:x","author":"a","timestamp":"2026-01-01T00:00:00Z","version":1,"statements":[{"vulnerability":{"name":"MAL-1"},"products":[{"@id":"pkg:npm/evil@1.0.0"}],"status":"not_affected","justification":"component_not_present"}]}`)
+	for _, tc := range []struct {
+		name    string
+		trusted []string
+		want    int
+	}{{"from the tree", nil, 1}, {"given with --vex", []string{doc}, 0}} {
+		run := func(paths []string) *VEXPassResult {
+			bom := &cdx.BOM{Vulnerabilities: []cdx.Vulnerability{{ID: "MAL-1", BOMRef: "v", Affects: []cdx.Affect{{Ref: "pkg:npm/evil@1.0.0"}}}}}
+			pass, err := runVEXPass(VEXPassOptions{Paths: paths, BOM: bom})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return pass
+		}
+		before := []scan.EnrichedVuln{bad}
+		after := filterVEXSuppressed([]scan.EnrichedVuln{bad}, run([]string{doc}))
+		if len(after) != 0 {
+			t.Fatalf("the statement does not apply: %+v", after)
+		}
+		if got := vexClosedMalicious(before, after, run(tc.trusted)); len(got) != tc.want {
+			t.Errorf("%s: held %d, want %d", tc.name, len(got), tc.want)
+		}
+	}
+}
+
+// Without a home folder the settings path is inside the working directory, which is not read.
+func TestNoHomeMeansNoSettingsFile(t *testing.T) {
+	root := t.TempDir()
+	writeTreeFile(t, root, ".vulnesis/config.json", `{"api_url":"https://elsewhere.example"}`)
+	t.Chdir(root)
+	t.Setenv("HOME", "")
+	t.Setenv("USERPROFILE", "")
+	t.Setenv("VULNESIS_CREDENTIALS_DIR", "")
+	if got := vdb.ConfigAPIURL(); got != "" {
+		t.Errorf("read %q from the tree", got)
+	}
+	if err := vdb.SaveConfigAPIURL("https://api.vulnes.is"); err == nil {
+		t.Error("wrote into the tree")
 	}
 }

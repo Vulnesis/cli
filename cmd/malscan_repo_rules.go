@@ -14,7 +14,10 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/vulnesis/cli/internal/notice"
+	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/internal/suppress"
 	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // repositoryRulesClearMalwareGateByDefault is what applies when neither the flag nor the
@@ -85,7 +88,14 @@ func holdMalwareGate(w io.Writer, res *malscanResult, repoCleared []clearedMalsc
 	convicting := convictingFindings(res, repoCleared)
 	if res.repoRulesClearGate {
 		for _, c := range convicting {
-			fmt.Fprintf(w, "  malware gate cleared by a %s rule, as --%s or %s allows: %s\n", c.source, repositoryMalwareRulesFlag, repositoryMalwareRulesEnv, clearedLine(c))
+			by := "a repository rule"
+			switch c.source {
+			case ignoredByOrganisation:
+				by = "an organisation rule read with the credentials in the tree"
+			case ignoredByCuration:
+				by = "a review entry read with the credentials in the tree"
+			}
+			fmt.Fprintf(w, "  malware gate cleared by %s, as --%s or %s allows: %s\n", by, repositoryMalwareRulesFlag, repositoryMalwareRulesEnv, clearedLine(c))
 		}
 		return
 	}
@@ -93,14 +103,14 @@ func holdMalwareGate(w io.Writer, res *malscanResult, repoCleared []clearedMalsc
 	if len(convicting) == 0 {
 		return
 	}
-	fmt.Fprintf(w, "  %d ignored finding(s) still count for the malware verdict. A rule in the repository hides a finding and does not clear the malware gate:\n", len(convicting))
+	fmt.Fprintf(w, "  %d ignored finding(s) still count for the malware verdict. What hides them comes with the tree and does not clear the malware gate:\n", len(convicting))
 	credentials := false
 	for _, c := range convicting {
 		fmt.Fprintf(w, "    %s\n", clearedLine(c))
-		credentials = credentials || c.source == ignoredByOrganisation
+		credentials = credentials || c.source != ignoredByRepository
 	}
 	if credentials {
-		fmt.Fprintln(w, "  The organisation rules were read with the credentials in .vulnesis/credentials.json, which is part of the tree, so they do not clear it either.")
+		fmt.Fprintln(w, "  The organisation rules and review entries were read with the credentials in .vulnesis/credentials.json, which is part of the tree, so they do not clear it.")
 	}
 	fmt.Fprintf(w, "  An organisation rule clears it ('vulnesis ignore add --scope org', needs a sign-in). Or allow repository rules where the scan is run: --%s or %s=true.\n", repositoryMalwareRulesFlag, repositoryMalwareRulesEnv)
 }
@@ -124,4 +134,82 @@ func heldFingerprints(res *malscanResult) map[string]bool {
 		out[c.Fingerprint] = true
 	}
 	return out
+}
+
+// The rest is the same decision for the packages that an advisory flags as malicious, which
+// --block-malware on `scan` and `sca` also reads. An ignore rule or a VEX document hides such a
+// finding from the report. What comes with the tree does not take it from the gate.
+
+// heldMaliciousVulns are the malicious findings that an ignore rule hides and that still count:
+// those only a repository rule covers, and all of them when the rules were read with the
+// credentials in the tree.
+func heldMaliciousVulns(w io.Writer, vulns []scan.EnrichedVuln, set *suppress.Set, allowed bool) []scan.EnrichedVuln {
+	var held []scan.EnrichedVuln
+	for _, v := range vulns {
+		if !v.IsMalicious {
+			continue
+		}
+		m := suppress.Finding{Category: "sca", FindingID: v.CveID, FilePath: v.SourceFile}
+		r, org := set.MatchFrom(suppress.SourceRemote, m)
+		if org && !projectCredentials() {
+			continue
+		}
+		if !org {
+			var ok bool
+			if r, ok = set.Match(m); !ok {
+				continue
+			}
+		}
+		if allowed {
+			fmt.Fprintf(w, "  malware gate cleared by an ignore rule from the tree, as --%s or %s allows: %s in %s (rule %s)\n",
+				repositoryMalwareRulesFlag, repositoryMalwareRulesEnv, shellWord(v.PackageName), shellWord(v.SourceFile), printable(ruleAnchors(r)))
+			continue
+		}
+		held = append(held, v)
+	}
+	return held
+}
+
+// vexClosedMalicious are the malicious findings of before that the VEX pass took out of after,
+// and that the trusted statements alone (--vex on the command line, and the organisation's) do
+// not take out.
+func vexClosedMalicious(before, after []scan.EnrichedVuln, trusted *VEXPassResult) []scan.EnrichedVuln {
+	key := func(v scan.EnrichedVuln) string {
+		return v.CveID + "\x00" + v.Ecosystem + "\x00" + v.PackageName + "\x00" + v.PackageVer + "\x00" + v.SourceFile
+	}
+	left := map[string]bool{}
+	for _, v := range after {
+		left[key(v)] = true
+	}
+	var closed []scan.EnrichedVuln
+	for _, v := range before {
+		if v.IsMalicious && !left[key(v)] {
+			closed = append(closed, v)
+		}
+	}
+	return filterVEXSuppressed(closed, trusted)
+}
+
+// noteHeldMalicious says which packages still fail --block-malware although they are hidden.
+// Those that the server's package verdict flags fail it whatever a rule says, and are left out.
+func noteHeldMalicious(w io.Writer, held []scan.EnrichedVuln, insights []vdb.CliPackageInsight) {
+	flagged := map[string]bool{}
+	for _, i := range insights {
+		if i.IsMalicious {
+			flagged[i.Name] = true
+		}
+	}
+	var names []string
+	for _, v := range held {
+		if !flagged[v.PackageName] {
+			flagged[v.PackageName] = true
+			names = append(names, shellWord(v.PackageName))
+		}
+	}
+	if len(names) == 0 {
+		return
+	}
+	fmt.Fprintf(w, "  Hidden by a rule or a VEX document from the tree, and still failing --block-malware: %s\n", strings.Join(names, ", "))
+	fmt.Fprintf(w, "  An organisation rule, or a VEX document given with --vex, is not from the tree. Or allow what is, where the scan is run: --%s or %s=true.\n",
+		repositoryMalwareRulesFlag, repositoryMalwareRulesEnv)
 }

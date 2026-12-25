@@ -120,7 +120,7 @@ var notAnalysisInput = map[string]string{
 	"no-shell-package-analysis":      "consumed by manifest detection before the scan",
 	"no-malscan":                     "malscan runs as its own pass outside runLocalScan",
 	"sarif-omit-ignored":             "malscan-only",
-	"allow-repository-malware-rules": "malscan-only",
+	"allow-repository-malware-rules": "folded into Options.AllowRepositoryMalwareRules",
 	"show-detected":                  "detection-time reporting",
 	"show-all-manifests":             "detection-time reporting",
 	"from-memory":                    "deprecated; delegates to `report`",
@@ -256,26 +256,27 @@ func TestOptionsFieldsAreReachable(t *testing.T) {
 	}
 	// Fields with no single flag behind them, each set from elsewhere.
 	for _, field := range []string{
-		"Files",             // manifest detection
-		"NoSCA",             // feature booleans, from --evaluate-*/--no-*
-		"NoSASTRules",       //
-		"NoSecrets",         //
-		"NoContainers",      //
-		"NoIAC",             //
-		"NoLicenses",        //
-		"LockedKinds",       // specializedRuleKinds(cmd.Name())
-		"RespectGitignore",  // computed from the --*-include-ignored family
-		"SCAAutofixOpts",    // built from the --sca-autofix-* family
-		"AutofixResolved",   // set only by the confirmation re-scan
-		"License",           // built from --allow/--allow-file/--license-mode
-		"FailOnUnprotected", // from --fail-on, via scanopts.ParseFailOn
-		"GitCtx",            // collected, not flagged
-		"SysInfo",           //
-		"SeedBOM",           //
-		"VulnetixSeedBOM",   //
-		"PreloadedModules",  // loaded by the --explain pre-pass to find its rule
-		"BeforeMemory",      // the malscan join, set by runScanWithFeatures
-		"ScopeSlug",         // derived from the language and manager scopes
+		"Files",                       // manifest detection
+		"NoSCA",                       // feature booleans, from --evaluate-*/--no-*
+		"NoSASTRules",                 //
+		"NoSecrets",                   //
+		"NoContainers",                //
+		"NoIAC",                       //
+		"NoLicenses",                  //
+		"LockedKinds",                 // specializedRuleKinds(cmd.Name())
+		"RespectGitignore",            // computed from the --*-include-ignored family
+		"SCAAutofixOpts",              // built from the --sca-autofix-* family
+		"AutofixResolved",             // set only by the confirmation re-scan
+		"License",                     // built from --allow/--allow-file/--license-mode
+		"FailOnUnprotected",           // from --fail-on, via scanopts.ParseFailOn
+		"GitCtx",                      // collected, not flagged
+		"SysInfo",                     //
+		"SeedBOM",                     //
+		"VulnetixSeedBOM",             //
+		"PreloadedModules",            // loaded by the --explain pre-pass to find its rule
+		"BeforeMemory",                // the malscan join, set by runScanWithFeatures
+		"ScopeSlug",                   // derived from the language and manager scopes
+		"AllowRepositoryMalwareRules", // the flag else its environment variable, set by runScanWithFeatures
 	} {
 		mapped[field] = true
 	}

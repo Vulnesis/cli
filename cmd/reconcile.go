@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 
 	"github.com/vulnesis/cli/internal/cdx"
 	"github.com/vulnesis/cli/internal/gitctx"
@@ -231,19 +232,33 @@ func writeOpenVEXFile(rootPath, fileName string, changes []memory.StateChange) (
 		if fileName == toolVEXFile[memory.ToolMalscan] {
 			// The vulnerability is only a rule name, so the statement has to say which file or
 			// package it is about.
-			if locs := sc.Finding.Locations; len(locs) > 0 && locs[0].File != "" {
-				tf.ProductID = "file:" + (&url.URL{Path: filepath.ToSlash(locs[0].File)}).EscapedPath()
+			file := ""
+			if locs := sc.Finding.Locations; len(locs) > 0 {
+				file = filepath.ToSlash(locs[0].File)
+			}
+			// A file outside the scan root is known by its bare name only, which does not say
+			// which file is gone.
+			if file != "" && (sc.NewStatus != "fixed" || strings.Contains(file, "/")) {
+				tf.ProductID = "file:" + (&url.URL{Path: file}).EscapedPath()
 			} else if tf.Package == "" {
 				tf.Package = sc.Finding.Package
 			}
-			if tf.Status == "not_affected" && tf.ProductID == "" && tf.Package == "" {
-				tf.Status = "under_investigation"
+			if tf.ProductID == "" && tf.Package == "" {
+				switch tf.Status {
+				case "not_affected":
+					tf.Status = "under_investigation"
+				case "affected", "fixed":
+					continue
+				}
 			}
 		}
 		if (sc.NewStatus == "fixed" || (sc.Finding.Decision != nil && sc.Finding.Decision.Choice == choiceIgnored)) && sc.Comment != "" {
 			tf.ActionResponse = sc.Comment
 		}
 		findings = append(findings, tf)
+	}
+	if len(findings) == 0 {
+		return "", nil
 	}
 	sort.SliceStable(findings, func(i, j int) bool { return findings[i].CVEID < findings[j].CVEID })
 

@@ -24,6 +24,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -397,12 +398,10 @@ func resolveMalscanRoot(rootPath string, pathExplicit bool) (string, *gitctx.Git
 // review can also find that the reason for the mark did not apply.
 func dropMalscanFalsePositives(res *malscanResult, rootPath string, gitCtx *gitctx.GitContext) {
 	dropped := 0
-	var ruled []clearedMalscanFinding
 	if set := scanSuppressionSetLoad(rootPath, gitCtx); set != nil && !set.Empty() {
 		if kept, ignored := filterSuppressedMalscanFindings(res.Findings, set); len(ignored) > 0 {
 			res.Findings = kept
 			res.cleared = append(res.cleared, ignored...)
-			ruled = ignored
 			dropped += len(ignored)
 			fmt.Fprintf(os.Stderr, "  %d malware finding(s) suppressed by ignore rules\n", len(ignored))
 			printIgnored(os.Stderr, ignored)
@@ -410,20 +409,25 @@ func dropMalscanFalsePositives(res *malscanResult, rootPath string, gitCtx *gitc
 	}
 	cur, unread := fetchMalwareCuration(gitCtx)
 	res.curationUnread = unread
+	indicators := slices.Clone(res.IOCs)
 	if cur != nil && !cur.Empty() {
 		if n := filterMalscanByCuration(res, cur); n > 0 {
 			dropped += n
 			fmt.Fprintf(os.Stderr, "  %d malware indicator(s) left out after review\n", n)
 		}
 	}
-	// What a review left out is not held for a rule that also covers it.
+	// The credentials in the tree choose whose rules and review entries are read, so neither clears
+	// the verdict then. Else what a review left out is not held for a rule that also covers it.
 	var repoCleared []clearedMalscanFinding
-	fromTree := len(ruled) > 0 && projectCredentials()
-	for _, c := range ruled {
+	fromTree := len(res.cleared) > 0 && projectCredentials()
+	for _, c := range res.cleared {
 		curated := cur != nil && c.IOCType != "" && cur.IOCFalsePositive(c.IOCType, c.IOCValue)
-		if !curated && (c.source == ignoredByRepository || fromTree) {
+		if fromTree || (!curated && c.source == ignoredByRepository) {
 			repoCleared = append(repoCleared, c)
 		}
+	}
+	if fromTree && !res.repoRulesClearGate {
+		res.IOCs = indicators
 	}
 	holdMalwareGate(os.Stderr, res, repoCleared)
 	if dropped > 0 {
