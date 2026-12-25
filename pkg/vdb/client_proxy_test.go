@@ -83,9 +83,10 @@ func TestClientsUseSharedTransport(t *testing.T) {
 	for name, client := range map[string]*Client{
 		"NewClient": NewClient("org", "secret"),
 	} {
-		transport, ok := client.HTTPClient.Transport.(*http.Transport)
+		named, _ := client.HTTPClient.Transport.(userAgentRT)
+		transport, ok := named.next.(*http.Transport)
 		if !ok {
-			t.Fatalf("%s: HTTPClient.Transport is %T, want *http.Transport", name, client.HTTPClient.Transport)
+			t.Fatalf("%s: HTTPClient.Transport is %T, want userAgentRT around *http.Transport", name, client.HTTPClient.Transport)
 		}
 		if transport != sharedTransport {
 			t.Errorf("%s: does not use sharedTransport", name)
