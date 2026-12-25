@@ -64,6 +64,8 @@ type jsonCounts struct {
 	Advisories int            `json:"advisories"`
 	Packages   int            `json:"packages"`
 	ByGroup    map[string]int `json:"byGroup"`
+	// Unconfirmed counts the advisories that no gate reads, see Counts.
+	Unconfirmed int `json:"notConfirmedByDistribution,omitempty"`
 	// Code counts the rule engine's findings, when it ran.
 	Code *int `json:"code,omitempty"`
 }
@@ -99,7 +101,7 @@ func RenderRunJSON(r Report, code *CodeReport) ([]byte, error) {
 	c := r.Counts()
 	out := jsonReport{
 		Schema: JSONSchema,
-		Counts: jsonCounts{Advisories: c.Advisories, Packages: c.Packages, ByGroup: map[string]int{}},
+		Counts: jsonCounts{Advisories: c.Advisories, Packages: c.Packages, Unconfirmed: c.Unconfirmed, ByGroup: map[string]int{}},
 		Meta: map[string]any{
 			"scannedPackages": r.Meta.ScannedPackages, "manifests": r.Meta.Manifests,
 			"kinds": r.Meta.Kinds, "strict": r.Meta.Strict,
@@ -116,6 +118,9 @@ func RenderRunJSON(r Report, code *CodeReport) ([]byte, error) {
 	}
 	if len(r.Meta.VersionLagNotChecked) > 0 {
 		out.Meta["versionLagNotChecked"] = r.Meta.VersionLagNotChecked
+	}
+	if len(r.Meta.NotCompared) > 0 {
+		out.Meta["notCompared"] = r.Meta.NotCompared
 	}
 	for g, n := range c.ByGroup {
 		out.Counts.ByGroup[string(g)] = n

@@ -189,23 +189,24 @@ func SynthesiseFromCDX(cdxDoc map[string]any, packages []ScopedPackage, purls []
 			findings = append(findings, f)
 
 			ev := EnrichedVuln{
-				VulnFinding:     f,
-				Confirmed:       props.confirmed,
-				IsMalicious:     props.isMalicious,
-				CVSSScore:       cvssScore,
-				EPSSScore:       epssScore,
-				EPSSPercentile:  props.epssPercentile,
-				CoalitionESS:    props.cessScore,
-				CVSSSeverity:    severity,
-				EPSSSeverity:    epssSeverity(epssScore),
-				CESSeverity:     cessSeverity(props.cessScore),
-				SSVCDecision:    props.ssvcDecision,
-				SSVCSeverity:    ssvcSeverity(props.ssvcDecision),
-				FixAvailability: props.fixAvailability,
-				MaxSeverity:     maxSeverity(severity, epssSeverity(epssScore), cessSeverity(props.cessScore), ssvcSeverity(props.ssvcDecision)),
-				MatchMethod:     "name+version",
-				AffectedRange:   props.affectedRange,
-				VersionStatus:   props.versionStatus,
+				VulnFinding:       f,
+				Confirmed:         props.confirmed,
+				IsMalicious:       props.isMalicious,
+				CVSSScore:         cvssScore,
+				EPSSScore:         epssScore,
+				EPSSPercentile:    props.epssPercentile,
+				CoalitionESS:      props.cessScore,
+				CVSSSeverity:      severity,
+				EPSSSeverity:      epssSeverity(epssScore),
+				CESSeverity:       cessSeverity(props.cessScore),
+				SSVCDecision:      props.ssvcDecision,
+				SSVCSeverity:      ssvcSeverity(props.ssvcDecision),
+				FixAvailability:   props.fixAvailability,
+				MaxSeverity:       maxSeverity(severity, epssSeverity(epssScore), cessSeverity(props.cessScore), ssvcSeverity(props.ssvcDecision)),
+				MatchMethod:       "name+version",
+				AffectedRange:     props.affectedRange,
+				DistroUnconfirmed: props.distroUnconfirmed,
+				VersionStatus:     props.versionStatus,
 			}
 			if ev.VersionStatus == "" {
 				// Older servers don't emit vulnetix:versionStatus — derive
@@ -373,6 +374,7 @@ type vulnetixProps struct {
 	hasWeaponized      bool
 	highestMaturity    string
 	affectedRange      string
+	distroUnconfirmed  bool
 	epssPercentile     float64
 	cessScore          float64
 	fixAvailability    string
@@ -416,6 +418,8 @@ func extractVulnetixProps(vuln map[string]any) vulnetixProps {
 			}
 		case "vulnetix:affectedRange":
 			p.affectedRange = val
+		case "vulnetix:notConfirmedByDistribution":
+			p.distroUnconfirmed = val == "true"
 		case "vulnetix:epssPercentile":
 			if f, err := strconv.ParseFloat(val, 64); err == nil {
 				p.epssPercentile = f

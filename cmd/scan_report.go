@@ -76,6 +76,7 @@ func buildScanReport(ctx context.Context, in scanReportInput) report.Report {
 		VEXSuppressed:   in.VEXHidden,
 		Unchecked:       append([]string(nil), lastSCAUnchecked...),
 		Unresolved:      append([]string(nil), lastSCAUnresolved...),
+		NotCompared:     append([]report.NotCompared(nil), lastSCANotCompared...),
 	}
 	for _, g := range in.Groups {
 		meta.Manifests += len(g.Files)
@@ -155,13 +156,14 @@ func shortReason(err error) string {
 // gateVulns is the input to the vulnerability gates. Findings the advisory
 // itself rules out by version do not fail a build unless --strict, and findings
 // covered by an unexpired recorded control do not unless --accept-defended says
-// the record counts.
+// the record counts. One that the distribution of the package has not confirmed
+// never does: too many of those are fixed in the distribution's own build.
 func gateVulns(vulns []scan.EnrichedVuln, opts pipeline.Options, controls defences.ControlSet, now time.Time) []scan.EnrichedVuln {
-	if opts.Strict && !opts.AcceptDefended {
-		return vulns
-	}
 	out := make([]scan.EnrichedVuln, 0, len(vulns))
 	for _, ev := range vulns {
+		if ev.DistroUnconfirmed {
+			continue
+		}
 		if !opts.Strict && !scan.EvaluateVerdict(ev).Verdict.Counts() {
 			continue
 		}
@@ -432,11 +434,12 @@ func runJSONReport(rep report.Report, sr *sast.SASTReport, label string) ([]byte
 }
 
 // scaPublishableKinds drops "sca" from the code scanning categories a scan
-// publishes when it checked no package because none had a resolved version.
+// publishes when it checked no package: none had a resolved version, or none
+// could be compared.
 // Its SARIF has no results, and an empty upload closes every open dependency
 // alert though nothing was looked at.
 func scaPublishableKinds(kinds []string, rep report.Report, w io.Writer) []string {
-	if len(rep.Meta.Unresolved) == 0 || rep.Meta.CheckedPackages() > 0 {
+	if len(rep.Meta.Unresolved)+len(rep.Meta.NotCompared) == 0 || rep.Meta.CheckedPackages() > 0 {
 		return kinds
 	}
 	out := make([]string, 0, len(kinds))
@@ -446,7 +449,11 @@ func scaPublishableKinds(kinds []string, rep report.Report, w io.Writer) []strin
 		}
 	}
 	if len(out) != len(kinds) {
-		fmt.Fprintln(w, "  GitHub code scanning: SCA not published, no package has a resolved version (open alerts are left as they are)")
+		why := "no package has a resolved version"
+		if len(rep.Meta.NotCompared) > 0 {
+			why = "no package could be compared with an advisory"
+		}
+		fmt.Fprintf(w, "  GitHub code scanning: SCA not published, %s (open alerts are left as they are)\n", why)
 	}
 	return out
 }
@@ -493,6 +500,46 @@ func storedUnresolved(bom *cdx.BOM) []string {
 			if json.Unmarshal([]byte(p.Value), &names) == nil {
 				return names
 			}
+		}
+	}
+	return nil
+}
+
+// notComparedProperty is unresolvedProperty's twin for the packages the server
+// could not compare with any advisory: a JSON array of purl and reason.
+const notComparedProperty = "vulnetix:sca/not-compared"
+
+// stampNotCompared records the packages, replacing the previous run's value.
+func stampNotCompared(bom *cdx.BOM, pkgs []report.NotCompared) {
+	if bom == nil || bom.Metadata == nil && len(pkgs) == 0 {
+		return
+	}
+	if bom.Metadata == nil {
+		bom.Metadata = &cdx.Metadata{}
+	}
+	props := bom.Metadata.Properties[:0:0]
+	for _, p := range bom.Metadata.Properties {
+		if p.Name != notComparedProperty {
+			props = append(props, p)
+		}
+	}
+	if len(pkgs) > 0 {
+		if data, err := json.Marshal(pkgs); err == nil {
+			props = append(props, cdx.Property{Name: notComparedProperty, Value: string(data)})
+		}
+	}
+	bom.Metadata.Properties = props
+}
+
+// storedNotCompared reads notComparedProperty back.
+func storedNotCompared(bom *cdx.BOM) []report.NotCompared {
+	if bom == nil || bom.Metadata == nil {
+		return nil
+	}
+	for _, p := range bom.Metadata.Properties {
+		var pkgs []report.NotCompared
+		if p.Name == notComparedProperty && json.Unmarshal([]byte(p.Value), &pkgs) == nil {
+			return pkgs
 		}
 	}
 	return nil

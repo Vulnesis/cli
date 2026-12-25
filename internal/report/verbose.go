@@ -105,11 +105,12 @@ func verdictLine(a Advisory, s *Style) string {
 		verdict = s.Good("not affected")
 	}
 	how := map[string]string{
-		"range":               "range checked",
-		"source":              "reported by the source",
-		"recommended-fix":     "compared with the recommended fix",
-		"none":                "no range to check",
-		"unparseable-version": "version not comparable",
+		"range":                         "range checked",
+		"source":                        "reported by the source",
+		"recommended-fix":               "compared with the recommended fix",
+		"none":                          "no range to check",
+		"unparseable-version":           "version not comparable",
+		"not-confirmed-by-distribution": "not confirmed by the distribution",
 	}[v.Basis]
 	return strings.TrimSpace(verdict + "  " + s.Dim(how))
 }
