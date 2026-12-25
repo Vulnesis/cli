@@ -12,7 +12,7 @@ var aiMarkers = Markers{Start: "# Vulnetix AI Firewall", End: "# End Vulnetix AI
 
 func TestUpsertAppendsAndReplaces(t *testing.T) {
 	existing := "export PATH=/usr/bin\n"
-	block := Block(pkgMarkers, "export GOPROXY=\"https://packages.vulnetix.com\"")
+	block := Block(pkgMarkers, "export GOPROXY=\"https://packages.vulnes.is\"")
 
 	got := Upsert(existing, block, pkgMarkers)
 	if !strings.Contains(got, "export PATH=/usr/bin") {
@@ -33,7 +33,7 @@ func TestUpsertAppendsAndReplaces(t *testing.T) {
 	if strings.Count(replaced, pkgMarkers.Start) != 1 {
 		t.Fatalf("block duplicated: %q", replaced)
 	}
-	if strings.Contains(replaced, "packages.vulnetix.com") {
+	if strings.Contains(replaced, "packages.vulnes.is") {
 		t.Fatalf("old block content survived: %q", replaced)
 	}
 }
@@ -60,9 +60,9 @@ func TestRemoveKeepsSurroundingContent(t *testing.T) {
 // ~/.zshrc, and uninstalling one must not strip the other's block.
 func TestTwoMarkerSetsCoexist(t *testing.T) {
 	rc := "export PATH=/usr/bin\n"
-	rc = Upsert(rc, Block(pkgMarkers, "export GOPROXY=\"https://packages.vulnetix.com\""), pkgMarkers)
+	rc = Upsert(rc, Block(pkgMarkers, "export GOPROXY=\"https://packages.vulnes.is\""), pkgMarkers)
 	rc = Upsert(rc, EnvBlock("sh", aiMarkers, []KV{
-		{Key: "OPENAI_BASE_URL", Value: "https://guardrails.vulnetix.com/openai/ORG/v1"},
+		{Key: "OPENAI_BASE_URL", Value: "https://guardrails.vulnes.is/openai/ORG/v1"},
 	}), aiMarkers)
 
 	if !strings.Contains(rc, "GOPROXY") || !strings.Contains(rc, "OPENAI_BASE_URL") {
@@ -86,7 +86,7 @@ func TestTwoMarkerSetsCoexist(t *testing.T) {
 
 func TestEnvBlockDialects(t *testing.T) {
 	vars := []KV{
-		{Key: "OPENAI_BASE_URL", Value: "https://guardrails.vulnetix.com/openai/ORG/v1"},
+		{Key: "OPENAI_BASE_URL", Value: "https://guardrails.vulnes.is/openai/ORG/v1"},
 		{Key: "OPENAI_API_KEY", Value: "$VULNESIS_API_KEY"},
 	}
 	for kind, want := range map[string]string{
@@ -148,7 +148,7 @@ func TestStructuredWriteBacksUpAndRestores(t *testing.T) {
 func TestStructuredWriteWeCreatedIsDeleted(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "remotes.json")
-	file := File{Path: path, Content: `{"url":"https://packages.vulnetix.com/conan"}` + "\n", Structured: true}
+	file := File{Path: path, Content: `{"url":"https://packages.vulnes.is/conan"}` + "\n", Structured: true}
 
 	out, err := UpsertFile(file, pkgMarkers, false)
 	if err != nil {
@@ -157,7 +157,7 @@ func TestStructuredWriteWeCreatedIsDeleted(t *testing.T) {
 	if out.BackedUp {
 		t.Fatal("nothing to back up for a file we created")
 	}
-	rem, err := RemoveFile(file, pkgMarkers, "packages.vulnetix.com", false)
+	rem, err := RemoveFile(file, pkgMarkers, "packages.vulnes.is", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -178,7 +178,7 @@ func TestStructuredWriteNotOursIsLeftAlone(t *testing.T) {
 		t.Fatal(err)
 	}
 	file := File{Path: path, Structured: true}
-	rem, err := RemoveFile(file, pkgMarkers, "packages.vulnetix.com", false)
+	rem, err := RemoveFile(file, pkgMarkers, "packages.vulnes.is", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -198,7 +198,7 @@ func TestBlockWriteDoesNotBackUp(t *testing.T) {
 	if err := os.WriteFile(path, []byte("registry=https://registry.npmjs.org\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	file := File{Path: path, Content: "//packages.vulnetix.com/npm/:_auth=abc"}
+	file := File{Path: path, Content: "//packages.vulnes.is/npm/:_auth=abc"}
 
 	out, err := UpsertFile(file, pkgMarkers, false)
 	if err != nil {
@@ -211,7 +211,7 @@ func TestBlockWriteDoesNotBackUp(t *testing.T) {
 		t.Fatal("no backup file should exist")
 	}
 
-	rem, err := RemoveFile(file, pkgMarkers, "packages.vulnetix.com", false)
+	rem, err := RemoveFile(file, pkgMarkers, "packages.vulnes.is", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -277,7 +277,7 @@ func TestMergeBacksUpAndStripsWhenNoBackup(t *testing.T) {
 	file := File{
 		Path: path,
 		Merge: func(existing string) (string, error) {
-			return existing + "AurUrl = https://packages.vulnetix.com/aur\n", nil
+			return existing + "AurUrl = https://packages.vulnes.is/aur\n", nil
 		},
 		Strip: func(_, existing string) (string, bool) {
 			var kept []string
@@ -305,7 +305,7 @@ func TestMergeBacksUpAndStripsWhenNoBackup(t *testing.T) {
 	if err := os.Remove(path + BackupSuffix); err != nil {
 		t.Fatal(err)
 	}
-	rem, err := RemoveFile(file, pkgMarkers, "packages.vulnetix.com", false)
+	rem, err := RemoveFile(file, pkgMarkers, "packages.vulnes.is", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -324,7 +324,7 @@ func TestMergeBacksUpAndStripsWhenNoBackup(t *testing.T) {
 func TestEnvValuesUpsertAndRemove(t *testing.T) {
 	keys := []string{"OPENAI_BASE_URL", "OPENAI_API_KEY"}
 	existing := "DATABASE_URL=postgres://localhost\nOPENAI_BASE_URL=https://api.openai.com/v1\n"
-	body := "OPENAI_BASE_URL=https://guardrails.vulnetix.com/openai/ORG/v1\nOPENAI_API_KEY=${VULNESIS_API_KEY}\n"
+	body := "OPENAI_BASE_URL=https://guardrails.vulnes.is/openai/ORG/v1\nOPENAI_API_KEY=${VULNESIS_API_KEY}\n"
 
 	got := UpsertEnvValues(existing, body, keys)
 	if strings.Contains(got, "api.openai.com") {
@@ -399,7 +399,7 @@ func TestRemoveFileStructuredUsesMarkerWhenHostAbsent(t *testing.T) {
 	}
 
 	f := File{Path: path, Content: body, Structured: true, Marker: "vulnetix"}
-	out, err := RemoveFile(f, Markers{Start: "# start", End: "# end"}, "packages.vulnetix.com", false)
+	out, err := RemoveFile(f, Markers{Start: "# start", End: "# end"}, "packages.vulnes.is", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -420,7 +420,7 @@ func TestRemoveFileStructuredKeepsUnrelatedFile(t *testing.T) {
 	}
 
 	f := File{Path: path, Content: body, Structured: true, Marker: "vulnetix"}
-	out, err := RemoveFile(f, Markers{Start: "# start", End: "# end"}, "packages.vulnetix.com", false)
+	out, err := RemoveFile(f, Markers{Start: "# start", End: "# end"}, "packages.vulnes.is", false)
 	if err != nil {
 		t.Fatal(err)
 	}

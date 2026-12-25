@@ -111,7 +111,7 @@ func TestRenderInstallsTheCliUnpinned(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, "cli.vulnetix.com/install.sh") {
+	if !strings.Contains(out, "cli.vulnes.is/install.sh") {
 		t.Fatal("the publish job must install the CLI")
 	}
 	if strings.Contains(out, "--version") {

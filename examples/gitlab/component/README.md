@@ -54,7 +54,7 @@ One job, `vulnetix-scan`, running `vulnesis scan` (SCA + SAST + secrets + licens
 |-------|---------|-------------|
 | `stage` | `test` | Stage the job runs in |
 | `severity` | `''` | Fail on findings at or above this severity. Empty disables the gate |
-| `version` | `v3.59.4` | CLI release to install |
+| `version` | `v0.6.2` | CLI release to install |
 | `path` | `.` | Directory to scan |
 | `image` | `alpine:3.20` | Base image |
 
@@ -96,4 +96,4 @@ Artifacts must be published somewhere addressable first; `release.yml` uses the 
 ## Credentials
 
 The component reads `VULNESIS_ORG_ID` and `VULNESIS_API_KEY` from the consuming project's CI/CD variables. It never
-runs `vulnesis auth login`. See [Authentication in CI/CD](https://docs.vulnetix.com/cli/authentication/ci-cd/).
+runs `vulnesis auth login`. See [Authentication in CI/CD](https://docs.vulnes.is/cli/authentication/ci-cd/).

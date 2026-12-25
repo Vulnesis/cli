@@ -10,6 +10,8 @@ import (
 	"github.com/BurntSushi/toml"
 	"github.com/vulnesis/cli/internal/managedfile"
 	"gopkg.in/yaml.v3"
+
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 const testOrg = "6f2a1c3e-0000-0000-0000-000000000001"
@@ -37,8 +39,8 @@ func testOptions(t *testing.T, targets ...string) Options {
 }
 
 func TestGatewayURL(t *testing.T) {
-	got := GatewayURL("https://guardrails.vulnetix.com", "openai", testOrg)
-	want := "https://guardrails.vulnetix.com/openai/" + testOrg + "/v1"
+	got := GatewayURL("https://guardrails.vulnes.is", "openai", testOrg)
+	want := "https://guardrails.vulnes.is/openai/" + testOrg + "/v1"
 	if got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
@@ -47,7 +49,7 @@ func TestGatewayURL(t *testing.T) {
 	if got := GatewayURL("https://gw.example.com/", "anthropic", testOrg); got != "https://gw.example.com/anthropic/"+testOrg {
 		t.Errorf("trailing slash not handled: %q", got)
 	}
-	if got := GatewayURL("", "openai", testOrg); !strings.HasPrefix(got, DefaultGatewayURL) {
+	if got := GatewayURL("", "openai", testOrg); !strings.HasPrefix(got, brand.URL(DefaultGatewayURL)) {
 		t.Errorf("empty gateway should fall back to the default: %q", got)
 	}
 }

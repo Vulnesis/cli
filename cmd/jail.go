@@ -13,6 +13,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/vulnesis/cli/internal/display"
 	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/pkg/brand"
 	"github.com/vulnesis/cli/pkg/vdb"
 )
 
@@ -154,7 +155,7 @@ func runJailPipeline(ctx context.Context, opts JailRunOptions) (*JailRunResult, 
 		return nil, jailUsage("authentication required: run 'vulnesis auth login' to authenticate")
 	}
 	if opts.BaseURL != "" {
-		client.BaseURL = opts.BaseURL
+		client.BaseURL = brand.Endpoint(opts.BaseURL, "--base-url")
 	}
 
 	env := envForCliWithGit(jailGitContext(opts.RootPath))

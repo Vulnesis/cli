@@ -96,6 +96,10 @@ func loadAiFirewallContext(cmd *cobra.Command) (*aiFirewallContext, error) {
 	if err != nil {
 		return nil, err
 	}
+	gatewayURL = brand.Endpoint(gatewayURL, "--gateway-url")
+	if err := brand.CheckURL(gatewayURL); err != nil {
+		return nil, fmt.Errorf("--gateway-url: %w", err)
+	}
 	host, err := aifw.GatewayHost(gatewayURL)
 	if err != nil {
 		return nil, err

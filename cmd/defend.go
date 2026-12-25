@@ -235,7 +235,7 @@ func noRulesReason(sum defences.Summary) string {
 	return "that format is not among the rules found"
 }
 
-const pricingHint = "https://www.vulnetix.com/pricing"
+const pricingHint = "https://www.vulnes.is/pricing"
 
 // selectDefenceRules resolves --for to the rules it names. "fits" is every rule
 // in a format the repository suggests, "all" is everything, and anything else is

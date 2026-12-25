@@ -56,7 +56,7 @@ func TestRootHelpShowsGroupsAndFirstSteps(t *testing.T) {
 	}
 	// The docs link is mapped for the brand when the package loads, before any
 	// test can pin it, so either brand's form is right.
-	if !strings.Contains(rootCmd.Long, "https://docs.vulnetix.com/cli/") && !strings.Contains(rootCmd.Long, "https://docs.vulnes.is/cli/") {
+	if !strings.Contains(rootCmd.Long, "https://docs.vulnes.is/cli/") {
 		t.Errorf("root Long text does not link the CLI docs")
 	}
 }

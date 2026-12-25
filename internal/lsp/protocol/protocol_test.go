@@ -28,7 +28,7 @@ func TestMarshalUnmarshalRoundTrips(t *testing.T) {
 		Severity: SeverityError,
 		Code:     "vuln-001",
 		CodeDescription: &CodeDescription{
-			Href: "https://docs.vulnetix.com/rules/vuln-001",
+			Href: "https://docs.vulnes.is/rules/vuln-001",
 		},
 		Source:  "vulnetix-sca",
 		Message: "vulnerable dependency",
@@ -94,7 +94,7 @@ func TestMarshalUnmarshalRoundTrips(t *testing.T) {
 			Reason:    "false positive",
 			ExpiresAt: "2026-12-31",
 		},
-		HelpURI:      "https://docs.vulnetix.com/findings/CVE-2024-0001",
+		HelpURI:      "https://docs.vulnes.is/findings/CVE-2024-0001",
 		FixAvailable: true,
 		Snippet:      "github.com/example/lib v1.0.0",
 	}

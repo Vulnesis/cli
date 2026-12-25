@@ -126,7 +126,7 @@ func New(baseURL string, creds *auth.Credentials) *Client {
 		baseURL = brand.URL(DefaultServer)
 	}
 	return &Client{
-		BaseURL: strings.TrimRight(baseURL, "/"),
+		BaseURL: strings.TrimRight(brand.Endpoint(baseURL, "the TEA server"), "/"),
 		Creds:   creds,
 		HTTP:    &http.Client{Timeout: 120 * time.Second},
 	}
@@ -241,6 +241,9 @@ func (c *Client) do(ctx context.Context, base, method, path string, body any, ou
 	}
 	if c.Creds != nil {
 		if h := auth.GetAuthHeader(c.Creds); h != "" {
+			if err := brand.CheckHost(req.URL.Host); err != nil {
+				return err
+			}
 			req.Header.Set("Authorization", h)
 		}
 	}

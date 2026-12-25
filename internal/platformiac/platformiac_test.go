@@ -88,7 +88,7 @@ func TestDiscoverRules(t *testing.T) {
 			files: map[string]string{
 				".vulnesis/config/gate.yaml": gate,
 				".vulnesis/config/k8s.yaml":  "apiVersion: apps/v1\nkind: Deployment\n",
-				".vulnesis/config/bad.yaml":  "see https://docs.vulnetix.com/ [\n",
+				".vulnesis/config/bad.yaml":  "see https://docs.vulnes.is/ [\n",
 			},
 			want: []string{"QualityGate"}},
 	}

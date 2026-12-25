@@ -127,6 +127,7 @@ func (f *Forwarder) init() {
 		if f.URL == "" {
 			f.URL = brand.URL(DefaultURL)
 		}
+		f.URL = brand.Endpoint(f.URL, "the Guardian address")
 		if f.Client == nil {
 			f.Client = &http.Client{Timeout: defaultTimeout}
 		}
@@ -265,6 +266,9 @@ func (f *Forwarder) post(ctx context.Context, batch []Event) error {
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, f.URL, bytes.NewReader(body))
 	if err != nil {
+		return err
+	}
+	if err := brand.CheckHost(req.URL.Host); err != nil {
 		return err
 	}
 	req.Header.Set("Authorization", "Bearer "+f.Token)

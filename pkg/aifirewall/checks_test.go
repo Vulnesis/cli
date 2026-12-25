@@ -25,7 +25,7 @@ func wired(clientID, model string) Detected {
 	return Detected{
 		Client:  c,
 		State:   StateWired,
-		BaseURL: "https://guardrails.vulnetix.com/openai/org/v1",
+		BaseURL: "https://guardrails.vulnes.is/openai/org/v1",
 		Model:   model,
 	}
 }
@@ -41,7 +41,7 @@ func findCheck(checks []Check, id string) (Check, bool) {
 
 func TestCheckDeniedProvider(t *testing.T) {
 	pol := policyWith(t, func(p *Policy) { p.ProviderAction["openai"] = "deny" })
-	checks := RunChecks(pol, []Detected{wired("aider", "")}, "guardrails.vulnetix.com")
+	checks := RunChecks(pol, []Detected{wired("aider", "")}, "guardrails.vulnes.is")
 
 	c, ok := findCheck(checks, "provider_denied")
 	if !ok {
@@ -54,7 +54,7 @@ func TestCheckDeniedProvider(t *testing.T) {
 
 func TestCheckMissingKey(t *testing.T) {
 	pol := policyWith(t, func(p *Policy) { p.ProviderHasKey["openai"] = false })
-	checks := RunChecks(pol, []Detected{wired("aider", "")}, "guardrails.vulnetix.com")
+	checks := RunChecks(pol, []Detected{wired("aider", "")}, "guardrails.vulnes.is")
 
 	c, ok := findCheck(checks, "provider_key_missing")
 	if !ok {
@@ -67,7 +67,7 @@ func TestCheckMissingKey(t *testing.T) {
 
 func TestCheckDeniedModel(t *testing.T) {
 	pol := policyWith(t, func(p *Policy) { p.ModelAction["openai/gpt-4o"] = "deny" })
-	checks := RunChecks(pol, []Detected{wired("aider", "gpt-4o")}, "guardrails.vulnetix.com")
+	checks := RunChecks(pol, []Detected{wired("aider", "gpt-4o")}, "guardrails.vulnes.is")
 	if _, ok := findCheck(checks, "model_denied"); !ok {
 		t.Fatalf("expected model_denied, got %+v", checks)
 	}
@@ -80,7 +80,7 @@ func TestCheckAllowlistModeRefusesUnlistedModel(t *testing.T) {
 		p.ModelAction["openai/gpt-4o-mini"] = "allow"
 		p.AllowlistMode["openai"] = true
 	})
-	checks := RunChecks(pol, []Detected{wired("aider", "gpt-4o")}, "guardrails.vulnetix.com")
+	checks := RunChecks(pol, []Detected{wired("aider", "gpt-4o")}, "guardrails.vulnes.is")
 
 	c, ok := findCheck(checks, "model_not_allowed")
 	if !ok {
@@ -91,7 +91,7 @@ func TestCheckAllowlistModeRefusesUnlistedModel(t *testing.T) {
 	}
 
 	// A model that IS on the list passes.
-	checks = RunChecks(pol, []Detected{wired("aider", "gpt-4o-mini")}, "guardrails.vulnetix.com")
+	checks = RunChecks(pol, []Detected{wired("aider", "gpt-4o-mini")}, "guardrails.vulnes.is")
 	if _, ok := findCheck(checks, "model_not_allowed"); ok {
 		t.Error("an allowed model must not be flagged")
 	}
@@ -103,7 +103,7 @@ func TestCheckBypass(t *testing.T) {
 	c, _ := ClientByID("aider")
 	d := Detected{Client: c, State: StateElsewhere, BaseURL: "https://api.openai.com/v1"}
 
-	checks := RunChecks(policyWith(t, nil), []Detected{d}, "guardrails.vulnetix.com")
+	checks := RunChecks(policyWith(t, nil), []Detected{d}, "guardrails.vulnes.is")
 	got, ok := findCheck(checks, "bypasses_firewall")
 	if !ok {
 		t.Fatalf("expected bypasses_firewall, got %+v", checks)
@@ -119,7 +119,7 @@ func TestCheckGuardrailPatternDoesNotCompile(t *testing.T) {
 			{Name: "lookbehind", RuleType: "blocked_pattern", Pattern: `(?<=orgUuid=)\S+`, Enabled: true},
 		}
 	})
-	checks := RunChecks(pol, nil, "guardrails.vulnetix.com")
+	checks := RunChecks(pol, nil, "guardrails.vulnes.is")
 
 	c, ok := findCheck(checks, "guardrail_pattern_invalid")
 	if !ok {
@@ -139,7 +139,7 @@ func TestCheckDisabledGuardrailPatternIsNotFlagged(t *testing.T) {
 			{Name: "off", RuleType: "blocked_pattern", Pattern: `(?<=x)y`, Enabled: false},
 		}
 	})
-	if checks := RunChecks(pol, nil, "guardrails.vulnetix.com"); len(checks) != 0 {
+	if checks := RunChecks(pol, nil, "guardrails.vulnes.is"); len(checks) != 0 {
 		t.Errorf("a disabled guardrail is not a policy hole: %+v", checks)
 	}
 }
@@ -152,7 +152,7 @@ func TestKeyEnvUnsetOnlyFiresForWiredProviders(t *testing.T) {
 	d := Detected{
 		Client:  shell,
 		State:   StateWired,
-		BaseURL: "https://guardrails.vulnetix.com/openai/org/v1",
+		BaseURL: "https://guardrails.vulnes.is/openai/org/v1",
 		KeyEnvSet: map[string]bool{
 			"OPENAI_API_KEY":       true,
 			"ANTHROPIC_AUTH_TOKEN": false, // unset, but anthropic is not wired
@@ -161,7 +161,7 @@ func TestKeyEnvUnsetOnlyFiresForWiredProviders(t *testing.T) {
 		WiredProviders: map[string]bool{"openai": true},
 	}
 
-	checks := RunChecks(policyWith(t, nil), []Detected{d}, "guardrails.vulnetix.com")
+	checks := RunChecks(policyWith(t, nil), []Detected{d}, "guardrails.vulnes.is")
 	for _, c := range checks {
 		if c.ID == "key_env_unset" {
 			t.Errorf("warned about a provider that is not wired: %q", c.Message)
@@ -170,7 +170,7 @@ func TestKeyEnvUnsetOnlyFiresForWiredProviders(t *testing.T) {
 
 	// But once anthropic IS wired and its token is missing, it must fire.
 	d.WiredProviders["anthropic"] = true
-	checks = RunChecks(policyWith(t, nil), []Detected{d}, "guardrails.vulnetix.com")
+	checks = RunChecks(policyWith(t, nil), []Detected{d}, "guardrails.vulnes.is")
 	c, ok := findCheck(checks, "key_env_unset")
 	if !ok {
 		t.Fatalf("expected key_env_unset for the wired provider, got %+v", checks)
@@ -186,7 +186,7 @@ func TestCheckWireGate(t *testing.T) {
 	pol := policyWith(t, func(p *Policy) {
 		p.Gateway = &Gateway{WireAPIs: map[string][]string{"openai": {"chat"}}}
 	})
-	checks := RunChecks(pol, []Detected{wired("codex", "")}, "guardrails.vulnetix.com")
+	checks := RunChecks(pol, []Detected{wired("codex", "")}, "guardrails.vulnes.is")
 	if _, ok := findCheck(checks, "wire_unsupported"); !ok {
 		t.Fatalf("expected wire_unsupported, got %+v", checks)
 	}
@@ -194,7 +194,7 @@ func TestCheckWireGate(t *testing.T) {
 
 func TestNoChecksWhenEverythingLinesUp(t *testing.T) {
 	pol := policyWith(t, nil)
-	checks := RunChecks(pol, []Detected{wired("aider", "gpt-4o")}, "guardrails.vulnetix.com")
+	checks := RunChecks(pol, []Detected{wired("aider", "gpt-4o")}, "guardrails.vulnes.is")
 	if len(checks) != 0 {
 		t.Errorf("a correctly wired client should produce no findings: %+v", checks)
 	}
@@ -206,7 +206,7 @@ func TestNoChecksWhenEverythingLinesUp(t *testing.T) {
 func TestAbsentClientsAreNotChecked(t *testing.T) {
 	c, _ := ClientByID("codex")
 	d := Detected{Client: c, State: StateAbsent}
-	if checks := RunChecks(policyWith(t, nil), []Detected{d}, "guardrails.vulnetix.com"); len(checks) != 0 {
+	if checks := RunChecks(policyWith(t, nil), []Detected{d}, "guardrails.vulnes.is"); len(checks) != 0 {
 		t.Errorf("a client that is not installed is not a problem: %+v", checks)
 	}
 }
@@ -216,7 +216,7 @@ func TestErrorAndWarningCounts(t *testing.T) {
 		p.ProviderAction["openai"] = "deny"
 		p.Guardrails = []Guardrail{{Name: "bad", RuleType: "blocked_pattern", Pattern: "(", Enabled: true}}
 	})
-	checks := RunChecks(pol, []Detected{wired("aider", "")}, "guardrails.vulnetix.com")
+	checks := RunChecks(pol, []Detected{wired("aider", "")}, "guardrails.vulnes.is")
 	if Errors(checks) != 1 {
 		t.Errorf("want 1 error, got %d: %+v", Errors(checks), checks)
 	}
