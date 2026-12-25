@@ -50,11 +50,11 @@ func TestAllMatchesPlan(t *testing.T) {
 
 func TestProxyURL(t *testing.T) {
 	npm, _ := ByCommand("npm")
-	if got := ProxyURL("https://packages.vulnetix.com/", npm); got != "https://packages.vulnetix.com/npm" {
+	if got := ProxyURL("https://packages.vulnes.is/", npm); got != "https://packages.vulnes.is/npm" {
 		t.Errorf("ProxyURL npm = %q", got)
 	}
 	goEco, _ := ByCommand("go")
-	if got := ProxyURL("https://packages.vulnetix.com/", goEco); got != "https://packages.vulnetix.com" {
+	if got := ProxyURL("https://packages.vulnes.is/", goEco); got != "https://packages.vulnes.is" {
 		t.Errorf("ProxyURL go = %q", got)
 	}
 }

@@ -476,6 +476,7 @@ func startupHooks() {
 		}
 	}
 	vdb.SetBaseURLOverride(apiURL)
+	reportRetiredEnv(os.Stderr, os.Args[1:])
 
 	// Initialize GA4 analytics (respects VULNESIS_NO_ANALYTICS / DO_NOT_TRACK / --no-analytics)
 	dryRun := asksForDryRun(os.Args[1:])
@@ -507,10 +508,13 @@ func startupHooks() {
 		return
 	}
 
-	// Update check: skip in CI, dev builds, or if checked recently
+	// Both of these are for a person: skip them in CI.
 	if config.DetectPlatform() != config.PlatformCLI {
 		return
 	}
+	warnOldSettings(os.Stderr, os.Args[1:])
+
+	// Update check: skip dev builds, or if checked recently
 	if strings.Contains(version, "-dev") {
 		return
 	}

@@ -384,7 +384,7 @@ func tryCliSCA(allPackages []scan.ScopedPackage, manifestGroups []scan.ManifestG
 			postReachabilityToSnapshot(client, env, snapshot, persistedFindings, enriched, gitCtx, w)
 		}
 		if !silent {
-			fmt.Fprintf(w, "Snapshot: %s\n", snapshot.URL)
+			fmt.Fprintln(w, snapshotLine("Snapshot", snapshot))
 		}
 	} else if !isUnauthenticatedScan() && !gateOpts.Ephemeral {
 		// Explicit (non-community) credentials were configured, but the server
@@ -797,6 +797,7 @@ func postReachabilityToSnapshot(client *vdb.Client, env vdb.CliEnv, snapshot *vd
 	// The payload is built from the findings now; only the send is background
 	// work, so later changes to the findings cannot race with it.
 	snapshotUuid := snapshot.Uuid
+	verbose := verbose
 	goBackground(w, func(w io.Writer) {
 		resp, err := client.CliSCAReachabilityDeferred(env, vdb.CliSCAReachabilityRequest{
 			IngestionSnapshotUuid: snapshotUuid,
@@ -1200,6 +1201,8 @@ func runSCAJobs(
 	w io.Writer,
 ) (unservable []string, anyOK bool, firstErr error) {
 	var mu sync.Mutex
+	notSaved := 0 // packages whose results the server answered but did not store
+	defer func() { warnNotSaved(w, notSaved) }()
 
 	// work sends one job and folds the result into the shared accumulators. The
 	// network call (sendCliSCAWithRetry) runs WITHOUT the lock so jobs overlap;
@@ -1212,12 +1215,16 @@ func runSCAJobs(
 			return nil
 		}
 		label := scaJobLabel(job)
-		resp, err := sendCliSCAWithRetry(client, env, req, label, w)
+		resp, err := sendCliSCAWithRetry(client, env, req, label, verbose, w)
 		mu.Lock()
 		defer mu.Unlock()
 		if err == nil {
 			anyOK = true
 			onResult(job, resp)
+			// A failed first request leaves no scan at all; the caller says so.
+			if resp.Data.PersistError != "" && req.IngestionSnapshotUuid != "" {
+				notSaved += len(job.purls)
+			}
 			if verbose {
 				fmt.Fprintf(w, "  %s ok\n", label)
 			}
@@ -1309,11 +1316,15 @@ func runSCAJobs(
 				continue
 			}
 			label := scaJobLabel(j)
+			verbose := verbose
 			goBackground(w, func(w io.Writer) {
-				if _, err := sendCliSCAWithRetry(client, env, req, label, w); err != nil {
+				resp, err := sendCliSCAWithRetry(client, env, req, label, verbose, w)
+				if err != nil {
 					if verbose {
 						fmt.Fprintf(w, "  %s failed (%v); manifest body dropped\n", label, err)
 					}
+				} else if resp.Data.PersistError != "" {
+					fmt.Fprintf(w, "WARNING: the server could not store %d manifest(s) of this scan.\n", len(env.Manifests))
 				} else if verbose {
 					fmt.Fprintf(w, "  %s ok\n", label)
 				}
@@ -1333,6 +1344,16 @@ func runSCAJobs(
 	return unservable, anyOK, firstErr
 }
 
+// warnNotSaved says that the scan on the server is incomplete. The results on
+// screen are not: they come from the answers themselves.
+func warnNotSaved(w io.Writer, packages int) {
+	if packages == 0 {
+		return
+	}
+	fmt.Fprintf(w, "WARNING: the server could not store the results of %d package(s). They are in this output, but missing from the saved scan.\n", packages)
+	fmt.Fprintln(w, "         This is a server-side failure. Run the scan again, and report it if it repeats.")
+}
+
 // scaConcurrency is how many cli.sca discovery batches the CLI sends in parallel
 // after the primary snapshot is created. Default 6; VULNESIS_SCA_CONCURRENCY
 // overrides (clamped 1–16; 1 = the legacy strictly-serial path).
@@ -1350,7 +1371,7 @@ func scaConcurrency() int {
 // (5xx, 429, network/timeout) with exponential backoff + jitter and honouring
 // any server Retry-After hint. Terminal errors (400/401/403, decode failures)
 // return immediately so we don't burn attempts on unrecoverable conditions.
-func sendCliSCAWithRetry(client *vdb.Client, env vdb.CliEnv, req vdb.CliSCARequest, label string, w io.Writer) (*vdb.CliResponse[vdb.CliSCAResponse], error) {
+func sendCliSCAWithRetry(client *vdb.Client, env vdb.CliEnv, req vdb.CliSCARequest, label string, verbose bool, w io.Writer) (*vdb.CliResponse[vdb.CliSCAResponse], error) {
 	var lastErr error
 	for attempt := 1; attempt <= maxBatchAttempts; attempt++ {
 		reqCtx, cancel := context.WithTimeout(context.Background(), scaBatchTimeout())
@@ -1883,4 +1904,13 @@ func fromContainerFile(p scan.ScopedPackage) bool {
 		return true
 	}
 	return p.SourceFile != "" && isContainerfile(filepath.Base(p.SourceFile))
+}
+
+// snapshotLine tells where the saved scan is. A self-hosted API without a web console
+// sends no link, so the id is all there is to show.
+func snapshotLine(what string, s *vdb.CliIngestionSnapshot) string {
+	if s.URL == "" {
+		return what + " saved: " + s.Uuid
+	}
+	return what + ": " + s.URL
 }

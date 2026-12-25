@@ -20,13 +20,22 @@
 # example from Secrets Manager in the same SSM run.
 set -eu
 
+# BEGIN old names: they are not read. Say so for each one that is set, by name only.
+env | sed -n 's/^\(VULNETIX_[A-Za-z0-9_]*\)=..*/\1/p' | sort -u | while read -r old; do
+  case "$old" in
+    VULNETIX_INSECURE_SKIP_VERIFY) echo "warning: $old is an old name and is not read. The download is verified" >&2 ;;
+    *) echo "warning: $old is an old name and is not read. Current names begin with VULNESIS_" >&2 ;;
+  esac
+done
+# END old names
+
 ENROLL=""
 if [ "${1:-}" = "--enroll" ]; then
   ENROLL=1
   shift
   VERSION="${VULNESIS_SENSOR_VERSION:-latest}"
 else
-  VERSION="${1:?version, e.g. v3.130.0}"
+  VERSION="${1:?version, e.g. v0.7.0}"
   FEED="${2:?published feed URL}"
   FEED_KEY="${3:?feed public key, base64}"
   MODE="${4:-monitor}"

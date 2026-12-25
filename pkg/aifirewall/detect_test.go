@@ -14,9 +14,9 @@ func TestClassify(t *testing.T) {
 		want        State
 	}{
 		{"", "", StateNotWired},
-		{"", "guardrails.vulnetix.com", StateNotWired},
-		{"https://api.openai.com/v1", "guardrails.vulnetix.com", StateElsewhere},
-		{"https://guardrails.vulnetix.com/openai/org", "guardrails.vulnetix.com", StateWired},
+		{"", "guardrails.vulnes.is", StateNotWired},
+		{"https://api.openai.com/v1", "guardrails.vulnes.is", StateElsewhere},
+		{"https://guardrails.vulnes.is/openai/org", "guardrails.vulnes.is", StateWired},
 	}
 	for _, tt := range tests {
 		t.Run(fmt.Sprintf("%s/%s", tt.baseURL, tt.gatewayHost), func(t *testing.T) {
@@ -195,13 +195,13 @@ model = "gpt-5"
 model_provider = "vulnetix-openai"
 
 [model_providers.vulnetix-openai]
-base_url = "https://guardrails.vulnetix.com/openai/org/v1"
+base_url = "https://guardrails.vulnes.is/openai/org/v1"
 `
 	if err := os.WriteFile(path, []byte(body), 0644); err != nil {
 		t.Fatal(err)
 	}
 	base, model := readCodex(path)
-	if want := "https://guardrails.vulnetix.com/openai/org/v1"; base != want {
+	if want := "https://guardrails.vulnes.is/openai/org/v1"; base != want {
 		t.Errorf("base = %q, want %q", base, want)
 	}
 	if model != "gpt-5" {
@@ -239,14 +239,14 @@ func TestReadContinueYAML(t *testing.T) {
     apiBase: http://localhost:11434
     model: llama3
   - name: Vulnetix AI Firewall (openai)
-    apiBase: https://guardrails.vulnetix.com/openai/org/v1
+    apiBase: https://guardrails.vulnes.is/openai/org/v1
     model: gpt-4o
 `
 	if err := os.WriteFile(path, []byte(body), 0644); err != nil {
 		t.Fatal(err)
 	}
 	base, model := readContinue(path)
-	if want := "https://guardrails.vulnetix.com/openai/org/v1"; base != want {
+	if want := "https://guardrails.vulnes.is/openai/org/v1"; base != want {
 		t.Errorf("base = %q, want %q", base, want)
 	}
 	if model != "gpt-4o" {
@@ -258,12 +258,12 @@ func TestReadContinueJSON(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.json")
 
-	body := `{"models":[{"title":"Vulnetix AI Firewall (openai)","apiBase":"https://guardrails.vulnetix.com/openai/org/v1","model":"gpt-4o"}]}`
+	body := `{"models":[{"title":"Vulnetix AI Firewall (openai)","apiBase":"https://guardrails.vulnes.is/openai/org/v1","model":"gpt-4o"}]}`
 	if err := os.WriteFile(path, []byte(body), 0644); err != nil {
 		t.Fatal(err)
 	}
 	base, model := readContinue(path)
-	if want := "https://guardrails.vulnetix.com/openai/org/v1"; base != want {
+	if want := "https://guardrails.vulnes.is/openai/org/v1"; base != want {
 		t.Errorf("base = %q, want %q", base, want)
 	}
 	if model != "gpt-4o" {
@@ -296,14 +296,14 @@ func TestReadAider(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, ".aider.conf.yml")
 
-	body := `openai-api-base: https://guardrails.vulnetix.com/openai/org/v1
+	body := `openai-api-base: https://guardrails.vulnes.is/openai/org/v1
 model: gpt-4o
 `
 	if err := os.WriteFile(path, []byte(body), 0644); err != nil {
 		t.Fatal(err)
 	}
 	base, model := readAider(path)
-	if want := "https://guardrails.vulnetix.com/openai/org/v1"; base != want {
+	if want := "https://guardrails.vulnes.is/openai/org/v1"; base != want {
 		t.Errorf("base = %q, want %q", base, want)
 	}
 	if model != "gpt-4o" {

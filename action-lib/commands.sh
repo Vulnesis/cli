@@ -122,6 +122,7 @@ vx_build() {
       vx_flag --date "${VX_IN_TEA_DATE:-}"
       vx_bool --pre-release "${VX_IN_TEA_PRE_RELEASE:-}"
       vx_flag --visibility "${VX_IN_TEA_VISIBILITY:-}"
+      vx_bool --confirm-authenticated "${VX_IN_TEA_CONFIRM_AUTHENTICATED:-}"
       vx_bool --dry-run "${VX_IN_TEA_DRY_RUN:-}"
       vx_flag_lines --channel "${VX_IN_TEA_CHANNELS:-}"
       vx_bool --auto-version "${VX_IN_TEA_AUTO_VERSION:-}"

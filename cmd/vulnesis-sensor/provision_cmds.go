@@ -72,10 +72,10 @@ func (c commonFlags) opts() provision.UnitOptions {
 // endpointFor is the flag, else the credential's, else the default.
 func (c commonFlags) endpointFor(cred provision.Credential) string {
 	if *c.endpoint != "" {
-		return *c.endpoint
+		return brand.Endpoint(*c.endpoint, "--endpoint")
 	}
 	if cred.Endpoint != "" {
-		return cred.Endpoint
+		return brand.Endpoint(cred.Endpoint, "the saved sensor endpoint")
 	}
 
 	return brand.URL(provision.DefaultEndpoint)
@@ -148,6 +148,7 @@ func enrollCmd(args []string) error {
 	if endpoint == "" {
 		endpoint = brand.URL(provision.DefaultEndpoint)
 	}
+	endpoint = brand.Endpoint(endpoint, "--endpoint")
 	provision.UserAgent = "vulnetix-sensor/" + version
 
 	res, err := sendEnrollment(ctx, o, endpoint, req)

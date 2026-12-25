@@ -7,12 +7,13 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/vulnesis/cli/internal/managedfile"
 	pfw "github.com/vulnesis/cli/pkg/packagefirewall"
 )
 
 func TestUpsertNetrcMachine(t *testing.T) {
-	existing := "machine example.com\nlogin old\npassword old\n\nmachine packages.vulnetix.com\nlogin stale\npassword stale\n"
-	got := upsertNetrcMachine(existing, "packages.vulnetix.com", "org", "key")
+	existing := "machine example.com\nlogin old\npassword old\n\nmachine packages.vulnes.is\nlogin stale\npassword stale\n"
+	got := upsertNetrcMachine(existing, "packages.vulnes.is", "org", "key")
 
 	if strings.Contains(got, "stale") {
 		t.Fatalf("stale entry was not replaced:\n%s", got)
@@ -20,7 +21,7 @@ func TestUpsertNetrcMachine(t *testing.T) {
 	if !strings.Contains(got, "machine example.com") {
 		t.Fatalf("unrelated entry was not preserved:\n%s", got)
 	}
-	if !strings.Contains(got, "machine packages.vulnetix.com\nlogin org\npassword key\n") {
+	if !strings.Contains(got, "machine packages.vulnes.is\nlogin org\npassword key\n") {
 		t.Fatalf("new entry missing:\n%s", got)
 	}
 }
@@ -53,13 +54,13 @@ func TestUpsertStructuredPackageFirewallConfigFile(t *testing.T) {
 
 func TestUpsertManagedBlock(t *testing.T) {
 	existing := "before\n\n# Vulnetix Package Firewall\nold\n# End Vulnetix Package Firewall\n\nafter\n"
-	block := shellEnvBlock("sh", "https://packages.vulnetix.com")
+	block := shellEnvBlock("sh", "https://packages.vulnes.is")
 	got := upsertManagedBlock(existing, block)
 
 	if strings.Contains(got, "\nold\n") {
 		t.Fatalf("old managed block remained:\n%s", got)
 	}
-	if !strings.Contains(got, "export GOPROXY=\"https://packages.vulnetix.com\"") {
+	if !strings.Contains(got, "export GOPROXY=\"https://packages.vulnes.is\"") {
 		t.Fatalf("new GOPROXY missing:\n%s", got)
 	}
 	if !strings.Contains(got, "before") || !strings.Contains(got, "after") {
@@ -69,7 +70,7 @@ func TestUpsertManagedBlock(t *testing.T) {
 
 func TestUpsertGoEnvValues(t *testing.T) {
 	existing := "FOO=bar\nGOPROXY=https://old.example\nexport GOAUTH=off\n"
-	body := "GOPROXY=https://packages.vulnetix.com\nGOAUTH=netrc\n"
+	body := "GOPROXY=https://packages.vulnes.is\nGOAUTH=netrc\n"
 	got := upsertGoEnvValues(existing, body)
 
 	if strings.Contains(got, "old.example") || strings.Contains(got, "GOAUTH=off") {
@@ -86,7 +87,7 @@ func TestUpsertGoEnvValues(t *testing.T) {
 func TestUpsertPackageFirewallConfigFile(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, ".npmrc")
-	file := pfw.ConfigFile{Path: path, Content: "registry=https://packages.vulnetix.com/npm/\n"}
+	file := pfw.ConfigFile{Path: path, Content: "registry=https://packages.vulnes.is/npm/\n"}
 
 	result, err := upsertPackageFirewallConfigFile(file, false)
 	if err != nil {
@@ -100,11 +101,11 @@ func TestUpsertPackageFirewallConfigFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := string(gotBytes)
-	if !strings.Contains(got, vulnetixBlockStart) || !strings.Contains(got, "registry=https://packages.vulnetix.com/npm/") {
+	if !strings.Contains(got, vulnetixBlockStart) || !strings.Contains(got, "registry=https://packages.vulnes.is/npm/") {
 		t.Fatalf("managed config missing:\n%s", got)
 	}
 
-	file.Content = "registry=https://packages.vulnetix.com/npm2/\n"
+	file.Content = "registry=https://packages.vulnes.is/npm2/\n"
 	if _, err := upsertPackageFirewallConfigFile(file, false); err != nil {
 		t.Fatal(err)
 	}
@@ -116,9 +117,9 @@ func TestUpsertPackageFirewallConfigFile(t *testing.T) {
 }
 
 func TestRemoveNetrcMachine(t *testing.T) {
-	existing := "machine example.com\nlogin keep\npassword keep\n\nmachine packages.vulnetix.com\nlogin org\npassword key\n"
-	got := removeNetrcMachine(existing, "packages.vulnetix.com")
-	if strings.Contains(got, "packages.vulnetix.com") || strings.Contains(got, "org") {
+	existing := "machine example.com\nlogin keep\npassword keep\n\nmachine packages.vulnes.is\nlogin org\npassword key\n"
+	got := removeNetrcMachine(existing, "packages.vulnes.is")
+	if strings.Contains(got, "packages.vulnes.is") || strings.Contains(got, "org") {
 		t.Fatalf("firewall entry not removed:\n%s", got)
 	}
 	if !strings.Contains(got, "machine example.com\nlogin keep\npassword keep") {
@@ -126,7 +127,7 @@ func TestRemoveNetrcMachine(t *testing.T) {
 	}
 
 	// Round-trip with upsert: adding then removing yields the original neighbours.
-	if only := removeNetrcMachine("machine packages.vulnetix.com\nlogin org\npassword key\n", "packages.vulnetix.com"); strings.TrimSpace(only) != "" {
+	if only := removeNetrcMachine("machine packages.vulnes.is\nlogin org\npassword key\n", "packages.vulnes.is"); strings.TrimSpace(only) != "" {
 		t.Fatalf("removing the sole entry should empty the file, got:\n%q", only)
 	}
 }
@@ -156,7 +157,7 @@ func TestRemoveManagedBlock(t *testing.T) {
 }
 
 func TestRemoveGoEnvValues(t *testing.T) {
-	existing := "FOO=bar\nexport GOPROXY=\"https://packages.vulnetix.com\"\nexport GOAUTH=\"netrc\"\n"
+	existing := "FOO=bar\nexport GOPROXY=\"https://packages.vulnes.is\"\nexport GOAUTH=\"netrc\"\n"
 	got, changed := removeGoEnvValues(existing)
 	if !changed {
 		t.Fatal("expected change")
@@ -180,7 +181,7 @@ func TestRemovePackageFirewallConfigFile_ManagedBlock(t *testing.T) {
 	// File that held ONLY our block -> deleted.
 	solo := filepath.Join(dir, ".npmrc")
 	writeFile(t, solo, "# Vulnetix Package Firewall\nregistry=x\n# End Vulnetix Package Firewall\n")
-	res, err := removePackageFirewallConfigFile(pfw.ConfigFile{Path: solo}, "packages.vulnetix.com", false)
+	res, err := removePackageFirewallConfigFile(pfw.ConfigFile{Path: solo}, "packages.vulnes.is", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -194,7 +195,7 @@ func TestRemovePackageFirewallConfigFile_ManagedBlock(t *testing.T) {
 	// File with user content around our block -> block removed, file kept.
 	mixed := filepath.Join(dir, ".gemrc")
 	writeFile(t, mixed, "keep=1\n\n# Vulnetix Package Firewall\n:sources:\n# End Vulnetix Package Firewall\n")
-	res, err = removePackageFirewallConfigFile(pfw.ConfigFile{Path: mixed}, "packages.vulnetix.com", false)
+	res, err = removePackageFirewallConfigFile(pfw.ConfigFile{Path: mixed}, "packages.vulnes.is", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -208,7 +209,7 @@ func TestRemovePackageFirewallConfigFile_ManagedBlock(t *testing.T) {
 	// Not configured.
 	none := filepath.Join(dir, ".other")
 	writeFile(t, none, "unrelated\n")
-	if res, _ := removePackageFirewallConfigFile(pfw.ConfigFile{Path: none}, "packages.vulnetix.com", false); res != "not configured" {
+	if res, _ := removePackageFirewallConfigFile(pfw.ConfigFile{Path: none}, "packages.vulnes.is", false); res != "not configured" {
 		t.Fatalf("result = %q", res)
 	}
 
@@ -216,7 +217,7 @@ func TestRemovePackageFirewallConfigFile_ManagedBlock(t *testing.T) {
 	dry := filepath.Join(dir, ".dry")
 	before := "# Vulnetix Package Firewall\nx\n# End Vulnetix Package Firewall\n"
 	writeFile(t, dry, before)
-	if res, _ := removePackageFirewallConfigFile(pfw.ConfigFile{Path: dry}, "packages.vulnetix.com", true); res != "would delete file" {
+	if res, _ := removePackageFirewallConfigFile(pfw.ConfigFile{Path: dry}, "packages.vulnes.is", true); res != "would delete file" {
 		t.Fatalf("dry result = %q", res)
 	}
 	if readFile(t, dry) != before {
@@ -228,8 +229,8 @@ func TestRemovePackageFirewallConfigFile_Structured(t *testing.T) {
 	dir := t.TempDir()
 
 	ours := filepath.Join(dir, "settings.xml")
-	writeFile(t, ours, "<settings><url>https://packages.vulnetix.com/maven/</url></settings>\n")
-	res, err := removePackageFirewallConfigFile(pfw.ConfigFile{Path: ours, Structured: true}, "packages.vulnetix.com", false)
+	writeFile(t, ours, "<settings><url>https://packages.vulnes.is/maven/</url></settings>\n")
+	res, err := removePackageFirewallConfigFile(pfw.ConfigFile{Path: ours, Structured: true}, "packages.vulnes.is", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -242,7 +243,7 @@ func TestRemovePackageFirewallConfigFile_Structured(t *testing.T) {
 
 	foreign := filepath.Join(dir, "other.xml")
 	writeFile(t, foreign, "<settings><url>https://repo.maven.apache.org</url></settings>\n")
-	res, _ = removePackageFirewallConfigFile(pfw.ConfigFile{Path: foreign, Structured: true}, "packages.vulnetix.com", false)
+	res, _ = removePackageFirewallConfigFile(pfw.ConfigFile{Path: foreign, Structured: true}, "packages.vulnes.is", false)
 	if res != "not firewall-configured, skipped" {
 		t.Fatalf("result = %q", res)
 	}
@@ -254,10 +255,10 @@ func TestRemovePackageFirewallConfigFile_Structured(t *testing.T) {
 func TestRemovePackageFirewallConfigFile_MergeRestoresBackup(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "paru.conf")
-	writeFile(t, path, "[options]\nAurUrl = https://packages.vulnetix.com/aur\nColor\n")
+	writeFile(t, path, "[options]\nAurUrl = https://packages.vulnes.is/aur\nColor\n")
 	writeFile(t, path+".vulnetix.bak", "[options]\nColor\n")
 
-	res, err := removePackageFirewallConfigFile(pfw.ConfigFile{Path: path, Merge: func(s string) (string, error) { return s, nil }}, "packages.vulnetix.com", false)
+	res, err := removePackageFirewallConfigFile(pfw.ConfigFile{Path: path, Merge: func(s string) (string, error) { return s, nil }}, "packages.vulnes.is", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -274,13 +275,13 @@ func TestRemovePackageFirewallConfigFile_MergeRestoresBackup(t *testing.T) {
 
 func TestStripMergeKeys(t *testing.T) {
 	// paru.conf INI
-	paru, changed := stripMergeKeys("/x/paru.conf", "[options]\nColor\nAurUrl = https://packages.vulnetix.com/aur\nAurRpcUrl = https://packages.vulnetix.com/aur/rpc\n")
+	paru, changed := stripMergeKeys("/x/paru.conf", "[options]\nColor\nAurUrl = https://packages.vulnes.is/aur\nAurRpcUrl = https://packages.vulnes.is/aur/rpc\n")
 	if !changed || strings.Contains(paru, "AurUrl") || !strings.Contains(paru, "Color") {
 		t.Fatalf("paru strip wrong (changed=%v):\n%s", changed, paru)
 	}
 
 	// yay config.json
-	yay, changed := stripMergeKeys("/x/config.json", `{"aururl":"https://packages.vulnetix.com/aur","aurrpcurl":"x","editor":"vim"}`)
+	yay, changed := stripMergeKeys("/x/config.json", `{"aururl":"https://packages.vulnes.is/aur","aurrpcurl":"x","editor":"vim"}`)
 	if !changed || strings.Contains(yay, "aururl") || !strings.Contains(yay, "editor") {
 		t.Fatalf("yay strip wrong (changed=%v):\n%s", changed, yay)
 	}
@@ -289,16 +290,16 @@ func TestStripMergeKeys(t *testing.T) {
 func TestRemoveNetrcCredential(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, ".netrc")
-	writeFile(t, path, "machine example.com\nlogin a\npassword b\n\nmachine packages.vulnetix.com\nlogin org\npassword key\n")
+	writeFile(t, path, "machine example.com\nlogin a\npassword b\n\nmachine packages.vulnes.is\nlogin org\npassword key\n")
 
-	if res, _ := removeNetrcCredential(path, "packages.vulnetix.com", true); res != "would remove netrc credential" {
+	if res, _ := removeNetrcCredential(path, "packages.vulnes.is", true); res != "would remove netrc credential" {
 		t.Fatalf("dry result = %q", res)
 	}
-	if !strings.Contains(readFile(t, path), "packages.vulnetix.com") {
+	if !strings.Contains(readFile(t, path), "packages.vulnes.is") {
 		t.Fatal("dry-run modified netrc")
 	}
 
-	res, err := removeNetrcCredential(path, "packages.vulnetix.com", false)
+	res, err := removeNetrcCredential(path, "packages.vulnes.is", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -306,14 +307,14 @@ func TestRemoveNetrcCredential(t *testing.T) {
 		t.Fatalf("result = %q", res)
 	}
 	got := readFile(t, path)
-	if strings.Contains(got, "packages.vulnetix.com") || !strings.Contains(got, "example.com") {
+	if strings.Contains(got, "packages.vulnes.is") || !strings.Contains(got, "example.com") {
 		t.Fatalf("netrc wrong after removal:\n%s", got)
 	}
 
 	// Sole entry -> file deleted.
 	solo := filepath.Join(dir, "solo")
-	writeFile(t, solo, "machine packages.vulnetix.com\nlogin org\npassword key\n")
-	res, _ = removeNetrcCredential(solo, "packages.vulnetix.com", false)
+	writeFile(t, solo, "machine packages.vulnes.is\nlogin org\npassword key\n")
+	res, _ = removeNetrcCredential(solo, "packages.vulnes.is", false)
 	if res != "removed netrc credential (file deleted)" {
 		t.Fatalf("result = %q", res)
 	}
@@ -321,8 +322,32 @@ func TestRemoveNetrcCredential(t *testing.T) {
 		t.Fatal("expected netrc deleted")
 	}
 
+	// What somebody added to the entry goes with it, and an earlier copy stays: both are said.
+	writeFile(t, solo, "machine example.com\nlogin a\npassword b\naccount c\n\nmachine packages.vulnes.is\nlogin org\npassword key\naccount d\n")
+	writeFile(t, solo+managedfile.BackupSuffix, "machine packages.vulnes.is\nlogin org\npassword old\n")
+	for _, dry := range []bool{true, false} {
+		res, err := removeNetrcCredential(solo, "packages.vulnes.is", dry)
+		if err != nil || !strings.Contains(res, "with the account") || strings.Contains(res, "macdef") || !strings.Contains(res, solo+managedfile.BackupSuffix) {
+			t.Errorf("dry run %v: %q, %v", dry, res, err)
+		}
+	}
+	if got := readFile(t, solo); got != "machine example.com\nlogin a\npassword b\naccount c\n" {
+		t.Errorf("netrc after removal:\n%s", got)
+	}
+
+	// The dry run of a setup says that a backup is kept, and only when there is one.
+	for existing, want := range map[string]string{
+		"machine packages.vulnes.is\nlogin org\npassword old\n": "would write netrc credentials and keep a backup",
+		"\n": "would write netrc credentials",
+	} {
+		writeFile(t, solo, existing)
+		if res, err := upsertNetrc(solo, "packages.vulnes.is", "org", "key", true); err != nil || res != want {
+			t.Errorf("setup, dry run: %q, %v, want %q", res, err, want)
+		}
+	}
+
 	// Absent.
-	if res, _ := removeNetrcCredential(filepath.Join(dir, "nope"), "packages.vulnetix.com", false); res != "not configured" {
+	if res, _ := removeNetrcCredential(filepath.Join(dir, "nope"), "packages.vulnes.is", false); res != "not configured" {
 		t.Fatalf("result = %q", res)
 	}
 }
@@ -378,7 +403,7 @@ func TestResolveUninstallTargets(t *testing.T) {
 func TestUninstallRoundTripNpm(t *testing.T) {
 	home := t.TempDir()
 	eco, _ := pfw.ByCommand("npm")
-	files, err := pfw.ConfigFiles(eco, pfw.ConfigOptions{HomeDir: home, ProxyURL: "https://packages.vulnetix.com", OrgID: "org", APIKey: "key"})
+	files, err := pfw.ConfigFiles(eco, pfw.ConfigOptions{HomeDir: home, ProxyURL: "https://packages.vulnes.is", OrgID: "org", APIKey: "key"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -388,7 +413,7 @@ func TestUninstallRoundTripNpm(t *testing.T) {
 		}
 	}
 	for _, f := range files {
-		res, err := removePackageFirewallConfigFile(f, "packages.vulnetix.com", false)
+		res, err := removePackageFirewallConfigFile(f, "packages.vulnes.is", false)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -418,7 +443,7 @@ func readFile(t *testing.T, path string) string {
 }
 
 func TestGoProxyListFallsBackSoA402DoesNotBreakBuilds(t *testing.T) {
-	const fw = "https://packages.vulnetix.com"
+	const fw = "https://packages.vulnes.is"
 	if got, want := goProxyList(fw, false), fw+"|https://proxy.golang.org|direct"; got != want {
 		t.Errorf("fallback list = %q, want %q", got, want)
 	}
@@ -449,8 +474,8 @@ func TestGoProxyNotesExplainTheTradeoff(t *testing.T) {
 }
 
 func TestShellEnvBlockCarriesTheProxyList(t *testing.T) {
-	block := shellEnvBlock("sh", goProxyList("https://packages.vulnetix.com", false))
-	if !strings.Contains(block, `GOPROXY="https://packages.vulnetix.com|https://proxy.golang.org|direct"`) {
+	block := shellEnvBlock("sh", goProxyList("https://packages.vulnes.is", false))
+	if !strings.Contains(block, `GOPROXY="https://packages.vulnes.is|https://proxy.golang.org|direct"`) {
 		t.Errorf("GOPROXY list missing from the shell block:\n%s", block)
 	}
 }

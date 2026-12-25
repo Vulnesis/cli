@@ -23,7 +23,10 @@ type MalscanFinding struct {
 	Severity  string
 	// Class is the engine's grade of the evidence: "evidence" convicts a package,
 	// "trigger" and "context" only make it worth a look.
-	Class    string
+	Class string
+	// Convicts is true for a finding that is no evidence alone, but part of what makes the package
+	// malware together with others.
+	Convicts bool
 	IOCType  string
 	IOCValue string
 }
@@ -39,6 +42,8 @@ type MalscanTarget struct {
 
 // MalscanReport is a malware scan, ready to draw.
 type MalscanReport struct {
+	// Held counts the findings that a rule hid and that still fail the malware verdict.
+	Held     int
 	Findings []MalscanFinding
 	Targets  []MalscanTarget
 	// Indicators is how many known-bad indicators were loaded to compare with.
@@ -81,7 +86,7 @@ func (m MalscanReport) view(o Options) malView {
 		if scaview.SeverityRank(f.Severity) < scaview.SeverityRank(p.severity) {
 			p.severity = f.Severity
 		}
-		if f.Class == "evidence" {
+		if f.Class == "evidence" || f.Convicts {
 			p.convicted = true
 		}
 		// Several rules often fire on one line; unless -v they are one row.
@@ -172,7 +177,7 @@ func RenderMalscan(m MalscanReport, o Options, t *display.Terminal) string {
 	clean := max(0, v.checkedPkgs-flagged)
 	var b strings.Builder
 
-	if o.Quiet && flagged == 0 && len(v.incomplete) == 0 {
+	if o.Quiet && flagged == 0 && m.Held == 0 && len(v.incomplete) == 0 {
 		return ""
 	}
 
@@ -187,6 +192,9 @@ func RenderMalscan(m MalscanReport, o Options, t *display.Terminal) string {
 			parts = append(parts, s.Dim(fmt.Sprintf("%s clean", commas(clean))))
 		}
 		b.WriteString(headLine(head, strings.Join(parts, " "+s.Dim(s.G.Sep)+" "), s))
+	case m.Held > 0:
+		head := fmt.Sprintf(" %s %s %s", s.Bad(s.G.Fail), s.Bold("MALWARE"), s.Bold(plural(m.Held, "hidden finding")+" still "+map[bool]string{true: "fails", false: "fail"}[m.Held == 1]+" the malware verdict"))
+		b.WriteString(headLine(head, s.Warn("ignored by a rule that may not clear it"), s))
 	case len(v.suspicious) > 0:
 		head := fmt.Sprintf(" %s %s %s", s.Warn(s.G.Fail), s.Bold("MALWARE"), s.Bold("none proven, "+plural(len(v.suspicious), "package")+" to look at"))
 		parts := []string{s.Warn(fmt.Sprintf("%d suspicious", len(v.suspicious)))}

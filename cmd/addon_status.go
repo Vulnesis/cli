@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/vulnesis/cli/pkg/auth"
+
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 // addonStatus is what the console says about the caller's Package Firewall
@@ -34,7 +36,7 @@ func fetchAddonStatus(ctx context.Context, siteBase, authHeader string, timeout 
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(siteBase, "/")+"/billing/addons", nil)
-	if err != nil {
+	if err != nil || brand.CheckHost(req.URL.Host) != nil {
 		return addonStatus{}
 	}
 	req.Header.Set("Authorization", authHeader)

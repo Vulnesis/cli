@@ -2,6 +2,7 @@ package vdb
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"os"
@@ -41,7 +42,7 @@ var (
 func SetBaseURLOverride(raw string) {
 	overrideMu.Lock()
 	defer overrideMu.Unlock()
-	overrideURL = NormalizeBaseURL(raw)
+	overrideURL = NormalizeBaseURL(brand.Endpoint(raw, "--api-url"))
 }
 
 // BaseURL is the API base new clients use, without a version segment.
@@ -85,12 +86,34 @@ func NormalizeBaseURL(raw string) string {
 	return strings.TrimRight(base, "/")
 }
 
+// MaskLogin replaces the user part of an address, also of one that is written wrongly, so that
+// it can be shown.
+func MaskLogin(raw string) string {
+	at := strings.LastIndex(raw, "@")
+	if at < 0 {
+		return raw
+	}
+	start := 0
+	if i := strings.Index(raw[:at], "://"); i >= 0 {
+		start = i + len("://")
+	}
+	return raw[:start] + "***" + raw[at:]
+}
+
 // ValidateBaseURL checks raw is an absolute http(s) URL and returns it
-// normalised.
+// normalised. An earlier Vulnesis address becomes the present one.
 func ValidateBaseURL(raw string) (string, error) {
+	return validateBaseURL(raw, "the API URL")
+}
+
+func validateBaseURL(raw, from string) (string, error) {
+	raw = brand.Endpoint(raw, from)
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return "", fmt.Errorf("API URL must be an absolute http(s) URL, got: %q", raw)
+		return "", fmt.Errorf("API URL must be an absolute http(s) URL, got: %q", MaskLogin(raw))
+	}
+	if err := brand.CheckHost(u.Host); err != nil {
+		return "", err
 	}
 	return NormalizeBaseURL(raw), nil
 }
@@ -102,9 +125,12 @@ func validBaseURL(raw, from string) string {
 	if strings.TrimSpace(raw) == "" {
 		return ""
 	}
-	u, err := ValidateBaseURL(raw)
+	u, err := validateBaseURL(raw, from)
 	if err != nil {
 		if _, seen := warnOnce.LoadOrStore(from+"\x00"+raw, true); !seen {
+			if from == APIURLEnv {
+				err = errors.New("it is not an http(s) URL of an address in use") // no value of a variable
+			}
 			notice.Warnf(os.Stderr, "ignoring %s: %v", from, err)
 		}
 		return ""
@@ -131,6 +157,9 @@ func ConfigAPIURL() string {
 // SaveConfigAPIURL persists the API base to config.json, keeping every other
 // key (the dirmigrate ledger lives in the same file). An empty value removes it.
 func SaveConfigAPIURL(raw string) error {
+	if !auth.HasDir() {
+		return errors.New("there is no home folder to save the API URL in")
+	}
 	cfg, err := readConfig()
 	if err != nil {
 		return err
@@ -162,6 +191,9 @@ func SaveConfigAPIURL(raw string) error {
 
 func readConfig() (map[string]json.RawMessage, error) {
 	cfg := map[string]json.RawMessage{}
+	if !auth.HasDir() {
+		return cfg, nil // no home folder, no settings file
+	}
 	b, err := os.ReadFile(ConfigPath())
 	if os.IsNotExist(err) {
 		return cfg, nil

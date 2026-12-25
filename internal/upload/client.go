@@ -16,6 +16,7 @@ import (
 
 	cyclonedx "github.com/Vulnetix/vdb-cyclonedx"
 	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
 	"github.com/vulnesis/cli/pkg/vdb"
 )
 
@@ -108,6 +109,7 @@ func NewClient(baseURL string, creds *auth.Credentials) *Client {
 	if baseURL == "" {
 		baseURL = vdb.BaseURL() + "/v1"
 	}
+	baseURL = brand.Endpoint(baseURL, "the upload address")
 	return &Client{
 		BaseURL: baseURL,
 		Creds:   creds,
@@ -210,7 +212,9 @@ func (c *Client) MultipartUploadWithProgress(fileName string, data []byte, conte
 		return nil, fmt.Errorf("failed to create upload request: %w", err)
 	}
 	req.Header.Set("Content-Type", mw.FormDataContentType())
-	c.addAuth(req)
+	if err := c.addAuth(req); err != nil {
+		return nil, err
+	}
 
 	resp, err := c.HTTPClient.Do(req)
 	if err != nil {
@@ -311,7 +315,9 @@ func (c *Client) UploadChunk(sessionID string, chunkNumber int, data []byte) (*C
 	}
 
 	req.Header.Set("Content-Type", "application/octet-stream")
-	c.addAuth(req)
+	if err := c.addAuth(req); err != nil {
+		return nil, err
+	}
 
 	resp, err := c.HTTPClient.Do(req)
 	if err != nil {
@@ -402,7 +408,9 @@ func (c *Client) doRequest(method, path string, body interface{}) ([]byte, error
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	c.addAuth(req)
+	if err := c.addAuth(req); err != nil {
+		return nil, err
+	}
 
 	resp, err := c.HTTPClient.Do(req)
 	if err != nil {
@@ -422,16 +430,20 @@ func (c *Client) doRequest(method, path string, body interface{}) ([]byte, error
 	return respBody, nil
 }
 
-func (c *Client) addAuth(req *http.Request) {
+func (c *Client) addAuth(req *http.Request) error {
 	req.Header.Set("User-Agent", "Vulnetix-CLI/1.0")
 	if c.Creds == nil {
-		return
+		return nil
+	}
+	if err := brand.CheckHost(req.URL.Host); err != nil {
+		return err
 	}
 	// GetAuthHeader handles all methods: Token -> Bearer, DirectAPIKey/SigV4 ->
 	// ApiKey <org>:<hmac>. The /uploads/* endpoints (vdb-site) accept ApiKey.
 	if header := auth.GetAuthHeader(c.Creds); header != "" {
 		req.Header.Set("Authorization", header)
 	}
+	return nil
 }
 
 // SupportedFormats are the artifact formats the upload API accepts. A value

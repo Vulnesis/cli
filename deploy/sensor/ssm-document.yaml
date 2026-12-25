@@ -13,7 +13,7 @@ description: Install the Vulnesis runtime sensor as a systemd service.
 parameters:
   Version:
     type: String
-    description: Vulnesis CLI release, for example v3.130.0.
+    description: Vulnesis CLI release, for example v0.7.0.
   FeedUrl:
     type: String
     description: Published detection rule feed URL from the console.

@@ -66,7 +66,7 @@ func fakeAPI(t *testing.T, gated bool) (*Client, *[]map[string]any, *[]string) {
 			out := []any{}
 			for _, it := range items {
 				m := it.(map[string]any)
-				var defs any = []any{map[string]any{"uuid": "u1", "kind": "SNORT", "consoleUrl": "https://www.vulnetix.com/resolve/virtual-patching?dc=u1#catalogue"}}
+				var defs any = []any{map[string]any{"uuid": "u1", "kind": "SNORT", "consoleUrl": "https://www.vulnes.is/resolve/virtual-patching?dc=u1#catalogue"}}
 				if gated {
 					defs = nil
 				}

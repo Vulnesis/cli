@@ -45,11 +45,6 @@ func TestPackageManagersByDir_EveryLockAndWorkspaceMembers(t *testing.T) {
 			if got["."] != want {
 				t.Errorf("root: %q, want %q", got["."], want)
 			}
-			if lock == "bun.lockb" {
-				// unread: the gate does not treat it as a lock, and neither does
-				// workspace discovery, so the member keeps no manager of its own
-				return
-			}
 			if got["packages/app"] != want {
 				t.Errorf("member: %q, want the root's %q", got["packages/app"], want)
 			}

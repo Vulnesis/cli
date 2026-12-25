@@ -428,8 +428,24 @@ func Load(vulnetixDir string) (*Memory, error) {
 		m.Version = "1"
 	}
 	normalizeTools(&m)
+	dropNoFixDefaults(&m)
 	loadHistory(vulnetixDir, data, &m)
 	return &m, nil
+}
+
+// dropNoFixDefaults removes the decision that `vulnesis triage` up to 0.6 made by itself when
+// no fix was known. Nobody took it, so the finding is open again and no scan sends it.
+func dropNoFixDefaults(m *Memory) {
+	for id, f := range m.Findings {
+		if f.Decision == nil || f.Decision.Choice != "risk-accepted" || f.Decision.Reason != "no fix available, risk accepted by default" {
+			continue
+		}
+		f.Decision = nil
+		if f.ActionResponse == "will_not_fix" {
+			f.ActionResponse = ""
+		}
+		m.Findings[id] = f
+	}
 }
 
 // scanHistory is the shape of state/scan-history.yaml, and of the last_scan

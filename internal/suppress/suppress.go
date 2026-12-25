@@ -6,7 +6,8 @@
 // finding id (CVE/vuln id), a component value (an inventory component's SPDX
 // id / purl / model name), or a file path — optionally narrowed to a line
 // range. A finding is suppressed when every anchor the rule specifies matches
-// the finding and the rule is active and unexpired.
+// the finding and the rule is active and unexpired. A malware finding also has to
+// be named by the rule: see matchesMalware.
 package suppress
 
 import (
@@ -40,6 +41,23 @@ type Rule struct {
 	// Source is where the rule was loaded from: SourceMemory or SourceRemote.
 	// Reported back to the server with every finding the rule hid.
 	Source string
+	// Organisation is true only of a rule that a person or the console made for the
+	// organisation. Only such a rule clears the malware gate. A rule that a scan uploaded
+	// from a repository comes back from the server too, and is not one.
+	Organisation bool
+}
+
+// MatchOrganisation is Match among the organisation's rules.
+func (s *Set) MatchOrganisation(f Finding) (Rule, bool) {
+	if s == nil {
+		return Rule{}, false
+	}
+	for _, r := range s.rules {
+		if r.Organisation && ruleMatches(r, f) {
+			return r, true
+		}
+	}
+	return Rule{}, false
 }
 
 // Rule sources, in the wire vocabulary of CliLocalSuppression.Source.
@@ -58,6 +76,8 @@ type Finding struct {
 	// compared against. Empty for the scanner families, which have no such id.
 	Value    string
 	FilePath string
+	// Fingerprint names one malware finding: its rule, file and matched text.
+	Fingerprint string
 	// Line is the 1-based line the finding sits on, when known. Zero means
 	// "unknown", which makes a rule's line range non-binding — see ruleMatches.
 	Line int
@@ -100,13 +120,44 @@ func (s *Set) Match(f Finding) (Rule, bool) {
 	return Rule{}, false
 }
 
+// MatchFrom is Match among the rules of one source.
+func (s *Set) MatchFrom(source string, f Finding) (Rule, bool) {
+	if s == nil {
+		return Rule{}, false
+	}
+	for _, r := range s.rules {
+		if r.Source == source && ruleMatches(r, f) {
+			return r, true
+		}
+	}
+	return Rule{}, false
+}
+
 // Suppresses is Match without the matched rule.
 func (s *Set) Suppresses(f Finding) bool {
 	_, ok := s.Match(f)
 	return ok
 }
 
+// Unnamed returns the first rule that would cover the malware finding f if it named it. Such a
+// rule does not apply, and the person who wrote it should hear why.
+func (s *Set) Unnamed(f Finding) (Rule, bool) {
+	if s == nil {
+		return Rule{}, false
+	}
+	for _, r := range s.rules {
+		if (r.Category == "" || strings.EqualFold(r.Category, CategoryMalware)) && !ruleMatches(r, f) && aroundMalware(r, f) {
+			return r, true
+		}
+	}
+
+	return Rule{}, false
+}
+
 func ruleMatches(r Rule, f Finding) bool {
+	if strings.EqualFold(f.Category, CategoryMalware) {
+		return matchesMalware(r, f)
+	}
 	if r.Category != "" && !strings.EqualFold(r.Category, f.Category) {
 		return false
 	}
@@ -129,8 +180,67 @@ func ruleMatches(r Rule, f Finding) bool {
 	if r.LineRange != "" && f.Line > 0 && !lineInRange(r.LineRange, f.Line) {
 		return false
 	}
-	// A rule with no anchor at all would match everything; guard against it.
+	return anchored(r)
+}
+
+// anchored is false for a rule that names nothing: it would match everything.
+func anchored(r Rule) bool {
 	return r.RuleID != "" || r.FindingID != "" || r.TargetValue != "" || r.FilePath != ""
+}
+
+// CategoryMalware is the category of the malware scan's findings.
+const CategoryMalware = "malware"
+
+// matchesMalware decides whether a rule is about the malware finding f. A line can hold several
+// findings, and a minified file is one line, so a rule has to name the finding: its fingerprint,
+// or the rule id with the matched value. It also has to be written for malware, because a rule
+// without a category was made for another scanner.
+func matchesMalware(r Rule, f Finding) bool {
+	if !strings.EqualFold(r.Category, CategoryMalware) || !aroundMalware(r, f) {
+		return false
+	}
+
+	return namesFingerprint(r, f) || (r.RuleID != "" && r.TargetValue != "" && r.TargetValue == f.Value)
+}
+
+func namesFingerprint(r Rule, f Finding) bool {
+	return f.Fingerprint != "" && (strings.EqualFold(r.TargetValue, f.Fingerprint) || strings.EqualFold(r.FindingID, f.Fingerprint))
+}
+
+// aroundMalware reports whether nothing in the rule speaks against the malware finding f. File
+// and line are exact: an ignored "package.json" is the one in the scan root, not the one of each
+// installed package, and an ignored line says nothing about the rest of the file. A finding whose
+// line is not known, or a line that cannot be read, does not match.
+func aroundMalware(r Rule, f Finding) bool {
+	if r.RuleID != "" && !strings.EqualFold(r.RuleID, f.RuleID) {
+		return false
+	}
+	if !namesFingerprint(r, f) && (r.FindingID != "" || (r.TargetValue != "" && r.TargetValue != f.Value)) {
+		return false
+	}
+	if r.FilePath != "" && (normPath(r.FilePath) == "" || normPath(r.FilePath) != normPath(f.FilePath)) {
+		return false
+	}
+	lines := strings.TrimSpace(r.LineRange)
+	if lines == "" && r.LineNumber > 0 {
+		lines = strconv.Itoa(r.LineNumber)
+	}
+	if lines != "" && (f.Line <= 0 || !readableRange(lines) || !lineInRange(lines, f.Line)) {
+		return false
+	}
+
+	return anchored(r)
+}
+
+// readableRange reports whether spec is "14" or "10-14".
+func readableRange(spec string) bool {
+	lo, hi, found := strings.Cut(spec, "-")
+	_, err := strconv.Atoi(strings.TrimSpace(lo))
+	if err == nil && found {
+		_, err = strconv.Atoi(strings.TrimSpace(hi))
+	}
+
+	return err == nil
 }
 
 // lineInRange reports whether line falls inside a "14" or "10-14" spec. An

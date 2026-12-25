@@ -24,7 +24,8 @@ var (
 )
 
 // goBackground runs fn concurrently. Whatever fn writes to its writer reaches w
-// when waitBackground joins it.
+// when waitBackground joins it. fn must not read a package setting such as verbose, which the next
+// command in the process sets again: take its value before the call.
 func goBackground(w io.Writer, fn func(w io.Writer)) {
 	buf := &bytes.Buffer{}
 	backgroundMu.Lock()

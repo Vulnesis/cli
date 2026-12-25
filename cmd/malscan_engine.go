@@ -182,9 +182,9 @@ func processPackageManifest(p pkgManifest, spec manifestSpec, caps map[string]bo
 
 	verdict := detect.CombinedVerdict(findings)
 	anyEvidence := false
-	for _, f := range findings {
+	for i, f := range findings {
 		mf := detectFindingToMalscan(f, target.Ecosystem, rel, primaryContent)
-		mf.Package, mf.Location = pkgName, target.Label
+		mf.Package, mf.Location, mf.detected = pkgName, target.Label, &findings[i]
 		res.Findings = append(res.Findings, mf)
 		if f.Class == detect.ClassEvidence {
 			anyEvidence = true
@@ -203,7 +203,7 @@ func processPackageManifest(p pkgManifest, spec manifestSpec, caps map[string]bo
 				Value:     x.Value,
 				Ecosystem: pickEcosystem(x.Ecosystem, target.EngineSlug),
 				FilePath:  rel,
-				RuleID:    "MALSCAN-DETECT",
+				RuleID:    malscanExtracted,
 				Severity:  "high",
 				Sample:    sample,
 			})

@@ -1596,7 +1596,7 @@ func RenderRemediationPlan(data any, ctx *Context) string {
 		status := fixStr
 		switch strings.ToLower(fixStr) {
 		case "no_fix":
-			status = "No fix available"
+			status = "No fix known"
 		case "fix_available", "available":
 			mark = CheckMark(t)
 			status = "Fix available"
@@ -2273,15 +2273,18 @@ func RenderPackagesSearch(data any, ctx *Context) string {
 			{Header: "Ecosystem", MinWidth: 5, MaxWidth: 12},
 			{Header: "Vulns", MinWidth: 5, MaxWidth: 6, Align: AlignRight,
 				Color: func(s string) string {
-					if strings.TrimSpace(s) != "0" && strings.TrimSpace(s) != "" {
-						return ErrorStyle(t, s)
+					switch strings.TrimSpace(s) {
+					case "0", "", "?":
+						return s
 					}
-					return s
+					return ErrorStyle(t, s)
 				}},
 			{Header: "Versions", MinWidth: 5, MaxWidth: 8, Align: AlignRight},
 			{Header: "Vendor", MinWidth: 8, MaxWidth: 18},
 		}
 
+		asked := ToStringVal(m["ecosystem"])
+		var notes []string
 		rows := make([][]string, 0, len(packages))
 		for _, pkg := range packages {
 			pm, ok := pkg.(map[string]any)
@@ -2289,16 +2292,31 @@ func RenderPackagesSearch(data any, ctx *Context) string {
 				continue
 			}
 			name := ToStringVal(pm["packageName"])
-			eco := ""
-			if ecos, ok := pm["ecosystems"].([]any); ok && len(ecos) > 0 {
+			eco := asked
+			if ecos, ok := pm["ecosystems"].([]any); ok && len(ecos) > 0 && eco == "" {
 				eco = ToStringVal(ecos[0])
 			}
-			vulns := FormatNumber(ToIntVal(pm["vulnCount"]))
+			vulns := "?" // null: they could not be counted, which is not none
+			if pm["vulnCount"] != nil {
+				vulns = FormatNumber(ToIntVal(pm["vulnCount"]))
+			}
+			// isMalware says that a record names the package, not that every version is malware.
+			if malware, there := pm["isMalware"]; malware == true {
+				notes = append(notes, ErrorStyle(t, name+": there are malware records for this package. Check which versions they name before you install it."))
+			} else if there && malware == nil {
+				notes = append(notes, Muted(t, name+": malware records: not checked"))
+			}
+			if note := ToStringVal(pm["versionsNote"]); note != "" {
+				notes = append(notes, Muted(t, name+": "+note))
+			}
 			versions := FormatNumber(ToIntVal(pm["versionCount"]))
 			vendor := ToStringVal(pm["vendor"])
 			rows = append(rows, []string{name, eco, vulns, versions, vendor})
 		}
 		b.WriteString(Table(t, cols, rows) + "\n")
+		for _, note := range notes {
+			b.WriteString(note + "\n")
+		}
 	}
 
 	if hasMore, _ := m["hasMore"].(bool); hasMore {

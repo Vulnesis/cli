@@ -3,9 +3,11 @@ package fix
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
+	manifest "github.com/Vulnesis/vdb-manifest"
 	"github.com/vulnesis/cli/internal/cdx"
 	"github.com/vulnesis/cli/internal/scan"
 	"github.com/vulnesis/cli/pkg/vdb"
@@ -86,18 +88,52 @@ type FixCandidate struct {
 	PackageManager   string // concrete resolver (npm/pnpm/yarn/bun/...) for the manifest, when known
 	Command          string
 	CveIDs           []string
+	Found            []FoundIn // which version each advisory was reported for
 	Reason           string
 	Skipped          bool
 	SkipReason       string
-	RejectedVersions []SafeVersionRejection // populated when SkipReason contains "no Safe-Harbour"
+	SkipCause        SkipCause              // why there is no target, when the versions are the reason
+	RejectedVersions []SafeVersionRejection // the versions that the server checked, for SkipNoneClean
+	SafetyNote       string                 // what is known about a target that nothing cleared; to be shown before it is installed
 	LatestAvailable  string                 // newest known version for context in the proof-of-work output
 
-	notManifest bool // SourceFile is not a manifest a package manager installs from
+	// What Run did, for the report.
+	NotEdited  bool // no manifest was changed for the plan: only the command ran
+	Overridden bool // an override was added to package.json after a peer conflict
+
+	newerMalware bool // the installed version, or one that is not below it, is marked as malware
+	notManifest  bool // SourceFile is not a manifest a package manager installs from
+}
+
+// FoundIn is one advisory and the version of the package the scan reported it for.
+// A plan covers every version of a package in one manifest, so its advisories do
+// not all belong to CurrentVer.
+type FoundIn struct {
+	CveID   string
+	Version string
 }
 
 // NotAManifest reports whether BuildPlans left the candidate manual because its
 // source file is not a package manifest (an SBOM, or no file at all).
 func (c FixCandidate) NotAManifest() bool { return c.notManifest }
+
+// byHand says why no command of ours can make the fix, or "".
+func (c FixCandidate) byHand() string {
+	file := filepath.Base(filepath.Clean(c.SourceFile))
+	if !manifest.HasWriter(file) {
+		return fmt.Sprintf("%s is not a file that fix can edit: set %s to %s by hand and install", file, c.PackageName, c.TargetVer)
+	}
+	if _, err := commandSteps(commandFor(c, c.TargetVer)); err != nil {
+		return fmt.Sprintf("fix has no install command for %s: set %s to %s by hand and install", c.Ecosystem, c.PackageName, c.TargetVer)
+	}
+	return ""
+}
+
+// NoCommand reports a skipped candidate whose bare command ("go get <name>", "cargo update -p <name>")
+// could install a version that is marked as malware. It gets no command to run by hand either.
+func (c FixCandidate) NoCommand() bool {
+	return c.Skipped && (c.SkipCause == SkipMalware || c.newerMalware)
+}
 
 type FixBatch struct {
 	SourceFile string
@@ -119,9 +155,38 @@ type Batch struct {
 	Counts ProofCounts
 }
 
+// malwareMarks holds the versions of the scanned packages that the server marked as malware.
+type malwareMarks map[string]bool
+
+func malwareKey(ecosystem, name, version string) string {
+	return strings.ToLower(ecosystem+"\x00"+name) + "\x00" + normalizeVersion(version)
+}
+
+func (m malwareMarks) add(ins vdb.CliPackageInsight) {
+	if ins.IsMalicious && ins.Version != "" {
+		m[malwareKey(ins.Ecosystem, ins.Name, ins.Version)] = true
+	}
+	for _, s := range ins.SafeVersions {
+		if s.IsMalware {
+			m[malwareKey(ins.Ecosystem, ins.Name, s.Version)] = true
+		}
+	}
+}
+
+func (m malwareMarks) has(ecosystem, name, version string) bool {
+	return version != "" && m[malwareKey(ecosystem, name, version)]
+}
+
+// fixes reports a recommended parent upgrade that would install a marked version.
+func (m malwareMarks) fixes(fc *FixCandidate, rec *vdb.CliTransitiveFix) bool {
+	return rec != nil && (m.has(fc.Ecosystem, rec.ParentName, rec.ParentTarget) || m.has(fc.Ecosystem, fc.PackageName, rec.ChildTarget))
+}
+
 func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups []scan.ManifestGroup, insights []vdb.CliPackageInsight, opts Options) Batch {
 	insightByPurl := map[string]vdb.CliPackageInsight{}
+	marked := malwareMarks{}
 	for _, ins := range insights {
+		marked.add(ins)
 		if ins.Purl != "" {
 			insightByPurl[ins.Purl] = ins
 		}
@@ -164,9 +229,6 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 		// sibling manifest also collapses the duplicate (manifest + lockfile)
 		// candidates the scanner reports for the same dependency.
 		editFile := editableManifestFor(p.SourceFile, groups)
-		if opts.Manifest != "" && !sameManifest(opts.Manifest, editFile) {
-			continue
-		}
 		key := packagePlanKey(v.Ecosystem, v.PackageName, editFile)
 		fc := byFinding[key]
 		if fc == nil {
@@ -180,6 +242,9 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 			byFinding[key] = fc
 		}
 		fc.CveIDs = appendUnique(fc.CveIDs, v.CveID)
+		if in := (FoundIn{CveID: v.CveID, Version: nonEmpty(v.PackageVer, p.Version)}); !slices.Contains(fc.Found, in) {
+			fc.Found = append(fc.Found, in)
+		}
 		if fv := advisoryFixVersion(v); fv != "" {
 			legacyFixVersions[key] = appendUnique(legacyFixVersions[key], fv)
 			if legacyFixAdvisories[key] == nil {
@@ -211,17 +276,23 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 		}
 		purl := cdx.BuildLocalPurl(fc.PackageName, fc.CurrentVer, fc.Ecosystem)
 		ins := insightByPurl[purl]
-		target, decision := ResolveTarget(fc.CurrentVer, opts.Strategy, ins.LatestVersions, ins.SafeVersions, ins.SafeHarbour, opts.MaxMajorBump)
-		if decision.Skipped && strings.Contains(decision.Reason, "no Safe-Harbour") {
+		target, decision := ResolveInsight(fc.CurrentVer, opts.Strategy, &ins, opts.MaxMajorBump)
+		// "latest" asks for the newest release, and an advisory's fix version is no answer to that.
+		fallbackFor := decision.Cause == SkipNoneClean || decision.Cause == SkipNotCompared || decision.Cause == SkipNoAnswer ||
+			decision.Cause == SkipUnavailable && opts.Strategy != StrategyLatest
+		if decision.Skipped && fallbackFor {
 			planKey := packagePlanKey(fc.Ecosystem, fc.PackageName, fc.SourceFile)
-			if fallback, fallbackDecision := remediationFallbackTarget(fc.CurrentVer, legacyFixVersions[planKey], opts.MaxMajorBump, legacyFixAdvisories[planKey]); fallback != "" {
+			if fallback, fallbackDecision := remediationFallbackTarget(fc.CurrentVer, legacyFixVersions[planKey], opts.MaxMajorBump, legacyFixAdvisories[planKey]); fallback != "" && marked.has(fc.Ecosystem, fc.PackageName, fallback) {
+				decision = TargetDecision{Skipped: true, Cause: SkipMalware, Reason: "the advisories' fix " + malwareReason(fallback)}
+			} else if fallback != "" {
 				target = fallback
 				decision = fallbackDecision
 				fc.Reason = "using the advisories' fix version (legacy remediation): no Safe-Harbour target was available"
 				if decision.Note != "" {
 					fc.Reason += "; " + decision.Note
 				}
-			} else {
+				fc.SafetyNote = advisoryFixSafety(fallback, ins.SafeVersions)
+			} else if decision.Cause == SkipNoneClean {
 				// Record why every candidate was rejected so the proof-of-work
 				// output can explain which options were considered.
 				for _, sv := range ins.SafeVersions {
@@ -245,11 +316,18 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 		if decision.Note != "" && fc.Reason == "" {
 			fc.Reason = decision.Note
 		}
+		fc.newerMalware = slices.ContainsFunc(ins.SafeVersions, func(s vdb.CliSafeHarbourVersion) bool {
+			return s.IsMalware && !lessThan(s.Version, fc.CurrentVer)
+		})
 		if decision.Skipped {
 			fc.Skipped = true
 			fc.SkipReason = decision.Reason
+			fc.SkipCause = decision.Cause
 		} else {
 			fc.TargetVer = target
+			if decision.Safety != SafetyStated {
+				fc.SafetyNote = decision.Note
+			}
 		}
 		if why := fc.CommandProblem(); why != "" {
 			fc.Skipped, fc.SkipReason, fc.TargetVer = true, why, ""
@@ -261,12 +339,22 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 			out = append(out, *fc)
 			continue
 		}
+		if why := fc.byHand(); why != "" {
+			if !fc.Skipped {
+				fc.Skipped, fc.SkipReason = true, why
+			}
+			if fc.IsDirect {
+				fc.Method = MethodDirectBump
+			} else {
+				counts.UnresolvedDeepChains++
+			}
+			out = append(out, *fc)
+			continue
+		}
 
 		if fc.IsDirect {
 			fc.Method = MethodDirectBump
-			if fc.TargetVer == "" {
-				fc.Command = commandFor(*fc, "")
-			} else {
+			if !fc.NoCommand() {
 				fc.Command = commandFor(*fc, fc.TargetVer)
 			}
 			if !fc.Skipped {
@@ -281,7 +369,7 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 		// deterministic parent-update / override locally.
 		before := *fc
 		overCap := ""
-		applied := applyTransitiveRecommendation(fc, ins.TransitiveFix)
+		applied := !marked.fixes(fc, ins.TransitiveFix) && applyTransitiveRecommendation(fc, ins.TransitiveFix)
 		if applied {
 			if overCap = parentUpgradeOverCap(*fc, groups, opts.MaxMajorBump); overCap != "" {
 				// The server picks the parent version that admits the safe child
@@ -301,7 +389,9 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 				}
 			}
 		}
-		if fc.Command == "" {
+		if fc.NoCommand() {
+			fc.Command = ""
+		} else if fc.Command == "" {
 			fc.Command = commandFor(*fc, fc.TargetVer)
 		}
 		if fc.Skipped {
@@ -354,7 +444,10 @@ func applyTransitiveRecommendation(fc *FixCandidate, rec *vdb.CliTransitiveFix) 
 	// The child's own skip reason ("target 2.4.0 is a new major version")
 	// explained why the child could not be bumped directly; the parent upgrade
 	// answers it, so it no longer describes this plan.
-	fc.SkipReason = ""
+	fc.SkipReason, fc.SkipCause = "", 0
+	if rec.ChildTarget != "" {
+		fc.SafetyNote = "" // the server chose another version
+	}
 	if rec.Reason != "" {
 		fc.Reason = rec.Reason
 	}
@@ -611,13 +704,6 @@ func remediationFallbackTarget(current string, versions []string, maxMajorBump i
 		what = strings.Join(open, ", ")
 	}
 	return target, TargetDecision{Note: fmt.Sprintf("partial fix: %s stays open (fixed in %s, beyond --max-major-bump %d)", what, strings.Join(needs, ", "), maxMajorBump)}
-}
-
-func sameManifest(want, got string) bool {
-	if want == got {
-		return true
-	}
-	return filepath.Clean(want) == filepath.Clean(got) || filepath.Base(want) == filepath.Base(got)
 }
 
 func nonEmpty(a, b string) string {

@@ -178,6 +178,8 @@ sca path, not misconfiguration rules.`,
 func init() {
 	// scaCmd has no rule-pack support (pure dependency scanning).
 	addScanFlags(scaCmd)
+	addSARIFOmitIgnoredFlag(scaCmd)
+	addRepositoryMalwareRulesFlag(scaCmd)
 	addManagerScopeFlags(scaCmd)
 	addGitHubPublishFlags(scaCmd)
 	rootCmd.AddCommand(scaCmd)

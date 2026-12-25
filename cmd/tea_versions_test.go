@@ -46,7 +46,7 @@ func (v *versionServer) lastQuery(t *testing.T) (string, url.Values) {
 	return v.paths[len(v.paths)-1], v.queries[len(v.queries)-1]
 }
 
-const discoveryAnswer = `[{"productReleaseUuid":"rel-1","servers":[{"rootUrl":"https://www.vulnetix.com/tea","versions":["1.0.0","0.4.0"]}]}]`
+const discoveryAnswer = `[{"productReleaseUuid":"rel-1","servers":[{"rootUrl":"https://www.vulnes.is/tea","versions":["1.0.0","0.4.0"]}]}]`
 
 func TestTeaResolveSendsTheSpellingTheServerSpeaks(t *testing.T) {
 	teaIsolate(t)

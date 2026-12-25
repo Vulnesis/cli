@@ -114,7 +114,7 @@ func TestTamperedRulesAreRefused(t *testing.T) {
 }
 
 func TestPlainHTTPIsRefusedExceptLoopback(t *testing.T) {
-	for _, u := range []string{"http://feeds.example.com/x", "ftp://x/y", "not a url"} {
+	for _, u := range []string{"http://feeds.example.com/x", "ftp://x/y", "not a url", "https://www.vulnetix.app/feeds/o/f"} {
 		if _, err := checkBase(u); err == nil {
 			t.Errorf("checkBase(%q) accepted", u)
 		}
@@ -123,6 +123,9 @@ func TestPlainHTTPIsRefusedExceptLoopback(t *testing.T) {
 		if _, err := checkBase(u); err != nil {
 			t.Errorf("checkBase(%q) = %v", u, err)
 		}
+	}
+	if got, err := checkBase("https://vulnetix.com/feeds/o/f"); err != nil || got != "https://vulnes.is/feeds/o/f" {
+		t.Errorf("an earlier address = %q, %v", got, err)
 	}
 }
 

@@ -31,7 +31,7 @@ func TestSharedTransportUsesProxyFromEnvironment(t *testing.T) {
 
 // The behaviour the fix buys, asserted on the uncached resolver.
 func TestProxyEnvironmentSemantics(t *testing.T) {
-	const target = "https://api.vdb.vulnetix.com/v2/kev"
+	const target = "https://api-vdb.vulnes.is/v2/kev"
 
 	tests := []struct {
 		name      string
@@ -40,7 +40,7 @@ func TestProxyEnvironmentSemantics(t *testing.T) {
 		wantProxy string
 	}{
 		{name: "HTTPS_PROXY is honoured", httpsuck: "http://proxy.example.com:8080", wantProxy: "proxy.example.com:8080"},
-		{name: "NO_PROXY exempts the host", httpsuck: "http://proxy.example.com:8080", noProxy: "api.vdb.vulnetix.com"},
+		{name: "NO_PROXY exempts the host", httpsuck: "http://proxy.example.com:8080", noProxy: "api-vdb.vulnes.is"},
 		{name: "no proxy configured", httpsuck: ""},
 	}
 
@@ -83,9 +83,10 @@ func TestClientsUseSharedTransport(t *testing.T) {
 	for name, client := range map[string]*Client{
 		"NewClient": NewClient("org", "secret"),
 	} {
-		transport, ok := client.HTTPClient.Transport.(*http.Transport)
+		named, _ := client.HTTPClient.Transport.(userAgentRT)
+		transport, ok := named.next.(*http.Transport)
 		if !ok {
-			t.Fatalf("%s: HTTPClient.Transport is %T, want *http.Transport", name, client.HTTPClient.Transport)
+			t.Fatalf("%s: HTTPClient.Transport is %T, want userAgentRT around *http.Transport", name, client.HTTPClient.Transport)
 		}
 		if transport != sharedTransport {
 			t.Errorf("%s: does not use sharedTransport", name)

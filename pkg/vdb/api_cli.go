@@ -344,6 +344,10 @@ type CliSCAResponse struct {
 	IngestionSnapshot *CliIngestionSnapshot `json:"ingestionSnapshot,omitempty"`
 	Findings          []CliFindingResult    `json:"findings,omitempty"`
 	PackageInsights   []CliPackageInsight   `json:"packageInsights,omitempty"`
+
+	// PersistError is set when the server answered but could not store this part
+	// of the scan.
+	PersistError string `json:"persistError,omitempty"`
 }
 
 // CliPackageInsight carries per-package policy-gate signals the server computes
@@ -359,10 +363,13 @@ type CliPackageInsight struct {
 	LatestVersions []CliVersionStamp       `json:"latestVersions,omitempty"` // newest-first by publish date (--version-lag)
 	SafeVersions   []CliSafeHarbourVersion `json:"safeVersions,omitempty"`
 	SafeHarbour    *CliSafeHarbourSummary  `json:"safeHarbour,omitempty"`
-	IsEOL          bool                    `json:"isEol,omitempty"`
-	EOLFrom        string                  `json:"eolFrom,omitempty"`
-	IsMalicious    bool                    `json:"isMalicious,omitempty"`
-	MalwareSource  string                  `json:"malwareSource,omitempty"`
+	// SafeHarbourUnavailable says why there is no SafeHarbour ("too-many-records"): the versions were not
+	// checked, which is not the same as clean.
+	SafeHarbourUnavailable string `json:"safeHarbourUnavailable,omitempty"`
+	IsEOL                  bool   `json:"isEol,omitempty"`
+	EOLFrom                string `json:"eolFrom,omitempty"`
+	IsMalicious            bool   `json:"isMalicious,omitempty"`
+	MalwareSource          string `json:"malwareSource,omitempty"`
 	// TransitiveFix is the server-resolved cross-ecosystem parent-upgrade for a
 	// transitive vulnerable package. When present, --sca-autofix prefers it over a
 	// deterministic override; the CLI no longer queries a registry directly.
@@ -1649,16 +1656,18 @@ func (c *Client) CliCBOM(env CliEnv, req CliCBOMRequest) (*CliResponse[CliCBOMRe
 // the sample to S3 linked to it (attributed to the IOC's ecosystem processor).
 // Mirrors vdb-api/internal/handler/cli_persist_malscan.go.
 type CliMalscanIOC struct {
-	Type         string   `json:"type"`                   // domain|url|ipv4|ipv6|file-hash|exfil-endpoint|wallet|install-command|email|package-name
-	Value        string   `json:"value"`                  // the observable
-	Ecosystem    string   `json:"ecosystem,omitempty"`    // npm|pypi|cargo|… (selects the S3 processor prefix)
-	FilePath     string   `json:"filePath,omitempty"`     // path (relative to scan root) the IOC was found in
-	RuleID       string   `json:"ruleId,omitempty"`       // originating malscan rule/signal id
-	Severity     string   `json:"severity,omitempty"`     // STIX severity, when known
-	References   []string `json:"references,omitempty"`   // STIX external references / provenance URLs
-	SampleSHA256 string   `json:"sampleSha256,omitempty"` // sha256 of the offending-file sample (S3 key component)
-	SampleBase64 string   `json:"sampleBase64,omitempty"` // offending-file content (size-capped), base64-encoded
-	SampleName   string   `json:"sampleName,omitempty"`   // original sample file name
+	Type         string   `json:"type"`                    // domain|url|ipv4|ipv6|file-hash|exfil-endpoint|wallet|install-command|email|package-name
+	Value        string   `json:"value"`                   // the observable
+	Ecosystem    string   `json:"ecosystem,omitempty"`     // npm|pypi|cargo|… (selects the S3 processor prefix)
+	FilePath     string   `json:"filePath,omitempty"`      // path (relative to scan root) the IOC was found in
+	RuleID       string   `json:"ruleId,omitempty"`        // originating malscan rule/signal id
+	Severity     string   `json:"severity,omitempty"`      // STIX severity, when known
+	References   []string `json:"references,omitempty"`    // STIX external references / provenance URLs
+	SampleSHA256 string   `json:"sampleSha256,omitempty"`  // sha256 of the offending-file sample (S3 key component)
+	SampleBase64 string   `json:"sampleBase64,omitempty"`  // offending-file content (size-capped), base64-encoded
+	SampleName   string   `json:"sampleName,omitempty"`    // original sample file name
+	Ignored      bool     `json:"ignored,omitempty"`       // an ignore rule covers it; sent without a sample
+	IgnoredWhy   string   `json:"ignoredReason,omitempty"` // what the rule says
 }
 
 // CliMalscanRequest is the payload for POST /v2/cli.malscan. It carries the same

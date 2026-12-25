@@ -73,7 +73,9 @@ vulnesis scan: CLEAN  no sast findings
 ```
 
 Each row is one package: the version to move to clears every advisory on it. `vulnesis fix`
-applies those upgrades and rescans, and `vulnesis --help` lists every command by group.
+applies those upgrades and rescans. It runs the project's package manager, which can run code of the
+project: use `vulnesis fix --dry-run` for projects you do not trust. `vulnesis --help` lists every
+command by group.
 
 ## GitHub Action
 
@@ -178,23 +180,32 @@ The CLI reads only `~/.vulnesis` and a project's `.vulnesis`. The `.vulnetix` di
 | `~/.vulnesis/config.json` | Global config. `migrations` records the one-time move of `~/.vulnetix` and `.vulnetix` to their Vulnesis names ([docs/state-directories.md](./docs/state-directories.md)) |
 | `VULNESIS_ORG_ID`, `VULNESIS_API_KEY`, `VULNESIS_API_TOKEN` | Credentials from the environment, read before any file |
 | `VULNESIS_NO_ANALYTICS`, `DO_NOT_TRACK` | Turn off anonymous usage analytics |
+| `VULNESIS_NO_SETTINGS_WARNING` | Turn off the daily warning about settings that still name an earlier address |
 | `VULNESIS_BRAND` | Which hosts the CLI talks to and links: `vulnesis` (default) or the retired `vulnetix`. See [Brand selection](#brand-selection) |
 | `VULNESIS_API_URL` | VDB API base for every request, e.g. a self-hosted deployment. See [API host](#api-host) |
 
-The CLI reads only `VULNESIS_*` variables. The `VULNETIX_*` names from before v0.2.0 are ignored
-without a message: a job that still sets them runs in community mode and saves nothing. The one
-exception is `VULNETIX_NO_ANALYTICS`, which still turns analytics off. Run
-`vulnesis auth verify` to check that the new names work.
+The CLI reads only `VULNESIS_*` variables. The `VULNETIX_*` names from before v0.2.0 are not read.
+Each one that is set gets one line on stderr that names it (never its value), from `vulnesis`,
+`vulnesis-sensor` and the install scripts. A job that still sets only them runs in community mode
+and saves nothing: run `vulnesis auth verify` to check that the new names work. The exceptions:
+
+- `VULNETIX_NO_ANALYTICS` still turns analytics off.
+- Some old names say more when the new one is not set. `VULNETIX_API_URL` and `VULNETIX_WEB_URL` give a
+  warning, because requests go to the built-in address (`--api-url`, `--base-url` or `api_url` in the config also count
+  as set), and `VULNETIX_REQUIRE_PROVENANCE=1` stops the installer. `VULNETIX_NO_TOKEN_CACHE` and
+  `VULNETIX_CREDENTIALS_DIR` give a warning. The Lambda extension logs `VULNETIX_SENSOR_MODE`, and with
+  `VULNETIX_ENDPOINT` it loads its rules and reports nothing.
 
 ### Brand selection
 
-The CLI talks to Vulnesis (`vulnes.is`). `VULNESIS_BRAND=vulnetix` (case-insensitive) points every
-default endpoint and printed link at the retired `vulnetix.com` hosts, which only redirect. Unset,
-empty or any other value is Vulnesis.
+The CLI talks to Vulnesis (`vulnes.is`), and every default endpoint and printed link is a
+`vulnes.is` host. `VULNESIS_BRAND` selects a display name only and never changes a host.
 
-The Package Firewall netrc machine follows the brand (`packages.vulnes.is`). Explicit overrides
+The Package Firewall netrc machine is `packages.vulnes.is`. Explicit overrides
 (`--base-url`, `--proxy-url`, `--gateway-url`, `--server`, `VULNESIS_API_URL`, `VULNESIS_WEB_URL`,
-`VULNESIS_SIEM_URL`, `VULNESIS_ENDPOINT`) still win over the brand's default. Identifiers are not
+`VULNESIS_SIEM_URL`, `VULNESIS_ENDPOINT`) win over the defaults. In one of them,
+an earlier `vulnetix.com` address is replaced by its `vulnes.is` address, with a note to update it.
+An earlier `vulnetix.app` address is refused. Identifiers are not
 rebranded: config `apiVersion: vulnetix.com/v1`, TEI identifiers, schema `$id`s, SPDX namespaces,
 SARIF tool names stay as they are. The command is `vulnesis`.
 

@@ -51,7 +51,7 @@ func TestVercelSnippetSetsBaseURLInCode(t *testing.T) {
 		t.Fatal(err)
 	}
 	body, err := RenderSnippet(s, SnippetData{
-		GatewayURL: "https://guardrails.vulnetix.com/openai/org/v1",
+		GatewayURL: "https://guardrails.vulnes.is/openai/org/v1",
 		Model:      "gpt-4o", KeyEnv: VulnetixKeyEnv, Provider: "openai",
 	})
 	if err != nil {
@@ -73,7 +73,7 @@ func TestAnthropicSnippetsUseAuthTokenNotAPIKey(t *testing.T) {
 				t.Fatal(err)
 			}
 			body, err := RenderSnippet(s, SnippetData{
-				GatewayURL: "https://guardrails.vulnetix.com/anthropic/org/v1",
+				GatewayURL: "https://guardrails.vulnes.is/anthropic/org/v1",
 				Model:      "claude-sonnet-4-5", KeyEnv: VulnetixKeyEnv, Provider: "anthropic",
 			})
 			if err != nil {

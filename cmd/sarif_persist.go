@@ -205,7 +205,8 @@ func submitSARIFKind(client *vdb.Client, env vdb.CliEnv, sk sarifScanKind, bucke
 			}
 		}
 	}
-	if !anyOK || link.URL == "" {
+	// Without a link the scan is saved all the same, and its gate result is recorded by uuid.
+	if !anyOK || (link.URL == "" && snapshotUuid == "") {
 		return snapshotLink{}, "", suppResults, false
 	}
 	return link, snapshotUuid, suppResults, true
@@ -543,7 +544,7 @@ func postLicenseSARIF(result *license.AnalysisResult, rootPath string, snippetCo
 		return
 	}
 	if !silent {
-		fmt.Fprintf(os.Stderr, "License snapshot: %s\n", resp.Data.IngestionSnapshot.URL)
+		fmt.Fprintln(os.Stderr, snapshotLine("License snapshot", resp.Data.IngestionSnapshot))
 	}
 	reportScanFinalization(resp.Data.IngestionSnapshot.Uuid, nil, nil, gitCtx, gitctx.CollectSystemInfo())
 }

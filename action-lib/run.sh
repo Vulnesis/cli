@@ -89,7 +89,7 @@ info | "")
   # fix edits manifests and lock files in place. It never commits: the job
   # decides what to do with the patch.
   if [ "$action" = "fix" ]; then
-    patch="${VX_IN_PATCH_FILE:-.vulnetix/fix.patch}"
+    patch="${VX_IN_PATCH_FILE:-.vulnesis/fix.patch}"
     mkdir -p "$(dirname "$patch")"
     git -C "${VX_PATH:-.}" diff >"$patch" 2>/dev/null || true
     jq -cn --arg p "$(cd "$(dirname "$patch")" && pwd)/$(basename "$patch")" '{path: $p, kind: "report"}' >>"$VULNESIS_ARTIFACT_MANIFEST"

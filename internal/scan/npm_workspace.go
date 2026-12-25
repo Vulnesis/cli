@@ -27,10 +27,14 @@ type NpmWorkspace struct {
 // memberDir as one of its members, searching ancestors nearest first. ok is
 // false when no ancestor declares it. A root that declares the member but has no
 // lockfile is returned with an empty LockPath: that monorepo is genuinely
-// unlocked, and a lockfile further up belongs to some other project.
+// unlocked, and a lockfile further up belongs to some other project. The search ends at the
+// root of the repository, see IsRepoRoot.
 func FindNpmWorkspace(memberDir string) (NpmWorkspace, bool) {
 	memberDir, err := filepath.Abs(memberDir)
 	if err != nil {
+		return NpmWorkspace{}, false
+	}
+	if IsRepoRoot(memberDir) {
 		return NpmWorkspace{}, false
 	}
 	for dir := filepath.Dir(memberDir); ; dir = filepath.Dir(dir) {
@@ -49,10 +53,17 @@ func FindNpmWorkspace(memberDir string) (NpmWorkspace, bool) {
 				return ws, true
 			}
 		}
-		if parent := filepath.Dir(dir); parent == dir {
+		if parent := filepath.Dir(dir); parent == dir || IsRepoRoot(dir) {
 			return NpmWorkspace{}, false
 		}
 	}
+}
+
+// IsRepoRoot reports whether dir has a .git directory. A .git file does not count: a
+// submodule can be a member of the project around it.
+func IsRepoRoot(dir string) bool {
+	st, err := os.Stat(filepath.Join(dir, ".git"))
+	return err == nil && st.IsDir()
 }
 
 // npmWorkspacePatterns reads the workspace globs a directory declares: the

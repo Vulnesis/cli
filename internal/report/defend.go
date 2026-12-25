@@ -22,7 +22,7 @@ type DefendView struct {
 	Fits map[defences.Kind]defences.Hint
 }
 
-const pricingURL = "https://www.vulnetix.com/pricing"
+const pricingURL = "https://www.vulnes.is/pricing"
 
 // RenderDefend draws the read view: what exists, in which lane, how sure the
 // rule is, how it should be started, and what it does not cover. Block and
@@ -31,7 +31,7 @@ const pricingURL = "https://www.vulnetix.com/pricing"
 func RenderDefend(v DefendView, o Options, t *display.Terminal) string {
 	s := NewStyle(t, o)
 	var b strings.Builder
-	fix := "no fix"
+	fix := "no fix known"
 	switch v.Fix.State {
 	case FixAvailable:
 		fix = "a fix exists"

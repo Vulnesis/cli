@@ -14,6 +14,7 @@ import (
 	"github.com/open-policy-agent/opa/v1/ast"
 	"github.com/open-policy-agent/opa/v1/rego"
 	"github.com/vulnesis/cli/internal/secretscan"
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 // Sharded compilation tuning. One OPA compiler is single-threaded: the full
@@ -493,6 +494,7 @@ func extractAllMetadata(rs rego.ResultSet) ([]RuleMetadata, error) {
 		if meta.ID == "" {
 			continue
 		}
+		meta.HelpURI = brand.URL(meta.HelpURI)
 		rules = append(rules, meta)
 	}
 	return rules, nil

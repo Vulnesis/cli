@@ -286,7 +286,7 @@ func fetchLivePlan(creds *auth.Credentials, baseURL string) string {
 	if baseURL != "" {
 		client.BaseURL = trimAPIVersion(baseURL)
 	}
-	client.HTTPClient = &http.Client{Timeout: 3 * time.Second}
+	client.HTTPClient.Timeout = 3 * time.Second
 	err := client.VerifyAuth()
 	if err != nil || client.LastRateLimit == nil || strings.TrimSpace(client.LastRateLimit.Plan) == "" {
 		return "unknown"
@@ -363,12 +363,15 @@ var deviceSlowDownBump = 5 * time.Second
 // for local verification, mirroring VULNESIS_API_URL for the VDB client.
 func webBaseURL() string {
 	if u := strings.TrimSpace(os.Getenv("VULNESIS_WEB_URL")); u != "" {
-		return strings.TrimRight(u, "/")
+		return strings.TrimRight(brand.Endpoint(u, "VULNESIS_WEB_URL"), "/")
 	}
 	return brand.URL(defaultWebURL)
 }
 
-func deviceAPIBase() string { return webBaseURL() + "/api/site/v1/cli/device" }
+func deviceAPIBase() string {
+	checkOldWebAddress()
+	return webBaseURL() + "/api/site/v1/cli/device"
+}
 
 // deviceAuth is the /authorize response (RFC 8628 §3.2).
 type deviceAuth struct {
@@ -412,6 +415,9 @@ func postDevice(ctx context.Context, path string, body, out any) (int, error) {
 	}
 
 	url := deviceAPIBase() + path
+	if err := brand.CheckURL(url); err != nil {
+		return 0, err
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(payload))
 	if err != nil {
 		return 0, err
@@ -595,13 +601,18 @@ func pollForToken(da *deviceAuth) (orgID string, apiKey string, err error) {
 
 // trimAPIVersion turns a --base-url as documented (".../v1") into the VDB
 // client's base, which takes no version segment.
-func trimAPIVersion(raw string) string { return vdb.NormalizeBaseURL(raw) }
+func trimAPIVersion(raw string) string {
+	return vdb.NormalizeBaseURL(brand.Endpoint(raw, "--base-url"))
+}
 
 // parseAPIBaseURL validates a --base-url and returns the VDB client base.
 func parseAPIBaseURL(raw string) (string, error) {
+	if err := brand.CheckURL(brand.URL(strings.TrimSpace(raw))); err != nil {
+		return "", fmt.Errorf("--base-url: %w", err)
+	}
 	b, err := vdb.ValidateBaseURL(raw)
 	if err != nil {
-		return "", fmt.Errorf("--base-url must be an http(s) URL, got: %s", raw)
+		return "", fmt.Errorf("--base-url must be an http(s) URL, got: %s", vdb.MaskLogin(raw))
 	}
 	return b, nil
 }
@@ -622,7 +633,7 @@ func saveLoginAPIURL(cmd *cobra.Command, _ []string) error {
 		return fmt.Errorf("save api_url to %s: %w", vdb.ConfigPath(), err)
 	}
 	if v := strings.TrimSpace(f.Value.String()); v != "" {
-		fmt.Fprintf(cmd.ErrOrStderr(), "Saved API URL %s to %s\n", vdb.NormalizeBaseURL(v), vdb.ConfigPath())
+		fmt.Fprintf(cmd.ErrOrStderr(), "Saved API URL %s to %s\n", vdb.MaskLogin(vdb.NormalizeBaseURL(v)), vdb.ConfigPath())
 	} else {
 		fmt.Fprintf(cmd.ErrOrStderr(), "Removed api_url from %s\n", vdb.ConfigPath())
 	}

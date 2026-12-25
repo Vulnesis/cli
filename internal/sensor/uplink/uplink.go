@@ -71,7 +71,7 @@ func (c *Client) AuthHeader() string {
 // Base is the endpoint calls go to, with the default filled in.
 func (c *Client) Base() string {
 	if e := strings.TrimRight(c.Endpoint, "/"); e != "" {
-		return e
+		return brand.Endpoint(e, "the sensor endpoint")
 	}
 
 	return brand.URL(DefaultEndpoint)
@@ -229,10 +229,6 @@ func (c *Client) do(ctx context.Context, method, path string, body []byte, out a
 	if c.Stopped() {
 		return ErrStopped
 	}
-	endpoint := strings.TrimRight(c.Endpoint, "/")
-	if endpoint == "" {
-		endpoint = brand.URL(DefaultEndpoint)
-	}
 	var reader io.Reader
 	gzipped := false
 	if body != nil {
@@ -245,8 +241,11 @@ func (c *Client) do(ctx context.Context, method, path string, body []byte, out a
 			reader = bytes.NewReader(body)
 		}
 	}
-	req, err := http.NewRequestWithContext(ctx, method, endpoint+path, reader)
+	req, err := http.NewRequestWithContext(ctx, method, c.Base()+path, reader)
 	if err != nil {
+		return err
+	}
+	if err := brand.CheckHost(req.URL.Host); err != nil {
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")

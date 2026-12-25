@@ -25,14 +25,7 @@ func resolveFixTarget(v *scaVerdict, cfg scaSettings) (string, fix.TargetDecisio
 	if v == nil || v.Insight == nil {
 		return "", fix.TargetDecision{Skipped: true, Reason: "safe versions not resolved yet"}
 	}
-	return fix.ResolveTarget(
-		v.Version,
-		cfg.Strategy,
-		v.Insight.LatestVersions,
-		v.Insight.SafeVersions,
-		v.Insight.SafeHarbour,
-		cfg.MaxMajorBump,
-	)
+	return fix.ResolveInsight(v.Version, cfg.Strategy, v.Insight, cfg.MaxMajorBump)
 }
 
 // CodeActions offers version bumps for the dependencies overlapping a range.
@@ -81,6 +74,9 @@ func (e *scaEngine) actionsForPackage(a *scaAnnotation, lines []string, uri stri
 	out := make([]protocol.CodeAction, 0, len(candidates))
 
 	for idx, c := range candidates {
+		if fix.NormalizeVersion(c.Version) == fix.NormalizeVersion(target) {
+			c.Safety = decision.Safety
+		}
 		edit, ok := e.manifestEdit(a, lines, uri, c.Version)
 		if !ok {
 			continue
@@ -105,6 +101,8 @@ type fixCandidate struct {
 	Score     float64
 	HasScore  bool
 	Malware   bool
+	// Safety is what the server said about a target that it did not choose.
+	Safety fix.Safety
 }
 
 // rankedCandidates puts the resolved target first, then the next best
@@ -118,24 +116,30 @@ func rankedCandidates(v *scaVerdict, target string, cfg scaSettings) []fixCandid
 
 	byVersion := make(map[string]vdb.CliSafeHarbourVersion, len(safe))
 	for _, s := range safe {
-		byVersion[s.Version] = s
+		if key := fix.NormalizeVersion(s.Version); !byVersion[key].IsMalware {
+			byVersion[key] = s
+		}
 	}
 
 	out := make([]fixCandidate, 0, maxFixAlternatives+1)
 	seen := map[string]bool{}
 
 	add := func(version string) {
-		if version == "" || version == v.Version || seen[version] {
+		key := fix.NormalizeVersion(version)
+		if key == "" || key == fix.NormalizeVersion(v.Version) || seen[key] {
 			return
 		}
-		s, known := byVersion[version]
+		s, known := byVersion[key]
 		// A version the server flagged as malware is never offered, whatever
 		// its rank. Recommending a malicious package to fix a vulnerable one is
 		// the worst outcome this feature has available.
 		if known && s.IsMalware {
 			return
 		}
-		seen[version] = true
+		seen[key] = true
+		if known {
+			version = s.Version // the target carries no "v", a Go module's version does
+		}
 		out = append(out, fixCandidate{
 			Version:   version,
 			Remaining: s.VulnerabilityCount,
@@ -171,6 +175,12 @@ func fixTitle(name, current string, c fixCandidate) string {
 	fmt.Fprintf(&b, "Bump %s %s → %s", name, current, c.Version)
 
 	switch {
+	case c.Safety == fix.SafetyUnknown:
+		b.WriteString(" (newest release, no safety check available)")
+	case c.Safety == fix.SafetyNotCleared:
+		b.WriteString(" (newest release, not cleared by the server)")
+	case c.Remaining == 0 && c.Safety == fix.SafetyFindings:
+		b.WriteString(" (newest release, has known exploits)")
 	case c.Remaining == 0 && c.HasScore:
 		fmt.Fprintf(&b, " (no known vulnerabilities, Safe-Harbour %.0f)", c.Score)
 	case c.Remaining == 0:
@@ -192,6 +202,7 @@ func fixTitle(name, current string, c fixCandidate) string {
 // history into one step and fight any concurrent edit.
 func (e *scaEngine) manifestEdit(a *scaAnnotation, lines []string, uri, target string) (*protocol.WorkspaceEdit, bool) {
 	original := strings.Join(lines, "\n")
+	target = fix.NormalizeVersion(target) // the manifest's own editor writes the "v" of a Go module
 
 	candidate := fix.FixCandidate{
 		PackageName: a.Pkg.Name,

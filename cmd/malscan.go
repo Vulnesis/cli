@@ -15,6 +15,7 @@ package cmd
 // is in effect.
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -23,6 +24,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -80,7 +82,9 @@ account's home, and the system binary directories (/usr/bin, /usr/local/bin,
 Evidence is SARIF, always written to .vulnesis/malscan.sarif (override with
 --output-file) and uploaded to Vulnesis when authenticated. The terminal output
 format is set by -o (pretty by default). Exit status is non-zero when malware is
-found.
+found. A finding that an ignore rule from the scanned repository hides still counts,
+unless --allow-repository-malware-rules or
+VULNESIS_ALLOW_REPOSITORY_MALWARE_RULES=true is given where the scan is run.
 
 Findings are tracked in .vulnesis/memory.yaml. A finding the engine no longer
 reports is marked resolved and attested in .vulnesis/vex-malscan.openvex.json.
@@ -120,6 +124,8 @@ func init() {
 	malscanCmd.Flags().Bool("include-system", false, "Scan the whole system: machine-wide installs, every account's caches and the system binary directories")
 	malscanCmd.Flags().String("system-root", "/", "Filesystem --include-system describes: a mounted volume, an unpacked image or /proc/<pid>/root")
 	malscanCmd.Flags().StringP("output", "o", "pretty", "Terminal output format: pretty (alias: table), json, sarif")
+	addSARIFOmitIgnoredFlag(malscanCmd)
+	addRepositoryMalwareRulesFlag(malscanCmd)
 	malscanCmd.Flags().String("output-file", "", "Path to write the SARIF report (default: <path>/.vulnesis/malscan.sarif)")
 	malscanCmd.Flags().Bool("no-binary-analysis", false, "Do not extract/match IOCs in binary files")
 	malscanCmd.Flags().Int("scan-depth", 0, "Max directory depth per target (0 = unlimited)")
@@ -130,6 +136,10 @@ func init() {
 	malscanCmd.Flags().Bool("no-upload", false, "Do not submit findings to Vulnesis (submitted automatically when authenticated)")
 	malscanCmd.Flags().Bool("fetch-definitions", false, "Fetch ALL threat-intel feeds fresh (badnet blocklists + vulnetix STIX index + TweetFeed) and rebuild local malscan definitions (no scan); subsequent scans use them")
 	rootCmd.AddCommand(malscanCmd)
+}
+
+func addSARIFOmitIgnoredFlag(cmd *cobra.Command) {
+	cmd.Flags().Bool("sarif-omit-ignored", false, "Leave ignored findings out of the malware SARIF report (malscan.sarif). GitHub code scanning does not read SARIF suppressions, so it shows them as open alerts; without them it closes their alerts as fixed")
 }
 
 // malscanOptions are the resolved inputs to a malscan run.
@@ -164,6 +174,8 @@ type malscanIOC struct {
 	Severity   string
 	References []string
 	Sample     *malscanSample
+	Ignored    bool // an ignore rule covers every finding it comes from
+	IgnoredWhy string
 }
 
 // malscanFinding is the unified internal finding the SARIF + pretty + upload
@@ -192,6 +204,10 @@ type malscanFinding struct {
 	// install directory it sits in. Both are for the terminal report only.
 	Package  string
 	Location string
+
+	// detected is the engine's own finding, for judging a package again. nil for an indicator
+	// match.
+	detected *detect.Finding
 }
 
 // malscanResult aggregates everything one scan produced.
@@ -205,6 +221,16 @@ type malscanResult struct {
 	IndicatorCount int
 	Malicious      bool
 	MaliciousNote  string // short summary for the gate message
+	// cleared holds the findings that an ignore rule or curation removed.
+	cleared []clearedMalscanFinding
+	// curationUnread says that the list of cleared indicators could not be fetched.
+	curationUnread bool
+	// omitIgnored leaves the cleared findings out of the SARIF document.
+	omitIgnored bool
+	// repoRulesClearGate lets a rule from the repository clear the malware verdict.
+	repoRulesClearGate bool
+	// held are the hidden findings that still count for the verdict.
+	held []clearedMalscanFinding
 
 	// What was looked at, for the terminal report: a scan that looked at nothing
 	// must not read as clean.
@@ -292,7 +318,9 @@ func runMalscanCmd(cmd *cobra.Command, args []string) error {
 	progress.Update(2, fmt.Sprintf("Scanned %d target(s), inspected %d file(s)", len(res.Targets), res.FilesScanned))
 
 	// Before SARIF build, summary, persistence and the malware gate.
+	res.repoRulesClearGate = repositoryRulesClearMalwareGate(cmd)
 	dropMalscanFalsePositives(res, rootPath, gitCtx)
+	res.omitIgnored, _ = cmd.Flags().GetBool("sarif-omit-ignored")
 
 	// Always persist the SARIF report. Default .vulnesis/malscan.sarif; --output-file overrides.
 	warnOutputExtension(outputFile, ".sarif")
@@ -335,7 +363,7 @@ func runMalscanCmd(cmd *cobra.Command, args []string) error {
 
 	// Direct usage gates on findings: any malware → non-zero exit.
 	if res.Malicious {
-		count := len(res.Findings)
+		count := len(gateFindings(res))
 		return &MultiPolicyBreachError{Breaches: []GateBreach{{
 			Gate:    "malware",
 			Count:   count,
@@ -365,20 +393,81 @@ func resolveMalscanRoot(rootPath string, pathExplicit bool) (string, *gitctx.Git
 }
 
 // dropMalscanFalsePositives removes malware findings covered by an active
-// suppression ("ignore") rule, then IOCs the community has marked
-// false-positive (global malware-curation consensus), before report output.
+// suppression ("ignore") rule, then the indicators that a review by Vulnesis left out for
+// every customer, before report output. Such an indicator is not proven harmless: the
+// review can also find that the reason for the mark did not apply.
 func dropMalscanFalsePositives(res *malscanResult, rootPath string, gitCtx *gitctx.GitContext) {
+	dropped := 0
 	if set := scanSuppressionSetLoad(rootPath, gitCtx); set != nil && !set.Empty() {
-		if kept, n := filterSuppressedMalscanFindings(res.Findings, set); n > 0 {
+		if kept, ignored := filterSuppressedMalscanFindings(res.Findings, set); len(ignored) > 0 {
 			res.Findings = kept
-			fmt.Fprintf(os.Stderr, "  %d malware finding(s) suppressed by ignore rules\n", n)
+			res.cleared = append(res.cleared, ignored...)
+			dropped += len(ignored)
+			fmt.Fprintf(os.Stderr, "  %d malware finding(s) suppressed by ignore rules\n", len(ignored))
+			printIgnored(os.Stderr, ignored)
 		}
 	}
-	if cur := fetchMalwareCuration(gitCtx); cur != nil && !cur.Empty() {
+	cur, unread := fetchMalwareCuration(gitCtx)
+	res.curationUnread = unread
+	indicators := slices.Clone(res.IOCs)
+	if cur != nil && !cur.Empty() {
 		if n := filterMalscanByCuration(res, cur); n > 0 {
-			fmt.Fprintf(os.Stderr, "  %d malware indicator(s) cleared by false-positive curation\n", n)
+			dropped += n
+			fmt.Fprintf(os.Stderr, "  %d malware indicator(s) left out after review\n", n)
 		}
 	}
+	// The credentials in the tree choose whose rules and review entries are read, so neither clears
+	// the verdict then. Else what a review left out is not held for a rule that also covers it.
+	var repoCleared []clearedMalscanFinding
+	fromTree := len(res.cleared) > 0 && projectCredentials()
+	for _, c := range res.cleared {
+		curated := cur != nil && c.IOCType != "" && cur.IOCFalsePositive(c.IOCType, c.IOCValue)
+		if fromTree || (!curated && c.source == ignoredByRepository) {
+			repoCleared = append(repoCleared, c)
+		}
+	}
+	if fromTree && !res.repoRulesClearGate {
+		res.IOCs = indicators
+	}
+	holdMalwareGate(os.Stderr, res, repoCleared)
+	if dropped > 0 {
+		rejudgeMalscan(res)
+		markIgnoredIOCs(res)
+	}
+}
+
+// rejudgeMalscan works out the verdict again from the findings that are left.
+func rejudgeMalscan(res *malscanResult) {
+	labels := maliciousIn(gateFindings(res))
+	res.Malicious = len(labels) > 0
+	res.MaliciousNote = malscanLabelSummary(labels)
+}
+
+// maliciousPackages holds the malwareLabel of each package or file that is malware: one of its
+// findings is evidence, or the engine says so of its findings together.
+func maliciousPackages(res *malscanResult) map[string]bool {
+	return maliciousIn(res.Findings)
+}
+
+func maliciousIn(findings []malscanFinding) map[string]bool {
+	labels := map[string]bool{}
+	detected := map[string][]detect.Finding{}
+	for _, f := range findings {
+		label := malwareLabel(f.Ecosystem, f.File)
+		if f.Class == string(detect.ClassEvidence) {
+			labels[label] = true
+		}
+		if f.detected != nil {
+			detected[label] = append(detected[label], *f.detected)
+		}
+	}
+	for label, left := range detected {
+		if detect.CombinedVerdict(left).Malicious {
+			labels[label] = true
+		}
+	}
+
+	return labels
 }
 
 // renderMalscanOutput prints the result in the requested terminal format.
@@ -620,7 +709,11 @@ func foldTargetIOC(target ecosystems.Target, opts malscanOptions, res *malscanRe
 		res.Warnings = append(res.Warnings, fmt.Sprintf("iocscan(%s): feeds unavailable: %v", target.EngineSlug, err))
 		return
 	}
+	samples := map[string]*malscanSample{} // by path: a file can have thousands of hits
 	for _, ev := range report.Evidence {
+		if _, ok := samples[ev.FilePath]; !ok {
+			samples[ev.FilePath] = sampleForFile(ev.FilePath)
+		}
 		rel := relToRoot(opts.Root, ev.FilePath)
 		desc := evidenceDescription(ev)
 		cls := ev.Class
@@ -667,7 +760,7 @@ func foldTargetIOC(target ecosystems.Target, opts malscanOptions, res *malscanRe
 			RuleID:     "IOC-STIX-MATCH",
 			Severity:   sev,
 			References: indicatorRefs(ev),
-			Sample:     sampleForFile(ev.FilePath),
+			Sample:     samples[ev.FilePath],
 		})
 		// Only evidence-tier hits condemn the package/file for the malware gate;
 		// demoted context hits are recorded for audit but never mark a target
@@ -703,6 +796,8 @@ func malscanFindingRecords(res *malscanResult) map[string]memory.FindingRecord {
 				EndLine:   f.EndLine,
 				Snippet:   f.Snippet,
 			}}
+		} else {
+			rec.Package = f.Package
 		}
 		out[f.Fingerprint] = rec
 	}
@@ -721,8 +816,17 @@ func reconcileMalscanMemory(rootPath string, gitCtx *gitctx.GitContext, res *mal
 	if disableMemory || res == nil {
 		return
 	}
+	// A cleared finding is still in the tree, so it is recorded as seen and never as fixed.
+	current := malscanFindingRecords(res)
+	for id, rec := range malscanFindingRecords(&malscanResult{Findings: clearedFindings(res.cleared)}) {
+		if _, found := current[id]; !found {
+			current[id] = rec
+		}
+	}
 	changes := reconcileStandalone(rootPath, gitCtx, memory.ToolMalscan,
-		malscanFindingRecords(res), reconcileOptions{Mode: memory.ResolveOnAbsence})
+		current, reconcileOptions{Mode: memory.ResolveOnAbsence})
+	changes = recordClearedMalscan(rootPath, res, changes)
+	changes = dropUnqualifiedFixed(res, changes)
 	if vexPath, err := writeToolOpenVEX(rootPath, memory.ToolMalscan, changes); err != nil {
 		notice.Warnf(os.Stderr, "could not write malscan OpenVEX: %v", err)
 	} else if vexPath != "" && !silent {
@@ -775,6 +879,7 @@ func finishMalscanForGate(rootPath string, gitCtx *gitctx.GitContext, res *malsc
 	if err != nil || res == nil {
 		return nil, nil
 	}
+	dropMalscanFalsePositives(res, rootPath, gitCtx)
 	// Persist the SARIF next to the other scan artefacts and upload.
 	if sarifBytes, berr := buildMalscanSARIFBytes(res, rootPath, gitCtx); berr == nil {
 		_ = writeMalscanFile(filepath.Join(rootPath, ".vulnesis", "malscan.sarif"), sarifBytes)
@@ -861,6 +966,10 @@ func startMalscanPassForScan(cmd *cobra.Command, scanPath string, blockMalware b
 	return func() *GateBreach {
 		once.Do(func() {
 			r := <-done
+			if r.res != nil {
+				r.res.repoRulesClearGate = repositoryRulesClearMalwareGate(cmd)
+				r.res.omitIgnored, _ = cmd.Flags().GetBool("sarif-omit-ignored")
+			}
 			_, labels := finishMalscanForGate(scanPath, gitCtx, r.res, r.err)
 			breach = malscanGateBreach(blockMalware, labels)
 		})
@@ -907,12 +1016,21 @@ func malscanHost() iocscan.HostInfo {
 	return iocscan.HostInfo{Hostname: name, OS: goos(), Arch: goarch(), PID: os.Getpid(), ScanTime: nowRFC3339()}
 }
 
+// convicts reports whether f is part of what makes its package malware. malicious is what
+// maliciousPackages returned.
+func convicts(f malscanFinding, malicious map[string]bool) bool {
+	return f.Class == string(detect.ClassEvidence) ||
+		(f.detected != nil && f.Class != string(detect.ClassContext) && malicious[malwareLabel(f.Ecosystem, f.File)])
+}
+
 // malscanMaliciousLabels lists the malicious package/file labels for the gate.
 func malscanMaliciousLabels(res *malscanResult) []string {
+	findings := gateFindings(res)
+	malicious := maliciousIn(findings)
 	seen := map[string]bool{}
 	var out []string
-	for _, f := range res.Findings {
-		if f.Class != string(detect.ClassEvidence) {
+	for _, f := range findings {
+		if !convicts(f, malicious) {
 			continue
 		}
 		label := f.File
@@ -954,6 +1072,9 @@ func malscanJSONView(res *malscanResult) map[string]any {
 	iocs := make([]map[string]any, 0, len(res.IOCs))
 	for _, i := range res.IOCs {
 		m := map[string]any{"type": i.Type, "value": i.Value, "ecosystem": i.Ecosystem, "file": i.FilePath}
+		if i.Ignored {
+			m["ignored"], m["ignoredReason"] = true, i.IgnoredWhy
+		}
 		if len(i.References) > 0 {
 			m["references"] = i.References
 		}
@@ -975,6 +1096,7 @@ func malscanJSONView(res *malscanResult) map[string]any {
 		"filesScanned":   res.FilesScanned,
 		"indicatorCount": res.IndicatorCount,
 		"findings":       findings,
+		"ignored":        ignoredFindings(res.cleared, heldFingerprints(res)),
 		"iocs":           iocs,
 		"warnings":       res.Warnings,
 		"targets":        res.Targets,
@@ -994,7 +1116,7 @@ func sampleForFile(absPath string) *malscanSample {
 	}
 	sum := sha256.Sum256(data)
 	if len(data) > malscanSampleMaxBytes {
-		data = data[:malscanSampleMaxBytes]
+		data = bytes.Clone(data[:malscanSampleMaxBytes])
 	}
 	return &malscanSample{
 		SHA256:  hex.EncodeToString(sum[:]),

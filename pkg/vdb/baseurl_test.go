@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/vulnesis/cli/pkg/auth"
@@ -94,6 +95,24 @@ func TestNormalizeBaseURL(t *testing.T) {
 		if _, err := ValidateBaseURL(bad); err == nil {
 			t.Errorf("ValidateBaseURL(%q) accepted", bad)
 		}
+	}
+}
+
+func TestMaskLogin(t *testing.T) {
+	for in, want := range map[string]string{
+		"https://a.example/x":          "https://a.example/x",
+		"https://u:s3cret@a.example/x": "https://***@a.example/x",
+		"u:s3cret@a.example":           "***@a.example",
+		"ftp://u:s3/c@ret@a.example":   "ftp://***@a.example",
+		"htps:/u:s3cret@a.example":     "***@a.example",
+		"":                             "",
+	} {
+		if got := MaskLogin(in); got != want {
+			t.Errorf("MaskLogin(%q) = %q, want %q", in, got, want)
+		}
+	}
+	if _, err := ValidateBaseURL("u:s3cret@a.example"); err == nil || strings.Contains(err.Error(), "s3cret") {
+		t.Errorf("error %v", err)
 	}
 }
 

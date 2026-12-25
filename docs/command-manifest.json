@@ -1657,7 +1657,7 @@
       ]
     },
     "defend": {
-      "short": "Block rules and detections for a finding that has no fix",
+      "short": "Block rules and detections for a finding with no known fix",
       "flags": [
         "api-url",
         "artifact-manifest",
@@ -2706,6 +2706,7 @@
     "malscan": {
       "short": "Scan local dependency install dirs for malware (malscan-engine, in-process)",
       "flags": [
+        "allow-repository-malware-rules",
         "api-url",
         "artifact-manifest",
         "catalog",
@@ -2725,6 +2726,7 @@
         "output",
         "output-file",
         "path",
+        "sarif-omit-ignored",
         "scan-depth",
         "silent",
         "system-root",
@@ -3398,6 +3400,7 @@
         "accept-defended",
         "allow",
         "allow-file",
+        "allow-repository-malware-rules",
         "api-url",
         "artifact-manifest",
         "ascii",
@@ -3468,6 +3471,7 @@
         "quiet",
         "reachability",
         "results-only",
+        "sarif-omit-ignored",
         "sca-autofix",
         "sca-autofix-manifest",
         "sca-autofix-max-major-bump",
@@ -3500,6 +3504,7 @@
         "accept-defended",
         "allow",
         "allow-file",
+        "allow-repository-malware-rules",
         "api-url",
         "artifact-manifest",
         "ascii",
@@ -3589,6 +3594,7 @@
         "rule",
         "rule-id",
         "rule-registry",
+        "sarif-omit-ignored",
         "sca-autofix",
         "sca-autofix-manifest",
         "sca-autofix-max-major-bump",
@@ -4215,6 +4221,7 @@
         "channel",
         "checksums",
         "checksums-from-release",
+        "confirm-authenticated",
         "date",
         "disable-memory",
         "dry-run",
@@ -4259,6 +4266,7 @@
         "api-url",
         "artifact-manifest",
         "catalogue",
+        "confirm-authenticated",
         "disable-memory",
         "json",
         "no-analytics",
@@ -7194,7 +7202,7 @@
       ]
     },
     "vdb raw": {
-      "short": "Replay raw archived advisory bytes from object storage",
+      "short": "Fetch a CVE's advisory as its publisher wrote it",
       "flags": [
         "api-key",
         "api-url",
@@ -7239,7 +7247,7 @@
       ]
     },
     "vdb raw get": {
-      "short": "Fetch a CVE's raw upstream advisory bytes from S3",
+      "short": "Fetch one CVE's advisory from its publisher",
       "flags": [
         "api-key",
         "api-url",
@@ -7292,7 +7300,7 @@
       ]
     },
     "vdb raw sources": {
-      "short": "List sources whose raw archives are retrievable",
+      "short": "List the sources of raw advisories",
       "flags": [
         "api-key",
         "api-url",

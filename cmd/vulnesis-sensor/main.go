@@ -49,6 +49,7 @@ import (
 
 	"github.com/vulnesis/cli/internal/binpkg"
 	"github.com/vulnesis/cli/internal/dirmigrate"
+	"github.com/vulnesis/cli/internal/retiredenv"
 	"github.com/vulnesis/cli/internal/sensor/agent"
 	"github.com/vulnesis/cli/internal/sensor/decide"
 	"github.com/vulnesis/cli/internal/sensor/dnsguard"
@@ -90,6 +91,19 @@ func main() {
 	}
 
 	args := os.Args[1:]
+	// Old names are not read. The lambda wrapper reports some of them itself.
+	var said []string
+	if len(args) > 0 && args[0] == "lambda-extension" {
+		// Only those that the extension itself reports: the ones without the new name.
+		for _, s := range []string{"SENSOR_MODE", "CREDENTIALS_DIR", "ENDPOINT"} {
+			if retiredenv.Only(s) {
+				said = append(said, s)
+			}
+		}
+	}
+	for _, m := range retiredenv.Rest(os.Environ(), said...) {
+		log.Print("vulnesis-sensor: warning: " + m)
+	}
 	run := run
 	if len(args) > 0 {
 		switch args[0] {
@@ -615,6 +629,10 @@ func siemForwarder(o *options) (*siem.Forwarder, error) {
 	}
 	if endpoint == "" {
 		endpoint = brand.URL(siem.DefaultURL)
+	}
+	endpoint = brand.Endpoint(endpoint, "the Guardian address")
+	if err := brand.CheckURL(endpoint); err != nil {
+		return nil, err
 	}
 	u, err := url.Parse(endpoint)
 	if err != nil || u.Host == "" || (u.Scheme != "https" && !(u.Scheme == "http" && isLoopback(u.Hostname()))) {

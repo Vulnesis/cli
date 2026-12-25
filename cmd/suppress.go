@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -64,7 +65,17 @@ is also never shown in the Vulnesis console.`,
 var suppressAddCmd = &cobra.Command{
 	Use:   "add",
 	Short: "Add a suppression rule",
-	RunE:  runSuppressAdd,
+	Long: `Add a suppression rule.
+
+A rule for malware has to name the finding: --rule with --value (the matched indicator), or the
+fingerprint of the finding. The scanner reports only the first matching line of a rule in a file,
+so when that line is ignored, a later line of the same rule in the same file is not shown. Read the
+whole file before you ignore a finding.
+
+A malware rule from this repository hides and names the finding, and the malware gate still fails. An
+organisation rule (--scope org) clears the gate. To let repository rules clear it, run the scan with
+--allow-repository-malware-rules or VULNESIS_ALLOW_REPOSITORY_MALWARE_RULES=true.`,
+	RunE: runSuppressAdd,
 }
 
 var suppressListCmd = &cobra.Command{
@@ -123,6 +134,11 @@ func runSuppressAdd(cmd *cobra.Command, _ []string) error {
 	category, err = normalizeSuppressCategory(category)
 	if err != nil {
 		return err
+	}
+	if category == suppress.CategoryMalware {
+		if err := validateMalwareRule(ruleID, findingID, targetValue, scope); err != nil {
+			return err
+		}
 	}
 	if err := validateLineRange(lineRange); err != nil {
 		return err
@@ -222,6 +238,9 @@ func runSuppressAdd(cmd *cobra.Command, _ []string) error {
 	} else {
 		fmt.Printf("Suppression rule added (%s) to .vulnesis/memory.yaml. Commit the file to apply it for everyone scanning this repository.\n", suppressAnchorLabel(rec))
 	}
+	if category == suppress.CategoryMalware && !shared {
+		fmt.Printf("A malware rule in the repository hides the finding but does not clear the malware gate, unless the scan is run with --%s or %s=true. --scope org saves it to your organisation.\n", repositoryMalwareRulesFlag, repositoryMalwareRulesEnv)
+	}
 	return nil
 }
 
@@ -297,6 +316,24 @@ func normalizeSuppressCategory(c string) (string, error) {
 	}
 	return "", fmt.Errorf("invalid --category %q: must be one of %s", c, strings.Join(suppressCategories, ", "))
 }
+
+// validateMalwareRule refuses a malware rule that names no finding.
+func validateMalwareRule(ruleID, findingID, value, scope string) error {
+	finding, value := strings.TrimSpace(findingID), strings.TrimSpace(value)
+	switch {
+	case finding != "" && !malscanFingerprint.MatchString(finding):
+		return fmt.Errorf("--finding takes the fingerprint of a malware finding; for a matched indicator give --rule and --value")
+	case finding != "" && value == "" && scope == suppressScopeOrg:
+		return fmt.Errorf("an organisation rule for malware needs --value: give the fingerprint there")
+	case finding == "" && (value == "" || strings.TrimSpace(ruleID) == "" && !malscanFingerprint.MatchString(value)):
+		return fmt.Errorf("a malware rule has to name the finding: give --rule and --value with the matched indicator, or --value with the fingerprint")
+	}
+
+	return nil
+}
+
+// malscanFingerprint is what fingerprint() makes.
+var malscanFingerprint = regexp.MustCompile(`^[0-9a-fA-F]{32}$`)
 
 // validateLineRange accepts a line ("12") or an inclusive range ("10-14").
 // The matcher ignores a range it cannot parse, so a typo would silently
@@ -609,8 +646,8 @@ func init() {
 		c.Flags().String("path", ".", "Repository path to scope the rule to")
 	}
 	suppressAddCmd.Flags().String("rule", "", "Rego rule id to suppress (the rego file id)")
-	suppressAddCmd.Flags().String("finding", "", "Finding id (CVE/vuln id) to suppress")
-	suppressAddCmd.Flags().String("value", "", "Inventory component value to ignore (algorithm/SPDX id, certificate subject, model id or purl)")
+	suppressAddCmd.Flags().String("finding", "", "Finding id (CVE/vuln id) to suppress; for malware the fingerprint")
+	suppressAddCmd.Flags().String("value", "", "Value to ignore: algorithm/SPDX id, certificate subject, model id or purl; for malware the matched indicator (with --rule) or the fingerprint")
 	suppressAddCmd.Flags().String("file", "", "File path to suppress findings in")
 	suppressAddCmd.Flags().String("category", "", "Scanner category (sast|secrets|iac|container|sca|license|malware|crypto|ai)")
 	suppressAddCmd.Flags().String("type", "", "Suppression type (false_positive|wont_fix|risk_accepted|mitigated|deferred|rego_rule|nosec)")
