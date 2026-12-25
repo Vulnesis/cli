@@ -2726,6 +2726,7 @@
         "output",
         "output-file",
         "path",
+        "sandbox-plan",
         "sarif-omit-ignored",
         "scan-depth",
         "silent",
