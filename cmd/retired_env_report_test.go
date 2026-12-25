@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/vulnesis/cli/internal/agent"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // oldEnv sets the old and new names, and returns the exit code of the run, or -1.
@@ -189,5 +190,27 @@ func TestHookAnswerHoldsTheWarning(t *testing.T) {
 	oldEnv(t, false, "", nil)
 	if got := withOldAddress(block, true); got != block {
 		t.Errorf("without an old name: %+v", got)
+	}
+}
+
+// No output shows the login of an address.
+func TestAddressIsShownWithoutItsLogin(t *testing.T) {
+	isolateAPIURL(t)
+	t.Setenv(vdb.APIURLEnv, "https://user:s3cret@own.example")
+	if got := buildAuthStatusDoc().APIURL; got != "https://***@own.example" {
+		t.Errorf("auth status shows %q", got)
+	}
+
+	before := vdbBaseURL
+	t.Cleanup(func() { vdbBaseURL = before })
+	for _, args := range [][]string{{"vdb", "status"}, {"vdb", "spec"}, {"vdb", "ecosystems"}} {
+		out, err := executeCommand(t, rootCmd, append(args, "--base-url", "https://user:s3cret@own.example:port", "--no-banner")...)
+		if err == nil || strings.Contains(out+err.Error(), "s3cret") || !strings.Contains(err.Error(), "--base-url") {
+			t.Errorf("%v: %v\n%s", args, err, out)
+		}
+	}
+	vdbBaseURL = "https://own.example/v2/"
+	if err := validateVDBBaseURL(); err != nil || vdbBaseURL != "https://own.example" {
+		t.Errorf("%q, %v", vdbBaseURL, err)
 	}
 }
