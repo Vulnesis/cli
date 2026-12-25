@@ -1657,7 +1657,7 @@
       ]
     },
     "defend": {
-      "short": "Block rules and detections for a finding that has no fix",
+      "short": "Block rules and detections for a finding with no known fix",
       "flags": [
         "api-url",
         "artifact-manifest",

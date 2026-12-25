@@ -2461,7 +2461,7 @@ func runLocalScan(
 			breaches = append(breaches, GateBreach{
 				Gate:  "unprotected",
 				Count: len(unprotected),
-				Message: fmt.Sprintf("--fail-on unprotected: %s with no fix and no recorded control: %s",
+				Message: fmt.Sprintf("--fail-on unprotected: %s with no known fix and no recorded control: %s",
 					pluralise("package", len(unprotected)), strings.Join(labels, ", ")),
 			})
 		}

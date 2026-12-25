@@ -25,14 +25,14 @@ import (
 	"github.com/vulnesis/cli/pkg/vdb"
 )
 
-// defendCmd is what to do about a finding that has no fix. Virtual patches block
+// defendCmd is what to do about a finding with no known fix. Virtual patches block
 // the request at the edge; countermeasures detect the exploit on a host. This
 // command lists what has been built for a vulnerability, saves a rule in the
 // file its tool loads, and records that a control is in place so the next scan
 // knows.
 var defendCmd = &cobra.Command{
 	Use:   "defend <advisory-id>",
-	Short: "Block rules and detections for a finding that has no fix",
+	Short: "Block rules and detections for a finding with no known fix",
 	Long: `Show, save and record the defences built for a vulnerability.
 
 A virtual patch blocks the exploit request at your WAF, sensor or web server. A

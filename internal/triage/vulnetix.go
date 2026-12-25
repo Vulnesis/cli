@@ -117,8 +117,8 @@ func (p *VulnetixProvider) TriageCVE(ctx context.Context, cveID string, pkgName,
 				}
 			}
 			if avail := extractRemediationAvail(remResp); avail != "" {
-				// "no_fix" only says that no fix is known, so it sets nothing: the server
-				// makes a suppression rule for every version from a will_not_fix.
+				// "no_fix" only says that no fix is known, so it sets nothing. A will_not_fix would
+				// become a suppression rule for every version once `vulnesis vex` uploads it.
 				switch strings.ToLower(avail) {
 				case "available", "fix_available":
 					if finding.Status == "affected" || finding.Status == "under_investigation" {
@@ -162,15 +162,20 @@ func (p *VulnetixProvider) TriageCVE(ctx context.Context, cveID string, pkgName,
 		}
 	}
 
-	// ── 7. History entry ───────────────────────────────────────────────
+	// ── 7. Compute decision from status, unless a person decided ───────
+	detail := fmt.Sprintf("status set to %s via vulnetix provider", finding.Status)
+	if keepDecision(finding, existing) {
+		detail = fmt.Sprintf("kept the decision %q, status %s", finding.Decision.Choice, finding.Status)
+	} else {
+		finding.Decision = decisionFromFailure(finding)
+	}
+
+	// ── 8. History entry ───────────────────────────────────────────────
 	finding.History = append(finding.History, memory.HistoryEntry{
 		Date:   time.Now().UTC().Format(time.RFC3339),
 		Event:  "triage",
-		Detail: fmt.Sprintf("status set to %s via vulnetix provider", finding.Status),
+		Detail: detail,
 	})
-
-	// ── 8. Compute decision from status ────────────────────────────────
-	finding.Decision = decisionFromFailure(finding)
 
 	return finding, nil
 }
@@ -470,6 +475,40 @@ func coalesce(a, b string) string {
 		return a
 	}
 	return b
+}
+
+// keepDecision carries over what a person decided about the finding, and reports whether it
+// did. A decision about an open finding ends when the version data now clears it, and "fixed" ends
+// when the version data says the package is affected: it came back, or was never updated.
+func keepDecision(f *TriageFinding, existing *memory.FindingRecord) bool {
+	if existing == nil || existing.Decision == nil || isDefaultDecision(existing.Decision) {
+		return false
+	}
+	open := func(status string) bool { return status != "not_affected" && status != "fixed" }
+	if open(existing.Status) && !open(f.Status) {
+		return false
+	}
+	if existing.Status == "fixed" && f.Status == "affected" {
+		return false
+	}
+	if existing.Status != "" && existing.Status != "under_investigation" {
+		f.Status = existing.Status
+	}
+	f.Justification, f.ActionResponse, f.Decision = existing.Justification, existing.ActionResponse, existing.Decision
+	return true
+}
+
+// isDefaultDecision recognises what decisionFromFailure writes.
+func isDefaultDecision(d *memory.Decision) bool {
+	switch d.Choice {
+	case "not-affected":
+		return strings.HasPrefix(d.Reason, "determined ") && strings.HasSuffix(d.Reason, " by vulnetix provider")
+	case "fix-applied":
+		return d.Reason == "fix applied"
+	case "deferred":
+		return d.Reason == "fix available will apply later"
+	}
+	return false
 }
 
 // decisionFromFailure maps the current VEX status to a default decision.
