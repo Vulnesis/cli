@@ -146,12 +146,11 @@ An `sca` ignore rule or a VEX statement hides such a finding from the report. Th
 counting it only for:
 
 - an organisation ignore rule;
-- a rule of a `VexSource` set up in the console;
 - a document given with `--vex` on the command line. Each package it clears is printed with the
   document. If that file is inside the scanned repository, protect it from pull requests (for
   example with required review by code owners), or give a file from outside the checkout:
   whoever can edit it can clear the gate.
-- a `VexSource` set up in the console. If it reads the scanned repository, protect the file and the
+- a rule of a `VexSource` set up in the console. If it reads the scanned repository, protect the file and the
   ref the same way: run `config apply` only after the merge. A `ref` that names a branch a
   contributor can push to, or `config apply` on pull requests with a managing key, lets a pull
   request clear the gate.
