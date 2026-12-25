@@ -1,10 +1,12 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"flag"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -12,6 +14,9 @@ import (
 	"testing"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/vulnesis/cli/internal/sensor/agent"
+	"github.com/vulnesis/cli/internal/sensor/provision"
 )
 
 func TestRunRefusesAnIncompleteConfiguration(t *testing.T) {
@@ -159,5 +164,50 @@ func TestSIEMForwarderFlags(t *testing.T) {
 	f, err = siemForwarder(parse("--forward", "siem", "--egress-listen", ":3128"))
 	if err != nil || f.Token != "gdn_env" || f.URL != "http://127.0.0.1:8787/v1/ingest/events" {
 		t.Fatalf("environment = %+v %v", f, err)
+	}
+}
+
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// A sensor that was enrolled under an earlier address starts from its saved
+// credential: its reports and its config requests go to vulnes.is.
+func TestSavedCredentialWithAFormerAddress(t *testing.T) {
+	for _, k := range []string{"CREDENTIALS_DIRECTORY", "VULNESIS_API_TOKEN", "VULNESIS_API_KEY", "VULNESIS_ORG_ID", "VVD_ORG", "VVD_SECRET"} {
+		t.Setenv(k, "")
+	}
+	store := provision.Store{Dir: t.TempDir()}
+	saved := provision.Credential{Scheme: "Sensor", Value: "made-up", DeviceUUID: "device", Endpoint: "https://www.vulnetix.com/api/site"}
+	if err := store.SaveCredential(saved); err != nil {
+		t.Fatal(err)
+	}
+
+	var asked []string
+	transport := roundTrip(func(r *http.Request) (*http.Response, error) {
+		asked = append(asked, r.URL.Scheme+"://"+r.URL.Host+" "+r.Header.Get("Authorization"))
+		return &http.Response{StatusCode: http.StatusNotModified, Header: http.Header{}, Body: io.NopCloser(strings.NewReader("")), Request: r}, nil
+	})
+	before := provision.HTTPClient
+	provision.HTTPClient = &http.Client{Transport: transport}
+	t.Cleanup(func() { provision.HTTPClient = before })
+
+	fs := flag.NewFlagSet("sensor", flag.ContinueOnError)
+	o := defineFlags(fs)
+	if err := fs.Parse([]string{"--state-dir", t.TempDir()}); err != nil {
+		t.Fatal(err)
+	}
+	var cfg agent.Config
+	if err := configureUplink(&cfg, o, store, provision.Snapshot{}, map[string]bool{}); err != nil {
+		t.Fatal(err)
+	}
+	cfg.Uplink.HTTP = &http.Client{Transport: transport}
+
+	_ = cfg.Uplink.Goodbye(context.Background(), "key", "stop", "")
+	cfg.PollConfig(context.Background(), nil)
+
+	want := "https://www.vulnes.is " + saved.AuthHeader()
+	if len(asked) != 2 || asked[0] != want || asked[1] != want {
+		t.Errorf("asked %q, want twice %q", asked, want)
 	}
 }
