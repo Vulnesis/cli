@@ -6,13 +6,31 @@ import (
 	"context"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 )
+
+// Nobody can answer a question of a package manager, so it must not wait for one.
+func TestInstallHasNoTerminal(t *testing.T) {
+	cmd := exec.Command("sh", "-c", ": < /dev/tty")
+	endWithChildren(cmd)
+	require.Error(t, cmd.Run())
+	sid, err := exec.Command("sh", "-c", "ps -o sid= -p $$").Output()
+	if err != nil {
+		t.Skipf("ps: %v", err)
+	}
+	cmd = exec.Command("sh", "-c", "ps -o sid= -p $$")
+	endWithChildren(cmd)
+	own, err := cmd.Output()
+	require.NoError(t, err)
+	require.NotEqual(t, strings.TrimSpace(string(sid)), strings.TrimSpace(string(own)))
+}
 
 // An interrupt ends the package manager with the programs it started ("go run" starts the
 // one that writes), and then the files are put back.
