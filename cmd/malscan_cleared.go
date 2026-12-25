@@ -8,6 +8,7 @@ import (
 	"github.com/vulnesis/cli/internal/memory"
 	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/suppress"
+	"github.com/vulnesis/malscan-engine/detect"
 )
 
 // clearedMalscanFinding is a malware finding that an ignore rule or curation removed from the
@@ -17,6 +18,9 @@ type clearedMalscanFinding struct {
 	status string // OpenVEX status: not_affected | affected
 	reason string
 }
+
+// malscanExtracted is the rule id of an indicator that was only taken from a package's text.
+const malscanExtracted = "MALSCAN-DETECT"
 
 // choiceIgnored marks a memory decision that an ignore rule or curation made, not a person who
 // triaged the finding.
@@ -46,6 +50,42 @@ func clearedFindings(cleared []clearedMalscanFinding) []malscanFinding {
 	}
 
 	return out
+}
+
+// markIgnoredIOCs marks the indicators whose findings are all cleared. One that has no finding of
+// its own was taken from the text of a package that was malware, and is marked when the clears
+// left no malware in that file.
+func markIgnoredIOCs(res *malscanResult) {
+	type indicator struct{ file, value string }
+	of := func(f malscanFinding) indicator {
+		if f.RuleID == detect.KnownBadHashID {
+			return indicator{f.File, f.Snippet}
+		}
+
+		return indicator{f.File, f.IOCValue}
+	}
+	left, badFile := map[indicator]bool{}, map[string]bool{}
+	why, whyFile := map[indicator]string{}, map[string]string{}
+	for _, c := range res.cleared {
+		why[of(c.malscanFinding)], whyFile[c.File] = c.reason, c.reason
+	}
+	labels := maliciousPackages(res)
+	for _, f := range res.Findings {
+		left[of(f)] = true
+		if labels[malwareLabel(f.Ecosystem, f.File)] {
+			badFile[f.File] = true
+		}
+	}
+	for i := range res.IOCs {
+		key := indicator{res.IOCs[i].FilePath, res.IOCs[i].Value}
+		reason, ok := why[key]
+		if !ok && res.IOCs[i].RuleID == malscanExtracted && !badFile[key.file] {
+			reason, ok = whyFile[key.file]
+		}
+		if ok && !left[key] {
+			res.IOCs[i].Ignored, res.IOCs[i].IgnoredWhy = true, reason
+		}
+	}
 }
 
 // recordClearedMalscan writes the decision about each cleared finding to memory, takes back one

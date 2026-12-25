@@ -242,8 +242,10 @@ func malscanToAPIIOCs(res *malscanResult) []vdb.CliMalscanIOC {
 			RuleID:     ioc.RuleID,
 			Severity:   ioc.Severity,
 			References: ioc.References,
+			Ignored:    ioc.Ignored,
+			IgnoredWhy: ioc.IgnoredWhy,
 		}
-		if ioc.Sample != nil {
+		if ioc.Sample != nil && !ioc.Ignored {
 			w.SampleSHA256 = ioc.Sample.SHA256
 			w.SampleName = ioc.Sample.Name
 			if sampleBytes+len(ioc.Sample.Content) <= malscanIOCSampleBudget {

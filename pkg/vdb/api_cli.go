@@ -1653,16 +1653,18 @@ func (c *Client) CliCBOM(env CliEnv, req CliCBOMRequest) (*CliResponse[CliCBOMRe
 // the sample to S3 linked to it (attributed to the IOC's ecosystem processor).
 // Mirrors vdb-api/internal/handler/cli_persist_malscan.go.
 type CliMalscanIOC struct {
-	Type         string   `json:"type"`                   // domain|url|ipv4|ipv6|file-hash|exfil-endpoint|wallet|install-command|email|package-name
-	Value        string   `json:"value"`                  // the observable
-	Ecosystem    string   `json:"ecosystem,omitempty"`    // npm|pypi|cargo|… (selects the S3 processor prefix)
-	FilePath     string   `json:"filePath,omitempty"`     // path (relative to scan root) the IOC was found in
-	RuleID       string   `json:"ruleId,omitempty"`       // originating malscan rule/signal id
-	Severity     string   `json:"severity,omitempty"`     // STIX severity, when known
-	References   []string `json:"references,omitempty"`   // STIX external references / provenance URLs
-	SampleSHA256 string   `json:"sampleSha256,omitempty"` // sha256 of the offending-file sample (S3 key component)
-	SampleBase64 string   `json:"sampleBase64,omitempty"` // offending-file content (size-capped), base64-encoded
-	SampleName   string   `json:"sampleName,omitempty"`   // original sample file name
+	Type         string   `json:"type"`                    // domain|url|ipv4|ipv6|file-hash|exfil-endpoint|wallet|install-command|email|package-name
+	Value        string   `json:"value"`                   // the observable
+	Ecosystem    string   `json:"ecosystem,omitempty"`     // npm|pypi|cargo|… (selects the S3 processor prefix)
+	FilePath     string   `json:"filePath,omitempty"`      // path (relative to scan root) the IOC was found in
+	RuleID       string   `json:"ruleId,omitempty"`        // originating malscan rule/signal id
+	Severity     string   `json:"severity,omitempty"`      // STIX severity, when known
+	References   []string `json:"references,omitempty"`    // STIX external references / provenance URLs
+	SampleSHA256 string   `json:"sampleSha256,omitempty"`  // sha256 of the offending-file sample (S3 key component)
+	SampleBase64 string   `json:"sampleBase64,omitempty"`  // offending-file content (size-capped), base64-encoded
+	SampleName   string   `json:"sampleName,omitempty"`    // original sample file name
+	Ignored      bool     `json:"ignored,omitempty"`       // an ignore rule covers it; sent without a sample
+	IgnoredWhy   string   `json:"ignoredReason,omitempty"` // what the rule says
 }
 
 // CliMalscanRequest is the payload for POST /v2/cli.malscan. It carries the same

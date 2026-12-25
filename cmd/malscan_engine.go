@@ -203,7 +203,7 @@ func processPackageManifest(p pkgManifest, spec manifestSpec, caps map[string]bo
 				Value:     x.Value,
 				Ecosystem: pickEcosystem(x.Ecosystem, target.EngineSlug),
 				FilePath:  rel,
-				RuleID:    "MALSCAN-DETECT",
+				RuleID:    malscanExtracted,
 				Severity:  "high",
 				Sample:    sample,
 			})

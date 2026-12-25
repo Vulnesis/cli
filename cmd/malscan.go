@@ -165,6 +165,8 @@ type malscanIOC struct {
 	Severity   string
 	References []string
 	Sample     *malscanSample
+	Ignored    bool // an ignore rule covers every finding it comes from
+	IgnoredWhy string
 }
 
 // malscanFinding is the unified internal finding the SARIF + pretty + upload
@@ -392,6 +394,7 @@ func dropMalscanFalsePositives(res *malscanResult, rootPath string, gitCtx *gitc
 	}
 	if dropped > 0 {
 		rejudgeMalscan(res)
+		markIgnoredIOCs(res)
 	}
 }
 
@@ -1019,6 +1022,9 @@ func malscanJSONView(res *malscanResult) map[string]any {
 	iocs := make([]map[string]any, 0, len(res.IOCs))
 	for _, i := range res.IOCs {
 		m := map[string]any{"type": i.Type, "value": i.Value, "ecosystem": i.Ecosystem, "file": i.FilePath}
+		if i.Ignored {
+			m["ignored"], m["ignoredReason"] = true, i.IgnoredWhy
+		}
 		if len(i.References) > 0 {
 			m["references"] = i.References
 		}

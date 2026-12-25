@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -123,6 +124,10 @@ func runSuppressAdd(cmd *cobra.Command, _ []string) error {
 	category, err = normalizeSuppressCategory(category)
 	if err != nil {
 		return err
+	}
+	if category == suppress.CategoryMalware && strings.TrimSpace(findingID) == "" &&
+		(strings.TrimSpace(targetValue) == "" || (strings.TrimSpace(ruleID) == "" && !malscanFingerprint.MatchString(targetValue))) {
+		return fmt.Errorf("a malware rule has to name the finding: give --rule and --value with the matched indicator, or --value with the fingerprint")
 	}
 	if err := validateLineRange(lineRange); err != nil {
 		return err
@@ -297,6 +302,9 @@ func normalizeSuppressCategory(c string) (string, error) {
 	}
 	return "", fmt.Errorf("invalid --category %q: must be one of %s", c, strings.Join(suppressCategories, ", "))
 }
+
+// malscanFingerprint is what fingerprint() makes.
+var malscanFingerprint = regexp.MustCompile(`^[0-9a-fA-F]{32}$`)
 
 // validateLineRange accepts a line ("12") or an inclusive range ("10-14").
 // The matcher ignores a range it cannot parse, so a typo would silently
@@ -609,8 +617,8 @@ func init() {
 		c.Flags().String("path", ".", "Repository path to scope the rule to")
 	}
 	suppressAddCmd.Flags().String("rule", "", "Rego rule id to suppress (the rego file id)")
-	suppressAddCmd.Flags().String("finding", "", "Finding id (CVE/vuln id) to suppress")
-	suppressAddCmd.Flags().String("value", "", "Inventory component value to ignore (algorithm/SPDX id, certificate subject, model id or purl)")
+	suppressAddCmd.Flags().String("finding", "", "Finding id (CVE/vuln id) to suppress; for malware the fingerprint")
+	suppressAddCmd.Flags().String("value", "", "Value to ignore: algorithm/SPDX id, certificate subject, model id or purl; for malware the matched indicator (with --rule) or the fingerprint")
 	suppressAddCmd.Flags().String("file", "", "File path to suppress findings in")
 	suppressAddCmd.Flags().String("category", "", "Scanner category (sast|secrets|iac|container|sca|license|malware|crypto|ai)")
 	suppressAddCmd.Flags().String("type", "", "Suppression type (false_positive|wont_fix|risk_accepted|mitigated|deferred|rego_rule|nosec)")

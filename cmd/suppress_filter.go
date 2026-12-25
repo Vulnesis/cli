@@ -1,11 +1,15 @@
 package cmd
 
 import (
+	"fmt"
+	"io"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	cyclonedx "github.com/Vulnetix/vdb-cyclonedx"
 	"github.com/vulnesis/cli/internal/cdx"
@@ -208,27 +212,110 @@ func filterSuppressedLicenseFindings(findings []license.Finding, set *suppress.S
 }
 
 // filterSuppressedMalscanFindings drops malware-scan findings covered by an
-// active suppression rule (matched by rule id, indicator, file path or line)
-// and returns those kept and those dropped.
+// active suppression rule that names them (see suppress.matchesMalware) and
+// returns those kept and those dropped. It says so when a rule comes close.
 func filterSuppressedMalscanFindings(findings []malscanFinding, set *suppress.Set) ([]malscanFinding, []clearedMalscanFinding) {
 	if set == nil || set.Empty() || len(findings) == 0 {
 		return findings, nil
 	}
 	kept := findings[:0]
 	var dropped []clearedMalscanFinding
+	var unnamed []malscanFinding
 	for _, f := range findings {
-		if r, ok := set.Match(suppress.Finding{
-			Category: suppress.CategoryMalware, RuleID: f.RuleID, Value: f.IOCValue, FilePath: f.File, Line: f.StartLine,
-		}); ok {
+		m := suppress.Finding{
+			Category: suppress.CategoryMalware, RuleID: f.RuleID, Value: f.IOCValue, Fingerprint: f.Fingerprint, FilePath: f.File, Line: f.StartLine,
+		}
+		if r, ok := set.Match(m); ok {
 			recordLocalSuppression(r, vdb.CliLocalSuppression{
 				Category: "malware", RuleID: f.RuleID, FilePath: f.File, Line: f.StartLine,
 			})
 			dropped = append(dropped, ignoredByRule(f, r))
 			continue
 		}
+		if _, ok := set.Unnamed(m); ok {
+			unnamed = append(unnamed, f)
+		}
 		kept = append(kept, f)
 	}
+	warnUnnamedMalware(os.Stderr, unnamed)
+	noteSharedLines(os.Stderr, dropped)
 	return kept, dropped
+}
+
+// noteSharedLines says when one rule covered several hits of the same rule on one line: they
+// have one fingerprint, and nobody should overlook the second. The VEX statement says it too.
+func noteSharedLines(w io.Writer, dropped []clearedMalscanFinding) {
+	type place struct {
+		rule, fingerprint, file string
+		line                    int
+	}
+	at := map[place][]int{}
+	var order []place
+	for i, d := range dropped {
+		p := place{d.RuleID, d.Fingerprint, d.File, d.StartLine}
+		if len(at[p]) == 0 {
+			order = append(order, p)
+		}
+		at[p] = append(at[p], i)
+	}
+	for _, p := range order {
+		n := len(at[p])
+		if n < 2 {
+			continue
+		}
+		where := shellWord(p.file)
+		if p.line > 0 {
+			where += ":" + strconv.Itoa(p.line)
+		}
+		fmt.Fprintf(w, "  1 ignore rule covers %d hits of %s on one line: %s\n", n, shellWord(p.rule), where)
+		for _, i := range at[p] {
+			dropped[i].reason += fmt.Sprintf(" The rule covers %d hits on this line.", n)
+		}
+	}
+}
+
+// maxUnnamedShown bounds the list below: one rule for a file can come close to many findings.
+const maxUnnamedShown = 5
+
+// warnUnnamedMalware says which findings an ignore rule was close to but did not name, and what
+// the rule needs.
+func warnUnnamedMalware(w io.Writer, findings []malscanFinding) {
+	if len(findings) == 0 {
+		return
+	}
+	fmt.Fprintf(w, "  %d malware finding(s) are not ignored: an ignore rule covers the file, line or rule, but does not name the finding.\n", len(findings))
+	fmt.Fprintln(w, "  If you have checked a finding, name it:")
+	for i, f := range findings {
+		if i == maxUnnamedShown {
+			fmt.Fprintf(w, "    … and %d more\n", len(findings)-i)
+
+			break
+		}
+		value := f.IOCValue
+		if value == "" {
+			value = f.Fingerprint
+		}
+		fmt.Fprintf(w, "    vulnesis ignore add --category malware --rule %s --value %s --file %s\n", shellWord(f.RuleID), shellWord(value), shellWord(f.File))
+	}
+}
+
+// shellWord quotes s for a POSIX shell. The value and the path come from a scanned package, so
+// they must not act when somebody copies the command, or change the terminal.
+func shellWord(s string) string {
+	s = strings.Map(func(r rune) rune {
+		if unicode.IsPrint(r) {
+			return r
+		}
+
+		return '\uFFFD'
+	}, s)
+	if s != "" && !strings.ContainsFunc(s, func(r rune) bool {
+		return !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || strings.ContainsRune("-_./:@%+=,", r))
+	}) && !strings.HasPrefix(s, "-") {
+		return s
+	}
+
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
 // filterSuppressedFindings drops rego-engine findings covered by an active
