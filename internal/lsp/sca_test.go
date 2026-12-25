@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/vulnesis/cli/internal/fix"
 	"github.com/vulnesis/cli/internal/lsp/protocol"
 	"github.com/vulnesis/cli/internal/scan"
 	"github.com/vulnesis/cli/pkg/vdb"
@@ -403,8 +404,19 @@ func TestTheTitleOfAnUncheckedVersionClaimsNothing(t *testing.T) {
 	if got := fixTitle("lodash", "1.2.0", c); !strings.Contains(got, "no known vulnerabilities") {
 		t.Errorf("checked: %q", got)
 	}
-	c.Unchecked = true
-	if got := fixTitle("lodash", "1.2.0", c); strings.Contains(got, "vulnerabilities") || !strings.Contains(got, "no safety check") {
-		t.Errorf("unchecked: %q", got)
+	for _, x := range []struct {
+		safety    fix.Safety
+		remaining int
+		want      string
+	}{
+		{fix.SafetyUnknown, 0, "(newest release, no safety check available)"},
+		{fix.SafetyNotCleared, 0, "(newest release, not cleared by the server)"},
+		{fix.SafetyFindings, 3, "(3 known vulnerabilities remain)"},
+		{fix.SafetyFindings, 0, "(newest release, has known exploits)"},
+	} {
+		c.Safety, c.Remaining = x.safety, x.remaining
+		if got := fixTitle("lodash", "1.2.0", c); !strings.HasSuffix(got, x.want) {
+			t.Errorf("%+v: %q", x, got)
+		}
 	}
 }

@@ -74,7 +74,9 @@ func (e *scaEngine) actionsForPackage(a *scaAnnotation, lines []string, uri stri
 	out := make([]protocol.CodeAction, 0, len(candidates))
 
 	for idx, c := range candidates {
-		c.Unchecked = decision.Unchecked && c.Version == target
+		if c.Version == target {
+			c.Safety = decision.Safety
+		}
 		edit, ok := e.manifestEdit(a, lines, uri, c.Version)
 		if !ok {
 			continue
@@ -99,8 +101,8 @@ type fixCandidate struct {
 	Score     float64
 	HasScore  bool
 	Malware   bool
-	// Unchecked is a newest release without a safety answer: no known vulnerabilities would be a guess.
-	Unchecked bool
+	// Safety is what the server said about a target that it did not choose.
+	Safety fix.Safety
 }
 
 // rankedCandidates puts the resolved target first, then the next best
@@ -167,8 +169,12 @@ func fixTitle(name, current string, c fixCandidate) string {
 	fmt.Fprintf(&b, "Bump %s %s → %s", name, current, c.Version)
 
 	switch {
-	case c.Unchecked:
+	case c.Safety == fix.SafetyUnknown:
 		b.WriteString(" (newest release, no safety check available)")
+	case c.Safety == fix.SafetyNotCleared:
+		b.WriteString(" (newest release, not cleared by the server)")
+	case c.Remaining == 0 && c.Safety == fix.SafetyFindings:
+		b.WriteString(" (newest release, has known exploits)")
 	case c.Remaining == 0 && c.HasScore:
 		fmt.Fprintf(&b, " (no known vulnerabilities, Safe-Harbour %.0f)", c.Score)
 	case c.Remaining == 0:

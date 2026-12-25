@@ -196,27 +196,58 @@ func TestValidateStrategyRejectsUnknownAndListsAllFour(t *testing.T) {
 	require.Equal(t, "safest, stable, latest or rolling", StrategyList())
 }
 
+func planLodash(s Strategy, direct bool, ins vdb.CliPackageInsight, more ...vdb.CliPackageInsight) FixCandidate {
+	ins.Purl, ins.Name, ins.Ecosystem = "pkg:npm/lodash@4.17.20", "lodash", "npm"
+	return BuildPlans([]scan.EnrichedVuln{{
+		VulnFinding: scan.VulnFinding{CveID: "CVE-2024-0001", PackageName: "lodash", PackageVer: "4.17.20", Ecosystem: "npm", SourceFile: "package.json"},
+		Remediation: &scan.RemediationInfo{FixVersion: "4.17.21"},
+	}}, []scan.ScopedPackage{{Name: "lodash", Version: "4.17.20", Ecosystem: "npm", SourceFile: "package.json", IsDirect: direct}}, nil,
+		append(more, ins), Options{Strategy: s, MaxMajorBump: 0}).Plans[0]
+}
+
 // The server could not check the package: "latest" plans nothing, and the other strategies still use
 // the advisory's fix version and say so.
 func TestBuildPlansOfAnUncheckedPackage(t *testing.T) {
-	plan := func(s Strategy, unavailable string) FixCandidate {
-		batch := BuildPlans([]scan.EnrichedVuln{{
-			VulnFinding: scan.VulnFinding{CveID: "CVE-2024-0001", PackageName: "lodash", PackageVer: "4.17.20", Ecosystem: "npm", SourceFile: "package.json"},
-			Remediation: &scan.RemediationInfo{FixVersion: "4.17.21"},
-		}}, []scan.ScopedPackage{{Name: "lodash", Version: "4.17.20", Ecosystem: "npm", SourceFile: "package.json", IsDirect: true}}, nil,
-			[]vdb.CliPackageInsight{{Purl: "pkg:npm/lodash@4.17.20", LatestVersions: []vdb.CliVersionStamp{{Version: "4.18.0"}}, SafeHarbourUnavailable: unavailable}},
-			Options{Strategy: s, MaxMajorBump: 0})
-		require.Len(t, batch.Plans, 1)
-		return batch.Plans[0]
-	}
-	p := plan(StrategyLatest, "too-many-records")
+	newest := []vdb.CliVersionStamp{{Version: "4.18.0"}}
+	p := planLodash(StrategyLatest, true, vdb.CliPackageInsight{LatestVersions: newest, SafeHarbourUnavailable: "too-many-records"})
 	require.True(t, p.Skipped)
 	require.Empty(t, p.TargetVer)
+	require.Equal(t, SkipUnavailable, p.SkipCause)
 	require.Contains(t, p.SkipReason, "could not be checked")
-	p = plan(StrategyLatest, "")
+	p = planLodash(StrategyLatest, true, vdb.CliPackageInsight{LatestVersions: newest})
 	require.Equal(t, "4.18.0", p.TargetVer)
-	require.Contains(t, p.Reason, "no safety check was available for 4.18.0")
-	p = plan(StrategyStable, "too-many-records")
+	require.Contains(t, p.SafetyNote, "no safety check was available for 4.18.0")
+	p = planLodash(StrategyStable, true, vdb.CliPackageInsight{LatestVersions: newest, SafeHarbourUnavailable: "too-many-records"})
 	require.Equal(t, "4.17.21", p.TargetVer)
 	require.Contains(t, p.Reason, "legacy remediation")
+}
+
+func TestBuildPlansNeverTakesMalware(t *testing.T) {
+	bad := func(v string) vdb.CliPackageInsight {
+		return vdb.CliPackageInsight{LatestVersions: []vdb.CliVersionStamp{{Version: v}}, SafeVersions: []vdb.CliSafeHarbourVersion{{Version: v, IsMalware: true}}}
+	}
+	p := planLodash(StrategyLatest, true, bad("4.18.0"))
+	require.True(t, p.Skipped)
+	require.Empty(t, p.TargetVer, "neither the newest release nor the advisory's fix")
+	require.Equal(t, SkipMalware, p.SkipCause)
+	for _, s := range validStrategies {
+		p = planLodash(s, true, bad("4.17.21")) // the advisory's fix version
+		require.True(t, p.Skipped, string(s))
+		require.Empty(t, p.TargetVer, string(s))
+		require.Equal(t, SkipMalware, p.SkipCause, string(s))
+	}
+
+	// A parent upgrade that would install a marked version, of the parent or of the package.
+	fix := &vdb.CliTransitiveFix{Method: "parent-upgrade", ParentName: "app", ParentTarget: "3.0.1", ChildTarget: "4.17.21"}
+	safe := vdb.CliPackageInsight{SafeVersions: []vdb.CliSafeHarbourVersion{{Version: "4.17.21"}}, TransitiveFix: fix}
+	p = planLodash(StrategyStable, false, safe)
+	require.Equal(t, "3.0.1", p.ParentTarget)
+	parent := vdb.CliPackageInsight{Purl: "pkg:npm/app@3.0.0", Name: "app", Ecosystem: "npm", SafeVersions: []vdb.CliSafeHarbourVersion{{Version: "3.0.1", IsMalware: true}}}
+	p = planLodash(StrategyStable, false, safe, parent)
+	require.NotEqual(t, "3.0.1", p.ParentTarget)
+	child := bad("4.17.21")
+	child.TransitiveFix = fix
+	p = planLodash(StrategyStable, false, child)
+	require.True(t, p.Skipped)
+	require.Empty(t, p.TargetVer)
 }

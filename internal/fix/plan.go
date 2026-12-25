@@ -89,7 +89,9 @@ type FixCandidate struct {
 	Reason           string
 	Skipped          bool
 	SkipReason       string
-	RejectedVersions []SafeVersionRejection // populated when SkipReason contains "no Safe-Harbour"
+	SkipCause        SkipCause              // why there is no target, when the versions are the reason
+	RejectedVersions []SafeVersionRejection // the versions that the server checked, for SkipNoneClean
+	SafetyNote       string                 // what is known about a target that nothing cleared; to be shown before it is installed
 	LatestAvailable  string                 // newest known version for context in the proof-of-work output
 
 	notManifest bool // SourceFile is not a manifest a package manager installs from
@@ -119,9 +121,38 @@ type Batch struct {
 	Counts ProofCounts
 }
 
+// malwareMarks holds the versions of the scanned packages that the server marked as malware.
+type malwareMarks map[string]bool
+
+func malwareKey(ecosystem, name, version string) string {
+	return strings.ToLower(ecosystem+"\x00"+name) + "\x00" + normalizeVersion(version)
+}
+
+func (m malwareMarks) add(ins vdb.CliPackageInsight) {
+	if ins.IsMalicious && ins.Version != "" {
+		m[malwareKey(ins.Ecosystem, ins.Name, ins.Version)] = true
+	}
+	for _, s := range ins.SafeVersions {
+		if s.IsMalware {
+			m[malwareKey(ins.Ecosystem, ins.Name, s.Version)] = true
+		}
+	}
+}
+
+func (m malwareMarks) has(ecosystem, name, version string) bool {
+	return version != "" && m[malwareKey(ecosystem, name, version)]
+}
+
+// fixes reports a recommended parent upgrade that would install a marked version.
+func (m malwareMarks) fixes(fc *FixCandidate, rec *vdb.CliTransitiveFix) bool {
+	return rec != nil && (m.has(fc.Ecosystem, rec.ParentName, rec.ParentTarget) || m.has(fc.Ecosystem, fc.PackageName, rec.ChildTarget))
+}
+
 func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups []scan.ManifestGroup, insights []vdb.CliPackageInsight, opts Options) Batch {
 	insightByPurl := map[string]vdb.CliPackageInsight{}
+	marked := malwareMarks{}
 	for _, ins := range insights {
+		marked.add(ins)
 		if ins.Purl != "" {
 			insightByPurl[ins.Purl] = ins
 		}
@@ -213,10 +244,13 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 		ins := insightByPurl[purl]
 		target, decision := ResolveInsight(fc.CurrentVer, opts.Strategy, &ins, opts.MaxMajorBump)
 		// "latest" asks for the newest release, and an advisory's fix version is no answer to that.
-		unchecked := ins.SafeHarbourUnavailable != "" && opts.Strategy != StrategyLatest
-		if decision.Skipped && (unchecked || strings.Contains(decision.Reason, "no Safe-Harbour")) {
+		fallbackFor := decision.Cause == SkipNoneClean || decision.Cause == SkipNoAnswer ||
+			decision.Cause == SkipUnavailable && opts.Strategy != StrategyLatest
+		if decision.Skipped && fallbackFor {
 			planKey := packagePlanKey(fc.Ecosystem, fc.PackageName, fc.SourceFile)
-			if fallback, fallbackDecision := remediationFallbackTarget(fc.CurrentVer, legacyFixVersions[planKey], opts.MaxMajorBump, legacyFixAdvisories[planKey]); fallback != "" {
+			if fallback, fallbackDecision := remediationFallbackTarget(fc.CurrentVer, legacyFixVersions[planKey], opts.MaxMajorBump, legacyFixAdvisories[planKey]); fallback != "" && marked.has(fc.Ecosystem, fc.PackageName, fallback) {
+				decision = TargetDecision{Skipped: true, Cause: SkipMalware, Reason: "the advisories' fix " + malwareReason(fallback)}
+			} else if fallback != "" {
 				target = fallback
 				decision = fallbackDecision
 				fc.Reason = "using the advisories' fix version (legacy remediation): no Safe-Harbour target was available"
@@ -250,8 +284,12 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 		if decision.Skipped {
 			fc.Skipped = true
 			fc.SkipReason = decision.Reason
+			fc.SkipCause = decision.Cause
 		} else {
 			fc.TargetVer = target
+			if decision.Safety != SafetyStated {
+				fc.SafetyNote = decision.Note
+			}
 		}
 		if why := fc.CommandProblem(); why != "" {
 			fc.Skipped, fc.SkipReason, fc.TargetVer = true, why, ""
@@ -283,7 +321,7 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 		// deterministic parent-update / override locally.
 		before := *fc
 		overCap := ""
-		applied := applyTransitiveRecommendation(fc, ins.TransitiveFix)
+		applied := !marked.fixes(fc, ins.TransitiveFix) && applyTransitiveRecommendation(fc, ins.TransitiveFix)
 		if applied {
 			if overCap = parentUpgradeOverCap(*fc, groups, opts.MaxMajorBump); overCap != "" {
 				// The server picks the parent version that admits the safe child
@@ -356,7 +394,10 @@ func applyTransitiveRecommendation(fc *FixCandidate, rec *vdb.CliTransitiveFix) 
 	// The child's own skip reason ("target 2.4.0 is a new major version")
 	// explained why the child could not be bumped directly; the parent upgrade
 	// answers it, so it no longer describes this plan.
-	fc.SkipReason = ""
+	fc.SkipReason, fc.SkipCause = "", 0
+	if rec.ChildTarget != "" {
+		fc.SafetyNote = "" // the server chose another version
+	}
 	if rec.Reason != "" {
 		fc.Reason = rec.Reason
 	}

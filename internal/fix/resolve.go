@@ -3,6 +3,7 @@ package fix
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/vulnesis/cli/pkg/vdb"
 )
@@ -13,8 +14,88 @@ type TargetDecision struct {
 	// Note is set when the target was chosen by a different route than the
 	// strategy asked for, so the caller can print one line saying so.
 	Note string
-	// Unchecked marks a target that is only the newest release: no safety answer covers it.
-	Unchecked bool
+	// Cause says why there is no target, for a caller that acts on it.
+	Cause SkipCause
+	// Safety says what is known about a target that nothing cleared.
+	Safety Safety
+}
+
+// SkipCause is why a package has no target. The zero value is every other reason, such as a version
+// that is already installed.
+type SkipCause int
+
+const (
+	// SkipNoneClean: the server checked versions, and every one of them has findings.
+	SkipNoneClean SkipCause = iota + 1
+	// SkipNoAnswer: the server said nothing about any version. Nothing was checked.
+	SkipNoAnswer
+	// SkipUnavailable: the server said that it could not check the package.
+	SkipUnavailable
+	// SkipMalware: the version to pick is marked as malware.
+	SkipMalware
+)
+
+// Safety is what is known about the target.
+type Safety int
+
+const (
+	// SafetyStated: the server chose the target, or listed it without findings.
+	SafetyStated Safety = iota
+	// SafetyFindings: the server listed findings for the target.
+	SafetyFindings
+	// SafetyNotCleared: the server answered for the package and did not clear the target.
+	SafetyNotCleared
+	// SafetyUnknown: the server gave no answer.
+	SafetyUnknown
+)
+
+// MarkedMalware reports a version that the server marked as malware.
+func MarkedMalware(safe []vdb.CliSafeHarbourVersion, version string) bool {
+	version = normalizeVersion(version)
+	return version != "" && slices.ContainsFunc(safe, func(s vdb.CliSafeHarbourVersion) bool {
+		return s.IsMalware && normalizeVersion(s.Version) == version
+	})
+}
+
+func malwareReason(version string) string {
+	return "version " + version + " is marked as malware"
+}
+
+// newestReleaseSafety says what is known about the newest release when no pick of the server covers it.
+func newestReleaseSafety(target string, safe []vdb.CliSafeHarbourVersion, summary *vdb.CliSafeHarbourSummary) (Safety, string) {
+	for _, s := range safe {
+		if normalizeVersion(s.Version) != target {
+			continue
+		}
+		var has []string
+		if s.VulnerabilityCount > 0 {
+			has = append(has, count(s.VulnerabilityCount, "known vulnerability", "known vulnerabilities"))
+		}
+		if s.ExploitCount > 0 {
+			has = append(has, count(s.ExploitCount, "known exploit", "known exploits"))
+		}
+		if len(has) == 0 {
+			return SafetyStated, ""
+		}
+		return SafetyFindings, target + " is the newest release and has " + strings.Join(has, " and ")
+	}
+	if len(safe) == 0 && (summary == nil || summary.Picks == nil && summary.Recommendation == nil) {
+		return SafetyUnknown, "no safety check was available for " + target + "; it is the newest release"
+	}
+	note := target + " is the newest release; the server did not clear it"
+	if summary != nil && summary.Picks != nil {
+		if why := summary.Picks.Reasons[string(StrategyLatest)]; why != "" {
+			note += " (" + why + ")"
+		}
+	}
+	return SafetyNotCleared, note
+}
+
+func count(n int, one, many string) string {
+	if n == 1 {
+		return "1 " + one
+	}
+	return fmt.Sprintf("%d %s", n, many)
 }
 
 // noRollingSetNote is what a rolling run says when the server gave it no set to
@@ -28,7 +109,7 @@ func ResolveInsight(current string, strategy Strategy, ins *vdb.CliPackageInsigh
 		if why == "too-many-records" {
 			why = "it has too many vulnerability records to read"
 		}
-		return "", TargetDecision{Skipped: true, Reason: "the versions of this package could not be checked: " + why}
+		return "", TargetDecision{Skipped: true, Cause: SkipUnavailable, Reason: "the versions of this package could not be checked: " + why}
 	}
 	return ResolveTarget(current, strategy, ins.LatestVersions, ins.SafeVersions, ins.SafeHarbour, maxMajorBump)
 }
@@ -37,7 +118,7 @@ func ResolveTarget(current string, strategy Strategy, latest []vdb.CliVersionSta
 	current = normalizeVersion(current)
 	target := serverPick(strategy, summary)
 	var note string
-	unchecked := false
+	safety := SafetyStated
 	if target == "" {
 		if strategy == StrategyRolling {
 			note = noRollingSetNote
@@ -50,17 +131,8 @@ func ResolveTarget(current string, strategy Strategy, latest []vdb.CliVersionSta
 			}
 		}
 		target = localPick(current, strategy, latest, safe)
-		if strategy == StrategyLatest && target != "" && !slices.ContainsFunc(safe, func(s vdb.CliSafeHarbourVersion) bool {
-			return isUsableSafeVersion(s) && normalizeVersion(s.Version) == target
-		}) {
-			unchecked = true
-			note = "no safety check was available for " + target + "; it is the newest release"
-			if summary != nil && summary.Picks != nil {
-				note = target + " is the newest release; the server did not clear it"
-				if why := summary.Picks.Reasons[string(StrategyLatest)]; why != "" {
-					note += " (" + why + ")"
-				}
-			}
+		if strategy == StrategyLatest && target != "" {
+			safety, note = newestReleaseSafety(target, safe, summary)
 		}
 	}
 	if target == "" && summary != nil {
@@ -75,7 +147,16 @@ func ResolveTarget(current string, strategy Strategy, latest []vdb.CliVersionSta
 		return "", TargetDecision{Skipped: true, Reason: reason, Note: note}
 	}
 	if target == "" {
-		return skip("no Safe-Harbour fix version available")
+		_, decision := skip("no Safe-Harbour fix version available: none of the versions checked is free of known vulnerabilities and malware")
+		decision.Cause = SkipNoneClean
+		if !slices.ContainsFunc(safe, func(s vdb.CliSafeHarbourVersion) bool { return s.Version != "" }) {
+			decision.Reason, decision.Cause = "no Safe-Harbour fix version available: no version was checked", SkipNoAnswer
+		}
+		return "", decision
+	}
+	// Whoever chose it. There is no second choice: what else is safe is then in doubt, too.
+	if MarkedMalware(safe, target) {
+		return "", TargetDecision{Skipped: true, Cause: SkipMalware, Reason: malwareReason(target)}
 	}
 	if current != "" && normalizeVersion(target) == current {
 		return skip(fmt.Sprintf("target %s is already installed", target))
@@ -93,7 +174,7 @@ func ResolveTarget(current string, strategy Strategy, latest []vdb.CliVersionSta
 			return skip(fmt.Sprintf("target %s crosses more than %d major version(s)", target, maxMajorBump))
 		}
 	}
-	return target, TargetDecision{Note: note, Unchecked: unchecked}
+	return target, TargetDecision{Note: note, Safety: safety}
 }
 
 // serverPick reads the version the server chose for the strategy, or "" when

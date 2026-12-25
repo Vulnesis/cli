@@ -235,7 +235,7 @@ func fixFor(a Assessment, p Policy) scaview.Fix {
 			f.Reason = strings.TrimSpace(a.Insight.SafeHarbour.Recommendation.Reason)
 		}
 	}
-	if f.Reason == "" || decision.Unchecked {
+	if f.Reason == "" || decision.Safety != fix.SafetyStated {
 		f.Reason = decision.Note
 	}
 	return f

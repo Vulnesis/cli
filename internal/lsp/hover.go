@@ -3,6 +3,7 @@ package lsp
 import (
 	"strings"
 
+	"github.com/vulnesis/cli/internal/fix"
 	"github.com/vulnesis/cli/internal/lsp/protocol"
 	"github.com/vulnesis/cli/internal/scaview"
 )
@@ -109,7 +110,7 @@ func (e *scaEngine) fixFor(a *scaAnnotation) scaview.Fix {
 			f.Reason = strings.TrimSpace(v.Insight.SafeHarbour.Recommendation.Reason)
 		}
 	}
-	if f.Reason == "" || decision.Unchecked {
+	if f.Reason == "" || decision.Safety != fix.SafetyStated {
 		f.Reason = decision.Note
 	}
 	return f

@@ -52,8 +52,8 @@ func printAutofixProposal(plans []autofix.FixCandidate, counts autofix.ProofCoun
 			target,
 			p.Method,
 			display.Muted(t, p.SourceFile))
-		if p.Reason != "" {
-			fmt.Fprintf(os.Stdout, "    %s\n", p.Reason)
+		for _, line := range planNotes(p) {
+			fmt.Fprintf(os.Stdout, "    %s\n", line)
 		}
 		if p.SkipReason != "" {
 			fmt.Fprintf(os.Stdout, "    skipped: %s\n", p.SkipReason)
@@ -86,7 +86,7 @@ func printAutofixReport(plans []autofix.FixCandidate, counts autofix.ProofCounts
 				fmt.Fprintf(os.Stdout, "    manual: %s\n", p.Command)
 			}
 			if len(p.RejectedVersions) > 0 {
-				fmt.Fprintf(os.Stdout, "    Rationale (safest strategy): no vulnerability-free version available\n")
+				fmt.Fprintf(os.Stdout, "    No fix available. Versions checked, all with findings:\n")
 				for _, rv := range p.RejectedVersions {
 					marker := ""
 					if rv.Version == p.CurrentVer {
@@ -101,11 +101,9 @@ func printAutofixReport(plans []autofix.FixCandidate, counts autofix.ProofCounts
 						fmt.Fprintf(os.Stdout, "      • %s: %d vuln(s)%s\n", rv.Version, rv.VulnCount, marker)
 					}
 				}
-				latest := p.LatestAvailable
-				if latest == "" {
-					latest = p.CurrentVer
+				if p.LatestAvailable != "" {
+					fmt.Fprintf(os.Stdout, "    Newest release: %s. Nothing was changed.\n", p.LatestAvailable)
 				}
-				fmt.Fprintf(os.Stdout, "    Upgrading to latest (%s) would not reduce risk; staying at current version is risk-accepted.\n", latest)
 			}
 			continue
 		}
@@ -115,6 +113,9 @@ func printAutofixReport(plans []autofix.FixCandidate, counts autofix.ProofCounts
 		}
 		fmt.Fprintf(os.Stdout, "  %s: %s %s -> %s  %s  %s\n",
 			status, p.PackageName, p.CurrentVer, p.TargetVer, p.Method, display.Muted(t, p.SourceFile))
+		for _, line := range planNotes(p) {
+			fmt.Fprintf(os.Stdout, "    %s\n", line)
+		}
 		if p.Command != "" {
 			fmt.Fprintf(os.Stdout, "    used: %s\n", p.Command)
 		}
@@ -126,12 +127,33 @@ func printAutofixReport(plans []autofix.FixCandidate, counts autofix.ProofCounts
 	fmt.Fprintln(os.Stdout, display.Divider(t))
 }
 
+// planNotes is what the user has to know about a planned or applied fix.
+func planNotes(p autofix.FixCandidate) []string {
+	var out []string
+	if p.Reason != "" {
+		out = append(out, p.Reason)
+	}
+	if p.SafetyNote != "" && !strings.Contains(p.Reason, p.SafetyNote) {
+		out = append(out, p.SafetyNote)
+	}
+	return out
+}
+
+// warnUnclearedTargets names the versions that nothing cleared, before anything is changed.
+func warnUnclearedTargets(w io.Writer, plans []autofix.FixCandidate) {
+	for _, p := range printablePlans(plans) {
+		if !p.Skipped && p.SafetyNote != "" {
+			notice.Warnf(w, "%s %s -> %s: %s", p.PackageName, p.CurrentVer, p.TargetVer, p.SafetyNote)
+		}
+	}
+}
+
 // printablePlans is a copy for the terminal: names and files come from the project, and one
 // with a line break could write a command line of its own.
 func printablePlans(plans []autofix.FixCandidate) []autofix.FixCandidate {
 	out := append([]autofix.FixCandidate(nil), plans...)
 	for i := range out {
-		for _, field := range []*string{&out[i].PackageName, &out[i].CurrentVer, &out[i].TargetVer, &out[i].SourceFile, &out[i].Reason, &out[i].SkipReason, &out[i].Command, &out[i].LatestAvailable} {
+		for _, field := range []*string{&out[i].PackageName, &out[i].CurrentVer, &out[i].TargetVer, &out[i].SourceFile, &out[i].Reason, &out[i].SafetyNote, &out[i].SkipReason, &out[i].Command, &out[i].LatestAvailable} {
 			*field = autofix.Printable(*field)
 		}
 	}
@@ -764,12 +786,15 @@ func autofixEvidencePayload(f *triage.TriageFinding, plan autofix.FixCandidate, 
 	return payload
 }
 
-// skippedPlansWithNoSafeVersion returns the subset of plans that were skipped
-// because no vulnerability-free Safe-Harbour version exists.
+// noFixAction is the VEX action statement for a package without a fix. No person has accepted a risk.
+const noFixAction = "no fix available: none of the versions checked is free of known vulnerabilities"
+
+// skippedPlansWithNoSafeVersion returns the plans that were skipped because the server checked
+// versions and every one of them has findings. A package that nobody checked is not among them.
 func skippedPlansWithNoSafeVersion(plans []autofix.FixCandidate) []autofix.FixCandidate {
 	var out []autofix.FixCandidate
 	for _, p := range plans {
-		if p.Skipped && strings.Contains(p.SkipReason, "no Safe-Harbour") {
+		if p.Skipped && p.SkipCause == autofix.SkipNoneClean {
 			out = append(out, p)
 		}
 	}
@@ -777,9 +802,9 @@ func skippedPlansWithNoSafeVersion(plans []autofix.FixCandidate) []autofix.FixCa
 }
 
 // writeRiskAcceptedVEX generates an OpenVEX document for packages that could
-// not be fixed because every available version has vulnerabilities. The
-// document records a risk-accepted decision and is written to
-// .vulnesis/vex-risk-accepted.json.
+// not be fixed because every version checked has vulnerabilities. It says
+// "affected, no fix available" and is written to
+// .vulnesis/vex-risk-accepted.json, whose name is older than that wording.
 func writeRiskAcceptedVEX(root string, skipped []autofix.FixCandidate, enrichedVulns []scan.EnrichedVuln) (string, error) {
 	if len(skipped) == 0 {
 		return "", nil
@@ -808,14 +833,14 @@ func writeRiskAcceptedVEX(root string, skipped []autofix.FixCandidate, enrichedV
 			Ecosystem:      v.Ecosystem,
 			InstalledVer:   v.PackageVer,
 			Status:         "affected",
-			ActionResponse: "risk-accepted: no vulnerability-free version available under safest strategy",
+			ActionResponse: noFixAction,
 		})
 	}
 	if len(findings) == 0 {
 		return "", nil
 	}
 
-	data, err := triage.GenerateOpenVEX(findings, triage.OpenVEXOptions{Tooling: "vulnetix-cli sca-autofix safest"})
+	data, err := triage.GenerateOpenVEX(findings, triage.OpenVEXOptions{Tooling: "vulnetix-cli sca-autofix"})
 	if err != nil {
 		return "", err
 	}
@@ -829,10 +854,9 @@ func writeRiskAcceptedVEX(root string, skipped []autofix.FixCandidate, enrichedV
 	return path, nil
 }
 
-// postRiskAcceptedVEXToSnapshot posts risk-acceptance VEX entries for packages
-// that have no vulnerability-free Safe-Harbour version. Mirrors
-// postAutofixVEXToSnapshot but uses Verdict "AFFECTED" and VEX status
-// "affected" to record that the team is aware and has accepted the risk.
+// postRiskAcceptedVEXToSnapshot posts VEX entries for packages of which every
+// version checked has vulnerabilities. Mirrors postAutofixVEXToSnapshot but
+// uses Verdict "AFFECTED" and VEX status "affected".
 func postRiskAcceptedVEXToSnapshot(snapshotUuid string, persisted []vdb.CliFindingResult, skipped []autofix.FixCandidate, enrichedVulns []scan.EnrichedVuln, counts autofix.ProofCounts, gitCtx *gitctx.GitContext, sysInfo *gitctx.SystemInfo, rootPath string, packages []scan.ScopedPackage, w io.Writer) {
 	if snapshotUuid == "" || len(skipped) == 0 || isUnauthenticatedScan() {
 		return
@@ -902,7 +926,7 @@ func postRiskAcceptedVEXToSnapshot(snapshotUuid string, persisted []vdb.CliFindi
 			EvidenceJSON:           string(evidence),
 			MemoryVexStatus:        "affected",
 			MemoryVexJustification: "",
-			MemoryVexAction:        "risk-accepted: no vulnerability-free version available under safest strategy",
+			MemoryVexAction:        noFixAction,
 		})
 	}
 	if len(rows) == 0 {
@@ -916,11 +940,11 @@ func postRiskAcceptedVEXToSnapshot(snapshotUuid string, persisted []vdb.CliFindi
 		Results:               rows,
 	})
 	if err != nil {
-		notice.Warnf(w, "risk-accepted VEX publish failed: %v", err)
+		notice.Warnf(w, "VEX publish failed for packages without a fix: %v", err)
 		return
 	}
 	if resp != nil && resp.Data.VEXUrl != "" {
-		fmt.Fprintf(w, "  risk-accepted VEX published: %s\n", resp.Data.VEXUrl)
+		fmt.Fprintf(w, "  VEX (no fix available) published: %s\n", resp.Data.VEXUrl)
 	}
 }
 

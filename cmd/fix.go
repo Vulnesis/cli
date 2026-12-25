@@ -25,9 +25,9 @@ var fixCmd = &cobra.Command{
 project's own package manager, and rescan to prove the finding is gone.
 
 A fix is only applied when a safe target version exists and the upgrade is within
-policy. Packages with no vulnerability-free version are reported and attested as
-risk-accepted rather than silently skipped, and every applied fix is recorded as
-CycloneDX VEX so the next scan knows why the finding disappeared.
+policy, and never when it is marked as malware. Packages of which every version checked
+has vulnerabilities are reported and recorded as affected with no fix available, and
+every applied fix is recorded as CycloneDX VEX so the next scan knows why the finding disappeared.
 
 This is the SCA pipeline with remediation enabled: the same discovery, the same
 VDB lookup, the same gates. "vulnesis scan --sca-autofix" and
