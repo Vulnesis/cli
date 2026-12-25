@@ -58,7 +58,7 @@ func annotationMessage(p Package) string {
 	case FixPartial:
 		msg += fmt.Sprintf(" Upgrade to %s clears %d of %d.", p.Fix.Target, p.Fix.Clears, p.Fix.Of)
 	case FixNone:
-		msg += " No fix."
+		msg += " No fix known."
 		if d := p.Defence; d != nil && (d.State == defences.StateAvailable || d.State == defences.StateGated) {
 			var parts []string
 			if d.Block.Count > 0 {
@@ -124,7 +124,7 @@ func StepSummary(r Report) string {
 			case FixPartial:
 				fix = fmt.Sprintf("&rarr; %s (%d of %d)", p.Fix.Target, p.Fix.Clears, p.Fix.Of)
 			case FixNone:
-				fix = "no fix"
+				fix = "no fix known"
 			}
 			ids := p.Top().ID
 			if n := len(p.Advisories) - 1; n > 0 {

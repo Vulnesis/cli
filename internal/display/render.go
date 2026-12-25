@@ -1596,7 +1596,7 @@ func RenderRemediationPlan(data any, ctx *Context) string {
 		status := fixStr
 		switch strings.ToLower(fixStr) {
 		case "no_fix":
-			status = "No fix available"
+			status = "No fix known"
 		case "fix_available", "available":
 			mark = CheckMark(t)
 			status = "Fix available"

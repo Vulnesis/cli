@@ -31,7 +31,7 @@ const pricingURL = "https://www.vulnes.is/pricing"
 func RenderDefend(v DefendView, o Options, t *display.Terminal) string {
 	s := NewStyle(t, o)
 	var b strings.Builder
-	fix := "no fix"
+	fix := "no fix known"
 	switch v.Fix.State {
 	case FixAvailable:
 		fix = "a fix exists"

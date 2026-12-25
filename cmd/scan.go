@@ -3398,7 +3398,7 @@ func printPrettyScanSummary(
 				return display.Success(t, s)
 			case "partial":
 				return display.Accent(t, s)
-			case "no fix":
+			case "no fix known":
 				return display.ErrorStyle(t, s)
 			default:
 				return s
@@ -3531,16 +3531,7 @@ func printPrettyScanSummary(
 			if v.Remediation != nil && v.Remediation.FixVersion != "" {
 				fix = v.Remediation.FixVersion
 			} else if v.FixAvailability != "" {
-				switch strings.ToLower(v.FixAvailability) {
-				case "available", "fix_available":
-					fix = "available"
-				case "partial":
-					fix = "partial"
-				case "no_fix":
-					fix = "no fix"
-				default:
-					fix = v.FixAvailability
-				}
+				fix = fixStatusWord(v.FixAvailability)
 			}
 
 			// The version verdict replaces the old "Match" word, which defaulted to
@@ -3733,9 +3724,9 @@ func printPrettyScanSummary(
 						fmt.Fprintf(os.Stdout, "    Upgrade to: %s\n", display.Bold(t, rg.rem.FixVersion))
 					}
 					if rg.rem != nil && rg.rem.FixAvailability != "" {
-						fmt.Fprintf(os.Stdout, "    Fix status: %s\n", rg.rem.FixAvailability)
+						fmt.Fprintf(os.Stdout, "    Fix status: %s\n", fixStatusWord(rg.rem.FixAvailability))
 					} else if rg.fixAvail != "" {
-						fmt.Fprintf(os.Stdout, "    Fix status: %s\n", rg.fixAvail)
+						fmt.Fprintf(os.Stdout, "    Fix status: %s\n", fixStatusWord(rg.fixAvail))
 					}
 
 					// Actions (deduplicated and collapsed).
@@ -4707,4 +4698,18 @@ func hasRuleModule(modules map[string]string) bool {
 		}
 	}
 	return false
+}
+
+// fixStatusWord is the wording for a fix availability value. "no_fix" only says
+// that no fix is known.
+func fixStatusWord(v string) string {
+	switch strings.ToLower(v) {
+	case "available", "fix_available":
+		return "available"
+	case "no_fix":
+		return "no fix known"
+	case "partial":
+		return "partial"
+	}
+	return v
 }

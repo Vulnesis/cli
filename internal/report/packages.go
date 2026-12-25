@@ -221,7 +221,7 @@ func fixCell(p Package, s *Style, o Options) (plain string, painted string) {
 		txt := s.G.Arrow + " " + p.Fix.Target
 		return txt, s.Warn(txt)
 	case FixNone:
-		return "no fix", s.Hot("no fix")
+		return "no fix known", s.Hot("no fix known")
 	}
 	return "", ""
 }
@@ -451,7 +451,7 @@ func renderRuledOut(p Package, s *Style) string {
 
 func renderControlled(p Package, g Group, o Options, s *Style) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, " %s %s  %s\n", s.Defence(s.G.Defence), s.Bold(p.Label()), s.Hot("no fix"))
+	fmt.Fprintf(&b, " %s %s  %s\n", s.Defence(s.G.Defence), s.Bold(p.Label()), s.Hot("no fix known"))
 	fmt.Fprintf(&b, "   %s\n", p.Top().ID)
 	for _, c := range p.Controls {
 		where := c.Where
@@ -580,7 +580,7 @@ func renderQuiet(r Report, s *Style) string {
 			if p.Fix.State == FixAvailable && p.Fix.Target != "" {
 				items = append(items, fmt.Sprintf("%s %s %s", p.Name, s.G.Arrow, p.Fix.Target))
 			} else if p.Fix.State == FixNone {
-				items = append(items, p.Name+" (no fix)")
+				items = append(items, p.Name+" (no fix known)")
 			} else {
 				items = append(items, p.Name)
 			}

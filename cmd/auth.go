@@ -286,7 +286,7 @@ func fetchLivePlan(creds *auth.Credentials, baseURL string) string {
 	if baseURL != "" {
 		client.BaseURL = trimAPIVersion(baseURL)
 	}
-	client.HTTPClient = &http.Client{Timeout: 3 * time.Second}
+	client.HTTPClient.Timeout = 3 * time.Second
 	err := client.VerifyAuth()
 	if err != nil || client.LastRateLimit == nil || strings.TrimSpace(client.LastRateLimit.Plan) == "" {
 		return "unknown"

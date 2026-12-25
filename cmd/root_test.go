@@ -62,6 +62,7 @@ func executeCommand(t *testing.T, cmd *cobra.Command, args ...string) (output st
 
 	cmd.SetArgs(args)
 	err = cmd.Execute()
+	waitBackground() // as Execute does
 
 	return output, err
 }
