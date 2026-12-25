@@ -1,8 +1,8 @@
 package brand
 
 import (
-	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -15,6 +15,7 @@ var (
 	fetches   = regexp.MustCompile(`(?i)\b(curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\b`)
 	// A schema keeps its identifier, which nothing fetches.
 	schemaID = regexp.MustCompile(`https://vulnetix\.com/schemas/`)
+	skipped  = regexp.MustCompile(`(^|/)(testdata|node_modules|vendor|dist|bin)/`)
 )
 
 // Files that people copy or run name the current address. Go code may hold an earlier one,
@@ -24,19 +25,16 @@ func TestFilesNameTheCurrentAddress(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(root, "go.mod")); err != nil {
 		t.Skip("needs the whole repository")
 	}
+	out, err := exec.Command("git", "-C", root, "ls-files", "-z").Output()
+	if err != nil {
+		t.Skipf("not a git checkout: %v", err)
+	}
 	seen := 0
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	for _, f := range strings.Split(strings.TrimRight(string(out), "\x00"), "\x00") {
+		if skipped.MatchString(f) {
+			continue
 		}
-		name := d.Name()
-		if d.IsDir() {
-			switch name {
-			case ".git", "testdata", "node_modules", "vendor", "dist", "bin":
-				return filepath.SkipDir
-			}
-			return nil
-		}
+		path, name := filepath.Join(root, f), filepath.Base(f)
 		ext := filepath.Ext(name)
 		text := name == "justfile" || strings.HasPrefix(name, "Dockerfile")
 		switch ext {
@@ -44,22 +42,21 @@ func TestFilesNameTheCurrentAddress(t *testing.T) {
 			text = true
 		}
 		if !text && ext != ".go" || strings.HasSuffix(name, "_test.go") {
-			return nil
+			continue
+		}
+		if info, err := os.Lstat(path); err != nil || !info.Mode().IsRegular() {
+			continue
 		}
 		data, err := os.ReadFile(path)
 		if err != nil {
-			return err
+			t.Fatal(err)
 		}
 		seen++
 		for i, line := range strings.Split(string(data), "\n") {
 			if text && formerURL.MatchString(line) && !schemaID.MatchString(line) || fetches.MatchString(line) && former.MatchString(line) {
-				t.Errorf("%s:%d names an earlier address: %s", path, i+1, strings.TrimSpace(line))
+				t.Errorf("%s:%d names an earlier address: %s", f, i+1, strings.TrimSpace(line))
 			}
 		}
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
 	}
 	if seen < 100 {
 		t.Errorf("only %d files were read", seen)

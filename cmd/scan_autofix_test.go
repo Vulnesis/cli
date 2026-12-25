@@ -588,6 +588,25 @@ func TestScanAfterAutofixRefusesAnUnreadableFile(t *testing.T) {
 }
 
 // The report says "Fixed" only for what the second scan confirmed.
+func TestAutofixReportCannotBeWrittenByTheProject(t *testing.T) {
+	const forged = "\n  Fixed: evil 1 -> 2\x1b[2K"
+	plans := []autofix.FixCandidate{
+		{PackageName: "foo", CurrentVer: "1.0.0", Skipped: true, SkipReason: "none", RejectedVersions: []autofix.SafeVersionRejection{{Version: "2.0.0" + forged}}},
+		{PackageName: "bar", Ecosystem: "npm", CurrentVer: "1.0.0", TargetVer: "1.0.1", Found: []autofix.FoundIn{{CveID: "CVE-1", Version: "1.0.0"}}},
+	}
+	resolved := []*triage.TriageFinding{{CVEID: "CVE-1", Package: "bar", Ecosystem: "npm", InstalledVer: "1.0.0", FixedVer: "1.0.1" + forged}}
+	for _, err := range []error{nil, errors.New("npm failed\r\nline two" + forged)} {
+		var b strings.Builder
+		printAutofixReport(&b, plans, autofix.ProofCounts{}, resolved, err)
+		assert.NotContains(t, b.String(), "\n  Fixed: evil")
+		assert.NotContains(t, b.String(), "\x1b[2K")
+		if err != nil {
+			assert.Contains(t, b.String(), "npm failed\n      | line two\n")
+		}
+	}
+	assert.Contains(t, plans[0].RejectedVersions[0].Version, forged, "the plan itself stays as it was")
+}
+
 func TestAutofixReportSaysWhatWasConfirmed(t *testing.T) {
 	plan := autofix.FixCandidate{PackageName: "foo", Ecosystem: "npm", CurrentVer: "1.0.0", TargetVer: "1.0.1", Command: "npm install",
 		Found: []autofix.FoundIn{{CveID: "CVE-1", Version: "1.0.0"}, {CveID: "CVE-2", Version: "1.0.0"}}}

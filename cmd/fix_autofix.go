@@ -79,7 +79,7 @@ func printAutofixReport(w io.Writer, plans []autofix.FixCandidate, counts autofi
 	fmt.Fprintln(w, display.Divider(t))
 	fmt.Fprintln(w, display.Subheader(t, "SCA Autofix"))
 	if err != nil {
-		fmt.Fprintf(w, "  %s %v\n", display.ErrorStyle(t, "failed:"), err)
+		fmt.Fprintf(w, "  %s %v\n", display.ErrorStyle(t, "failed:"), printableLines(err.Error()))
 	}
 	if len(resolved) > 0 {
 		fmt.Fprintf(w, "  Resolved findings confirmed: %d\n", len(resolved))
@@ -154,8 +154,22 @@ func printablePlans(plans []autofix.FixCandidate) []autofix.FixCandidate {
 		for _, field := range []*string{&out[i].PackageName, &out[i].CurrentVer, &out[i].TargetVer, &out[i].SourceFile, &out[i].Reason, &out[i].SkipReason, &out[i].Command, &out[i].LatestAvailable} {
 			*field = autofix.Printable(*field)
 		}
+		out[i].RejectedVersions = slices.Clone(out[i].RejectedVersions)
+		for j := range out[i].RejectedVersions {
+			out[i].RejectedVersions[j].Version = autofix.Printable(out[i].RejectedVersions[j].Version)
+		}
 	}
 	return out
+}
+
+// printableLines keeps the lines of a package manager's message, each after the first set
+// in, so that none can pass for a line of this report.
+func printableLines(s string) string {
+	lines := strings.Split(strings.ReplaceAll(strings.TrimSpace(s), "\r\n", "\n"), "\n")
+	for i := range lines {
+		lines[i] = autofix.Printable(lines[i])
+	}
+	return strings.Join(lines, "\n      | ")
 }
 
 // confirmedVersions lists the versions read after the upgrade, when every advisory of the
