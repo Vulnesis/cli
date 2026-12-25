@@ -66,22 +66,28 @@ func reportOldAddress(w io.Writer, setting string) {
 
 // reportRetiredEnv runs before every command.
 func reportRetiredEnv(w io.Writer, args []string) {
-	// One line for every other old name. WEB_URL is reported before a request to the console,
-	// and API_URL below when it would have changed where this command sends.
-	if !commandIsCompletion(args) {
-		said := []string{"NO_TOKEN_CACHE", "CREDENTIALS_DIR", "WEB_URL"}
-		if oldAPIAddress(args) && !commandIsLocal(args) {
-			said = append(said, "API_URL")
-		}
-		for _, m := range retiredenv.Rest(os.Environ(), said...) {
-			notice.Warnf(w, "%s", m)
-		}
+	if commandIsCompletion(args) {
+		return
 	}
-	for _, m := range retiredenv.Messages("NO_TOKEN_CACHE", "CREDENTIALS_DIR") {
-		notice.Warnf(w, "%s", m)
+	// One line for every old name that is set. A name is left out only when this run prints a
+	// line of its own for it below. The line for WEB_URL comes later, only before a request to
+	// the console, so it is named here in every command.
+	var said []string
+	for _, s := range []string{"NO_TOKEN_CACHE", "CREDENTIALS_DIR"} {
+		if retiredenv.Only(s) {
+			said = append(said, s)
+			notice.Warnf(w, "%s", retiredenv.Message(s))
+		}
 	}
 	// A hook answers for itself, see oldAddressAnswer.
-	if oldAPIAddress(args) && !commandIsLocal(args) && (!AgentHookActive() || !stopOnOldAddress) {
+	address := oldAPIAddress(args) && !commandIsLocal(args) && (!AgentHookActive() || !stopOnOldAddress)
+	if address {
+		said = append(said, "API_URL")
+	}
+	for _, m := range retiredenv.Rest(os.Environ(), said...) {
+		notice.Warnf(w, "%s", m)
+	}
+	if address {
 		reportOldAddress(w, "API_URL")
 	}
 }

@@ -91,7 +91,7 @@ func TestInstallerReportsOldProvenanceName(t *testing.T) {
 		"flag":     {[]string{"--require-provenance"}, nil},
 		"new name": {nil, []string{"VULNESIS_REQUIRE_PROVENANCE=1"}},
 	} {
-		if out, _ := run(c.args, append(c.env, retiredProvenance+"=1")...); strings.Contains(out, "old name") || !strings.Contains(out, "contradict") {
+		if out, _ := run(c.args, append(c.env, retiredProvenance+"=1")...); strings.Contains(out, "error: "+retiredProvenance) || !strings.Contains(out, "contradict") {
 			t.Errorf("%s: %s", name, out)
 		}
 	}

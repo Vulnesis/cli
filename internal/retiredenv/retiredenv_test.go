@@ -162,3 +162,12 @@ func TestRestNamesEveryOldName(t *testing.T) {
 		t.Errorf("lines:\n%s", strings.Join(got, "\n"))
 	}
 }
+
+// The analytics opt-out is the one old name that is still read, so its line says so.
+func TestRestOnTheAnalyticsOptOut(t *testing.T) {
+	got := Rest([]string{"VULNETIX_NO_ANALYTICS=1"})
+	want := []string{"VULNETIX_NO_ANALYTICS is an old name. It still turns analytics off: rename it to VULNESIS_NO_ANALYTICS"}
+	if !slices.Equal(got, want) {
+		t.Errorf("lines:\n%s", strings.Join(got, "\n"))
+	}
+}

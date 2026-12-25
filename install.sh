@@ -5,7 +5,7 @@ set -e
 # BEGIN old names: they are not read. Say so for each one that is set, by name only.
 env | sed -n 's/^\(VULNETIX_[A-Za-z0-9_]*\)=..*/\1/p' | sort -u | while read -r old; do
   case "$old" in
-    VULNETIX_REQUIRE_PROVENANCE | VULNETIX_NO_ANALYTICS) ;; # handled where they apply
+    VULNETIX_NO_ANALYTICS) echo "warning: $old is an old name. It still turns analytics off: rename it to VULNESIS_NO_ANALYTICS" >&2 ;;
     VULNETIX_INSECURE_SKIP_VERIFY) echo "warning: $old is an old name and is not read. The download is verified" >&2 ;;
     *) echo "warning: $old is an old name and is not read. Current names begin with VULNESIS_" >&2 ;;
   esac

@@ -136,6 +136,9 @@ func Rest(environ []string, said ...string) []string {
 			continue
 		}
 		switch {
+		// Still read: whoever turned analytics off with it stays opted out.
+		case setting == "NO_ANALYTICS":
+			out = append(out, name+" is an old name. It still turns analytics off: rename it to "+newPrefix+setting)
 		case !hasCounterpart(setting):
 			out = append(out, name+" is an old name and is not read. No current setting has the name: unset it")
 		// Never suggest switching the download check off.

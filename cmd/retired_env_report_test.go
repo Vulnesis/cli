@@ -50,21 +50,23 @@ func TestReportRetiredEnv(t *testing.T) {
 		address bool
 		says    string
 	}{
-		"nothing old":         {args: scan},
-		"API address":         {env: address, args: scan, address: true, says: "VULNESIS_API_URL"},
-		"both names":          {env: map[string]string{"VULNETIX_API_URL": "https://a.example", "VULNESIS_API_URL": "https://b.example"}, args: scan, says: "VULNETIX_API_URL is an old name and is not read. Unset it"},
-		"--api-url":           {env: address, args: scan, flag: "https://b.example", says: "VULNESIS_API_URL"},
-		"api_url in config":   {env: address, args: scan, config: `{"api_url":"https://b.example"}`, says: "VULNESIS_API_URL"},
-		"api_url, no address": {env: address, args: scan, config: `{"api_url":"b.example"}`, address: true, says: "VULNESIS_API_URL"},
-		"no arguments":        {env: address, address: true, says: "VULNESIS_API_URL"},
-		"version":             {env: address, args: []string{"version"}, says: "VULNESIS_API_URL"},
-		"completion":          {env: address, args: []string{"completion", "bash"}},
-		"completion request":  {env: address, args: []string{"__complete", "scan", ""}},
-		"logout":              {env: address, args: []string{"auth", "logout"}, says: "VULNESIS_API_URL"},
-		"config validate":     {env: address, args: []string{"config", "validate"}, says: "VULNESIS_API_URL"},
-		"web address, scan":   {env: map[string]string{"VULNETIX_WEB_URL": "https://a.example"}, args: scan},
-		"token cache":         {env: map[string]string{"VULNETIX_NO_TOKEN_CACHE": "1"}, args: scan, says: "VULNESIS_NO_TOKEN_CACHE"},
-		"credentials folder":  {env: map[string]string{"VULNETIX_CREDENTIALS_DIR": "/s3cret"}, args: scan, says: "VULNESIS_CREDENTIALS_DIR"},
+		"nothing old":             {args: scan},
+		"API address":             {env: address, args: scan, address: true, says: "VULNESIS_API_URL"},
+		"both names":              {env: map[string]string{"VULNETIX_API_URL": "https://a.example", "VULNESIS_API_URL": "https://b.example"}, args: scan, says: "VULNETIX_API_URL is an old name and is not read. Unset it"},
+		"--api-url":               {env: address, args: scan, flag: "https://b.example", says: "VULNESIS_API_URL"},
+		"api_url in config":       {env: address, args: scan, config: `{"api_url":"https://b.example"}`, says: "VULNESIS_API_URL"},
+		"api_url, no address":     {env: address, args: scan, config: `{"api_url":"b.example"}`, address: true, says: "VULNESIS_API_URL"},
+		"no arguments":            {env: address, address: true, says: "VULNESIS_API_URL"},
+		"version":                 {env: address, args: []string{"version"}, says: "VULNESIS_API_URL"},
+		"completion":              {env: address, args: []string{"completion", "bash"}},
+		"completion request":      {env: address, args: []string{"__complete", "scan", ""}},
+		"logout":                  {env: address, args: []string{"auth", "logout"}, says: "VULNESIS_API_URL"},
+		"config validate":         {env: address, args: []string{"config", "validate"}, says: "VULNESIS_API_URL"},
+		"web address, scan":       {env: map[string]string{"VULNETIX_WEB_URL": "https://a.example"}, args: scan, says: "VULNETIX_WEB_URL is an old name"},
+		"token cache":             {env: map[string]string{"VULNETIX_NO_TOKEN_CACHE": "1"}, args: scan, says: "VULNESIS_NO_TOKEN_CACHE"},
+		"credentials folder":      {env: map[string]string{"VULNETIX_CREDENTIALS_DIR": "/s3cret"}, args: scan, says: "VULNESIS_CREDENTIALS_DIR"},
+		"token cache, both names": {env: map[string]string{"VULNETIX_NO_TOKEN_CACHE": "1", "VULNESIS_NO_TOKEN_CACHE": "1"}, args: scan, says: "VULNETIX_NO_TOKEN_CACHE is an old name and is not read. Unset it"},
+		"completion, token cache": {env: map[string]string{"VULNETIX_NO_TOKEN_CACHE": "1"}, args: []string{"completion", "bash"}},
 	} {
 		for _, stop := range []bool{true, false} {
 			t.Run(name, func(t *testing.T) {

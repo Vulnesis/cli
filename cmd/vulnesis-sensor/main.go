@@ -93,8 +93,13 @@ func main() {
 	args := os.Args[1:]
 	// Old names are not read. The lambda wrapper reports some of them itself.
 	var said []string
-	if len(args) > 0 && args[0] == "lambda" {
-		said = []string{"SENSOR_MODE", "CREDENTIALS_DIR", "ENDPOINT"}
+	if len(args) > 0 && args[0] == "lambda-extension" {
+		// Only those that the extension itself reports: the ones without the new name.
+		for _, s := range []string{"SENSOR_MODE", "CREDENTIALS_DIR", "ENDPOINT"} {
+			if retiredenv.Only(s) {
+				said = append(said, s)
+			}
+		}
 	}
 	for _, m := range retiredenv.Rest(os.Environ(), said...) {
 		log.Print("vulnesis-sensor: warning: " + m)
