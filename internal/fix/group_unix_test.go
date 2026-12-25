@@ -18,14 +18,15 @@ import (
 
 // Nobody can answer a question of a package manager, so it must not wait for one.
 func TestInstallHasNoTerminal(t *testing.T) {
-	cmd := exec.Command("sh", "-c", ": < /dev/tty")
+	cmd := exec.CommandContext(context.Background(), "sh", "-c", ": < /dev/tty")
 	endWithChildren(cmd)
-	require.Error(t, cmd.Run())
+	var exit *exec.ExitError
+	require.ErrorAs(t, cmd.Run(), &exit) // it ran, and could not open the terminal
 	sid, err := exec.Command("sh", "-c", "ps -o sid= -p $$").Output()
 	if err != nil {
 		t.Skipf("ps: %v", err)
 	}
-	cmd = exec.Command("sh", "-c", "ps -o sid= -p $$")
+	cmd = exec.CommandContext(context.Background(), "sh", "-c", "ps -o sid= -p $$")
 	endWithChildren(cmd)
 	own, err := cmd.Output()
 	require.NoError(t, err)
