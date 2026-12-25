@@ -264,6 +264,16 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 		} else {
 			fc.TargetVer = target
 		}
+		if why := fc.CommandProblem(); why != "" {
+			fc.Skipped, fc.SkipReason, fc.TargetVer = true, why, ""
+			if fc.IsDirect {
+				fc.Method = MethodDirectBump
+			} else {
+				counts.UnresolvedDeepChains++
+			}
+			out = append(out, *fc)
+			continue
+		}
 
 		if fc.IsDirect {
 			fc.Method = MethodDirectBump
@@ -342,6 +352,9 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 // otherwise the caller resolves a deterministic parent-update / override locally.
 func applyTransitiveRecommendation(fc *FixCandidate, rec *vdb.CliTransitiveFix) bool {
 	if rec == nil || rec.Method != "parent-upgrade" || rec.ParentName == "" || rec.ParentTarget == "" {
+		return false
+	}
+	if !validPackageName(fc.Ecosystem, rec.ParentName) || !versionText.MatchString(rec.ParentTarget) || rec.ChildTarget != "" && !versionText.MatchString(rec.ChildTarget) {
 		return false
 	}
 	fc.Method = MethodParentUpgrade

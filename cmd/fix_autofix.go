@@ -220,7 +220,8 @@ func rewriteAutofixCommandsForPackageManagers(plans []autofix.FixCandidate, file
 		if abs := absByRel[filepath.Clean(src)]; abs != "" && src != "" {
 			src = abs
 		}
-		if out[i].NotAManifest() || !autofix.IsInstallableManifest(src) {
+		// The same holds for a name or a version that no command can carry.
+		if out[i].NotAManifest() || out[i].CommandProblem() != "" || !autofix.IsInstallableManifest(src) {
 			out[i].Command = ""
 			continue
 		}
