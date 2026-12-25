@@ -372,3 +372,25 @@ func TestBunLockEdgesAreReadWhenNodeModulesExists(t *testing.T) {
 		t.Errorf("workspace member edges = %v, want express", g.Edges["app"])
 	}
 }
+
+// The search for a root ends at the repository. A submodule, which has a .git file, can be a
+// member of the project around it.
+func TestFindNpmWorkspaceStopsAtTheRepository(t *testing.T) {
+	for name, c := range map[string]struct {
+		files map[string]string
+		found bool
+	}{
+		"same repository":     {map[string]string{".git/HEAD": ""}, true},
+		"no repository":       {nil, true},
+		"member is one":       {map[string]string{"packages/a/.git/HEAD": ""}, false},
+		"one between":         {map[string]string{"packages/.git/HEAD": ""}, false},
+		"member is submodule": {map[string]string{".git/HEAD": "", "packages/a/.git": "gitdir: x"}, true},
+	} {
+		dir := t.TempDir()
+		writeFiles(t, dir, map[string]string{"package.json": `{"workspaces":["packages/*"]}`, "packages/a/package.json": "{}"})
+		writeFiles(t, dir, c.files)
+		if _, ok := FindNpmWorkspace(filepath.Join(dir, "packages", "a")); ok != c.found {
+			t.Errorf("%s: found = %v", name, ok)
+		}
+	}
+}

@@ -475,6 +475,20 @@ func TestAutofixFindsTheLockFileOfTheRoot(t *testing.T) {
 		"uv member, new root lock":  {map[string]string{".git/HEAD": "", "uv.lock": uvLock, "libs/a/pyproject.toml": ""}, "", []string{"uv.lock", "libs/a/pyproject.toml"}, "libs/a/pyproject.toml", "pypi", "1.0.1", "1.0.1"},
 		"a lock above the repo":     {map[string]string{"uv.lock": uvLock, "repo/.git/HEAD": "", "repo/pyproject.toml": ""}, "repo", []string{"pyproject.toml"}, "pyproject.toml", "pypi", "", "1.0.1"},
 		"requirements under a lock": {map[string]string{".git/HEAD": "", "uv.lock": uvLock, "docs/requirements.txt": ""}, "", []string{"docs/requirements.txt"}, "docs/requirements.txt", "pypi", "", "1.0.1"},
+		"pdm project":               {map[string]string{"pyproject.toml": "", "pdm.lock": ""}, "", []string{"pyproject.toml"}, "pyproject.toml", "pypi", "", ""},
+		"pdm member alone":          {map[string]string{".git/HEAD": "", "pdm.lock": "", "libs/a/pyproject.toml": ""}, "libs/a", []string{"pyproject.toml"}, "pyproject.toml", "pypi", "", ""},
+		"uv lock beside pdm lock":   {map[string]string{"pyproject.toml": "", "uv.lock": uvLock, "pdm.lock": ""}, "", []string{"uv.lock", "pyproject.toml"}, "pyproject.toml", "pypi", "1.0.1", ""},
+		"uv lock beside a broken":   {map[string]string{"pyproject.toml": "", "uv.lock": uvLock, "poetry.lock": "<<<<<<<"}, "", []string{"uv.lock", "poetry.lock", "pyproject.toml"}, "pyproject.toml", "pypi", "1.0.1", ""},
+		"second root lock left out": {map[string]string{".git/HEAD": "", "uv.lock": uvLock, "poetry.lock": "", "libs/a/pyproject.toml": ""}, "", []string{"uv.lock", "libs/a/pyproject.toml"}, "libs/a/pyproject.toml", "pypi", "1.0.1", ""},
+		"a folder without Git":      {map[string]string{"uv.lock": uvLock, "a/b/pyproject.toml": ""}, "a/b", []string{"pyproject.toml"}, "pyproject.toml", "pypi", "", ""},
+		"a submodule":               {map[string]string{".git/HEAD": "", "uv.lock": uvLock, "sub/.git": "gitdir: ../.git/modules/sub", "sub/pyproject.toml": ""}, "sub", []string{"pyproject.toml"}, "pyproject.toml", "pypi", "", ""},
+		"npm submodule member":      {map[string]string{".git/HEAD": "", "package.json": `{"workspaces":["sub"]}`, "package-lock.json": `{}`, "sub/.git": "gitdir: ../.git/modules/sub", "sub/package.json": `{}`}, "sub", []string{"package.json"}, "package.json", "npm", "", ""},
+		"go module":                 {map[string]string{"go.mod": "module x\nrequire foo v1.0.1\n"}, "", []string{"go.mod"}, "go.mod", "golang", "", "1.0.1"},
+		"go replace":                {map[string]string{"go.mod": "module x\nrequire foo v1.0.1\nreplace foo => ../foo\n"}, "", []string{"go.mod"}, "go.mod", "golang", "", ""},
+		"go replace block":          {map[string]string{"go.mod": "module x\nreplace (\n\tbar => ../bar // foo\n\tfoo v1.0.1 => foo v1.0.0\n)\n"}, "", []string{"go.mod"}, "go.mod", "golang", "", ""},
+		"go replaces another":       {map[string]string{"go.mod": "module x\nreplace(\n\tbar => foo v1.0.0\n)\nrequire foo v1.0.1\n"}, "", []string{"go.mod"}, "go.mod", "golang", "", "1.0.1"},
+		"go workspace replace":      {map[string]string{".git/HEAD": "", "go.work": "use ./a\nreplace foo => ./foo\n", "a/go.mod": "module x\n"}, "a", []string{"go.mod"}, "go.mod", "golang", "", ""},
+		"go workspace elsewhere":    {map[string]string{"go.work": "replace foo => ./foo\n", "a/.git/HEAD": "", "a/go.mod": "module x\n"}, "a", []string{"go.mod"}, "go.mod", "golang", "", "1.0.1"},
 		"cargo member alone":        {map[string]string{".git/HEAD": "", "Cargo.lock": "", "crates/a/Cargo.toml": ""}, "crates/a", []string{"Cargo.toml"}, "Cargo.toml", "cargo", "", ""},
 	} {
 		root := t.TempDir()
@@ -489,7 +503,7 @@ func TestAutofixFindsTheLockFileOfTheRoot(t *testing.T) {
 		pkg := func(file, version, spec string) scan.ScopedPackage {
 			return scan.ScopedPackage{Name: "foo", Ecosystem: c.eco, Version: version, VersionSpec: spec, SourceFile: file}
 		}
-		exact := map[string]string{"npm": "1.0.1", "pypi": "==1.0.1", "cargo": "=1.0.1"}[c.eco]
+		exact := map[string]string{"npm": "1.0.1", "pypi": "==1.0.1", "cargo": "=1.0.1", "golang": "v1.0.1"}[c.eco]
 		after := []scan.ScopedPackage{pkg(c.plan, "1.0.1", exact)}
 		if c.lockHas != "" {
 			after = append(after, pkg("uv.lock", c.lockHas, ""))
@@ -501,6 +515,24 @@ func TestAutofixFindsTheLockFileOfTheRoot(t *testing.T) {
 		}
 		assert.Equal(t, c.want, got, name)
 	}
+}
+
+// A plan that stays unconfirmed because of a lock file above says where to scan.
+func TestLockNotes(t *testing.T) {
+	root := t.TempDir()
+	for rel, text := range map[string]string{".git/HEAD": "", "uv.lock": "", "libs/a/pyproject.toml": "", "own/pyproject.toml": "", "own/uv.lock": ""} {
+		requireNoErr(t, os.MkdirAll(filepath.Dir(filepath.Join(root, rel)), 0o755))
+		requireNoErr(t, os.WriteFile(filepath.Join(root, rel), []byte(text), 0o600))
+	}
+	plan := []autofix.FixCandidate{{PackageName: "foo", Ecosystem: "pypi", SourceFile: "pyproject.toml", TargetVer: "1.0.1", Found: []autofix.FoundIn{{CveID: "CVE-1", Version: "1.0.0"}}}}
+	member := []scan.DetectedFile{detected(filepath.Join(root, "libs/a"), "pyproject.toml")}
+	notes := lockNotes(member, plan, nil)
+	if assert.Len(t, notes, 1) {
+		assert.Contains(t, notes[0], root+". Scan that folder")
+	}
+	assert.Empty(t, lockNotes([]scan.DetectedFile{detected(filepath.Join(root, "own"), "pyproject.toml")}, plan, nil))
+	done := []*triage.TriageFinding{{CVEID: "CVE-1", Package: "foo", Ecosystem: "pypi", InstalledVer: "1.0.0", FixedVer: "1.0.1"}}
+	assert.Empty(t, lockNotes(member, plan, done))
 }
 
 // The lock file that the install wrote is read, and so is an SPDX file.

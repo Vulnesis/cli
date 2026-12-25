@@ -1542,6 +1542,9 @@ func runLocalScan(
 					postAutofixVEXToSnapshot(scaSnapshotUuid, scaPersistedFindings, resolvedFindings, selected, selectedCounts, gitCtx, sysInfo, rootPath, allPackages, progressStderr)
 					rep.Complete("autofix applied")
 					printAutofixReport(outCfg.textOut(), selected, selectedCounts, resolvedFindings, nil)
+					for _, note := range lockNotes(files, selected, resolvedFindings) {
+						notice.Notef(progressStderr, "%s", note)
+					}
 					if vexPath != "" {
 						fmt.Fprintf(outCfg.textOut(), "  VEX: %s\n", vexPath)
 					}
