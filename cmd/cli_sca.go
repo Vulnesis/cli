@@ -1200,6 +1200,8 @@ func runSCAJobs(
 	w io.Writer,
 ) (unservable []string, anyOK bool, firstErr error) {
 	var mu sync.Mutex
+	notSaved := 0 // packages whose results the server answered but did not store
+	defer func() { warnNotSaved(w, notSaved) }()
 
 	// work sends one job and folds the result into the shared accumulators. The
 	// network call (sendCliSCAWithRetry) runs WITHOUT the lock so jobs overlap;
@@ -1218,6 +1220,10 @@ func runSCAJobs(
 		if err == nil {
 			anyOK = true
 			onResult(job, resp)
+			// A failed first request leaves no scan at all; the caller says so.
+			if resp.Data.PersistError != "" && req.IngestionSnapshotUuid != "" {
+				notSaved += len(job.purls)
+			}
 			if verbose {
 				fmt.Fprintf(w, "  %s ok\n", label)
 			}
@@ -1310,10 +1316,13 @@ func runSCAJobs(
 			}
 			label := scaJobLabel(j)
 			goBackground(w, func(w io.Writer) {
-				if _, err := sendCliSCAWithRetry(client, env, req, label, w); err != nil {
+				resp, err := sendCliSCAWithRetry(client, env, req, label, w)
+				if err != nil {
 					if verbose {
 						fmt.Fprintf(w, "  %s failed (%v); manifest body dropped\n", label, err)
 					}
+				} else if resp.Data.PersistError != "" {
+					fmt.Fprintf(w, "WARNING: the server could not store %d manifest(s) of this scan.\n", len(env.Manifests))
 				} else if verbose {
 					fmt.Fprintf(w, "  %s ok\n", label)
 				}
@@ -1331,6 +1340,16 @@ func runSCAJobs(
 	wg.Wait()
 	sort.Strings(unservable)
 	return unservable, anyOK, firstErr
+}
+
+// warnNotSaved says that the scan on the server is incomplete. The results on
+// screen are not: they come from the answers themselves.
+func warnNotSaved(w io.Writer, packages int) {
+	if packages == 0 {
+		return
+	}
+	fmt.Fprintf(w, "WARNING: the server could not store the results of %d package(s). They are in this output, but missing from the saved scan.\n", packages)
+	fmt.Fprintln(w, "         This is a server-side failure. Run the scan again, and report it if it repeats.")
 }
 
 // scaConcurrency is how many cli.sca discovery batches the CLI sends in parallel
