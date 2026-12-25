@@ -185,7 +185,7 @@ func TestSavedCredentialWithAFormerAddress(t *testing.T) {
 
 	var asked []string
 	transport := roundTrip(func(r *http.Request) (*http.Response, error) {
-		asked = append(asked, r.URL.Scheme+"://"+r.URL.Host+" "+r.Header.Get("Authorization"))
+		asked = append(asked, r.URL.Scheme+"://"+r.URL.Host+strings.SplitAfter(r.URL.Path, "/site")[0]+" "+r.Header.Get("Authorization"))
 		return &http.Response{StatusCode: http.StatusNotModified, Header: http.Header{}, Body: io.NopCloser(strings.NewReader("")), Request: r}, nil
 	})
 	before := provision.HTTPClient
@@ -206,7 +206,7 @@ func TestSavedCredentialWithAFormerAddress(t *testing.T) {
 	_ = cfg.Uplink.Goodbye(context.Background(), "key", "stop", "")
 	cfg.PollConfig(context.Background(), nil)
 
-	want := "https://www.vulnes.is " + saved.AuthHeader()
+	want := "https://www.vulnes.is/api/site " + saved.AuthHeader()
 	if len(asked) != 2 || asked[0] != want || asked[1] != want {
 		t.Errorf("asked %q, want twice %q", asked, want)
 	}
