@@ -105,7 +105,7 @@ func renderPlainGroup(r Report, g Group, o Options, s *Style) string {
 		case FixPartial:
 			fix = fmt.Sprintf(" -> %s (%d of %d)", p.Fix.Target, p.Fix.Clears, p.Fix.Of)
 		case FixNone:
-			fix = " no fix"
+			fix = " no fix known"
 		}
 		if o.Hide["fixes"] {
 			fix = ""
@@ -204,7 +204,7 @@ func RenderFindings(r Report, o Options, t *display.Terminal) string {
 				if p.Fix.State == FixAvailable && p.Fix.Target != "" {
 					fix = s.Good(s.G.Arrow + " " + p.Fix.Target)
 				} else if p.Fix.State == FixNone {
-					fix = s.Hot("no fix")
+					fix = s.Hot("no fix known")
 				}
 				var sig []string
 				for _, sg := range a.Signals {

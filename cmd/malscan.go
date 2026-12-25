@@ -192,6 +192,9 @@ type malscanFinding struct {
 	// install directory it sits in. Both are for the terminal report only.
 	Package  string
 	Location string
+
+	// detected is the engine's own finding, for judging a package. nil for an indicator match.
+	detected *detect.Finding
 }
 
 // malscanResult aggregates everything one scan produced.
@@ -800,6 +803,9 @@ func shouldRunMalscanPass(cmd *cobra.Command, blockMalware bool) bool {
 	if noMal, err := cmd.Flags().GetBool("no-malscan"); err == nil && noMal {
 		return false
 	}
+	if dryRun, err := cmd.Flags().GetBool("dry-run"); err == nil && dryRun {
+		return false // the pass uploads what it finds
+	}
 	switch cmd.Name() {
 	case "scan":
 		return true
@@ -904,12 +910,37 @@ func malscanHost() iocscan.HostInfo {
 	return iocscan.HostInfo{Hostname: name, OS: goos(), Arch: goarch(), PID: os.Getpid(), ScanTime: nowRFC3339()}
 }
 
+// maliciousPackages holds the malwareLabel of each package or file that is malware: one of its
+// findings is evidence, or the engine says so of its findings together.
+func maliciousPackages(res *malscanResult) map[string]bool {
+	labels := map[string]bool{}
+	detected := map[string][]detect.Finding{}
+	for _, f := range res.Findings {
+		label := malwareLabel(f.Ecosystem, f.File)
+		if f.Class == string(detect.ClassEvidence) {
+			labels[label] = true
+		}
+		if f.detected != nil {
+			detected[label] = append(detected[label], *f.detected)
+		}
+	}
+	for label, findings := range detected {
+		if detect.CombinedVerdict(findings).Malicious {
+			labels[label] = true
+		}
+	}
+
+	return labels
+}
+
 // malscanMaliciousLabels lists the malicious package/file labels for the gate.
 func malscanMaliciousLabels(res *malscanResult) []string {
+	malicious := maliciousPackages(res)
 	seen := map[string]bool{}
 	var out []string
 	for _, f := range res.Findings {
-		if f.Class != string(detect.ClassEvidence) {
+		together := f.detected != nil && f.Class != string(detect.ClassContext) && malicious[malwareLabel(f.Ecosystem, f.File)]
+		if f.Class != string(detect.ClassEvidence) && !together {
 			continue
 		}
 		label := f.File

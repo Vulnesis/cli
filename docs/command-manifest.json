@@ -4215,6 +4215,7 @@
         "channel",
         "checksums",
         "checksums-from-release",
+        "confirm-authenticated",
         "date",
         "disable-memory",
         "dry-run",
@@ -4259,6 +4260,7 @@
         "api-url",
         "artifact-manifest",
         "catalogue",
+        "confirm-authenticated",
         "disable-memory",
         "json",
         "no-analytics",
@@ -7194,7 +7196,7 @@
       ]
     },
     "vdb raw": {
-      "short": "Replay raw archived advisory bytes from object storage",
+      "short": "Fetch a CVE's advisory as its publisher wrote it",
       "flags": [
         "api-key",
         "api-url",
@@ -7239,7 +7241,7 @@
       ]
     },
     "vdb raw get": {
-      "short": "Fetch a CVE's raw upstream advisory bytes from S3",
+      "short": "Fetch one CVE's advisory from its publisher",
       "flags": [
         "api-key",
         "api-url",
@@ -7292,7 +7294,7 @@
       ]
     },
     "vdb raw sources": {
-      "short": "List sources whose raw archives are retrievable",
+      "short": "List the sources of raw advisories",
       "flags": [
         "api-key",
         "api-url",

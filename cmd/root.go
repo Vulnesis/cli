@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -475,9 +476,11 @@ func startupHooks() {
 		}
 	}
 	vdb.SetBaseURLOverride(apiURL)
+	reportRetiredEnv(os.Stderr, os.Args[1:])
 
 	// Initialize GA4 analytics (respects VULNESIS_NO_ANALYTICS / DO_NOT_TRACK / --no-analytics)
-	if noAnalytics {
+	dryRun := asksForDryRun(os.Args[1:])
+	if noAnalytics || dryRun {
 		os.Setenv("VULNESIS_NO_ANALYTICS", "1")
 	}
 	analytics.Init(version, string(config.DetectPlatform()))
@@ -501,14 +504,17 @@ func startupHooks() {
 	// The extension owns the CLI's lifecycle instead.
 	// A hook is the same shape of thing: not a command a person ran, fired once
 	// per tool call, and writing to a stream the host is parsing as protocol.
-	if LSPActive() || AgentHookActive() {
+	if LSPActive() || AgentHookActive() || dryRun {
 		return
 	}
 
-	// Update check: skip in CI, dev builds, or if checked recently
+	// Both of these are for a person: skip them in CI.
 	if config.DetectPlatform() != config.PlatformCLI {
 		return
 	}
+	warnOldSettings(os.Stderr, os.Args[1:])
+
+	// Update check: skip dev builds, or if checked recently
 	if strings.Contains(version, "-dev") {
 		return
 	}
@@ -517,6 +523,22 @@ func startupHooks() {
 	}
 
 	startUpdateAdvisory(checkForUpdateMessage)
+}
+
+// asksForDryRun reads --dry-run from the arguments: the hooks above run before the command
+// is known. A dry run sends no usage event and does not look for an update.
+func asksForDryRun(args []string) bool {
+	asked := false
+	for _, a := range args {
+		if a == "--" {
+			break
+		}
+		if name, value, set := strings.Cut(a, "="); name == "--dry-run" {
+			on, err := strconv.ParseBool(value)
+			asked = !set || err == nil && on
+		}
+	}
+	return asked
 }
 
 func init() {

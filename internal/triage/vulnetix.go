@@ -117,6 +117,8 @@ func (p *VulnetixProvider) TriageCVE(ctx context.Context, cveID string, pkgName,
 				}
 			}
 			if avail := extractRemediationAvail(remResp); avail != "" {
+				// "no_fix" only says that no fix is known, so it sets nothing: the server
+				// makes a suppression rule for every version from a will_not_fix.
 				switch strings.ToLower(avail) {
 				case "available", "fix_available":
 					if finding.Status == "affected" || finding.Status == "under_investigation" {
@@ -125,10 +127,6 @@ func (p *VulnetixProvider) TriageCVE(ctx context.Context, cveID string, pkgName,
 				case "partial":
 					if finding.Status == "affected" || finding.Status == "under_investigation" {
 						finding.ActionResponse = "update"
-					}
-				case "no_fix":
-					if finding.Status == "affected" || finding.Status == "under_investigation" {
-						finding.ActionResponse = "will_not_fix"
 					}
 				}
 			}
@@ -499,15 +497,7 @@ func decisionFromFailure(f *TriageFinding) *memory.Decision {
 			Actor:  actor,
 		}
 	case "affected":
-		switch f.ActionResponse {
-		case "will_not_fix":
-			return &memory.Decision{
-				Choice: "risk-accepted",
-				Reason: "no fix available, risk accepted by default",
-				Date:   now,
-				Actor:  actor,
-			}
-		case "will_fix":
+		if f.ActionResponse == "will_fix" {
 			return &memory.Decision{
 				Choice: "deferred",
 				Reason: "fix available will apply later",

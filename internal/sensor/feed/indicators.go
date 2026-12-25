@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 // RuleTypeIOCList is the rule type of an indicator list the site serves.
@@ -116,6 +118,9 @@ func (s *Indicators) Fetch(ctx context.Context) (Loaded, error) {
 	}
 	if s.Authorization != nil {
 		if h := s.Authorization(); h != "" {
+			if err := brand.CheckHost(req.URL.Host); err != nil {
+				return Loaded{}, err
+			}
 			req.Header.Set("Authorization", h)
 		}
 	}

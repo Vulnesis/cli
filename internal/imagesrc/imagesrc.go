@@ -25,6 +25,7 @@ import (
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	"github.com/google/go-containerregistry/pkg/v1/tarball"
+	"github.com/vulnesis/cli/internal/hostexec"
 )
 
 // Source says where to read the image from.
@@ -192,8 +193,12 @@ func openEngine(ctx context.Context, engine, ref string, plat *v1.Platform, tmp 
 		return nil, err
 	}
 	cleanup := func() { _ = os.RemoveAll(dir) }
-	out := filepath.Join(dir, "image.tar")
-	cmd := exec.CommandContext(ctx, engine, "save", "-o", out, ref)
+	out, err := filepath.Abs(filepath.Join(dir, "image.tar"))
+	if err != nil {
+		cleanup()
+		return nil, err
+	}
+	cmd := hostexec.Command(ctx, engine, "save", "-o", out, "--", ref)
 	if msg, err := cmd.CombinedOutput(); err != nil {
 		cleanup()
 		return nil, fmt.Errorf("%s save %s: %v: %s", engine, ref, err, strings.TrimSpace(string(msg)))
@@ -247,7 +252,7 @@ func engineHas(ctx context.Context, engine, ref string) bool {
 	if _, err := exec.LookPath(engine); err != nil {
 		return false
 	}
-	return exec.CommandContext(ctx, engine, "image", "inspect", ref).Run() == nil
+	return hostexec.Command(ctx, engine, "image", "inspect", "--", ref).Run() == nil
 }
 
 func explainRegistryError(ref string, err error) error {

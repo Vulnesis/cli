@@ -7,14 +7,16 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 func TestServerForCatalogue(t *testing.T) {
 	cases := map[string]string{
-		"":            DefaultServer,
-		"first-party": DefaultServer,
-		" Public ":    PublicServer,
-		"public":      PublicServer,
+		"":            brand.URL(DefaultServer),
+		"first-party": brand.URL(DefaultServer),
+		" Public ":    brand.URL(PublicServer),
+		"public":      brand.URL(PublicServer),
 	}
 	for in, want := range cases {
 		got, err := ServerForCatalogue(in)

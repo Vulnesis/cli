@@ -26,7 +26,7 @@ if [ "${1:-}" = "--enroll" ]; then
   shift
   VERSION="${VULNESIS_SENSOR_VERSION:-latest}"
 else
-  VERSION="${1:?version, e.g. v3.130.0}"
+  VERSION="${1:?version, e.g. v0.7.0}"
   FEED="${2:?published feed URL}"
   FEED_KEY="${3:?feed public key, base64}"
   MODE="${4:-monitor}"

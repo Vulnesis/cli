@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"encoding/json"
-	"github.com/vulnesis/cli/pkg/brand"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -16,10 +15,8 @@ import (
 var manifestBeforeTests []byte
 
 func TestMain(m *testing.M) {
-	// These tests assert Vulnetix URLs and copy. Vulnesis is the default brand
-	// (pkg/brand covers it); pin Vulnetix before anything reads the brand.
-	os.Setenv("VULNESIS_BRAND", "vulnetix")
-	brand.Set(brand.Vulnetix)
+	// The analytics client is made once, by the first command a test runs.
+	os.Setenv("VULNESIS_NO_ANALYTICS", "1")
 	b, err := json.Marshal(BuildCommandManifest())
 	if err != nil {
 		panic(err)

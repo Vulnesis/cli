@@ -14,9 +14,9 @@ package cmd
 // remains is which files to publish.
 
 import (
+	"context"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -24,6 +24,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/vulnesis/cli/internal/github"
+	"github.com/vulnesis/cli/internal/hostexec"
 	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/pkg/tea"
 )
@@ -49,7 +50,8 @@ republishes rather than duplicating — which matters, because the alternative i
 a duplicate that a consumer finds rather than you.
 
 Nothing is readable by anyone else until you say so. Pass --visibility to set
-that as part of the same run; public cannot be undone.`,
+that as part of the same run: internal, shared, private (any signed-in user,
+with --confirm-authenticated) or public. Public cannot be undone.`,
 		RunE: runTeaRelease,
 	}
 	cmd.Flags().String("product", "", "product name; defaults to the GitHub repository")
@@ -61,8 +63,9 @@ that as part of the same run; public cannot be undone.`,
 	cmd.Flags().String("date", "", "release date (RFC3339); defaults to now")
 	cmd.Flags().Bool("pre-release", false, "mark the release as a pre-release")
 	cmd.Flags().String("reason", "", "collection update reason; INITIAL_RELEASE for a new release, ARTIFACT_ADDED otherwise")
-	cmd.Flags().String("visibility", "", "set the product's visibility once published: private, shared or public")
+	cmd.Flags().String("visibility", "", "set the product's visibility once published: internal, shared, private or public")
 	cmd.Flags().StringSlice("org", nil, "organisation UUID to share with, with --visibility shared")
+	teaConfirmFlag(cmd)
 	cmd.Flags().Bool("dry-run", false, "print what would be published and exit")
 	cmd.Flags().String("checksums", "",
 		"sha256sum manifest whose files become the release's distributions")
@@ -219,6 +222,16 @@ func runTeaRelease(cmd *cobra.Command, args []string) error {
 	}
 	dryRun, _ := cmd.Flags().GetBool("dry-run")
 
+	// Checked before anything is published: a level that turns out not to exist
+	// after the uploads leaves a release that the job never opened.
+	visibility, _ := cmd.Flags().GetString("visibility")
+	var policy tea.AccessPolicy
+	if visibility != "" {
+		if policy, err = teaPolicyFlags(cmd, visibility); err != nil {
+			return err
+		}
+	}
+
 	if len(in.Files) == 0 {
 		// Publishing a release with no evidence is legitimate — the release
 		// object still exists and is still resolvable — but it is almost never
@@ -347,31 +360,20 @@ func runTeaRelease(cmd *cobra.Command, args []string) error {
 	}
 
 	// 6. Visibility, if the caller asked for it in the same run.
-	visibility, _ := cmd.Flags().GetString("visibility")
 	if visibility != "" {
-		orgs, _ := cmd.Flags().GetStringSlice("org")
-		if visibility == "shared" && len(orgs) == 0 {
-			return fmt.Errorf("--visibility shared needs at least one --org")
-		}
-		grants := make([]tea.ShareGrant, 0, len(orgs))
-		for _, o := range orgs {
-			grants = append(grants, tea.ShareGrant{OrganizationUUID: strings.TrimSpace(o)})
-		}
 		// Both roots, not just the product.
 		//
 		// A release published here spans two lineages: the product holds the
 		// evidence, and the component holds the distributions. Policy inherits
 		// downwards from each root separately, so setting only the product left
-		// every download link private while the SBOM above it was public —
+		// every download link internal while the SBOM above it was public —
 		// publishing the description of a release and withholding the release.
 		for _, root := range []string{product.UUID, component.UUID} {
-			if _, err := c.SetAccessPolicy(ctx, root, tea.AccessPolicy{
-				Visibility: visibility,
-				SharedWith: grants,
-			}); err != nil {
+			if _, err := c.SetAccessPolicy(ctx, root, policy); err != nil {
 				return teaFail(err)
 			}
 		}
+		teaPrivateNotice(policy)
 	}
 
 	if teaJSONFlag(cmd) {
@@ -535,7 +537,7 @@ func teaReleasePURL(repository string) string {
 // have never been tagged, and without it they would fail to publish rather than
 // publish a SHA.
 func gitDescribeVersion() (string, error) {
-	out, err := exec.Command("git", "describe", "--tags", "--always", "--long").Output()
+	out, err := hostexec.Git(context.Background(), "", "describe", "--tags", "--always", "--long").Output()
 	if err != nil {
 		return "", fmt.Errorf("git describe: %w", err)
 	}
@@ -575,12 +577,12 @@ func gitCommitDate(version string) (string, error) {
 	// lightweight tag already is one, and the suffix is a no-op there.
 	rev := "HEAD"
 	if v := strings.TrimSpace(version); v != "" {
-		if err := exec.Command("git", "rev-parse", "--verify", "--quiet", v+"^{commit}").Run(); err == nil {
+		if err := hostexec.Git(context.Background(), "", "rev-parse", "--verify", "--quiet", v+"^{commit}").Run(); err == nil {
 			rev = v + "^{commit}"
 		}
 	}
 
-	out, err := exec.Command("git", "log", "-1", "--format=%cI", rev).Output()
+	out, err := hostexec.Git(context.Background(), "", "log", "-1", "--format=%cI", rev).Output()
 	if err != nil {
 		return "", fmt.Errorf("git log: %w", err)
 	}

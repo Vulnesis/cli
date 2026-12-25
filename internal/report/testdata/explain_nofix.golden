@@ -11,7 +11,7 @@
    severity         CRITICAL
    exploit          1 known
    reach            app/parse.py:18 (symbol match, lower confidence)
-   upgrade to       no fix
+   upgrade to       no fix known
 
    ◇ block   ModSecurity · nginx     start in log only
    ◇ detect  Sigma

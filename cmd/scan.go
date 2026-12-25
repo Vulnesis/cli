@@ -35,7 +35,6 @@ import (
 	"github.com/vulnesis/cli/internal/testsuite"
 	"github.com/vulnesis/cli/internal/triage"
 	"github.com/vulnesis/cli/internal/tui"
-	"github.com/vulnesis/cli/internal/update"
 	"github.com/vulnesis/cli/pkg/auth"
 	"github.com/vulnesis/cli/pkg/brand"
 	"github.com/vulnesis/cli/pkg/cache"
@@ -309,7 +308,8 @@ The flags --severity, --block-malware, --block-eol, --block-unpinned, --exploits
 	RunE: func(cmd *cobra.Command, args []string) error {
 		// --dry-run and --list-default-rules are handled inside
 		// runScanWithFeatures, so every scan-family command honours them.
-		if dryRun, _ := cmd.Flags().GetBool("dry-run"); dryRun {
+		dryRun, _ := cmd.Flags().GetBool("dry-run")
+		if dryRun {
 			for _, freshFlag := range []string{"fresh-exploits", "fresh-advisories", "fresh-vulns"} {
 				if v, _ := cmd.Flags().GetBool(freshFlag); v {
 					return fmt.Errorf("--%s cannot be used with --dry-run (dry run makes no API calls)", freshFlag)
@@ -387,6 +387,9 @@ The flags --severity, --block-malware, --block-eol, --block-unpinned, --exploits
 		}
 
 		scanErr := runScanWithFeatures(cmd.Context(), cmd, noSAST, noSCA, noLicenses, noSecrets, noContainers, noIAC)
+		if listing, _ := cmd.Flags().GetBool("list-default-rules"); dryRun || listing {
+			return scanErr // the inventories below are uploaded and written to memory
+		}
 
 		// Capture AI coding-agent / SDK / model inventory alongside the scan.
 		// Best-effort and authenticated-only; never changes the scan's exit code.
@@ -736,18 +739,22 @@ func runScanWithFeatures(ctx context.Context, cmd *cobra.Command, noSAST, noSCA,
 	// a quality-gate policy, a set org value overwrites the local in place —
 	// org policy always wins, even over an explicitly-passed flag. Unauthenticated
 	// / community scans and orgs without a policy leave these values untouched.
-	applyOrgQualityGate(cmd, qualityGateOverridePointers{
-		blockEol:               &blockEOL,
-		eolBuckets:             &orgEOLBuckets,
-		blockMalware:           &blockMalware,
-		blockUnpinned:          &blockUnpinned,
-		cooldown:               &cooldownDays,
-		versionLag:             &versionLag,
-		scaAutofixMaxMajorBump: &scaAutofixMaxMajorBump,
-		exploits:               &exploitThreshold,
-		severity:               &severityThreshold,
-		scaAutofixStrategy:     &scaAutofixStrategyRaw,
-	})
+	// A dry run asks nothing, except for a fix plan, which depends on the policy.
+	planned := scaAutofix && !noSCA && opts.Explain == ""
+	if !dryRun || planned {
+		applyOrgQualityGate(cmd, qualityGateOverridePointers{
+			blockEol:               &blockEOL,
+			eolBuckets:             &orgEOLBuckets,
+			blockMalware:           &blockMalware,
+			blockUnpinned:          &blockUnpinned,
+			cooldown:               &cooldownDays,
+			versionLag:             &versionLag,
+			scaAutofixMaxMajorBump: &scaAutofixMaxMajorBump,
+			exploits:               &exploitThreshold,
+			severity:               &severityThreshold,
+			scaAutofixStrategy:     &scaAutofixStrategyRaw,
+		})
+	}
 
 	scaAutofixStrategy, err := autofix.ValidateStrategy(scaAutofixStrategyRaw)
 	if err != nil {
@@ -776,7 +783,9 @@ func runScanWithFeatures(ctx context.Context, cmd *cobra.Command, noSAST, noSCA,
 		noLicenses = true
 		scaAutofix = false
 		opts.Jail = false
-		ruleID = explainRuleID(cmd, &opts, ruleID)
+		if !dryRun { // it can fetch rule packs
+			ruleID = explainRuleID(cmd, &opts, ruleID)
+		}
 	}
 	if ruleID != "" {
 		// Single-rule mode: run exactly the one named SAST rule.
@@ -1104,6 +1113,8 @@ func runLocalScan(
 	// scaInsights holds per-package policy-gate signals returned by /v2/cli.sca
 	// (publish dates, version lists, EOL, malware) consumed by the gate block.
 	var scaInsights []vdb.CliPackageInsight
+	// scaAsked are the packages the server answered about.
+	var scaAsked []scan.ScopedPackage
 	// scaSnapshotUuid is the IngestionSnapshot UUID from /v2/cli.sca; used to
 	// report the gate finalization back to the server after evaluation.
 	var scaSnapshotUuid string
@@ -1360,6 +1371,7 @@ func runLocalScan(
 				Malware:      blockMalware,
 				Reachability: opts.Reachability,
 				Ephemeral:    explaining,
+				DryRun:       dryRun,
 			}
 			scaToolName := ""
 			if containerOnly {
@@ -1368,6 +1380,7 @@ func runLocalScan(
 			rep.Stage(fmt.Sprintf("Querying VDB for %d package(s)", countUniquePackages(queryPackages)))
 			apiServed, apiVulns, apiEnriched, apiInsights, apiSnapshotUuid, apiSnapshotURL, apiPersistedFindings := tryCliSCA(queryPackages, manifestGroups, licenseByKey, gitCtx, sysInfo, rootPath, scaToolName, gateOpts, progressStderr)
 			if apiServed {
+				scaAsked = queryPackages
 				allVulns = apiVulns
 				scaEnrichedFromAPI = apiEnriched
 				scaInsights = apiInsights
@@ -2603,93 +2616,33 @@ func runLocalScan(
 		}
 	}
 
+	// --explain asks the server about the packages its query names, and a scan without SCA about none.
+	agePackages := allPackages
+	if explaining || (noSCA && !containerOnly) {
+		agePackages = scaAsked
+	}
+
 	// Gates 6 & 7: version-lag and cooldown — both read the per-package signals
 	// returned by /v2/cli.sca (publish dates + version lists), so there are no
 	// extra per-package round-trips here.
-	if versionLag > 0 || cooldownDays > 0 {
-		// Gate 6: version-lag — rank the installed version against the package's
-		// recent releases (newest-first by semver).
-		if versionLag > 0 {
-			seenLag := map[string]bool{}
-			var lagViolations []string
-			for _, p := range allPackages {
-				key := p.Name + "::" + p.Ecosystem
-				if seenLag[key] {
-					continue
-				}
-				seenLag[key] = true
-				ins, ok := insightByPurl[cdx.BuildLocalPurl(p.Name, p.Version, p.Ecosystem)]
-				if !ok || len(ins.LatestVersions) == 0 {
-					continue
-				}
-				recs := make([]vdb.VersionRecord, 0, len(ins.LatestVersions))
-				for _, s := range ins.LatestVersions {
-					recs = append(recs, vdb.VersionRecord{Version: s.Version})
-				}
-				sorted := sortVersionsDesc(recs)
-				installedParsed, err := update.ParseVersion(strings.TrimPrefix(p.Version, "v"))
-				if err != nil {
-					continue
-				}
-				for rank, rec := range sorted {
-					v, err := update.ParseVersion(strings.TrimPrefix(rec.Version, "v"))
-					if err != nil {
-						continue
-					}
-					if v.Compare(installedParsed) == 0 {
-						if rank < versionLag {
-							lagViolations = append(lagViolations,
-								fmt.Sprintf("%s@%s (rank %d of %d)", p.Name, p.Version, rank+1, len(sorted)))
-						}
-						break
-					}
-				}
-			}
-			if len(lagViolations) > 0 {
-				breaches = append(breaches, GateBreach{
-					Gate:  "version-lag",
-					Count: len(lagViolations),
-					Message: fmt.Sprintf("--version-lag %d: %s within the %d most recent %s: %s",
-						versionLag, pluralise("dependency", len(lagViolations)),
-						versionLag, plural("release", versionLag),
-						strings.Join(lagViolations, ", ")),
-				})
-			}
+	if versionLag > 0 {
+		breach, notChecked := versionLagGate(agePackages, insightByPurl, versionLag)
+		if breach != nil {
+			breaches = append(breaches, *breach)
 		}
-
-		// Gate 7: cooldown — uses the installed version's publish date, which the
-		// server resolves cache-first from the Dependency table and refreshes
-		// from deps.dev on a miss, so the date is always current.
-		if cooldownDays > 0 {
-			cutoffMs := time.Now().UTC().AddDate(0, 0, -cooldownDays).UnixMilli()
-			seenCooldown := map[string]bool{}
-			var cooldownViolations []string
-			for _, p := range allPackages {
-				key := p.Name + "::" + p.Ecosystem
-				if seenCooldown[key] {
-					continue
-				}
-				seenCooldown[key] = true
-				ins, ok := insightByPurl[cdx.BuildLocalPurl(p.Name, p.Version, p.Ecosystem)]
-				if !ok || ins.PublishedAt == nil {
-					continue
-				}
-				if *ins.PublishedAt > cutoffMs {
-					t := time.UnixMilli(*ins.PublishedAt).UTC()
-					cooldownViolations = append(cooldownViolations,
-						fmt.Sprintf("%s@%s (published %s)", p.Name, p.Version, t.Format("2006-01-02")))
-				}
-			}
-			if len(cooldownViolations) > 0 {
-				breaches = append(breaches, GateBreach{
-					Gate:  "cooldown",
-					Count: len(cooldownViolations),
-					Message: fmt.Sprintf("--cooldown %d: %s published within the last %d %s: %s",
-						cooldownDays, pluralise("dependency", len(cooldownViolations)),
-						cooldownDays, plural("day", cooldownDays),
-						strings.Join(cooldownViolations, ", ")),
-				})
-			}
+		scanReport.Meta.VersionLagNotChecked = notChecked
+		if !resultsOnly && !silent {
+			noteNotChecked(os.Stderr, "--version-lag", "their place among the releases is not known", notChecked)
+		}
+	}
+	if cooldownDays > 0 {
+		breach, notChecked := cooldownGate(agePackages, insightByPurl, cooldownDays, time.Now())
+		if breach != nil {
+			breaches = append(breaches, *breach)
+		}
+		scanReport.Meta.CooldownNotChecked = notChecked
+		if !resultsOnly && !silent {
+			noteNotChecked(os.Stderr, "--cooldown", "no publish time known", notChecked)
 		}
 	}
 
@@ -2719,28 +2672,11 @@ func runLocalScan(
 	//
 	// controlFlags records EVERY control flag the user set — not just the gates
 	// that breached — so the GUI can reconstruct the full invocation.
-	controlFlags := []vdb.CliControlFlag{}
-	if severityThreshold != "" {
-		controlFlags = append(controlFlags, vdb.CliControlFlag{Flag: "--severity", Value: severityThreshold})
-	}
-	if exploitThreshold != "" {
-		controlFlags = append(controlFlags, vdb.CliControlFlag{Flag: "--exploits", Value: exploitThreshold})
-	}
-	if versionLag > 0 {
-		controlFlags = append(controlFlags, vdb.CliControlFlag{Flag: "--version-lag", Value: fmt.Sprintf("%d", versionLag)})
-	}
-	if cooldownDays > 0 {
-		controlFlags = append(controlFlags, vdb.CliControlFlag{Flag: "--cooldown", Value: fmt.Sprintf("%d", cooldownDays)})
-	}
-	if blockMalware {
-		controlFlags = append(controlFlags, vdb.CliControlFlag{Flag: "--block-malware", Value: "true"})
-	}
-	if blockEOL {
-		controlFlags = append(controlFlags, vdb.CliControlFlag{Flag: "--block-eol", Value: "true"})
-	}
-	if blockUnpinned {
-		controlFlags = append(controlFlags, vdb.CliControlFlag{Flag: "--block-unpinned", Value: "true"})
-	}
+	gates := opts
+	gates.SeverityThreshold, gates.ExploitThreshold = severityThreshold, exploitThreshold
+	gates.VersionLag, gates.CooldownDays = versionLag, cooldownDays
+	gates.BlockMalware, gates.BlockEOL, gates.BlockUnpinned = blockMalware, blockEOL, blockUnpinned
+	controlFlags := gateControlFlags(gates, eolBlockSeverity)
 	if scaAutofix {
 		controlFlags = append(controlFlags, vdb.CliControlFlag{Flag: "--sca-autofix", Value: "true"})
 		controlFlags = append(controlFlags, vdb.CliControlFlag{Flag: "--sca-autofix-strategy", Value: string(scaAutofixOpts.Strategy)})
@@ -3460,7 +3396,7 @@ func printPrettyScanSummary(
 				return display.Success(t, s)
 			case "partial":
 				return display.Accent(t, s)
-			case "no fix":
+			case "no fix known":
 				return display.ErrorStyle(t, s)
 			default:
 				return s
@@ -3593,16 +3529,7 @@ func printPrettyScanSummary(
 			if v.Remediation != nil && v.Remediation.FixVersion != "" {
 				fix = v.Remediation.FixVersion
 			} else if v.FixAvailability != "" {
-				switch strings.ToLower(v.FixAvailability) {
-				case "available", "fix_available":
-					fix = "available"
-				case "partial":
-					fix = "partial"
-				case "no_fix":
-					fix = "no fix"
-				default:
-					fix = v.FixAvailability
-				}
+				fix = fixStatusWord(v.FixAvailability)
 			}
 
 			// The version verdict replaces the old "Match" word, which defaulted to
@@ -3795,9 +3722,9 @@ func printPrettyScanSummary(
 						fmt.Fprintf(os.Stdout, "    Upgrade to: %s\n", display.Bold(t, rg.rem.FixVersion))
 					}
 					if rg.rem != nil && rg.rem.FixAvailability != "" {
-						fmt.Fprintf(os.Stdout, "    Fix status: %s\n", rg.rem.FixAvailability)
+						fmt.Fprintf(os.Stdout, "    Fix status: %s\n", fixStatusWord(rg.rem.FixAvailability))
 					} else if rg.fixAvail != "" {
-						fmt.Fprintf(os.Stdout, "    Fix status: %s\n", rg.fixAvail)
+						fmt.Fprintf(os.Stdout, "    Fix status: %s\n", fixStatusWord(rg.fixAvail))
 					}
 
 					// Actions (deduplicated and collapsed).
@@ -4436,14 +4363,14 @@ func addScanFlags(cmd *cobra.Command) {
 	cmd.Flags().Bool("no-shell-package-analysis", false, "Skip dependency extraction from shell scripts that install packages without a manifest.")
 	cmd.Flags().Bool("show-detected", false, "Show the 'Detected files:' listing and 'Analysing N file(s)…' progress banner.")
 	cmd.Flags().Bool("show-all-manifests", false, "Include rows in the SCA table for manifests that have no vulnerabilities.")
-	cmd.Flags().Int("version-lag", 0, "Exit with code 1 when any dependency is within the N most recently published versions of that package (0 = disabled).")
-	cmd.Flags().Int("cooldown", 0, "Exit with code 1 when any dependency version was published within the last N days (0 = disabled, best-effort).")
+	cmd.Flags().Int("version-lag", 0, "Exit with code 1 when any dependency is one of the N highest released versions of that package (0 = disabled). A quality gate saved for the organisation wins over this flag.")
+	cmd.Flags().Int("cooldown", 0, "Exit with code 1 when any dependency version was published within the last N days (0 = disabled). Versions with no known publish date are named, not failed. A quality gate saved for the organisation wins over this flag.")
 	cmd.Flags().Bool("sca-autofix", false, "Apply validated SCA fixes with the project package manager, then rescan to confirm (alias: --fix)")
 	cmd.Flags().String("sca-autofix-strategy", "stable", "SCA autofix target strategy: "+autofix.StrategyList()+" (alias: --fix-strategy)")
 	cmd.Flags().String("sca-autofix-manifest", "", "Restrict SCA autofix edits to one manifest file: its path below the scanned folder, or its name when only one file has it")
 	cmd.Flags().Bool("yes", false, "Non-interactive mode for SCA autofix: auto-pick safe defaults and never prompt")
 	cmd.Flags().Int("sca-autofix-max-major-bump", 0, "Refuse SCA autofix targets crossing more than N major versions (0 = stay on the current major, negative = no limit)")
-	cmd.Flags().Bool("dry-run", false, "Detect files and parse packages locally, check memory, then exit — zero API calls")
+	cmd.Flags().Bool("dry-run", false, "Detect files and parse packages locally, check memory, then exit — zero API calls. With --sca-autofix it shows the fix plan, which needs the VDB: see 'vulnesis fix --help'")
 	cmd.Flags().String("reachability", "both",
 		"Tree-sitter reachability mode for the CVEs this scan produces: \"direct\" (scan only each vulnerable package's installed directory), \"transitive\" (sweep the rest of the project for callers), \"both\" (default), or \"off\" (skip the analysis and the server-side query fetch). Use \"off\" or \"direct\" on large monorepos where the whole-tree sweep is too slow.")
 	_ = cmd.RegisterFlagCompletionFunc("reachability",
@@ -4681,28 +4608,6 @@ func init() {
 // Ensure tui package is imported (used indirectly for color constants via display).
 var _ = tui.ColorAccent
 
-// sortVersionsDesc returns a copy of records sorted newest-first using semver comparison.
-// Records whose version cannot be parsed are placed after all parseable ones.
-func sortVersionsDesc(records []vdb.VersionRecord) []vdb.VersionRecord {
-	out := make([]vdb.VersionRecord, len(records))
-	copy(out, records)
-	sort.SliceStable(out, func(i, j int) bool {
-		vi, errI := update.ParseVersion(strings.TrimPrefix(out[i].Version, "v"))
-		vj, errJ := update.ParseVersion(strings.TrimPrefix(out[j].Version, "v"))
-		if errI != nil && errJ != nil {
-			return out[i].Version > out[j].Version // fallback: lexicographic desc
-		}
-		if errI != nil {
-			return false // unparseable goes last
-		}
-		if errJ != nil {
-			return true
-		}
-		return vi.IsNewerThan(vj)
-	})
-	return out
-}
-
 // requireScanPath fails when the path a scan was given does not exist, before
 // any discovery, network call or write. A scan of nothing is not a clean scan.
 func requireScanPath(p string) error {
@@ -4791,4 +4696,18 @@ func hasRuleModule(modules map[string]string) bool {
 		}
 	}
 	return false
+}
+
+// fixStatusWord is the wording for a fix availability value. "no_fix" only says
+// that no fix is known.
+func fixStatusWord(v string) string {
+	switch strings.ToLower(v) {
+	case "available", "fix_available":
+		return "available"
+	case "no_fix":
+		return "no fix known"
+	case "partial":
+		return "partial"
+	}
+	return v
 }

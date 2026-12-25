@@ -26,6 +26,7 @@ import (
 	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/internal/purl"
 	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
 	"github.com/vulnesis/cli/pkg/cache"
 	"github.com/vulnesis/cli/pkg/tty"
 	"github.com/vulnesis/cli/pkg/vdb"
@@ -128,6 +129,9 @@ Examples:
 		initDisplayContext(cmd, mode)
 
 		if err := validateOutputFlags(); err != nil {
+			return err
+		}
+		if err := validateVDBBaseURL(); err != nil {
 			return err
 		}
 		if err := validateAPIVersion(); err != nil {
@@ -801,6 +805,9 @@ Examples:
 		if err := validateOutputFlags(); err != nil {
 			return err
 		}
+		if err := validateVDBBaseURL(); err != nil {
+			return err
+		}
 		_ = resolveVDBCredentials(false)
 		return nil
 	},
@@ -820,7 +827,7 @@ Examples:
 		}
 
 		// No credentials — use direct HTTP GET (spec is public)
-		baseURL := vdbBaseURL
+		baseURL := brand.Endpoint(vdbBaseURL, "--base-url")
 		if baseURL == "" {
 			baseURL = vdb.BaseURL()
 		}
@@ -967,6 +974,20 @@ func validateAPIVersion() error {
 	}
 }
 
+// validateVDBBaseURL refuses a --base-url that is no address before any request is made with it: the
+// error of a failed request would show it whole, with a login in it.
+func validateVDBBaseURL() error {
+	if strings.TrimSpace(vdbBaseURL) == "" {
+		return nil
+	}
+	b, err := vdb.ValidateBaseURL(vdbBaseURL)
+	if err != nil {
+		return fmt.Errorf("--base-url: %w", err)
+	}
+	vdbBaseURL = b
+	return nil
+}
+
 // normalizeAPIVersion normalizes user input into a clean version path prefix.
 // e.g. "V2" → "/v2", "/v2/" → "/v2", "v2" → "/v2"
 func normalizeAPIVersion(input string) string {
@@ -983,12 +1004,12 @@ func newVDBClient() *vdb.Client {
 	if vdbCreds != nil {
 		client = vdb.NewClientFromCredentials(vdbCreds)
 		if vdbBaseURL != "" {
-			client.BaseURL = vdbBaseURL
+			client.BaseURL = brand.Endpoint(vdbBaseURL, "--base-url")
 		}
 	} else {
 		client = vdb.NewClient(vdbOrgID, vdbSecretKey)
 		if vdbBaseURL != "" {
-			client.BaseURL = vdbBaseURL
+			client.BaseURL = brand.Endpoint(vdbBaseURL, "--base-url")
 		}
 	}
 	if vdbAPIVersion != "" {
@@ -1718,6 +1739,9 @@ Examples:
 		if err := validateOutputFlags(); err != nil {
 			return err
 		}
+		if err := validateVDBBaseURL(); err != nil {
+			return err
+		}
 		_ = resolveVDBCredentials(false)
 		return nil
 	},
@@ -1782,7 +1806,7 @@ Examples:
 				GoVersion:  runtime.Version(),
 				Platform:   runtime.GOOS + "/" + runtime.GOARCH,
 				APIVersion: client.APIVersion,
-				OASSpecURL: client.BaseURL + client.APIVersion + "/spec",
+				OASSpecURL: vdb.MaskLogin(client.BaseURL) + client.APIVersion + "/spec",
 			},
 			API:  apiHealth,
 			Auth: authResult,

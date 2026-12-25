@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"testing"
+
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 func TestParseNetrcMachine(t *testing.T) {
@@ -13,13 +15,13 @@ machine example.com
   login someone
   password nope
 
-machine packages.vulnetix.com
+machine packages.vulnes.is
   login 123e4567-e89b-12d3-a456-426614174000
   password abcdef
 `
-	login, password, ok := parseNetrcMachine(data, PackageFirewallHost)
+	login, password, ok := parseNetrcMachine(data, brand.Host(PackageFirewallHost))
 	if !ok {
-		t.Fatal("expected packages.vulnetix.com entry")
+		t.Fatal("expected packages.vulnes.is entry")
 	}
 	if login != "123e4567-e89b-12d3-a456-426614174000" {
 		t.Fatalf("login = %q", login)
@@ -46,7 +48,7 @@ func TestLoadCredentials_FromNetrc(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		path = filepath.Join(home, "_netrc")
 	}
-	if err := os.WriteFile(path, []byte("machine packages.vulnetix.com login org password key\n"), 0600); err != nil {
+	if err := os.WriteFile(path, []byte("machine packages.vulnes.is login org password key\n"), 0600); err != nil {
 		t.Fatalf("write netrc: %v", err)
 	}
 
@@ -67,7 +69,7 @@ func TestLoadNetrcCredentialsRejectsOpenPermissions(t *testing.T) {
 	t.Setenv("HOME", home)
 
 	path := filepath.Join(home, ".netrc")
-	if err := os.WriteFile(path, []byte("machine packages.vulnetix.com login org password key\n"), 0644); err != nil {
+	if err := os.WriteFile(path, []byte("machine packages.vulnes.is login org password key\n"), 0644); err != nil {
 		t.Fatalf("write netrc: %v", err)
 	}
 

@@ -53,6 +53,24 @@ A statement that names packages reaches those and no others. A package is its ec
 | CycloneDX `affects[].versions` | The versions listed by `version`, except one whose own `status` contradicts the statement. A `range` is not read: the statement is not applied to it, and the output names the vulnerability. |
 | No product at all | Every package with that vulnerability. |
 
+The slashes of a name may be written as `%2F`. A qualifier or subpath in the statement's purl
+(`repository_url`, `epoch`, `arch`, `#cmd/app`) has to be in the finding's purl as well.
+
+Versions are compared the way their ecosystem writes them, so `1.2.3` is `v1.2.3` for a Go module.
+What follows a `+` counts: `2.0.0+cpu` is not `2.0.0+cu118`. In doubt a finding stays open:
+
+- Its version is not one release: `1.x`, `^1.0.0`, `latest`, and `1` or `1.2` for npm and Cargo.
+- The statement has a range, and the package is not from npm, Cargo, Go, NuGet, Hex, Pub, Swift,
+  PyPI, Maven, Composer or RubyGems. A system package, a container image and an action are not. Name
+  the versions one by one, as the scan shows them. They are compared as text.
+- The statement has a range, and the version is a Python post, dev or epoch version, a Maven version
+  with a word or a dash, or a Composer patch release (`1.0.0-p1`). Name those one by one as well.
+- The statement has a range, and the version comes before a release that is outside it. `<2.0.0` does
+  not reach `2.0.0-beta.1`, nor the Go pseudo version of a commit before 2.0.0.
+
+For a container image, keep `repository_url` and name the digest. Without the repository, a statement
+is about every image of that name.
+
 An SBOM entry can affect several packages. When a statement is about some of them, the entry is
 split: the parts share the vulnerability id, and each further part has the entry's `bom-ref` with
 `#vex-2`, `#vex-3` and so on. A finding that cannot be placed, because it or the document's

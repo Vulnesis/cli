@@ -16,6 +16,7 @@ import (
 
 	cyclonedx "github.com/Vulnetix/vdb-cyclonedx"
 	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
 	"github.com/vulnesis/cli/pkg/vdb"
 )
 
@@ -108,6 +109,7 @@ func NewClient(baseURL string, creds *auth.Credentials) *Client {
 	if baseURL == "" {
 		baseURL = vdb.BaseURL() + "/v1"
 	}
+	baseURL = brand.Endpoint(baseURL, "the upload address")
 	return &Client{
 		BaseURL: baseURL,
 		Creds:   creds,
@@ -429,7 +431,7 @@ func (c *Client) addAuth(req *http.Request) {
 	}
 	// GetAuthHeader handles all methods: Token -> Bearer, DirectAPIKey/SigV4 ->
 	// ApiKey <org>:<hmac>. The /uploads/* endpoints (vdb-site) accept ApiKey.
-	if header := auth.GetAuthHeader(c.Creds); header != "" {
+	if header := auth.GetAuthHeader(c.Creds); header != "" && brand.CheckHost(req.URL.Host) == nil {
 		req.Header.Set("Authorization", header)
 	}
 }

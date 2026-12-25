@@ -269,6 +269,10 @@ func call(ctx context.Context, endpoint, method, path, authHeader string, header
 	if endpoint == "" {
 		endpoint = brand.URL(DefaultEndpoint)
 	}
+	endpoint = brand.Endpoint(endpoint, "the sensor endpoint")
+	if err := brand.CheckURL(endpoint); err != nil {
+		return 0, err
+	}
 	var body io.Reader
 	if in != nil {
 		raw, err := json.Marshal(in)

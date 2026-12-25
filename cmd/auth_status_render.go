@@ -7,6 +7,7 @@ import (
 
 	"github.com/vulnesis/cli/internal/display"
 	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 // authStatusView is everything `auth status` prints, gathered before anything
@@ -44,7 +45,7 @@ func renderAuthStatus(t *display.Terminal, v authStatusView) string {
 	} else {
 		b.WriteString(display.Headline(t, display.WarningMark(t), "Community, not signed in", "VDB lookups only") + "\n")
 	}
-	b.WriteString(display.Field(t, "API", display.Link(t, v.apiBase)+" "+display.Muted(t, "("+v.apiSource+")"), keys) + "\n\n")
+	b.WriteString(display.Field(t, "API", display.Link(t, vdb.MaskLogin(v.apiBase))+" "+display.Muted(t, "("+v.apiSource+")"), keys) + "\n\n")
 
 	set := 0
 	for _, s := range v.sources {

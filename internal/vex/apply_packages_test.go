@@ -191,3 +191,26 @@ func TestCycloneDXVersionsLimitAStatement(t *testing.T) {
 		}
 	}
 }
+
+// A statement that names a package of the document and does not apply says why.
+func TestWhyAStatementDidNotApply(t *testing.T) {
+	for name, c := range map[string]struct {
+		product         Product
+		details, ranges int
+	}{
+		"a detail":                {Product{Purl: "pkg:deb/debian/curl@8.0-1?arch=amd64"}, 1, 0},
+		"a detail, subcomponent":  {Product{Purl: "pkg:oci/app", Subcomponents: []string{"pkg:deb/debian/curl@8.0-1?arch=amd64"}}, 1, 0},
+		"a range":                 {Product{Purl: "pkg:deb/debian/curl", Versions: []string{"<9"}}, 0, 1},
+		"another version":         {Product{Purl: "pkg:deb/debian/curl@7.0-1"}, 0, 0},
+		"another package":         {Product{Purl: "pkg:deb/debian/wget@8.0-1?arch=amd64"}, 0, 0},
+		"a range that is outside": {Product{Purl: "pkg:npm/a", Versions: []string{"<1"}}, 0, 0},
+	} {
+		bom := &cdx.BOM{Vulnerabilities: []cdx.Vulnerability{{ID: "CVE-2024-1", Affects: []cdx.Affect{
+			{Ref: "pkg:deb/debian/curl@8.0-1"}, {Ref: "pkg:npm/a@1.0.0"},
+		}}}}
+		res := Apply(bom, NewSet([]*Document{about(StatusNotAffected, c.product)}))
+		if res.Suppressed != 0 || res.Unmatched != 1 || res.UnmatchedDetails != c.details || res.UnmatchedRanges != c.ranges {
+			t.Errorf("%s: suppressed %d unmatched %d details %d ranges %d", name, res.Suppressed, res.Unmatched, res.UnmatchedDetails, res.UnmatchedRanges)
+		}
+	}
+}

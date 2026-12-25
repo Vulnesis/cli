@@ -53,7 +53,9 @@ func TestEveryScanFlagDecidesWhetherExplainReplaysIt(t *testing.T) {
 	var unplaced []string
 	for _, c := range []*cobra.Command{scanCmd, scaCmd, sastCmd, secretsCmd, iacCmd, containersCmd} {
 		visit := func(fl *pflag.Flag) {
-			if seen[fl.Name] {
+			// cobra adds --help to a command when it first runs, so whether it is here depends on
+			// which tests ran before.
+			if seen[fl.Name] || fl.Name == "help" {
 				return
 			}
 			seen[fl.Name] = true

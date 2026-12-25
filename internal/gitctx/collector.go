@@ -14,6 +14,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/vulnesis/cli/internal/gitopen"
+	"github.com/vulnesis/cli/internal/hostexec"
 )
 
 // GitContext holds repository metadata collected via go-git.
@@ -188,7 +189,7 @@ func gitStatusDirty(root string) (dirty, ok bool) {
 	}
 	cctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(cctx, "git", "-C", root, "status", "--porcelain", "--untracked-files=normal").Output()
+	out, err := hostexec.Git(cctx, root, "status", "--porcelain", "--untracked-files=normal").Output()
 	if err != nil {
 		return false, false
 	}

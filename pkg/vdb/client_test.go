@@ -7,12 +7,14 @@ import (
 	"testing"
 
 	"github.com/vulnesis/cli/pkg/auth"
+
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
 func TestNewClient(t *testing.T) {
 	c := NewClient("test-org", "test-secret")
-	if c.BaseURL != DefaultBaseURL {
-		t.Errorf("expected %q, got %q", DefaultBaseURL, c.BaseURL)
+	if c.BaseURL != brand.URL(DefaultBaseURL) {
+		t.Errorf("expected %q, got %q", brand.URL(DefaultBaseURL), c.BaseURL)
 	}
 	if c.APIVersion != DefaultAPIVersion {
 		t.Errorf("expected %q, got %q", DefaultAPIVersion, c.APIVersion)

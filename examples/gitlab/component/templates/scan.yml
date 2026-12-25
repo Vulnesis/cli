@@ -9,7 +9,7 @@ spec:
         Fail the job when a finding meets or exceeds this severity
         (low, medium, high, critical). Empty disables the gate.
     version:
-      default: v3.59.4
+      default: v0.7.0
       description: Vulnesis CLI release to install. Pin an exact tag.
     path:
       default: .
@@ -27,7 +27,7 @@ vulnetix-scan:
     VULNESIS_SEVERITY: $[[ inputs.severity ]]
   before_script:
     - apk add --no-cache bash ca-certificates curl tar || true
-    - curl -fsSL https://cli.vulnetix.com/install.sh | sh -s -- --install-dir /usr/local/bin --version "$VULNESIS_VERSION"
+    - curl -fsSL https://cli.vulnes.is/install.sh | sh -s -- --install-dir /usr/local/bin --version "$VULNESIS_VERSION"
     - vulnesis auth verify
   script:
     # ${VAR:+--flag "$VAR"} expands to nothing when the input is empty, so the

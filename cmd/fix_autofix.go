@@ -39,7 +39,7 @@ func printAutofixProposal(w io.Writer, plans []autofix.FixCandidate, counts auto
 		fmt.Fprintln(w, "  No autofix candidates found.")
 		return
 	}
-	for _, p := range plans {
+	for _, p := range printablePlans(plans) {
 		status := "will fix"
 		if p.Skipped {
 			status = "manual"
@@ -85,7 +85,7 @@ func printAutofixReport(w io.Writer, plans []autofix.FixCandidate, counts autofi
 		fmt.Fprintf(w, "  Resolved findings confirmed: %d\n", len(resolved))
 	}
 	applied := false
-	for _, p := range plans {
+	for i, p := range printablePlans(plans) {
 		if p.Skipped {
 			fmt.Fprintf(w, "  Not fixed: %s %s (%s)\n", p.PackageName, p.CurrentVer, p.SkipReason)
 			if p.Command != "" {
@@ -119,8 +119,8 @@ func printAutofixReport(w io.Writer, plans []autofix.FixCandidate, counts autofi
 		status, target, command := "Applied, not confirmed", p.TargetVer, "used"
 		if err != nil {
 			status, command = "Not finished", "planned"
-		} else if installed := confirmedVersions(p, resolved); len(installed) > 0 {
-			status, target = "Fixed", strings.Join(installed, ", ")
+		} else if installed := confirmedVersions(plans[i], resolved); len(installed) > 0 {
+			status, target = "Fixed", autofix.Printable(strings.Join(installed, ", "))
 		} else if p.NotEdited {
 			status = "Command ran, not confirmed"
 		}
@@ -149,6 +149,18 @@ func printAutofixReport(w io.Writer, plans []autofix.FixCandidate, counts autofi
 	fmt.Fprintf(w, "  %s Commit manifest and lockfile changes together.\n", display.Bold(t, "IMPORTANT:"))
 	fmt.Fprintln(w, "  Include the edited manifest and regenerated lockfile in the same commit.")
 	fmt.Fprintln(w, display.Divider(t))
+}
+
+// printablePlans is a copy for the terminal: names and files come from the project, and one
+// with a line break could write a command line of its own.
+func printablePlans(plans []autofix.FixCandidate) []autofix.FixCandidate {
+	out := append([]autofix.FixCandidate(nil), plans...)
+	for i := range out {
+		for _, field := range []*string{&out[i].PackageName, &out[i].CurrentVer, &out[i].TargetVer, &out[i].SourceFile, &out[i].Reason, &out[i].SkipReason, &out[i].Command, &out[i].LatestAvailable} {
+			*field = autofix.Printable(*field)
+		}
+	}
+	return out
 }
 
 // confirmedVersions lists the versions read after the upgrade, when every advisory of the

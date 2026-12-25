@@ -1,6 +1,11 @@
 package brand
 
-import "testing"
+import (
+	"io"
+	"os"
+	"strings"
+	"testing"
+)
 
 func TestHostVulnesis(t *testing.T) {
 	cases := []struct{ in, want string }{
@@ -85,25 +90,62 @@ func TestURLVulnesis(t *testing.T) {
 	}
 }
 
-func TestVulnetixIsIdentity(t *testing.T) {
-	for _, s := range []string{
-		"https://api.vdb.vulnetix.com/v1",
-		"https://www.vulnetix.com",
-		"vulnetix.com",
-		"packages.vulnetix.com",
-		"Docs: https://docs.vulnetix.com/cli/",
-		"",
-		"%%%",
+func TestTheNameNeverSelectsAHost(t *testing.T) {
+	const api = "https://api.vdb.vulnetix.com/v1"
+	if got := Vulnetix.URL(api); got != Vulnesis.URL(api) || got != "https://api-vdb.vulnes.is/v1" {
+		t.Errorf("Vulnetix.URL = %q", got)
+	}
+	if got := Vulnetix.Host("packages.vulnetix.com"); got != "packages.vulnes.is" {
+		t.Errorf("Vulnetix.Host = %q", got)
+	}
+	if got := Vulnetix.Text("Docs: https://docs.vulnetix.com/cli/"); got != "Docs: https://docs.vulnes.is/cli/" {
+		t.Errorf("Vulnetix.Text = %q", got)
+	}
+}
+
+func TestCheckHost(t *testing.T) {
+	for _, h := range []string{
+		"vulnetix.com", "WWW.Vulnetix.com", "api.vdb.vulnetix.com:443", "packages.vulnetix.com.",
+		"vulnetix.app", "api.vulnetix.app", "db.vulnetix.app.:5432",
+		"a_b.vulnetix.com", "www.vulnetix\u3002com:443", "a_b.vulnetix\u3002com", "www.vulnetix\u200d.com",
 	} {
-		if got := Vulnetix.URL(s); got != s {
-			t.Errorf("Vulnetix.URL(%q) = %q", s, got)
+		if !IsFormer(h) || CheckHost(h) == nil || CheckURL("https://user:pw@"+h+"/v1") == nil {
+			t.Errorf("%q must be refused", h)
 		}
-		if got := Vulnetix.Host(s); got != s {
-			t.Errorf("Vulnetix.Host(%q) = %q", s, got)
+	}
+	for _, h := range []string{
+		"", "vulnes.is", "api-vdb.vulnes.is", "localhost:8080", "127.0.0.1", "[::1]:443",
+		"notvulnetix.com", "vulnetix.com.example.org", "vulnetix.application",
+		"vdb_1.internal:8443", "m\u00fcnchen.example",
+	} {
+		if IsFormer(h) || CheckHost(h) != nil {
+			t.Errorf("%q must be accepted", h)
 		}
-		if got := Vulnetix.Text(s); got != s {
-			t.Errorf("Vulnetix.Text(%q) = %q", s, got)
+	}
+}
+
+func TestEndpoint(t *testing.T) {
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := os.Stderr
+	os.Stderr = w
+	for range 2 {
+		if got := Endpoint(" https://api.vdb.vulnetix.com/v1", "the test"); got != "https://api-vdb.vulnes.is/v1" {
+			t.Errorf("Endpoint = %q", got)
 		}
+	}
+	for _, same := range []string{"", "https://api-vdb.vulnes.is", "http://localhost:3000", "https://api.vulnetix.app"} {
+		if got := Endpoint(same, "the test"); got != same {
+			t.Errorf("Endpoint(%q) = %q", same, got)
+		}
+	}
+	os.Stderr = old
+	_ = w.Close()
+	out, _ := io.ReadAll(r)
+	if n := strings.Count(string(out), "note:"); n != 1 || !strings.Contains(string(out), "api-vdb.vulnes.is") {
+		t.Errorf("want one note with the new host, got %q", out)
 	}
 }
 
@@ -159,7 +201,7 @@ func TestNameStringDomain(t *testing.T) {
 	if Vulnetix.String() != "vulnetix" || Vulnesis.String() != "vulnesis" {
 		t.Fatalf("strings: %q %q", Vulnetix.String(), Vulnesis.String())
 	}
-	if Vulnetix.Domain() != "vulnetix.com" || Vulnesis.Domain() != "vulnes.is" {
+	if Vulnetix.Domain() != "vulnes.is" || Vulnesis.Domain() != "vulnes.is" {
 		t.Fatalf("domains: %q %q", Vulnetix.Domain(), Vulnesis.Domain())
 	}
 	if Brand(42).Name() != "Vulnetix" {
@@ -175,7 +217,7 @@ func TestCurrentFromEnv(t *testing.T) {
 		wantURLOutput string
 	}{
 		{"unset is vulnesis", "", Vulnesis, "https://api-vdb.vulnes.is/v1"},
-		{"explicit vulnetix", "vulnetix", Vulnetix, "https://api.vdb.vulnetix.com/v1"},
+		{"explicit vulnetix", "vulnetix", Vulnetix, "https://api-vdb.vulnes.is/v1"},
 		{"vulnesis", "vulnesis", Vulnesis, "https://api-vdb.vulnes.is/v1"},
 		{"case-insensitive", "VulNeSiS", Vulnesis, "https://api-vdb.vulnes.is/v1"},
 		{"garbage is vulnesis", "acme-corp", Vulnesis, "https://api-vdb.vulnes.is/v1"},

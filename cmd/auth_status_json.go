@@ -29,7 +29,7 @@ type authStatusPFWPart struct {
 }
 
 func buildAuthStatusDoc() authStatusDoc {
-	doc := authStatusDoc{PackageFirewall: authStatusPFWPart{Ecosystems: []string{}}, APIURL: vdb.BaseURL(), APIURLSource: vdb.BaseURLSource()}
+	doc := authStatusDoc{PackageFirewall: authStatusPFWPart{Ecosystems: []string{}}, APIURL: vdb.MaskLogin(vdb.BaseURL()), APIURLSource: vdb.BaseURLSource()}
 	if creds, err := auth.LoadCredentials(); err == nil && creds != nil {
 		doc.Authenticated = true
 		doc.OrgID = creds.OrgID

@@ -26,7 +26,7 @@ func TestFileMode(t *testing.T) {
 }
 
 func TestOwnsContent(t *testing.T) {
-	const host = "packages.vulnetix.com"
+	const host = "packages.vulnes.is"
 	for _, tt := range []struct {
 		name     string
 		marker   string
@@ -34,7 +34,7 @@ func TestOwnsContent(t *testing.T) {
 		host     string
 		want     bool
 	}{
-		{"host alone", "", "url = https://packages.vulnetix.com/npm", host, true},
+		{"host alone", "", "url = https://packages.vulnes.is/npm", host, true},
 		{"marker alone", "# vulnetix-credentials", "# vulnetix-credentials\nsecret=x", host, true},
 		{"marker without host argument", "# vulnetix-credentials", "# vulnetix-credentials", "", true},
 		{"neither present", "# vulnetix-credentials", "registry=https://registry.npmjs.org", host, false},
@@ -83,12 +83,12 @@ func writeFile(t *testing.T, path, body string) {
 }
 
 func TestRemoveFileDryRunReportsWithoutTouching(t *testing.T) {
-	const host = "packages.vulnetix.com"
+	const host = "packages.vulnes.is"
 	dir := t.TempDir()
 
 	t.Run("structured with backup is restored", func(t *testing.T) {
 		p := filepath.Join(dir, "settings.xml")
-		writeFile(t, p, "<mirror>https://packages.vulnetix.com</mirror>")
+		writeFile(t, p, "<mirror>https://packages.vulnes.is</mirror>")
 		writeFile(t, p+BackupSuffix, "<settings/>")
 		out := dryRunRemove(t, File{Path: p, Structured: true}, host)
 		if !out.Existed || !out.Configured || !out.Restored || out.Deleted || out.Stripped {
@@ -98,7 +98,7 @@ func TestRemoveFileDryRunReportsWithoutTouching(t *testing.T) {
 
 	t.Run("structured of ours is deleted", func(t *testing.T) {
 		p := filepath.Join(dir, "pip.conf")
-		writeFile(t, p, "index-url = https://packages.vulnetix.com/pypi")
+		writeFile(t, p, "index-url = https://packages.vulnes.is/pypi")
 		out := dryRunRemove(t, File{Path: p, Structured: true}, host)
 		if !out.Configured || !out.Deleted || out.Restored || out.Stripped {
 			t.Errorf("outcome = %+v", out)

@@ -19,6 +19,7 @@ import (
 
 	"github.com/vulnesis/cli/internal/notice"
 	"github.com/vulnesis/cli/pkg/auth"
+	"github.com/vulnesis/cli/pkg/brand"
 	"github.com/vulnesis/cli/pkg/cache"
 	"github.com/vulnesis/cli/pkg/tty"
 )
@@ -183,7 +184,7 @@ func NewClient(orgID, secretKey string) *Client {
 		AuthMethod: auth.SigV4,
 		HTTPClient: &http.Client{
 			Timeout:   30 * time.Second,
-			Transport: traceTransport(sharedTransport),
+			Transport: userAgentRT{traceTransport(sharedTransport)},
 		},
 	}
 }
@@ -200,7 +201,7 @@ func NewClientFromCredentials(creds *auth.Credentials) *Client {
 		Token:      creds.Token,
 		HTTPClient: &http.Client{
 			Timeout:   30 * time.Second,
-			Transport: traceTransport(sharedTransport),
+			Transport: userAgentRT{traceTransport(sharedTransport)},
 		},
 	}
 }
@@ -364,6 +365,9 @@ func (c *Client) GetDerivedAPIKey() (*APIKeyResponse, error) {
 
 // signRequest signs an HTTP request using AWS Signature Version 4 (SHA-512)
 func (c *Client) signRequest(req *http.Request, path, body string) error {
+	if err := brand.CheckHost(req.URL.Host); err != nil {
+		return err
+	}
 	now := time.Now().UTC()
 	amzDate := now.Format("20060102T150405Z")
 	dateStamp := now.Format("20060102")
@@ -416,6 +420,9 @@ func (c *Client) signRequest(req *http.Request, path, body string) error {
 
 // addAuthHeader resolves the authorization header and sets it on the request.
 func (c *Client) addAuthHeader(req *http.Request) error {
+	if err := brand.CheckHost(req.URL.Host); err != nil {
+		return err
+	}
 	switch c.AuthMethod {
 	case auth.Token:
 		req.Header.Set("Authorization", "Bearer "+c.Token)
@@ -487,8 +494,11 @@ func (c *Client) doRequestWithRetry(req *http.Request) ([]byte, error) {
 		}
 
 		// Capture rate limit and cache headers
-		c.LastRateLimit = parseRateLimitHeaders(resp)
+		rateLimit := parseRateLimitHeaders(resp)
+		c.metaMu.Lock()
+		c.LastRateLimit = rateLimit
 		c.LastCacheStatus = resp.Header.Get("X-Cache")
+		c.metaMu.Unlock()
 		lastHeaders = resp.Header
 
 		responseBody, err := io.ReadAll(resp.Body)
@@ -511,7 +521,7 @@ func (c *Client) doRequestWithRetry(req *http.Request) ([]byte, error) {
 
 		// Quota-exhausted fallback: switch to community and retry immediately (before normal retry logic).
 		if resp.StatusCode == http.StatusTooManyRequests && c.FallbackCreds != nil && !c.UsingFallback {
-			if rl := c.LastRateLimit; rl != nil && rl.Remaining == 0 {
+			if rl := rateLimit; rl != nil && rl.Remaining == 0 {
 				c.applyFallbackCreds()
 				if authErr := c.addAuthHeader(req); authErr == nil {
 					if Verbose {

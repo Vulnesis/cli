@@ -180,22 +180,31 @@ The CLI reads only `~/.vulnesis` and a project's `.vulnesis`. The `.vulnetix` di
 | `~/.vulnesis/config.json` | Global config. `migrations` records the one-time move of `~/.vulnetix` and `.vulnetix` to their Vulnesis names ([docs/state-directories.md](./docs/state-directories.md)) |
 | `VULNESIS_ORG_ID`, `VULNESIS_API_KEY`, `VULNESIS_API_TOKEN` | Credentials from the environment, read before any file |
 | `VULNESIS_NO_ANALYTICS`, `DO_NOT_TRACK` | Turn off anonymous usage analytics |
+| `VULNESIS_NO_SETTINGS_WARNING` | Turn off the daily warning about settings that still name an earlier address |
 | `VULNESIS_BRAND` | Which hosts the CLI talks to and links: `vulnesis` (default) or the retired `vulnetix`. See [Brand selection](#brand-selection) |
 | `VULNESIS_API_URL` | VDB API base for every request, e.g. a self-hosted deployment. See [API host](#api-host) |
 
 The CLI reads only `VULNESIS_*` variables. The `VULNETIX_*` names from before v0.2.0 are ignored
 without a message: a job that still sets them runs in community mode and saves nothing. Run
-`vulnesis auth verify` to check that the new names work.
+`vulnesis auth verify` to check that the new names work. The exceptions:
+
+- `VULNETIX_NO_ANALYTICS` still turns analytics off.
+- Old names are reported when the new one is not set. `VULNETIX_API_URL` and `VULNETIX_WEB_URL` give a
+  warning, because requests go to the built-in address (`--api-url`, `--base-url` or `api_url` in the config also count
+  as set), and `VULNETIX_REQUIRE_PROVENANCE=1` stops the installer. `VULNETIX_NO_TOKEN_CACHE` and
+  `VULNETIX_CREDENTIALS_DIR` give a warning. The Lambda extension logs `VULNETIX_SENSOR_MODE`, and with
+  `VULNETIX_ENDPOINT` it loads its rules and reports nothing.
 
 ### Brand selection
 
-The CLI talks to Vulnesis (`vulnes.is`). `VULNESIS_BRAND=vulnetix` (case-insensitive) points every
-default endpoint and printed link at the retired `vulnetix.com` hosts, which only redirect. Unset,
-empty or any other value is Vulnesis.
+The CLI talks to Vulnesis (`vulnes.is`), and every default endpoint and printed link is a
+`vulnes.is` host. `VULNESIS_BRAND` selects a display name only and never changes a host.
 
-The Package Firewall netrc machine follows the brand (`packages.vulnes.is`). Explicit overrides
+The Package Firewall netrc machine is `packages.vulnes.is`. Explicit overrides
 (`--base-url`, `--proxy-url`, `--gateway-url`, `--server`, `VULNESIS_API_URL`, `VULNESIS_WEB_URL`,
-`VULNESIS_SIEM_URL`, `VULNESIS_ENDPOINT`) still win over the brand's default. Identifiers are not
+`VULNESIS_SIEM_URL`, `VULNESIS_ENDPOINT`) win over the defaults. In one of them,
+an earlier `vulnetix.com` address is replaced by its `vulnes.is` address, with a note to update it.
+An earlier `vulnetix.app` address is refused. Identifiers are not
 rebranded: config `apiVersion: vulnetix.com/v1`, TEI identifiers, schema `$id`s, SPDX namespaces,
 SARIF tool names stay as they are. The command is `vulnesis`.
 

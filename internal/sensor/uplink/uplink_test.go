@@ -217,3 +217,29 @@ func TestPostInventoryReportSendsSeqAndArch(t *testing.T) {
 		t.Fatalf("sent = %s", body)
 	}
 }
+
+// A saved or typed address on a former domain is mapped to vulnes.is, or refused
+// before the credential is read.
+func TestAFormerAddressGetsNoCredential(t *testing.T) {
+	var hosts []string
+	hc := &http.Client{Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
+		hosts = append(hosts, r.URL.Host)
+		return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader("{}")), Request: r}, nil
+	})}
+	header := func() string { return "Sensor device:secret" }
+
+	c := &Client{Endpoint: "https://www.vulnetix.com/api/site", Authorization: header, HTTP: hc}
+	_ = c.Goodbye(context.Background(), "k", "stop", "")
+	if len(hosts) != 1 || hosts[0] != "www.vulnes.is" {
+		t.Errorf("hosts = %v, want www.vulnes.is", hosts)
+	}
+	hosts = nil
+	c = &Client{Endpoint: "https://api.vulnetix.app", Authorization: header, HTTP: hc}
+	if err := c.Goodbye(context.Background(), "k", "stop", ""); err == nil || len(hosts) != 0 {
+		t.Errorf("an earlier address was called: hosts %v, err %v", hosts, err)
+	}
+}
+
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }

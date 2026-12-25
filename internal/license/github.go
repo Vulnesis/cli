@@ -2,18 +2,20 @@ package license
 
 import (
 	"bytes"
+	"context"
 	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
-	"os/exec"
 	"regexp"
 	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
+
+	"github.com/vulnesis/cli/internal/hostexec"
 )
 
 // ghCLIAvailable caches whether the `gh` CLI is installed and authenticated.
@@ -31,7 +33,7 @@ func isGHCLIAvailable() bool {
 		// PAT as it does when gh is unavailable. A gh older than `auth token`
 		// (2.17) is asked `auth status` as before.
 		run := func(args ...string) bool {
-			cmd := exec.Command("gh", args...)
+			cmd := hostexec.Command(context.Background(), "gh", args...)
 			cmd.Stdout = io.Discard
 			cmd.Stderr = io.Discard
 			return cmd.Run() == nil
@@ -400,7 +402,7 @@ func ghAPICall(args ...string) ([]byte, error) {
 	if !isGHCLIAvailable() {
 		return nil, errNoGitHub
 	}
-	cmd := exec.Command("gh", append([]string{"api"}, args...)...)
+	cmd := hostexec.Command(context.Background(), "gh", append([]string{"api"}, args...)...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()

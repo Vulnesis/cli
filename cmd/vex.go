@@ -7,7 +7,6 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -231,11 +230,24 @@ func filterVEXSuppressed(vulns []scan.EnrichedVuln, pass *VEXPassResult) []scan.
 			}
 		}
 	}
+	// A finding does not say which build or repository its package is from. Where the
+	// document has the package closed and open, it may be either.
+	for _, o := range pass.Result.Open {
+		id := strings.ToUpper(o.VulnID)
+		for _, p := range o.Packages {
+			for _, identity := range []string{purlIdentity(p.Purl, p.Version), withoutDistribution(p.Purl, p.Version)} {
+				if identity != "" && byPackage[id+"\x00"+identity] {
+					delete(byPackage, id+"\x00"+identity)
+					unclear[id] = true
+				}
+			}
+		}
+	}
 	out := make([]scan.EnrichedVuln, 0, len(vulns))
 	unplaced := map[string]bool{}
 	for _, v := range vulns {
 		id := strings.ToUpper(v.CveID)
-		identity := purlIdentity(cdx.LocalPurl(v.PackageName, v.PackageVer, v.Ecosystem), v.PackageVer)
+		identity := purlIdentity(cdx.BuildLocalPurl(v.PackageName, v.PackageVer, v.Ecosystem), v.PackageVer)
 		if v.PackageName == "" {
 			identity = ""
 		}
@@ -261,61 +273,31 @@ func hasVulnID(byPackage map[string]bool, id string) bool {
 	return false
 }
 
-// purlTypeOf maps the names this CLI has for an ecosystem to the purl type that
-// other tools write, where the two differ.
-var purlTypeOf = map[string]string{
-	"github-actions": "github",
-	"arch":           "alpm",
-	"cabal":          "hackage",
-	"stack":          "hackage",
-}
-
-var pypiSeparators = regexp.MustCompile(`[-_.]+`)
-
-// purlIdentity is the type, whole name and version of the package a purl names,
-// spelled one way, or "" for a purl that names none. version stands in for a purl
-// without one.
+// purlIdentity is the package a purl names, spelled one way, or "" for a purl that
+// names none. version stands in for a purl without one.
 func purlIdentity(raw, version string) string {
-	p, err := purl.Parse(raw)
-	if err != nil || p.Name == "" {
+	id, ok := purl.IdentityOf(raw)
+	if !ok {
 		return ""
 	}
-	kind := firstNonEmpty(purlTypeOf[p.Type], p.Type)
-	name := p.Name
-	if p.Namespace != "" {
-		name = p.Namespace + "/" + p.Name
-	}
-	version = firstNonEmpty(p.Version, version)
-	switch kind {
-	case "npm":
-		// Case counts in npm. An older CLI wrote the scope without its "@".
-		if strings.Contains(name, "/") && !strings.HasPrefix(name, "@") {
-			name = "@" + name
+	if id.Version == "" {
+		id.Version = version
+		if id.Type == "golang" {
+			id.Version = strings.TrimPrefix(version, "v")
 		}
-	case "maven":
-		name = strings.ReplaceAll(name, ":", "/")
-	case "pypi":
-		name = pypiSeparators.ReplaceAllString(strings.ToLower(name), "-")
-	case "golang":
-		name, version = strings.ToLower(name), strings.TrimPrefix(version, "v")
-	default:
-		name = strings.ToLower(name)
 	}
-	return kind + "\x00" + name + "\x00" + version
+	return id.Type + "\x00" + id.Name + "\x00" + id.Version
 }
 
 // withoutDistribution is the identity of a system package without the distribution
 // that its purl names, or "" for any other purl.
 func withoutDistribution(raw, version string) string {
-	p, err := purl.Parse(raw)
-	if err != nil || p.Namespace == "" {
+	id, ok := purl.IdentityOf(raw)
+	_, name, named := strings.Cut(id.Name, "/")
+	if !ok || !named || !id.SystemPackage() {
 		return ""
 	}
-	switch p.Type {
-	case "deb", "rpm", "apk", "alpm":
-		return purlIdentity(cdx.LocalPurl(p.Name, firstNonEmpty(p.Version, version), p.Type), version)
-	}
-	return ""
+	return id.Type + "\x00" + name + "\x00" + firstNonEmpty(id.Version, version)
 }
 
 // vexSuppressedCount is how many findings VEX closed, or 0 when none ran.
@@ -365,10 +347,28 @@ func reportVEXPass(pass *VEXPassResult) {
 		fmt.Fprintf(os.Stderr,
 			"  note: %d statement(s) matched no finding — check they describe this product\n", r.Unmatched)
 	}
-	if r.UnmatchedImages > 0 {
-		fmt.Fprintf(os.Stderr,
-			"  note: %d of them name only a container image; a statement must name the package as a subcomponent of the image\n", r.UnmatchedImages)
+	for _, reason := range unmatchedReasons(r) {
+		fmt.Fprintf(os.Stderr, "  note: %s\n", reason)
 	}
+}
+
+// unmatchedReasons says, once for each reason, why statements that look as if they
+// were about this document did not apply, and how to write them.
+func unmatchedReasons(r *vex.Result) []string {
+	var out []string
+	for _, reason := range []struct {
+		n    int
+		text string
+	}{
+		{r.UnmatchedDetails, "name a package found here with a detail its purl does not have, such as ?arch= or ?distro=; write the purl as the scan shows it, and leave out ?arch= or ?distro= only if the statement holds for all of them"},
+		{r.UnmatchedRanges, "give a version range that is not compared for this kind of package or version; name the versions one by one"},
+		{r.UnmatchedImages, "name only a container image; a statement must name the package as a subcomponent of the image"},
+	} {
+		if reason.n > 0 {
+			out = append(out, fmt.Sprintf("%d of them %s", reason.n, reason.text))
+		}
+	}
+	return out
 }
 
 // vexIngestFormat names a document's format in the /v2/cli.vex-ingest
@@ -562,6 +562,9 @@ func renderVEXApply(pass *VEXPassResult, outPath string) {
 		fmt.Printf("%s %s\n", display.WarningMark(term), display.Muted(term, fmt.Sprintf(
 			"%d statement(s) matched no finding in this document — check they describe the same product",
 			r.Unmatched)))
+	}
+	for _, reason := range unmatchedReasons(r) {
+		fmt.Printf("  %s\n", display.Muted(term, reason))
 	}
 	renderVEXProblems(term, pass)
 

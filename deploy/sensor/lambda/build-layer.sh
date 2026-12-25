@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build the Lambda layer zip for one architecture, from the repository root:
 #
-#   deploy/sensor/lambda/build-layer.sh arm64 v3.130.0 dist/
+#   deploy/sensor/lambda/build-layer.sh arm64 v0.7.0 dist/
 #
 # Layout inside the layer (mounted at /opt):
 #   extensions/vulnesis-sensor   the launcher Lambda starts as an extension

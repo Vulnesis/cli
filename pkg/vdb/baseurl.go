@@ -41,7 +41,7 @@ var (
 func SetBaseURLOverride(raw string) {
 	overrideMu.Lock()
 	defer overrideMu.Unlock()
-	overrideURL = NormalizeBaseURL(raw)
+	overrideURL = NormalizeBaseURL(brand.Endpoint(raw, "--api-url"))
 }
 
 // BaseURL is the API base new clients use, without a version segment.
@@ -85,12 +85,34 @@ func NormalizeBaseURL(raw string) string {
 	return strings.TrimRight(base, "/")
 }
 
+// MaskLogin replaces the user part of an address, also of one that is written wrongly, so that
+// it can be shown.
+func MaskLogin(raw string) string {
+	at := strings.LastIndex(raw, "@")
+	if at < 0 {
+		return raw
+	}
+	start := 0
+	if i := strings.Index(raw[:at], "://"); i >= 0 {
+		start = i + len("://")
+	}
+	return raw[:start] + "***" + raw[at:]
+}
+
 // ValidateBaseURL checks raw is an absolute http(s) URL and returns it
-// normalised.
+// normalised. An earlier Vulnesis address becomes the present one.
 func ValidateBaseURL(raw string) (string, error) {
+	return validateBaseURL(raw, "the API URL")
+}
+
+func validateBaseURL(raw, from string) (string, error) {
+	raw = brand.Endpoint(raw, from)
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return "", fmt.Errorf("API URL must be an absolute http(s) URL, got: %q", raw)
+		return "", fmt.Errorf("API URL must be an absolute http(s) URL, got: %q", MaskLogin(raw))
+	}
+	if err := brand.CheckHost(u.Host); err != nil {
+		return "", err
 	}
 	return NormalizeBaseURL(raw), nil
 }
@@ -102,7 +124,7 @@ func validBaseURL(raw, from string) string {
 	if strings.TrimSpace(raw) == "" {
 		return ""
 	}
-	u, err := ValidateBaseURL(raw)
+	u, err := validateBaseURL(raw, from)
 	if err != nil {
 		if _, seen := warnOnce.LoadOrStore(from+"\x00"+raw, true); !seen {
 			notice.Warnf(os.Stderr, "ignoring %s: %v", from, err)

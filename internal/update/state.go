@@ -25,12 +25,15 @@ func stateDir() (string, error) {
 
 // ShouldCheckForUpdate returns true if the last update check was more than
 // 24 hours ago (or if the state file doesn't exist).
-func ShouldCheckForUpdate() bool {
+func ShouldCheckForUpdate() bool { return Due("last-update-check") }
+
+// Due reports whether the named time was recorded more than 24 hours ago, or never.
+func Due(name string) bool {
 	dir, err := stateDir()
 	if err != nil {
 		return true
 	}
-	data, err := os.ReadFile(filepath.Join(dir, "last-update-check"))
+	data, err := os.ReadFile(filepath.Join(dir, name))
 	if err != nil {
 		return true
 	}
@@ -42,11 +45,14 @@ func ShouldCheckForUpdate() bool {
 }
 
 // RecordUpdateCheck writes the current timestamp to the state file.
-func RecordUpdateCheck() {
+func RecordUpdateCheck() { Record("last-update-check") }
+
+// Record writes the current time under name, for Due.
+func Record(name string) {
 	dir, err := stateDir()
 	if err != nil {
 		return
 	}
 	ts := strconv.FormatInt(time.Now().Unix(), 10)
-	_ = os.WriteFile(filepath.Join(dir, "last-update-check"), []byte(ts), 0600)
+	_ = os.WriteFile(filepath.Join(dir, name), []byte(ts), 0600)
 }

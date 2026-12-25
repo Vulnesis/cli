@@ -14,7 +14,6 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -23,6 +22,7 @@ import (
 
 	"github.com/glaslos/ssdeep"
 	"github.com/glaslos/tlsh"
+	"github.com/vulnesis/cli/internal/hostexec"
 )
 
 // ── Binary scan types ───────────────────────────────────────────────────
@@ -912,7 +912,11 @@ func hasStackCanary(ef *elf.File) bool {
 func detectCapabilities(path string) []string {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, "getcap", path).CombinedOutput()
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return nil
+	}
+	out, err := hostexec.Command(ctx, "getcap", abs).CombinedOutput()
 	if err != nil {
 		return nil
 	}

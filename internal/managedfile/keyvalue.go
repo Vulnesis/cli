@@ -1,9 +1,11 @@
 package managedfile
 
 import (
+	"context"
 	"os"
-	"os/exec"
 	"strings"
+
+	"github.com/vulnesis/cli/internal/hostexec"
 )
 
 // UpsertEnvValues drops every assignment of keys from existing and appends body,
@@ -62,7 +64,7 @@ func IsEnvLine(line, key string) bool {
 // GitRoot returns the top level of the repository containing the working
 // directory, or an error when there is none.
 func GitRoot() (string, error) {
-	out, err := exec.Command("git", "rev-parse", "--show-toplevel").Output()
+	out, err := hostexec.Git(context.Background(), "", "rev-parse", "--show-toplevel").Output()
 	if err != nil {
 		return "", err
 	}
@@ -72,7 +74,7 @@ func GitRoot() (string, error) {
 // GitIgnored reports whether path is excluded by the repository's ignore rules.
 // A file that is not ignored must never receive a literal secret.
 func GitIgnored(path string) bool {
-	cmd := exec.Command("git", "check-ignore", "-q", path)
+	cmd := hostexec.Git(context.Background(), "", "check-ignore", "-q", "--", path)
 	cmd.Stdout, cmd.Stderr = nil, nil
 	return cmd.Run() == nil
 }

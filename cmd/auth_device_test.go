@@ -8,9 +8,11 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/vulnesis/cli/pkg/brand"
 )
 
-// deviceServer is a fake www.vulnetix.com implementing RFC 8628.
+// deviceServer is a fake www.vulnes.is implementing RFC 8628.
 type deviceServer struct {
 	mu sync.Mutex
 
@@ -124,10 +126,10 @@ func errReply(code string) tokenReply {
 
 func TestDeviceFlowWebBaseURL(t *testing.T) {
 	t.Setenv("VULNESIS_WEB_URL", "")
-	if got := webBaseURL(); got != defaultWebURL {
-		t.Errorf("webBaseURL() = %q, want %q", got, defaultWebURL)
+	if got := webBaseURL(); got != brand.URL(defaultWebURL) {
+		t.Errorf("webBaseURL() = %q, want %q", got, brand.URL(defaultWebURL))
 	}
-	if got := deviceAPIBase(); got != defaultWebURL+"/api/site/v1/cli/device" {
+	if got := deviceAPIBase(); got != brand.URL(defaultWebURL)+"/api/site/v1/cli/device" {
 		t.Errorf("deviceAPIBase() = %q", got)
 	}
 
