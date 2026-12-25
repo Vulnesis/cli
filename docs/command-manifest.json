@@ -2725,6 +2725,7 @@
         "output",
         "output-file",
         "path",
+        "sarif-omit-ignored",
         "scan-depth",
         "silent",
         "system-root",

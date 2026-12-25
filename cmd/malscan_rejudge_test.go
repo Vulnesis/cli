@@ -369,6 +369,10 @@ func TestIgnoredFindingsAreListed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	res.omitIgnored = true
+	if without, err := buildMalscanSARIFBytes(res, "/x", nil); err != nil || strings.Contains(string(without), "P-CURL-PIPE") {
+		t.Errorf("%v %s", err, without)
+	}
 	var sarif struct {
 		Runs []struct {
 			Results []struct {

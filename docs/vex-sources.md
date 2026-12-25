@@ -122,7 +122,9 @@ A rule for a malware finding has to name it: the rule id with the matched value
 (`--rule` and `--value`), or the finding's fingerprint. A rule that names only a
 file, a line or a rule id hides nothing. Each ignored finding is printed with the
 rule's origin (repository or organisation) and reason, and listed in the JSON and
-SARIF output.
+SARIF output. In the SARIF they are suppressed results. GitHub code scanning does
+not read `suppressions`, so it shows them as open alerts. `malscan
+--sarif-omit-ignored` leaves them out; GitHub then closes their alerts as fixed.
 
 The engine reports only the first matching line of a rule in a file. When that
 line is ignored, a later line that matches the same rule stays unseen. Read the

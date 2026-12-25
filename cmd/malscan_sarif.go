@@ -40,7 +40,9 @@ func buildMalscanSARIFBytes(res *malscanResult, root string, gitCtx *gitctx.GitC
 	log := sast.BuildSARIF(sastFindings, rules, version)
 	doc := sarifLogToMap(log)
 	injectMalscanRunProperties(doc, res, root, gitCtx)
-	addIgnoredResults(doc, res.cleared)
+	if !res.omitIgnored {
+		addIgnoredResults(doc, res.cleared)
+	}
 	return json.MarshalIndent(doc, "", "  ")
 }
 

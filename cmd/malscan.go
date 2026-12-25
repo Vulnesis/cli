@@ -121,6 +121,7 @@ func init() {
 	malscanCmd.Flags().Bool("include-system", false, "Scan the whole system: machine-wide installs, every account's caches and the system binary directories")
 	malscanCmd.Flags().String("system-root", "/", "Filesystem --include-system describes: a mounted volume, an unpacked image or /proc/<pid>/root")
 	malscanCmd.Flags().StringP("output", "o", "pretty", "Terminal output format: pretty (alias: table), json, sarif")
+	malscanCmd.Flags().Bool("sarif-omit-ignored", false, "Leave ignored findings out of the SARIF report. GitHub code scanning does not read SARIF suppressions, so it shows them as open alerts; without them it closes their alerts as fixed")
 	malscanCmd.Flags().String("output-file", "", "Path to write the SARIF report (default: <path>/.vulnesis/malscan.sarif)")
 	malscanCmd.Flags().Bool("no-binary-analysis", false, "Do not extract/match IOCs in binary files")
 	malscanCmd.Flags().Int("scan-depth", 0, "Max directory depth per target (0 = unlimited)")
@@ -216,6 +217,8 @@ type malscanResult struct {
 	cleared []clearedMalscanFinding
 	// curationUnread says that the list of cleared indicators could not be fetched.
 	curationUnread bool
+	// omitIgnored leaves the cleared findings out of the SARIF document.
+	omitIgnored bool
 
 	// What was looked at, for the terminal report: a scan that looked at nothing
 	// must not read as clean.
@@ -304,6 +307,7 @@ func runMalscanCmd(cmd *cobra.Command, args []string) error {
 
 	// Before SARIF build, summary, persistence and the malware gate.
 	dropMalscanFalsePositives(res, rootPath, gitCtx)
+	res.omitIgnored, _ = cmd.Flags().GetBool("sarif-omit-ignored")
 
 	// Always persist the SARIF report. Default .vulnesis/malscan.sarif; --output-file overrides.
 	warnOutputExtension(outputFile, ".sarif")

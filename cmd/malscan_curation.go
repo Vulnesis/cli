@@ -11,11 +11,12 @@ import (
 // backend (best-effort; empty set when unauthenticated or offline) and builds
 // the engine curation.Set so a local malscan honours community false-positive
 // feedback before reporting.
-// unread says that the list could not be fetched, so nothing is known about what it clears.
+// unread says that the list was not fetched (no login, or the request failed), so nothing is known
+// about what it clears.
 func fetchMalwareCuration(git *gitctx.GitContext) (set *curation.Set, unread bool) {
 	client := newCliClient()
 	if client == nil {
-		return curation.FromWire(curation.Wire{}), false
+		return curation.FromWire(curation.Wire{}), true
 	}
 	resp, err := client.CliMalwareCurationGet(envForCliWithGit(git))
 	if err != nil || resp == nil {
