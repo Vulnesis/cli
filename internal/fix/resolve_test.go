@@ -101,8 +101,9 @@ func TestResolveTargetFallsBackWhenPicksAbsent(t *testing.T) {
 	}
 	latest := []vdb.CliVersionStamp{{Version: "2.1.0"}}
 
-	target, _ := ResolveTarget("1.2.0", StrategyLatest, latest, safe, &vdb.CliSafeHarbourSummary{}, -1)
+	target, decision := ResolveTarget("1.2.0", StrategyLatest, latest, safe, &vdb.CliSafeHarbourSummary{}, -1)
 	require.Equal(t, "2.1.0", target)
+	require.True(t, decision.Unchecked)
 	target, _ = ResolveTarget("1.2.0", StrategySafest, latest, safe, nil, -1)
 	require.Equal(t, "2.0.0", target)
 	target, _ = ResolveTarget("1.2.0", StrategyStable, latest, safe, nil, -1)
@@ -200,4 +201,40 @@ func TestResolveTargetMajorCapZeroNegativeAndN(t *testing.T) {
 	target, decision = ResolveTarget("1.0.0", StrategySafest, nil, safe, nil, -1)
 	require.False(t, decision.Skipped, "a negative cap is no limit")
 	require.Equal(t, "3.1.0", target)
+}
+
+func TestLatestSaysWhenNothingCheckedThePick(t *testing.T) {
+	latest := []vdb.CliVersionStamp{{Version: "2.1.0"}}
+	for name, c := range map[string]struct {
+		summary *vdb.CliSafeHarbourSummary
+		safe    []vdb.CliSafeHarbourVersion
+		note    string
+	}{
+		"no answer":      {nil, nil, "no safety check was available for 2.1.0"},
+		"no picks":       {&vdb.CliSafeHarbourSummary{}, nil, "no safety check was available for 2.1.0"},
+		"others checked": {nil, []vdb.CliSafeHarbourVersion{{Version: "2.0.0"}}, "no safety check was available for 2.1.0"},
+		"checked, bad":   {nil, []vdb.CliSafeHarbourVersion{{Version: "2.1.0", VulnerabilityCount: 1}}, "no safety check was available for 2.1.0"},
+		"not cleared":    {picksSummary(vdb.CliSafeHarbourPicks{Reasons: map[string]string{"latest": "no-candidates"}}), nil, "the server did not clear it (no-candidates)"},
+		"checked":        {nil, []vdb.CliSafeHarbourVersion{{Version: "2.1.0"}}, ""},
+		"server's pick":  {picksSummary(vdb.CliSafeHarbourPicks{Latest: "2.1.0"}), nil, ""},
+	} {
+		target, decision := ResolveTarget("1.2.0", StrategyLatest, latest, c.safe, c.summary, -1)
+		require.Equal(t, "2.1.0", target, name)
+		require.Contains(t, decision.Note, c.note, name)
+		require.Equal(t, c.note != "", decision.Unchecked, name)
+		require.Equal(t, c.note != "", decision.Note != "", name)
+	}
+}
+
+func TestResolveInsightMakesNoPickWithoutACheck(t *testing.T) {
+	ins := vdb.CliPackageInsight{LatestVersions: []vdb.CliVersionStamp{{Version: "2.1.0"}}, SafeHarbourUnavailable: "too-many-records"}
+	for _, s := range validStrategies {
+		target, decision := ResolveInsight("1.2.0", s, &ins, -1)
+		require.Empty(t, target, string(s))
+		require.True(t, decision.Skipped, string(s))
+		require.Contains(t, decision.Reason, "too many vulnerability records", string(s))
+		// This text means "every version has vulnerabilities" to the caller, which then writes a
+		// risk-accepted VEX document.
+		require.NotContains(t, decision.Reason, "no Safe-Harbour", string(s))
+	}
 }

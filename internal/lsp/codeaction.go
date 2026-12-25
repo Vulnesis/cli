@@ -25,14 +25,7 @@ func resolveFixTarget(v *scaVerdict, cfg scaSettings) (string, fix.TargetDecisio
 	if v == nil || v.Insight == nil {
 		return "", fix.TargetDecision{Skipped: true, Reason: "safe versions not resolved yet"}
 	}
-	return fix.ResolveTarget(
-		v.Version,
-		cfg.Strategy,
-		v.Insight.LatestVersions,
-		v.Insight.SafeVersions,
-		v.Insight.SafeHarbour,
-		cfg.MaxMajorBump,
-	)
+	return fix.ResolveInsight(v.Version, cfg.Strategy, v.Insight, cfg.MaxMajorBump)
 }
 
 // CodeActions offers version bumps for the dependencies overlapping a range.
@@ -81,6 +74,7 @@ func (e *scaEngine) actionsForPackage(a *scaAnnotation, lines []string, uri stri
 	out := make([]protocol.CodeAction, 0, len(candidates))
 
 	for idx, c := range candidates {
+		c.Unchecked = decision.Unchecked && c.Version == target
 		edit, ok := e.manifestEdit(a, lines, uri, c.Version)
 		if !ok {
 			continue
@@ -105,6 +99,8 @@ type fixCandidate struct {
 	Score     float64
 	HasScore  bool
 	Malware   bool
+	// Unchecked is a newest release without a safety answer: no known vulnerabilities would be a guess.
+	Unchecked bool
 }
 
 // rankedCandidates puts the resolved target first, then the next best
@@ -171,6 +167,8 @@ func fixTitle(name, current string, c fixCandidate) string {
 	fmt.Fprintf(&b, "Bump %s %s → %s", name, current, c.Version)
 
 	switch {
+	case c.Unchecked:
+		b.WriteString(" (newest release, no safety check available)")
 	case c.Remaining == 0 && c.HasScore:
 		fmt.Fprintf(&b, " (no known vulnerabilities, Safe-Harbour %.0f)", c.Score)
 	case c.Remaining == 0:

@@ -178,14 +178,7 @@ func targetFor(a Assessment, p Policy) (string, fix.TargetDecision) {
 	if a.Insight == nil {
 		return "", fix.TargetDecision{Skipped: true, Reason: "no package insight"}
 	}
-	return fix.ResolveTarget(
-		a.version(),
-		p.SafeHarbourStrategy,
-		a.Insight.LatestVersions,
-		a.Insight.SafeVersions,
-		a.Insight.SafeHarbour,
-		p.MaxMajorBump,
-	)
+	return fix.ResolveInsight(a.version(), p.SafeHarbourStrategy, a.Insight, p.MaxMajorBump)
 }
 
 // renderAssessment produces the text the model reads.
@@ -242,7 +235,7 @@ func fixFor(a Assessment, p Policy) scaview.Fix {
 			f.Reason = strings.TrimSpace(a.Insight.SafeHarbour.Recommendation.Reason)
 		}
 	}
-	if f.Reason == "" {
+	if f.Reason == "" || decision.Unchecked {
 		f.Reason = decision.Note
 	}
 	return f

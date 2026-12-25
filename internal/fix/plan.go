@@ -211,8 +211,10 @@ func BuildPlans(vulns []scan.EnrichedVuln, packages []scan.ScopedPackage, groups
 		}
 		purl := cdx.BuildLocalPurl(fc.PackageName, fc.CurrentVer, fc.Ecosystem)
 		ins := insightByPurl[purl]
-		target, decision := ResolveTarget(fc.CurrentVer, opts.Strategy, ins.LatestVersions, ins.SafeVersions, ins.SafeHarbour, opts.MaxMajorBump)
-		if decision.Skipped && strings.Contains(decision.Reason, "no Safe-Harbour") {
+		target, decision := ResolveInsight(fc.CurrentVer, opts.Strategy, &ins, opts.MaxMajorBump)
+		// "latest" asks for the newest release, and an advisory's fix version is no answer to that.
+		unchecked := ins.SafeHarbourUnavailable != "" && opts.Strategy != StrategyLatest
+		if decision.Skipped && (unchecked || strings.Contains(decision.Reason, "no Safe-Harbour")) {
 			planKey := packagePlanKey(fc.Ecosystem, fc.PackageName, fc.SourceFile)
 			if fallback, fallbackDecision := remediationFallbackTarget(fc.CurrentVer, legacyFixVersions[planKey], opts.MaxMajorBump, legacyFixAdvisories[planKey]); fallback != "" {
 				target = fallback

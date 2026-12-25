@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"github.com/vulnesis/cli/internal/scan"
+	"github.com/vulnesis/cli/pkg/vdb"
 )
 
 func TestEditableManifestForMapsLockToSiblingManifest(t *testing.T) {
@@ -193,4 +194,29 @@ func TestValidateStrategyRejectsUnknownAndListsAllFour(t *testing.T) {
 		require.Contains(t, err.Error(), name)
 	}
 	require.Equal(t, "safest, stable, latest or rolling", StrategyList())
+}
+
+// The server could not check the package: "latest" plans nothing, and the other strategies still use
+// the advisory's fix version and say so.
+func TestBuildPlansOfAnUncheckedPackage(t *testing.T) {
+	plan := func(s Strategy, unavailable string) FixCandidate {
+		batch := BuildPlans([]scan.EnrichedVuln{{
+			VulnFinding: scan.VulnFinding{CveID: "CVE-2024-0001", PackageName: "lodash", PackageVer: "4.17.20", Ecosystem: "npm", SourceFile: "package.json"},
+			Remediation: &scan.RemediationInfo{FixVersion: "4.17.21"},
+		}}, []scan.ScopedPackage{{Name: "lodash", Version: "4.17.20", Ecosystem: "npm", SourceFile: "package.json", IsDirect: true}}, nil,
+			[]vdb.CliPackageInsight{{Purl: "pkg:npm/lodash@4.17.20", LatestVersions: []vdb.CliVersionStamp{{Version: "4.18.0"}}, SafeHarbourUnavailable: unavailable}},
+			Options{Strategy: s, MaxMajorBump: 0})
+		require.Len(t, batch.Plans, 1)
+		return batch.Plans[0]
+	}
+	p := plan(StrategyLatest, "too-many-records")
+	require.True(t, p.Skipped)
+	require.Empty(t, p.TargetVer)
+	require.Contains(t, p.SkipReason, "could not be checked")
+	p = plan(StrategyLatest, "")
+	require.Equal(t, "4.18.0", p.TargetVer)
+	require.Contains(t, p.Reason, "no safety check was available for 4.18.0")
+	p = plan(StrategyStable, "too-many-records")
+	require.Equal(t, "4.17.21", p.TargetVer)
+	require.Contains(t, p.Reason, "legacy remediation")
 }

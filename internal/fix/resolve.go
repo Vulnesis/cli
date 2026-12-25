@@ -2,6 +2,7 @@ package fix
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/vulnesis/cli/pkg/vdb"
 )
@@ -12,16 +13,31 @@ type TargetDecision struct {
 	// Note is set when the target was chosen by a different route than the
 	// strategy asked for, so the caller can print one line saying so.
 	Note string
+	// Unchecked marks a target that is only the newest release: no safety answer covers it.
+	Unchecked bool
 }
 
 // noRollingSetNote is what a rolling run says when the server gave it no set to
 // pick from and the stable logic stood in.
 const noRollingSetNote = "server did not return a rolling set; using stable"
 
+// ResolveInsight is ResolveTarget for what the server says about one package. When the server could not
+// check the versions there is no target: the newest one may be affected or malware.
+func ResolveInsight(current string, strategy Strategy, ins *vdb.CliPackageInsight, maxMajorBump int) (string, TargetDecision) {
+	if why := ins.SafeHarbourUnavailable; why != "" {
+		if why == "too-many-records" {
+			why = "it has too many vulnerability records to read"
+		}
+		return "", TargetDecision{Skipped: true, Reason: "the versions of this package could not be checked: " + why}
+	}
+	return ResolveTarget(current, strategy, ins.LatestVersions, ins.SafeVersions, ins.SafeHarbour, maxMajorBump)
+}
+
 func ResolveTarget(current string, strategy Strategy, latest []vdb.CliVersionStamp, safe []vdb.CliSafeHarbourVersion, summary *vdb.CliSafeHarbourSummary, maxMajorBump int) (string, TargetDecision) {
 	current = normalizeVersion(current)
 	target := serverPick(strategy, summary)
 	var note string
+	unchecked := false
 	if target == "" {
 		if strategy == StrategyRolling {
 			note = noRollingSetNote
@@ -34,6 +50,18 @@ func ResolveTarget(current string, strategy Strategy, latest []vdb.CliVersionSta
 			}
 		}
 		target = localPick(current, strategy, latest, safe)
+		if strategy == StrategyLatest && target != "" && !slices.ContainsFunc(safe, func(s vdb.CliSafeHarbourVersion) bool {
+			return isUsableSafeVersion(s) && normalizeVersion(s.Version) == target
+		}) {
+			unchecked = true
+			note = "no safety check was available for " + target + "; it is the newest release"
+			if summary != nil && summary.Picks != nil {
+				note = target + " is the newest release; the server did not clear it"
+				if why := summary.Picks.Reasons[string(StrategyLatest)]; why != "" {
+					note += " (" + why + ")"
+				}
+			}
+		}
 	}
 	if target == "" && summary != nil {
 		if summary.Recommendation != nil {
@@ -65,7 +93,7 @@ func ResolveTarget(current string, strategy Strategy, latest []vdb.CliVersionSta
 			return skip(fmt.Sprintf("target %s crosses more than %d major version(s)", target, maxMajorBump))
 		}
 	}
-	return target, TargetDecision{Note: note}
+	return target, TargetDecision{Note: note, Unchecked: unchecked}
 }
 
 // serverPick reads the version the server chose for the strategy, or "" when

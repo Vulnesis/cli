@@ -109,7 +109,7 @@ func (e *scaEngine) fixFor(a *scaAnnotation) scaview.Fix {
 			f.Reason = strings.TrimSpace(v.Insight.SafeHarbour.Recommendation.Reason)
 		}
 	}
-	if f.Reason == "" {
+	if f.Reason == "" || decision.Unchecked {
 		f.Reason = decision.Note
 	}
 	return f

@@ -397,3 +397,14 @@ func TestBulkGroupingCountsEachAdvisoryOnce(t *testing.T) {
 		t.Errorf("message should count distinct advisories: %q", diags[0].Message)
 	}
 }
+
+func TestTheTitleOfAnUncheckedVersionClaimsNothing(t *testing.T) {
+	c := fixCandidate{Version: "2.1.0"}
+	if got := fixTitle("lodash", "1.2.0", c); !strings.Contains(got, "no known vulnerabilities") {
+		t.Errorf("checked: %q", got)
+	}
+	c.Unchecked = true
+	if got := fixTitle("lodash", "1.2.0", c); strings.Contains(got, "vulnerabilities") || !strings.Contains(got, "no safety check") {
+		t.Errorf("unchecked: %q", got)
+	}
+}
