@@ -121,11 +121,16 @@ func printAutofixReport(w io.Writer, plans []autofix.FixCandidate, counts autofi
 			status, command = "Not finished", "planned"
 		} else if installed := confirmedVersions(p, resolved); len(installed) > 0 {
 			status, target = "Fixed", strings.Join(installed, ", ")
+		} else if p.NotEdited {
+			status = "Command ran, not confirmed"
 		}
 		fmt.Fprintf(w, "  %s: %s %s -> %s  %s  %s\n",
 			status, p.PackageName, p.CurrentVer, target, p.Method, display.Muted(t, p.SourceFile))
 		if p.Command != "" {
 			fmt.Fprintf(w, "    %s: %s\n", command, p.Command)
+		}
+		if p.Overridden && err == nil {
+			fmt.Fprintf(w, "    added after a peer conflict: an override of %s to %s in package.json\n", p.PackageName, p.TargetVer)
 		}
 	}
 	printAutofixCounts(w, counts)

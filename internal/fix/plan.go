@@ -95,6 +95,10 @@ type FixCandidate struct {
 	RejectedVersions []SafeVersionRejection // populated when SkipReason contains "no Safe-Harbour"
 	LatestAvailable  string                 // newest known version for context in the proof-of-work output
 
+	// What Run did, for the report.
+	NotEdited  bool // no manifest was changed for the plan: only the command ran
+	Overridden bool // an override was added to package.json after a peer conflict
+
 	notManifest bool // SourceFile is not a manifest a package manager installs from
 }
 

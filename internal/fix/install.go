@@ -37,6 +37,11 @@ func RunInstall(ctx context.Context, batches []FixBatch, dryRun bool, w io.Write
 		// install command (e.g. `go get m1@v m2@v … && go mod tidy`) so the
 		// expensive dependency re-resolution runs once, not once per fix.
 		if cmd, ok := batchInstallCommand(b); ok {
+			for i := range b.Plans {
+				if !b.Plans[i].Skipped {
+					b.Plans[i].Command = cmd // what the report says was used
+				}
+			}
 			if err := runInstallCommand(ctx, b.Dir, cmd, dryRun, w, seen); err != nil {
 				return fmt.Errorf("%s failed in %s: %w", cmd, b.Dir, err)
 			}
@@ -113,11 +118,12 @@ func applyNpmOverrides(b FixBatch) error {
 	}
 	pm := ""
 	pins := map[string]string{}
-	for _, p := range b.Plans {
+	for i, p := range b.Plans {
 		if p.Skipped || !strings.EqualFold(p.Ecosystem, "npm") || p.PackageName == "" || p.TargetVer == "" {
 			continue
 		}
 		pins[p.PackageName] = p.TargetVer
+		b.Plans[i].Overridden, b.Plans[i].NotEdited = true, false
 		if pm == "" && p.PackageManager != "" {
 			pm = p.PackageManager
 		}
@@ -149,6 +155,7 @@ func runProgram(ctx context.Context, dir string, args []string) error {
 	cmd := exec.CommandContext(ctx, args[0], args[1:]...)
 	cmd.Dir = dir
 	cmd.WaitDelay = 10 * time.Second // a child that keeps the output open does not hold us
+	endWithChildren(cmd)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		msg := strings.TrimSpace(string(out))

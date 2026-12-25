@@ -95,15 +95,9 @@ func TestRunPutsEveryFileBack(t *testing.T) {
 		"retry with overrides":      {"peer-fail", context.Background, "after override retry", false},
 		"cancelled before it began": {"ok", func() context.Context { ctx, cancel := context.WithCancel(context.Background()); cancel(); return ctx }, "context canceled", false},
 	} {
-		root := project(t, map[string]string{".git/HEAD": "", "package.json": fooManifest, "package-lock.json": "old lock", "web/package.json": fooManifest})
-		err := Run(context.WithoutCancel(context.Background()), root, []FixCandidate{npmPlan("foo", "web/package.json", "go version")}, io.Discard)
-		require.NoError(t, err, name)
-		edited := fileText(t, root, "web/package.json")
-		require.Contains(t, edited, "^1.0.1", name)
-
 		// The first folder succeeds, the second one fails: both go back.
-		root = project(t, map[string]string{".git/HEAD": "", "a/package.json": fooManifest, "package.json": fooManifest, "package-lock.json": "old lock"})
-		err = Run(c.ctx(), root, []FixCandidate{npmPlan("foo", "a/package.json", "go version"), npmPlan("foo", "package.json", "go run fake.go "+c.what)}, io.Discard)
+		root := project(t, map[string]string{".git/HEAD": "", "a/package.json": fooManifest, "package.json": fooManifest, "package-lock.json": "old lock"})
+		_, err := Run(c.ctx(), root, []FixCandidate{npmPlan("foo", "a/package.json", "go version"), npmPlan("foo", "package.json", "go run fake.go "+c.what)}, io.Discard)
 		require.ErrorContains(t, err, c.problem, name)
 		require.ErrorContains(t, err, "Put back: "+filepath.Join("a", "package.json")+", package", name)
 		require.ErrorContains(t, err, "Installed packages", name)
@@ -124,7 +118,10 @@ func TestRunPutsEveryFileBack(t *testing.T) {
 
 func TestRunKeepsWhatSucceeded(t *testing.T) {
 	root := project(t, map[string]string{"package.json": fooManifest})
-	require.NoError(t, Run(context.Background(), root, []FixCandidate{npmPlan("foo", "package.json", "go run fake.go ok")}, io.Discard))
+	plans, err := Run(context.Background(), root, []FixCandidate{npmPlan("foo", "package.json", "go run fake.go ok")}, io.Discard)
+	require.NoError(t, err)
+	require.False(t, plans[0].NotEdited)
+	require.False(t, plans[0].Overridden)
 	require.Contains(t, fileText(t, root, "package.json"), "^1.0.1")
 	require.Equal(t, "new lock", fileText(t, root, "package-lock.json"))
 }
@@ -133,7 +130,7 @@ func TestRunPutsTheWorkspaceBack(t *testing.T) {
 	member := `{"name": "b"}`
 	root := project(t, map[string]string{".git/HEAD": "", "package.json": `{"workspaces": ["packages/*"]}`, "package-lock.json": "old lock",
 		"packages/a/package.json": fooManifest, "packages/b/package.json": member, "packages/a/fake.go": fakeInstall})
-	err := Run(context.Background(), root, []FixCandidate{npmPlan("foo", "packages/a/package.json", "go run fake.go member")}, io.Discard)
+	_, err := Run(context.Background(), root, []FixCandidate{npmPlan("foo", "packages/a/package.json", "go run fake.go member")}, io.Discard)
 	require.Error(t, err)
 	require.Equal(t, "old lock", fileText(t, root, "package-lock.json"))
 	require.Equal(t, fooManifest, fileText(t, root, "packages/a/package.json"))
@@ -204,4 +201,40 @@ func TestPlansForFilesWithoutAWriterAreManual(t *testing.T) {
 			}
 		}
 	}
+}
+
+// The plans that Run returns say what was done.
+func TestRunSaysWhatItDid(t *testing.T) {
+	// An override is added only after the peer conflict.
+	root := project(t, map[string]string{"package.json": fooManifest})
+	plans, err := Run(context.Background(), root, []FixCandidate{npmPlan("foo", "package.json", "go run fake.go peer")}, io.Discard)
+	require.NoError(t, err)
+	require.True(t, plans[0].Overridden)
+	require.Contains(t, fileText(t, root, "package.json"), "overrides")
+
+	// Two plans that make the same edit have both edited; a declared target is no edit.
+	child := npmPlan("child", "package.json", "go version")
+	child.Method, child.ParentName, child.ParentTarget = MethodParentUpgrade, "foo", "1.0.1"
+	root = project(t, map[string]string{"package.json": fooManifest, "b/package.json": `{"dependencies": {"foo": "^1.0.1"}}`})
+	plans, err = Run(context.Background(), root, []FixCandidate{child, npmPlan("foo", "package.json", "go version"), npmPlan("foo", "b/package.json", "go version")}, io.Discard)
+	require.NoError(t, err)
+	edited := map[string]bool{}
+	for _, p := range plans {
+		edited[p.PackageName+" "+p.SourceFile] = !p.NotEdited
+	}
+	require.Equal(t, map[string]bool{"child package.json": true, "foo package.json": true, "foo b/package.json": false}, edited)
+}
+
+// A Go batch runs one command, and that is the one that its plans name.
+func TestGoPlansNameTheCombinedCommand(t *testing.T) {
+	batch := FixBatch{Ecosystem: "golang", Plans: []FixCandidate{
+		{PackageName: "example.org/a", Ecosystem: "golang", TargetVer: "1.0.1", Command: "go get example.org/a@v1.0.1 && go mod tidy"},
+		{PackageName: "example.org/b", Ecosystem: "golang", TargetVer: "1.0.2", Command: "go get example.org/b@v1.0.2 && go mod tidy"},
+		{PackageName: "example.org/c", Ecosystem: "golang", Skipped: true, Command: "go get example.org/c && go mod tidy"},
+	}}
+	require.NoError(t, RunInstall(context.Background(), []FixBatch{batch}, true, io.Discard))
+	for _, p := range batch.Plans[:2] {
+		require.Equal(t, "go get example.org/a@v1.0.1 example.org/b@v1.0.2 && go mod tidy", p.Command)
+	}
+	require.Equal(t, "go get example.org/c && go mod tidy", batch.Plans[2].Command)
 }

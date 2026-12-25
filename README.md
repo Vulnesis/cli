@@ -73,7 +73,9 @@ vulnesis scan: CLEAN  no sast findings
 ```
 
 Each row is one package: the version to move to clears every advisory on it. `vulnesis fix`
-applies those upgrades and rescans, and `vulnesis --help` lists every command by group.
+applies those upgrades and rescans. It runs the project's package manager, which can run code of the
+project: use `vulnesis fix --dry-run` for projects you do not trust. `vulnesis --help` lists every
+command by group.
 
 ## GitHub Action
 

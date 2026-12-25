@@ -562,6 +562,7 @@ func TestLockNotes(t *testing.T) {
 	member := []scan.DetectedFile{detected(filepath.Join(root, "libs/a"), "pyproject.toml")}
 	notes := lockNotes(member, plan, nil)
 	if assert.Len(t, notes, 1) {
+		assert.Contains(t, notes[0], "may be installed by")
 		assert.Contains(t, notes[0], root+". Scan that folder")
 	}
 	assert.Empty(t, lockNotes([]scan.DetectedFile{detected(filepath.Join(root, "own"), "pyproject.toml")}, plan, nil))
@@ -630,6 +631,8 @@ func TestAutofixReportSaysWhatWasConfirmed(t *testing.T) {
 	}
 	other := confirmed("CVE-2")
 	other.Package = "bar"
+	notEdited, overridden := plan, plan
+	notEdited.NotEdited, overridden.Overridden = true, true
 	skipped := autofix.FixCandidate{PackageName: "foo", CurrentVer: "1.0.0", Skipped: true, SkipReason: "no safe version"}
 	for name, c := range map[string]struct {
 		plan     autofix.FixCandidate
@@ -643,6 +646,9 @@ func TestAutofixReportSaysWhatWasConfirmed(t *testing.T) {
 		"one in another package": {plan, []*triage.TriageFinding{confirmed("CVE-1"), other}, nil, []string{"Applied, not confirmed: foo"}, []string{"Fixed:"}},
 		"none confirmed":         {plan, nil, nil, []string{"Applied, not confirmed: foo", "Commit manifest"}, []string{"Fixed:"}},
 		"stopped":                {plan, nil, errors.New("npm failed"), []string{"Not finished: foo", "which files were put back", "git diff"}, []string{"Fixed:", "Commit manifest", "used:"}},
+		"no edit":                {notEdited, nil, nil, []string{"Command ran, not confirmed: foo", "used: npm install"}, []string{"Applied", "override of"}},
+		"override added":         {overridden, nil, nil, []string{"Applied, not confirmed: foo", "override of foo to 1.0.1"}, nil},
+		"override put back":      {overridden, nil, errors.New("npm failed"), []string{"Not finished: foo"}, []string{"override of"}},
 		"nothing to apply":       {skipped, nil, nil, []string{"Not fixed: foo"}, []string{"Commit manifest", "Fixed:"}},
 	} {
 		var b strings.Builder

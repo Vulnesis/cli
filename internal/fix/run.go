@@ -19,8 +19,9 @@ import (
 )
 
 // Run edits the manifests and installs, all or nothing: when a step fails or is interrupted, it
-// puts every manifest and lock file back, and the error says which.
-func Run(ctx context.Context, root string, plans []FixCandidate, w io.Writer) error {
+// puts every manifest and lock file back, and the error says which. The plans that it returns
+// say what was done.
+func Run(ctx context.Context, root string, plans []FixCandidate, w io.Writer) ([]FixCandidate, error) {
 	stops := []os.Signal{os.Interrupt, syscall.SIGTERM}
 	if !signal.Ignored(syscall.SIGHUP) { // nohup
 		stops = append(stops, syscall.SIGHUP)
@@ -30,15 +31,22 @@ func Run(ctx context.Context, root string, plans []FixCandidate, w io.Writer) er
 
 	before, err := saveFiles(filesOf(root, plans))
 	if err != nil {
-		return fmt.Errorf("nothing was changed: %w", err)
+		return plans, fmt.Errorf("nothing was changed: %w", err)
 	}
+	plans = slices.Clone(plans)
 	if err := Apply(root, plans); err != nil {
-		return fmt.Errorf("%w\n%s", err, before.putBack(root))
+		return plans, fmt.Errorf("%w\n%s", err, before.putBack(root))
 	}
-	if err := RunInstall(ctx, GroupBatches(root, plans), false, w); err != nil {
-		return fmt.Errorf("%w\n%s\nInstalled packages (node_modules, vendor folders and the like) cannot be put back and may have changed.", err, before.putBack(root))
+	batches := GroupBatches(root, plans)
+	err = RunInstall(ctx, batches, false, w)
+	plans = plans[:0]
+	for _, b := range batches {
+		plans = append(plans, b.Plans...)
 	}
-	return nil
+	if err != nil {
+		return plans, fmt.Errorf("%w\n%s\nInstalled packages (node_modules, vendor folders and the like) cannot be put back and may have changed.", err, before.putBack(root))
+	}
+	return plans, nil
 }
 
 // moreFiles are files that package managers rewrite and that no scan reads.

@@ -1509,7 +1509,8 @@ func runLocalScan(
 			}
 		} else {
 			fmt.Fprintln(progressStderr, "Applying SCA autofix plan...")
-			if err := autofix.Run(queryCtx, rootPath, selected, progressStderr); err != nil {
+			var err error
+			if selected, err = autofix.Run(queryCtx, rootPath, selected, progressStderr); err != nil {
 				autofixReportPlans = selected
 				autofixReportCounts = selectedCounts
 				autofixReportErr = err

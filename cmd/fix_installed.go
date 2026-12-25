@@ -255,7 +255,7 @@ func lockNotes(files []scan.DetectedFile, plans []autofix.FixCandidate, resolved
 		}
 		for _, p := range plans {
 			if !p.Skipped && filepath.Clean(p.SourceFile) == filepath.Clean(f.RelPath) && len(confirmedVersions(p, resolved)) == 0 {
-				out = append(out, f.RelPath+" is installed by the lock file in "+dir+". Scan that folder to confirm the fix.")
+				out = append(out, f.RelPath+" may be installed by the lock file in "+dir+". Scan that folder to confirm the fix.")
 				break
 			}
 		}

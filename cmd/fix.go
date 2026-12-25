@@ -31,6 +31,10 @@ that the second scan confirms is recorded as OpenVEX in .vulnesis/vex-autofix.js
 "fixed" for the new version, "affected" for the one it replaced. Where a lock file
 stands, only the versions in it confirm a fix.
 
+Applying a fix runs the project's package manager, which can run code of the project
+(install scripts, for example). Use --dry-run for a project that you do not trust. When a
+step fails, the manifests and lock files are put back; installed packages may stay changed.
+
 This is the SCA pipeline with remediation enabled: the same discovery, the same
 VDB lookup, the same gates. "vulnesis scan --sca-autofix" and
 "vulnesis sca --sca-autofix" run it as part of a wider scan.

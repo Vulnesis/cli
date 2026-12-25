@@ -20,13 +20,18 @@ type edits map[string]string
 // also puts files back when a write or an install fails.
 func Apply(root string, plans []FixCandidate) error {
 	e := edits{}
-	for _, p := range plans {
+	for i, p := range plans {
 		if p.Skipped || p.TargetVer == "" {
 			continue
+		}
+		alone := edits{} // two plans can make the same edit
+		if err := alone.add(root, p); err != nil {
+			return err
 		}
 		if err := e.add(root, p); err != nil {
 			return err
 		}
+		plans[i].NotEdited = !alone.change()
 	}
 	for _, path := range slices.Sorted(maps.Keys(e)) {
 		if err := os.WriteFile(path, []byte(e[path]), 0o644); err != nil {
@@ -34,6 +39,16 @@ func Apply(root string, plans []FixCandidate) error {
 		}
 	}
 	return nil
+}
+
+// change reports whether an edit differs from the file on disk.
+func (e edits) change() bool {
+	for path, text := range e {
+		if data, err := os.ReadFile(path); err != nil || string(data) != text {
+			return true
+		}
+	}
+	return false
 }
 
 // text is the manifest as the edits so far leave it.
