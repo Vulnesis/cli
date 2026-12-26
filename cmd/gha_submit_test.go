@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Vulnesis/vdb-sca-match/sarif"
+	cyclonedx "github.com/Vulnetix/vdb-cyclonedx"
 	"github.com/vulnesis/cli/pkg/vdb"
 )
 
@@ -462,5 +463,74 @@ func TestSarifDriverReadsTheFirstRun(t *testing.T) {
 	}
 	if got := sarifDriver([]byte(`not json`)); got != "" {
 		t.Errorf("driver = %q", got)
+	}
+}
+
+// Trivy and cdxgen write the scope or group beside the name.
+func TestPackagesCarryTheirFullName(t *testing.T) {
+	const doc = `{"bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1, "components": [
+  {"type": "library", "group": "@babel", "name": "generator", "version": "7.29.1", "purl": "pkg:npm/%40babel/generator@7.29.1"},
+  {"type": "library", "name": "generator", "version": "1.0.0", "purl": "pkg:npm/generator@1.0.0"},
+  {"type": "library", "group": "org.apache.logging.log4j", "name": "log4j-core", "version": "2.14.1", "purl": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1"}]}`
+	bom, err := cyclonedx.ParseCDX([]byte(doc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	packages, skipped := cdxPackages(bom)
+	var got []string
+	for _, p := range packages {
+		got = append(got, p.Name+" "+p.Purl)
+	}
+	want := []string{
+		"@babel/generator pkg:npm/%40babel/generator@7.29.1",
+		"generator pkg:npm/generator@1.0.0",
+		"org.apache.logging.log4j:log4j-core pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1",
+	}
+	if skipped != 0 || strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("skipped %d, packages\n%s\nwant\n%s", skipped, strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+func TestSPDXPackagesCarryTheirFullName(t *testing.T) {
+	const doc = `{"spdxVersion": "SPDX-2.3", "packages": [
+  {"name": "log4j-core", "versionInfo": "2.14.1", "externalRefs": [{"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1"}]},
+  {"name": "@babel/generator", "versionInfo": "7.29.1", "externalRefs": [{"referenceCategory": "PACKAGE_MANAGER", "referenceType": "purl", "referenceLocator": "pkg:npm/%40babel/generator@7.29.1"}]}]}`
+	parsed, err := parseSPDXPackages([]byte(doc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, p := range parsed.packages {
+		got = append(got, p.Name)
+	}
+	if want := "org.apache.logging.log4j:log4j-core @babel/generator"; strings.Join(got, " ") != want {
+		t.Fatalf("names %q, want %q", got, want)
+	}
+}
+
+func TestFullPackageName(t *testing.T) {
+	for _, tc := range []struct{ purl, sent, want string }{
+		{"pkg:npm/%40babel/generator@7.29.1", "generator", "@babel/generator"},
+		{"pkg:npm/@babel/generator@7.29.1", "generator", "@babel/generator"},
+		{"pkg:maven/a/core@1.0?type=jar", "core", "a:core"},
+		{"pkg:composer/monolog/monolog@3.7.0", "monolog", "monolog/monolog"},
+		{"pkg:golang/github.com/vulnesis/vdb-site/api", "api", "github.com/vulnesis/vdb-site/api"},
+		{"pkg:github/actions/setup-node@v4", "setup-node", "actions/setup-node"},
+		{"pkg:swift/github.com/SnapKit/SnapKit@5.7.1", "SnapKit", "github.com/SnapKit/SnapKit"},
+
+		{"pkg:npm/generator@1.0.0", "generator", "generator"},
+		{"pkg:golang/stdlib@1.26.0", "stdlib", "stdlib"},
+		{"pkg:npm/%40babel/generator@7.29.1", "@babel/generator", "@babel/generator"},
+		{"pkg:maven/a/core@1.0", "a:core", "a:core"},
+		{"pkg:npm/%40babel/generator@7.29.1", "gen", "gen"},
+		{"pkg:npm/babel/generator@7.29.1", "generator", "generator"},
+		{"generator@1.0.0", "generator", "generator"},
+		{"pkg:maven/%40%40sample/o%5Br%5Dg/log4j-api@2.14.1", "log4j-api", "log4j-api"},
+		{"pkg:deb/debian/adduser@3.152", "adduser", "adduser"},
+		{"pkg:apk/alpine/busybox@1.37.0", "busybox", "busybox"},
+	} {
+		if got := fullPackageName(tc.sent, tc.purl); got != tc.want {
+			t.Errorf("fullPackageName(%q, %q) = %q, want %q", tc.sent, tc.purl, got, tc.want)
+		}
 	}
 }
