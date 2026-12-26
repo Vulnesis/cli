@@ -348,6 +348,17 @@ type CliSCAResponse struct {
 	// PersistError is set when the server answered but could not store this part
 	// of the scan.
 	PersistError string `json:"persistError,omitempty"`
+
+	// NotMatched lists the packages the server compared with no advisory. It is nil when the
+	// answer has no such list: the server is then too old to know the addresses of OS packages.
+	NotMatched []CliNotMatched `json:"notMatched"`
+}
+
+// CliNotMatched is one package that was not compared, and why: unknown_distribution,
+// unknown_version or lookup_failed.
+type CliNotMatched struct {
+	Purl   string `json:"purl"`
+	Reason string `json:"reason"`
 }
 
 // CliPackageInsight carries per-package policy-gate signals the server computes
@@ -512,6 +523,8 @@ type CliFinalizeRequest struct {
 	// LocalSuppressions are the findings this run's ignore rules hid before
 	// upload, so the server can record which rule hid which snapshot finding.
 	LocalSuppressions []CliLocalSuppression `json:"localSuppressions,omitempty"`
+	// CoverageComplete is false when the scan lost a part. The server then closes no finding.
+	CoverageComplete *bool `json:"coverageComplete,omitempty"`
 }
 
 // CliLocalSuppression is one finding a suppression rule hid locally. RuleUUID

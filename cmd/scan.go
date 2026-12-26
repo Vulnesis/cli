@@ -1039,7 +1039,8 @@ func runLocalScan(
 	// What the last scan could not look up belongs to that scan. Reset here,
 	// not in the SCA branch, so an in-process run that skips SCA (sast after
 	// sca, the language server) never reports the previous run's packages.
-	lastSCAUnresolved, lastSCAUnchecked = nil, nil
+	lastSCAUnresolved, lastSCAUnchecked, lastSCANotCompared = nil, nil, nil
+	incompleteSnapshots.Clear()
 	files := opts.Files
 	rootPath := opts.RootPath
 	depth := opts.Depth
@@ -1543,7 +1544,7 @@ func runLocalScan(
 					postRiskAcceptedVEXToSnapshot(scaSnapshotUuid, scaPersistedFindings, skippedNoFix, enrichedVulns, selectedCounts, gitCtx, sysInfo, rootPath, allPackages, progressStderr)
 				}
 			} else {
-				afterPackages, afterEnriched, confirmErr := scanAfterAutofix(files, localResults)
+				afterPackages, afterEnriched, confirmErr := scanAfterAutofix(files, localResults, rootPath)
 				var resolvedFindings []*triage.TriageFinding
 				if confirmErr != nil {
 					// Don't claim resolutions we couldn't verify — leave
@@ -2222,6 +2223,7 @@ func runLocalScan(
 		}
 		if !noSCA {
 			stampUnresolved(bom, lastSCAUnresolved)
+			stampNotCompared(bom, lastSCANotCompared)
 		}
 		finishScanBOM(bom)
 		// After the merge, so a resolution annotates the vulnerability entry the

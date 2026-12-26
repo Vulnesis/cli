@@ -30,21 +30,24 @@ func (a *AffectedSymbols) HasAny() bool {
 // same round-trip, so there is no separate client-side enrichment loop.
 type EnrichedVuln struct {
 	VulnFinding
-	Confirmed       bool    // true if installed version is in affected range
-	IsMalicious     bool    // malware/malicious package — highest sort priority
-	AffectedRange   string  // e.g., ">= 2.0.0, < 2.3.1"
-	VersionStatus   string  // "affected" | "unaffected" | "unknown" — version evaluation verdict
-	PathCount       int     // number of source files / transitive paths introducing this vuln
-	ThreatExposure  float64 // x_threatExposure from VDB — primary sort key
-	EPSSScore       float64 // displayed
-	EPSSPercentile  float64 // displayed
-	CVSSScore       float64 // displayed
-	CoalitionESS    float64 // displayed
-	ExploitIntel    *ExploitSummary
-	Remediation     *RemediationInfo
-	SSVCDecision    string // "Act", "Attend", "Track*", "Track"
-	FixAvailability string // "available", "partial", "no_fix"
-	IDSRules        []IDSRule
+	Confirmed     bool   // true if installed version is in affected range
+	IsMalicious   bool   // malware/malicious package — highest sort priority
+	AffectedRange string // e.g., ">= 2.0.0, < 2.3.1"
+	// DistroUnconfirmed: only the upstream project's range matches a package that a
+	// Linux distribution builds; the distribution has not answered for the advisory.
+	DistroUnconfirmed bool
+	VersionStatus     string  // "affected" | "unaffected" | "unknown" — version evaluation verdict
+	PathCount         int     // number of source files / transitive paths introducing this vuln
+	ThreatExposure    float64 // x_threatExposure from VDB — primary sort key
+	EPSSScore         float64 // displayed
+	EPSSPercentile    float64 // displayed
+	CVSSScore         float64 // displayed
+	CoalitionESS      float64 // displayed
+	ExploitIntel      *ExploitSummary
+	Remediation       *RemediationInfo
+	SSVCDecision      string // "Act", "Attend", "Track*", "Track"
+	FixAvailability   string // "available", "partial", "no_fix"
+	IDSRules          []IDSRule
 
 	// Per-source severity ratings (coerced from numeric scores / decisions).
 	EPSSSeverity string // severity derived from EPSS probability
