@@ -43,6 +43,8 @@ type ghaFileResult struct {
 	Status     string `json:"status"` // uploaded | duplicate | skipped | error
 	Error      string `json:"error,omitempty"`
 	Reason     string `json:"reason,omitempty"`
+	// Warning says what the server left unused of a report it accepted.
+	Warning string `json:"warning,omitempty"`
 
 	Format      string `json:"format,omitempty"`
 	Category    string `json:"category,omitempty"`
@@ -506,6 +508,9 @@ func (s *ghaSubmitter) ingestCDXAnalysis(artifactName, fileName string, data []b
 		if d.Error != "" {
 			s.warnf("  %s/%s: VEX analysis not ingested: %s", artifactName, fileName, d.Error)
 			return false
+		}
+		if d.Warning != "" {
+			s.warnf("  %s/%s: VEX analysis: %s", artifactName, fileName, d.Warning)
 		}
 		s.logf("  %s/%s -> VEX analysis: %d statement(s), %d rule(s) created, %d waiting for review",
 			artifactName, fileName, d.Statements, len(d.Created), len(d.Pending))

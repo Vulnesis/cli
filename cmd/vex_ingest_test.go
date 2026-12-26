@@ -273,3 +273,19 @@ func TestAccountActorFor(t *testing.T) {
 		}
 	}
 }
+
+// What the server left unused is shown next to the summary, not instead of it.
+func TestReportVEXIngestShowsWarnings(t *testing.T) {
+	var w bytes.Buffer
+	reportVEXIngest(&w, []vdb.CliVexIngestResult{
+		{Path: "a.json", Statements: 1, Created: []string{"u1"}},
+		{Path: "b.json", Statements: 1, Warning: "2 products could not be matched"},
+	})
+	out := w.String()
+	if !strings.Contains(out, "b.json: 2 products could not be matched") || strings.Contains(out, "a.json:") {
+		t.Errorf("warnings = %q", out)
+	}
+	if !strings.Contains(out, "2 document(s), 1 rule(s) created") {
+		t.Errorf("summary missing: %q", out)
+	}
+}

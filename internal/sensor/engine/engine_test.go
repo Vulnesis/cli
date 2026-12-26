@@ -80,6 +80,8 @@ func TestIOCSets(t *testing.T) {
 		{"type":"indicator","pattern":"[domain-name:value = 'evil.example'] OR [ipv4-addr:value = '203.0.113.9']"},
 		{"type":"indicator","pattern":"[file:hashes.'SHA-256' = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa']"},
 		{"type":"indicator","pattern":"[url:value = 'https://user@cdn.bad.example:8443/x']"},
+		{"type":"indicator","pattern":"[url:value = 'https://www.dropbox.com/s/abc/x.zip']"},
+		{"type":"indicator","pattern":"[url:value LIKE 'https://prefix.example/a/%']"},
 		{"type":"indicator","pattern":"[ipv4-addr:value = '198.51.100.0/24']"}
 	]}`
 	openioc := `<ioc><definition><Indicator>
@@ -104,7 +106,7 @@ func TestIOCSets(t *testing.T) {
 			t.Errorf("MatchHost(%q) = %v %v, want %s", host, r, ok, want)
 		}
 	}
-	for _, host := range []string{"notevil.example", "example", "198.51.100.7"} {
+	for _, host := range []string{"notevil.example", "example", "198.51.100.7", "www.dropbox.com", "prefix.example"} {
 		if _, _, ok := set.IOC.MatchHost(host); ok {
 			t.Errorf("MatchHost(%q) matched", host)
 		}

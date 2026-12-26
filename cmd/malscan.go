@@ -135,6 +135,9 @@ func init() {
 	malscanCmd.Flags().String("feeds", "", "Path to a badnet feeds.json source/parser mapping for --fetch-definitions")
 	malscanCmd.Flags().Bool("no-upload", false, "Do not submit findings to Vulnesis (submitted automatically when authenticated)")
 	malscanCmd.Flags().Bool("fetch-definitions", false, "Fetch ALL threat-intel feeds fresh (badnet blocklists + vulnetix STIX index + TweetFeed) and rebuild local malscan definitions (no scan); subsequent scans use them")
+	// Hidden until a sandbox run exists.
+	malscanCmd.Flags().Bool("sandbox-plan", false, "Show which install scripts a local sandbox run would be for and why it would be refused; runs nothing")
+	_ = malscanCmd.Flags().MarkHidden("sandbox-plan")
 	rootCmd.AddCommand(malscanCmd)
 }
 
@@ -359,6 +362,11 @@ func runMalscanCmd(cmd *cobra.Command, args []string) error {
 	progressComplete = true
 	if err := renderMalscanOutput(outputFmt, res, sarifBytes); err != nil {
 		return err
+	}
+
+	// Stderr, so that json and sarif output stay as they are. The exit status does not change.
+	if plan, _ := cmd.Flags().GetBool("sandbox-plan"); plan {
+		writeSandboxPlan(os.Stderr, res, rootPath, thisSandboxHost())
 	}
 
 	// Direct usage gates on findings: any malware → non-zero exit.

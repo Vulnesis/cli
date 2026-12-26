@@ -62,5 +62,8 @@ type CliVexIngestResult struct {
 	Superseded   []string `json:"superseded,omitempty"`
 	Triaged      int      `json:"triaged"`
 	Applied      int      `json:"applied"`
-	Error        string   `json:"error,omitempty"`
+	// Warning says what the server left unused, such as products the document
+	// names without a purl. Empty from a server that does not send it.
+	Warning string `json:"warning,omitempty"`
+	Error   string `json:"error,omitempty"`
 }

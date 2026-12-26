@@ -73,6 +73,10 @@ func (s *ghaSubmitter) publishVEX(res ghaFileResult, path string, data []byte) g
 			res.Status, res.Error = "error", d.Error
 			return res
 		}
+		if d.Warning != "" {
+			res.Warning = d.Warning
+			s.warnf("  %s: %s", res.File, d.Warning)
+		}
 		res.Findings += d.Statements
 		res.Suppressed += d.Applied
 		if d.ArtifactUuid != "" || d.OpenVexUuid != "" {

@@ -192,7 +192,8 @@ func ingestVEX(ctx context.Context, in vexIngestInput) []vdb.CliVexIngestResult 
 	return results
 }
 
-// reportVEXIngest prints one line for the batch and one per document error.
+// reportVEXIngest prints one line for the batch and one per document error or
+// warning.
 func reportVEXIngest(w io.Writer, results []vdb.CliVexIngestResult) {
 	if len(results) == 0 {
 		return
@@ -202,6 +203,9 @@ func reportVEXIngest(w io.Writer, results []vdb.CliVexIngestResult) {
 		if r.Error != "" {
 			notice.Warnf(w, "Vulnesis did not ingest %s: %s", r.Path, r.Error)
 			continue
+		}
+		if r.Warning != "" {
+			notice.Warnf(w, "%s: %s", r.Path, r.Warning)
 		}
 		created += len(r.Created)
 		pending += len(r.Pending)
