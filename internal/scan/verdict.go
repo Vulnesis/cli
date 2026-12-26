@@ -83,9 +83,25 @@ type VerdictResult struct {
 	Detail string
 }
 
+// BasisDistroUnconfirmed: see EnrichedVuln.DistroUnconfirmed.
+const BasisDistroUnconfirmed = "not-confirmed-by-distribution"
+
 // EvaluateVerdict derives the verdict for one enriched finding. It is pure: no
 // network, no settings, no mutation of its input.
 func EvaluateVerdict(ev EnrichedVuln) VerdictResult {
+	res := evaluateVerdict(ev)
+	if ev.DistroUnconfirmed && res.Verdict.Counts() {
+		// A distribution backports fixes without moving to the upstream version that
+		// has them, so the upstream range alone cannot say that its build is affected.
+		res.Verdict, res.Confidence, res.Basis = VerdictUnverified, "low", BasisDistroUnconfirmed
+		res.FixedIn, res.FixedInSource, res.AnyUpgradeClears = "", "", false
+		res.MatchedBy = "upstream version range"
+		res.Detail = "Not confirmed by the distribution. The upstream project lists this version, and the distribution may have fixed its own build."
+	}
+	return res
+}
+
+func evaluateVerdict(ev EnrichedVuln) VerdictResult {
 	installed := ComparableVersion(ev.Ecosystem, ev.PackageVer)
 	res := VerdictResult{
 		Installed: installed,

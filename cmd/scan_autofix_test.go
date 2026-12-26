@@ -613,7 +613,7 @@ func TestScanAfterAutofixRefusesAnUnreadableFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "package.json")
 	requireNoErr(t, os.WriteFile(path, []byte(`{"dependencies": {`), 0o600))
 	files := []scan.DetectedFile{{Path: path, RelPath: "package.json", Supported: true, ManifestInfo: &scan.ManifestInfo{Type: "package.json", Ecosystem: "npm"}}}
-	_, _, err := scanAfterAutofix(files, []cdx.LocalScanResult{{File: files[0]}})
+	_, _, err := scanAfterAutofix(files, []cdx.LocalScanResult{{File: files[0]}}, "")
 	if err == nil || !strings.Contains(err.Error(), "package.json") {
 		t.Errorf("err = %v, want one that names the file", err)
 	}

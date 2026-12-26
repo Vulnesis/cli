@@ -227,3 +227,25 @@ func TestAConflictNeverHidesAFinding(t *testing.T) {
 		t.Fatalf("a range/source conflict must keep counting: %+v", v)
 	}
 }
+
+// A distribution fixes its own build without moving to the upstream version with
+// the fix, so an upstream range alone does not say that its package is affected.
+func TestUpstreamRangeOnADistributionPackageIsNotConfirmed(t *testing.T) {
+	ev := EnrichedVuln{AffectedRange: "<8.22.0", VersionStatus: "affected", DistroUnconfirmed: true}
+	ev.PackageName, ev.PackageVer, ev.Ecosystem = "curl", "7.88.1-10", "deb"
+	got := EvaluateVerdict(ev)
+	if got.Verdict != VerdictUnverified || got.Basis != BasisDistroUnconfirmed || got.FixedIn != "" || !got.Verdict.Counts() {
+		t.Errorf("got %+v", got)
+	}
+	if needsResolution(ev) || needsFixDetail(ev) {
+		t.Error("the upstream record cannot settle it")
+	}
+	ev.VersionStatus = "unaffected"
+	if got := EvaluateVerdict(ev); got.Verdict != VerdictNotAffected {
+		t.Errorf("an explicit unaffected stands, got %+v", got)
+	}
+	ev.VersionStatus, ev.DistroUnconfirmed = "affected", false
+	if got := EvaluateVerdict(ev); got.Verdict != VerdictAffected {
+		t.Errorf("confirmed: got %+v", got)
+	}
+}

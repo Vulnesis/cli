@@ -20,12 +20,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/Vulnesis/vdb-sca-match/sarif"
 	cyclonedx "github.com/Vulnetix/vdb-cyclonedx"
 
 	"github.com/vulnesis/cli/internal/cdx"
+	"github.com/vulnesis/cli/internal/purl"
 	"github.com/vulnesis/cli/internal/upload"
 	"github.com/vulnesis/cli/pkg/vdb"
 )
@@ -620,6 +622,43 @@ func (s *ghaSubmitter) postSCA(res ghaFileResult, packages []vdb.CliPackageEntry
 // server is tuned for.
 const ghaSCAChunkSize = 25
 
+// fullPackageName puts the scope, group or vendor of a package back in front of its name.
+// CycloneDX keeps them in a field of their own, and SPDX documents often name only the
+// artifact, so "generator" arrives for @babel/generator, which is another package. The purl
+// holds both. Only a name that is exactly its last part is changed; a package without a scope
+// and the ecosystems whose names carry no namespace (deb, rpm, apk) stay as they are.
+func fullPackageName(name, raw string) string {
+	p, err := purl.Parse(raw)
+	if err != nil || p.Name != name || !purlNamespace.MatchString(p.Namespace) {
+		return name
+	}
+	switch p.Type {
+	case "npm":
+		// Without its "@" the namespace is no scope, which npm does not know.
+		if !strings.HasPrefix(p.Namespace, "@") || strings.Contains(p.Namespace, "/") {
+			return name
+		}
+		return p.Namespace + "/" + name
+	case "maven":
+		if strings.Contains(p.Namespace, "/") {
+			return name
+		}
+		return p.Namespace + ":" + name
+	case "composer":
+		if strings.Contains(p.Namespace, "/") {
+			return name
+		}
+		return p.Namespace + "/" + name
+	case "golang", "github", "swift":
+		return p.Namespace + "/" + name
+	}
+	return name
+}
+
+// purlNamespace is what a scope, group, vendor or owner path looks like. Anything else is a
+// broken entry of a tool, and its name stays as it is.
+var purlNamespace = regexp.MustCompile(`^@?[A-Za-z0-9._~-]+(/[A-Za-z0-9._~-]+)*$`)
+
 // cdxPackages turns CycloneDX components into the SCA package entries, and
 // reports how many were dropped for lacking a purl.
 func cdxPackages(bom *cyclonedx.CDXBom) ([]vdb.CliPackageEntry, int) {
@@ -642,7 +681,7 @@ func cdxPackages(bom *cyclonedx.CDXBom) ([]vdb.CliPackageEntry, int) {
 
 		entry := vdb.CliPackageEntry{
 			Purl:      purl,
-			Name:      c.Name,
+			Name:      fullPackageName(c.Name, purl),
 			Version:   c.Version,
 			Ecosystem: cyclonedx.ExtractEcosystem(purl),
 			Scope:     c.Scope,
@@ -752,7 +791,7 @@ func parseSPDXPackages(data []byte) (*spdxDoc, error) {
 
 		entry := vdb.CliPackageEntry{
 			Purl:      purl,
-			Name:      p.Name,
+			Name:      fullPackageName(p.Name, purl),
 			Version:   p.VersionInfo,
 			Ecosystem: cyclonedx.ExtractEcosystem(purl),
 		}

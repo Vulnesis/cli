@@ -194,6 +194,7 @@ func submitSARIFKind(client *vdb.Client, env vdb.CliEnv, sk sarifScanKind, bucke
 			if i == 0 {
 				return snapshotLink{}, "", nil, false
 			}
+			incompleteSnapshots.Store(snapshotUuid, true)
 			continue
 		}
 		anyOK = true

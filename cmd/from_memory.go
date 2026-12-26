@@ -47,6 +47,7 @@ func LoadFromMemory(rootPath string, freshExploits, freshAdvisories, freshVulns 
 		ScannedPackages: len(countUniqueMap(buildPackagesFromMemory(bom.Components))),
 		Kinds:           []string{"sca"},
 		Unresolved:      storedUnresolved(&bom),
+		NotCompared:     storedNotCompared(&bom),
 	}
 
 	if len(bom.Vulnerabilities) == 0 {
@@ -118,7 +119,7 @@ func LoadFromMemory(rootPath string, freshExploits, freshAdvisories, freshVulns 
 	shown := printScanReport(report.Build(report.Input{
 		Vulns:  enrichedVulns,
 		Groups: manifestGroups,
-		Meta:   report.Meta{ScannedPackages: len(countUniqueMap(allPackages)), Kinds: []string{"sca"}, Unresolved: storedMeta.Unresolved},
+		Meta:   report.Meta{ScannedPackages: len(countUniqueMap(allPackages)), Kinds: []string{"sca"}, Unresolved: storedMeta.Unresolved, NotCompared: storedMeta.NotCompared},
 	}), activeSurface)
 	// printScanReport returns false only when --explain matched nothing; a
 	// replay said nothing and exited 0, where a scan says so and fails.
@@ -140,7 +141,7 @@ func LoadFromMemory(rootPath string, freshExploits, freshAdvisories, freshVulns 
 // that left packages unresolved replays NOT CHECKED, as it said when it ran.
 // Otherwise the note goes to stderr, as before.
 func replayEmpty(meta report.Meta, note string) error {
-	if strings.EqualFold(activeSurface.Display.View, report.ViewJSON) || len(meta.Unresolved) > 0 {
+	if strings.EqualFold(activeSurface.Display.View, report.ViewJSON) || len(meta.Unresolved)+len(meta.NotCompared) > 0 {
 		printScanReport(report.Build(report.Input{Meta: meta}), activeSurface)
 		return nil
 	}
@@ -178,6 +179,8 @@ func cdxToEnrichedVuln(bv *cdx.Vulnerability, compLookup map[string]cdx.Componen
 			ev.MaxSeverity = p.Value
 		case "vulnetix:affected-range":
 			ev.AffectedRange = p.Value
+		case "vulnetix:not-confirmed-by-distribution":
+			ev.DistroUnconfirmed = p.Value == "true"
 		case "vulnetix:fix-availability":
 			ev.FixAvailability = p.Value
 		case "vulnetix:fix-version":

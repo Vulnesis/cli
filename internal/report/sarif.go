@@ -131,6 +131,13 @@ func lookupNotifications(m Meta) []string {
 		notes = append(notes, fmt.Sprintf("%s not checked: no resolved version (generate a lock file or pin exact versions): %s",
 			plural(len(m.Unresolved), "package"), nameList(m.Unresolved)))
 	}
+	if len(m.NotCompared) > 0 {
+		purls := make([]string, len(m.NotCompared))
+		for i, n := range m.NotCompared {
+			purls[i] = n.Purl
+		}
+		notes = append(notes, fmt.Sprintf("not compared: %s: %s", NotComparedText(m.NotCompared), nameList(purls)))
+	}
 	if len(m.Unchecked) > 0 {
 		notes = append(notes, fmt.Sprintf("%s could not be checked (the advisory lookup failed after retries): %s",
 			plural(len(m.Unchecked), "package"), nameList(m.Unchecked)))

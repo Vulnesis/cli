@@ -694,12 +694,12 @@ func pythonFallbackCommand(p autofix.FixCandidate, pm string) string {
 // installed now. A file that the first scan read (before) and this one cannot is
 // an error, because a package that was not read looks the same as one whose
 // vulnerabilities are gone.
-func scanAfterAutofix(files []scan.DetectedFile, before []cdx.LocalScanResult) ([]scan.ScopedPackage, []scan.EnrichedVuln, error) {
+func scanAfterAutofix(files []scan.DetectedFile, before []cdx.LocalScanResult, root string) ([]scan.ScopedPackage, []scan.EnrichedVuln, error) {
 	allPackages, err := packagesAfterAutofix(withNewLocks(files), before)
 	if err != nil || len(allPackages) == 0 {
 		return nil, nil, err
 	}
-	vulns, err := confirmVulnsViaCliSCA(allPackages)
+	vulns, err := confirmVulnsViaCliSCA(allPackages, root)
 	if err != nil {
 		return nil, nil, err
 	}
