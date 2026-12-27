@@ -2768,6 +2768,7 @@
         "maven",
         "npm",
         "nuget",
+        "policy",
         "pub",
         "pypi",
         "rpm",
@@ -3114,6 +3115,227 @@
         "org-id",
         "proxy-url",
         "silent",
+        "verbose"
+      ]
+    },
+    "package-firewall policy": {
+      "short": "Manage the Package Firewall's policy, lists and decisions",
+      "flags": [
+        "api-url",
+        "artifact-manifest",
+        "disable-memory",
+        "no-analytics",
+        "no-banner",
+        "no-progress",
+        "org-id",
+        "silent",
+        "verbose"
+      ],
+      "subcommands": [
+        "allow",
+        "deny",
+        "list",
+        "logs",
+        "mirror",
+        "remove",
+        "set",
+        "show",
+        "stats"
+      ]
+    },
+    "package-firewall policy allow": {
+      "short": "Let a package through the policy",
+      "flags": [
+        "api-url",
+        "artifact-manifest",
+        "base-url",
+        "disable-memory",
+        "no-analytics",
+        "no-banner",
+        "no-progress",
+        "org-id",
+        "output",
+        "reason",
+        "scope",
+        "silent",
+        "verbose",
+        "when"
+      ]
+    },
+    "package-firewall policy deny": {
+      "short": "Block a package, whatever else allows it",
+      "flags": [
+        "api-url",
+        "artifact-manifest",
+        "base-url",
+        "disable-memory",
+        "no-analytics",
+        "no-banner",
+        "no-progress",
+        "org-id",
+        "output",
+        "reason",
+        "silent",
+        "verbose",
+        "when"
+      ]
+    },
+    "package-firewall policy list": {
+      "short": "List the allow and deny entries",
+      "flags": [
+        "api-url",
+        "artifact-manifest",
+        "base-url",
+        "disable-memory",
+        "ecosystem",
+        "limit",
+        "no-analytics",
+        "no-banner",
+        "no-progress",
+        "offset",
+        "org-id",
+        "output",
+        "package",
+        "silent",
+        "verbose"
+      ]
+    },
+    "package-firewall policy logs": {
+      "short": "Show what the firewall decided, newest first",
+      "flags": [
+        "action",
+        "api-url",
+        "artifact-manifest",
+        "base-url",
+        "disable-memory",
+        "ecosystem",
+        "limit",
+        "no-analytics",
+        "no-banner",
+        "no-progress",
+        "org-id",
+        "output",
+        "package",
+        "silent",
+        "since",
+        "verbose"
+      ]
+    },
+    "package-firewall policy mirror": {
+      "short": "Add, change or remove an upstream mirror",
+      "flags": [
+        "api-url",
+        "artifact-manifest",
+        "disable-memory",
+        "no-analytics",
+        "no-banner",
+        "no-progress",
+        "org-id",
+        "silent",
+        "verbose"
+      ],
+      "subcommands": [
+        "add",
+        "remove"
+      ]
+    },
+    "package-firewall policy mirror add": {
+      "short": "Add a mirror, or change the one with this address",
+      "flags": [
+        "active",
+        "api-url",
+        "artifact-manifest",
+        "base-url",
+        "disable-memory",
+        "no-analytics",
+        "no-banner",
+        "no-progress",
+        "org-id",
+        "output",
+        "priority",
+        "silent",
+        "verbose"
+      ]
+    },
+    "package-firewall policy mirror remove": {
+      "short": "Remove a mirror by its address, or by its id (show -o json)",
+      "flags": [
+        "api-url",
+        "artifact-manifest",
+        "base-url",
+        "disable-memory",
+        "no-analytics",
+        "no-banner",
+        "no-progress",
+        "org-id",
+        "output",
+        "silent",
+        "verbose"
+      ]
+    },
+    "package-firewall policy remove": {
+      "short": "Take a package off a list",
+      "flags": [
+        "api-url",
+        "artifact-manifest",
+        "base-url",
+        "disable-memory",
+        "no-analytics",
+        "no-banner",
+        "no-progress",
+        "org-id",
+        "output",
+        "reason",
+        "silent",
+        "verbose"
+      ]
+    },
+    "package-firewall policy set": {
+      "short": "Change settings",
+      "flags": [
+        "api-url",
+        "artifact-manifest",
+        "base-url",
+        "disable-memory",
+        "no-analytics",
+        "no-banner",
+        "no-progress",
+        "org-id",
+        "output",
+        "silent",
+        "verbose"
+      ]
+    },
+    "package-firewall policy show": {
+      "short": "Show every setting, the mirrors, and what a policy file sets",
+      "flags": [
+        "api-url",
+        "artifact-manifest",
+        "base-url",
+        "disable-memory",
+        "no-analytics",
+        "no-banner",
+        "no-progress",
+        "org-id",
+        "output",
+        "silent",
+        "verbose"
+      ]
+    },
+    "package-firewall policy stats": {
+      "short": "Count the decisions by action, ecosystem, reason and package",
+      "flags": [
+        "api-url",
+        "artifact-manifest",
+        "base-url",
+        "disable-memory",
+        "no-analytics",
+        "no-banner",
+        "no-progress",
+        "org-id",
+        "output",
+        "silent",
+        "since",
         "verbose"
       ]
     },
