@@ -199,6 +199,9 @@ mcp__github__* covers one MCP server:
   skill_allow   skill_deny     named skills
   client_allow  client_deny    the calling agent, from its headers
 
+A self-hosted gateway also takes --when, a CEL condition over the request, on any
+rule, and the type expression, which has only the condition.
+
 Actions: block (403), redact (rewrite content; content rules only), strip
 (remove the tool or MCP server so the model is never offered it; tool and mcp
 rules only), flag (record and allow).
@@ -213,6 +216,7 @@ require Pro. Update or delete an existing guardrail by --uuid.`,
 	cmd.Flags().String("rule-type", "", "Rule type: content (blocked_pattern, max_messages, pii_redact, delimiter_integrity) or capability (tool_/mcp_/skill_/client_ allow|deny)")
 	cmd.Flags().String("action", "", "Action on match: block, redact, strip, flag")
 	cmd.Flags().String("pattern", "", "Regex for content rules, integer for max_messages, or a glob for capability rules")
+	cmd.Flags().String("when", "", "A condition (CEL) under which the rule applies, e.g. \"model == 'gpt-4o'\" (self-hosted gateway)")
 	cmd.Flags().Int("priority", 0, "Evaluation order, lowest first (default 100)")
 	cmd.Flags().Bool("enable", false, "Enable the guardrail")
 	cmd.Flags().Bool("disable", false, "Disable the guardrail")
@@ -221,7 +225,7 @@ require Pro. Update or delete an existing guardrail by --uuid.`,
 	_ = cmd.RegisterFlagCompletionFunc("rule-type", cobra.FixedCompletions([]string{
 		"blocked_pattern", "max_messages", "pii_redact", "delimiter_integrity",
 		"tool_allow", "tool_deny", "mcp_allow", "mcp_deny",
-		"skill_allow", "skill_deny", "client_allow", "client_deny",
+		"skill_allow", "skill_deny", "client_allow", "client_deny", "expression",
 	}, cobra.ShellCompDirectiveNoFileComp))
 	_ = cmd.RegisterFlagCompletionFunc("action", cobra.FixedCompletions([]string{"block", "redact", "strip", "flag"}, cobra.ShellCompDirectiveNoFileComp))
 	return cmd
@@ -251,6 +255,10 @@ func runConfigSetAiFirewallGuardrail(cmd *cobra.Command, args []string) error {
 	if changed(cmd, "pattern") {
 		v, _ := cmd.Flags().GetString("pattern")
 		req.Pattern = &v
+	}
+	if changed(cmd, "when") {
+		v, _ := cmd.Flags().GetString("when")
+		req.When = &v
 	}
 	if changed(cmd, "priority") {
 		v, _ := cmd.Flags().GetInt("priority")

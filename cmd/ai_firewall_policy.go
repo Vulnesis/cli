@@ -32,11 +32,13 @@ func newAiFirewallPolicyCommand() *cobra.Command {
                 provider puts that provider into allowlist-only mode)
     guardrail   content rules: blocked patterns, PII redaction, message caps
 
-Also available as 'vulnesis config set ai-firewall <sub>'.`,
+These three are also available as 'vulnesis config set ai-firewall <sub>'. The other
+commands are for a self-hosted gateway, which has no console.`,
 	}
 	cmd.AddCommand(newConfigSetAiFirewallProviderCommand())
 	cmd.AddCommand(newConfigSetAiFirewallModelCommand())
 	cmd.AddCommand(newConfigSetAiFirewallGuardrailCommand())
+	addAiFirewallSelfHostedCommands(cmd)
 	return cmd
 }
 
@@ -94,9 +96,6 @@ func runAiFirewallKeySet(cmd *cobra.Command, args []string) error {
 	slug := strings.TrimSpace(args[0])
 	if slug == aifw.KiroSlug {
 		return fmt.Errorf("Kiro has no API key: run 'vulnesis ai-firewall kiro login' to store a Kiro sign-in in the secrets vault")
-	}
-	if _, ok := aifw.ProviderBySlug(slug); !ok {
-		return fmt.Errorf("unknown provider %q", slug)
 	}
 
 	key, err := readProviderKey(cmd)
