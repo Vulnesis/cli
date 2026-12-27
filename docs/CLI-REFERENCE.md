@@ -20,6 +20,14 @@ This documentation has moved to **[docs.vulnes.is/cli](https://docs.vulnes.is/cl
 | `vulnesis package-firewall pypi` | Configure PyPI/pip to use Package Firewall |
 | `vulnesis package-firewall <ecosystem>` | Configure another package manager for Package Firewall |
 | `vulnesis package-firewall status` | Show which package managers use Package Firewall, and the add-on entitlement (`-o json`, `--offline`) |
+| `vulnesis package-firewall policy show` | Show every firewall setting, the mirrors, and what a policy file sets |
+| `vulnesis package-firewall policy set <name>=<value>...` | Change settings: `mode`, `thresholds.cvss`, `block.kev`, `cooldownDays`, `ecosystems.npm=warn` |
+| `vulnesis package-firewall policy mirror add\|remove <ecosystem> <url>` | Add, change or remove an upstream mirror |
+| `vulnesis package-firewall policy list [allow\|deny]` | List the allow and deny entries (`--ecosystem`, `--package`, `--limit`, `--offset`) |
+| `vulnesis package-firewall policy allow\|deny <package>` | Put a purl or `ecosystem/name[@version]` on a list (`--reason`, `--when`) |
+| `vulnesis package-firewall policy remove allow\|deny <package>` | Take a package off a list |
+| `vulnesis package-firewall policy logs` | Show what the firewall decided (`--action`, `--since`, `--ecosystem`, `--package`) |
+| `vulnesis package-firewall policy stats` | Count the decisions (`--since`, 7 days by default) |
 | `vulnesis vdb <subcommand>` | Vulnerability Database queries |
 | `vulnesis version` | Print version and check for updates |
 | `vulnesis update` | Update CLI to latest release |
