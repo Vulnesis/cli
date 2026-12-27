@@ -908,11 +908,11 @@ hooks:
     git config core.hooksPath .githooks
     @echo "core.hooksPath -> .githooks (bypass a hook with: git commit --no-verify)"
 
-# ---- Terraform (state in R2: vulnesis-terraform-state, key cli/terraform.tfstate) ----
-# Runs from any operator machine (Vulnetix/ops RUNBOOK): AWS credentials for the
-# state bucket, and the Cloudflare token from Bitwarden, in memory only.
+# ---- Terraform (state in Postgres on xeon, schema cli) ----
+# Runs from any operator machine (Vulnetix/ops RUNBOOK): SSH to xeon for the
+# state database, and the Cloudflare token from Bitwarden, in memory only.
 
-# terraform init against the R2 backend (vx-tf: Vulnesis/ops tools, `just install` there)
+# terraform init against the pg backend (vx-tf: Vulnesis/ops tools, `just install` there)
 tf-init:
     vx-tf terraform init -input=false -reconfigure
 
