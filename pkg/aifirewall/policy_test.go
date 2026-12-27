@@ -233,6 +233,7 @@ func TestExportApplyExportIsStable(t *testing.T) {
 		Models:    map[string]string{"openai/gpt-4o": "allow"},
 		Guardrails: map[string]ServerGuardrail{
 			"aws": {UUID: "u1", RuleType: "blocked_pattern", Action: "block", Pattern: `AKIA[0-9A-Z]{16}`, Priority: 10, Enabled: true},
+			"out": {UUID: "u2", RuleType: "pii_redact", Action: "redact", Priority: 20, Enabled: true, Direction: "answer"},
 		},
 		LogsEnabled: true,
 	}
@@ -505,5 +506,43 @@ func TestValidateGuardrailDelimiterIntegrity(t *testing.T) {
 	}
 	if err := ValidateGuardrail("sealed", "delimiter_integrity", "block", ".*"); err == nil {
 		t.Fatal("a pattern was accepted")
+	}
+}
+
+// Left out and request are the same rule; only text rules can read an answer.
+func TestGuardrailDirection(t *testing.T) {
+	for _, c := range []struct {
+		ruleType, direction string
+		ok                  bool
+	}{
+		{"blocked_pattern", "", true}, {"blocked_pattern", "answer", true}, {"pii_redact", "both", true},
+		{"tool_deny", "request", true}, {"tool_deny", "answer", false}, {"max_messages", "both", false},
+		{"delimiter_integrity", "answer", false}, {"blocked_pattern", "response", false},
+	} {
+		g := GuardrailSpec{Name: "g", RuleType: c.ruleType, Direction: c.direction}
+		if err := ValidateDirection(g.Name, g.RuleType, g.Reads()); (err == nil) != c.ok {
+			t.Errorf("%s %q: %v", c.ruleType, c.direction, err)
+		}
+	}
+
+	on := true
+	want := GuardrailSpec{Name: "g", RuleType: "blocked_pattern", Action: "block", Pattern: "x", Enabled: &on}
+	server := func(direction string) ServerState {
+		return ServerState{Guardrails: map[string]ServerGuardrail{"g": {UUID: "u", RuleType: "blocked_pattern", Action: "block", Pattern: "x", Enabled: true, Direction: direction}}}
+	}
+	plan := func(want GuardrailSpec, s ServerState) []Change {
+		var pf PolicyFile
+		pf.Spec.Guardrails = []GuardrailSpec{want}
+		return Mutating(Plan(pf, s))
+	}
+	for _, same := range []string{"", "request"} {
+		if c := plan(want, server(same)); len(c) != 0 {
+			t.Errorf("server %q: %+v", same, c)
+		}
+	}
+	// Leaving it out of the file takes a rule back to requests, so it has to be sent.
+	c := plan(want, server("answer"))
+	if len(c) != 1 || c[0].Detail != "direction answer -> request" || c[0].Guardrail.Direction != "request" {
+		t.Errorf("back to requests: %+v", c)
 	}
 }

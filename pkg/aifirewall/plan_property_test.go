@@ -47,7 +47,7 @@ func (planCase) Generate(r *rand.Rand, _ int) reflect.Value {
 		if r.Intn(2) == 0 {
 			g := GuardrailSpec{
 				Name: name, RuleType: pick(r, propRuleTypes), Action: pick(r, propActions),
-				Pattern: pick(r, propPatterns), Priority: r.Intn(3),
+				Pattern: pick(r, propPatterns), Priority: r.Intn(3), Direction: pick(r, []string{"", "request", "answer", "both"}),
 			}
 			if r.Intn(3) == 0 {
 				g.Enabled = boolPtr(r.Intn(2) == 0)
@@ -83,7 +83,7 @@ func (planCase) Generate(r *rand.Rand, _ int) reflect.Value {
 		if r.Intn(2) == 0 {
 			c.Server.Guardrails[name] = ServerGuardrail{
 				UUID: fmt.Sprintf("uuid-%d", i), RuleType: pick(r, propRuleTypes), Action: pick(r, propActions),
-				Pattern: pick(r, propPatterns), Priority: r.Intn(3), Enabled: r.Intn(2) == 0,
+				Pattern: pick(r, propPatterns), Priority: r.Intn(3), Enabled: r.Intn(2) == 0, Direction: pick(r, []string{"", "request", "answer", "both"}),
 			}
 		}
 	}
@@ -167,9 +167,13 @@ func applyPlan(server ServerState, changes []Change) ServerState {
 				continue
 			}
 			g := c.Guardrail
+			direction := g.Direction
+			if direction == "" { // not sent: the server keeps what it has
+				direction = out.Guardrails[c.Target].Direction
+			}
 			out.Guardrails[c.Target] = ServerGuardrail{
 				UUID: c.UUID, RuleType: g.RuleType, Action: g.Action,
-				Pattern: g.Pattern, Priority: g.Priority, Enabled: g.IsEnabled(),
+				Pattern: g.Pattern, Priority: g.Priority, Enabled: g.IsEnabled(), Direction: direction,
 			}
 		case KindModel:
 			if c.Op == OpDelete {

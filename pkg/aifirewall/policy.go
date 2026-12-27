@@ -114,6 +114,19 @@ type GuardrailSpec struct {
 	Pattern    string `yaml:"pattern"`
 	Priority   int    `yaml:"priority,omitempty"`
 	Enabled    *bool  `yaml:"enabled,omitempty"`
+	// Direction is what the rule reads: request (also when it is left out),
+	// answer or both.
+	Direction string `yaml:"direction,omitempty"`
+}
+
+// Reads is the rule's direction with the default written out.
+func (g GuardrailSpec) Reads() string { return readsOrRequest(g.Direction) }
+
+func readsOrRequest(direction string) string {
+	if direction == "" {
+		return "request"
+	}
+	return direction
 }
 
 // IsEnabled defaults to true: a guardrail you wrote down is one you meant.
@@ -233,8 +246,26 @@ func (pf *PolicyFile) Validate() error {
 		if err := ValidateGuardrail(g.Name, g.RuleType, g.Action, g.Pattern); err != nil {
 			return err
 		}
+		if err := ValidateDirection(g.Name, g.RuleType, g.Reads()); err != nil {
+			return err
+		}
 	}
 	return nil
+}
+
+// ValidateDirection checks what a rule reads. Only the two rule types that
+// match text have anything to look for in a model's answer.
+func ValidateDirection(name, ruleType, direction string) error {
+	switch direction {
+	case "request":
+		return nil
+	case "answer", "both":
+		if ruleType == "blocked_pattern" || ruleType == "pii_redact" {
+			return nil
+		}
+		return fmt.Errorf("guardrails[%s]: %s judges requests only: direction %s is for blocked_pattern and pii_redact", name, ruleType, direction)
+	}
+	return fmt.Errorf("guardrails[%s]: direction must be request, answer, or both", name)
 }
 
 // ValidateGuardrail checks one rule against what the gateway can enforce.
@@ -394,6 +425,9 @@ type ServerGuardrail struct {
 	Pattern  string
 	Priority int
 	Enabled  bool
+	// Direction is empty from a server that does not know it: every rule there
+	// reads requests.
+	Direction string
 }
 
 // Plan diffs desired against current and returns the changes in execution order.
@@ -411,14 +445,17 @@ func Plan(desired PolicyFile, server ServerState) []Change {
 			g := g
 			changes = append(changes, Change{
 				Kind: KindGuardrail, Op: OpCreate, Target: g.Name,
-				Detail:    fmt.Sprintf("%s / %s, priority %d", g.RuleType, g.Action, g.Priority),
+				Detail:    fmt.Sprintf("%s / %s, priority %d", g.RuleType, g.Action, g.Priority) + directionNote(g),
 				Guardrail: &g,
 			})
 			continue
 		}
 		if cur.RuleType != g.RuleType || cur.Action != g.Action || cur.Pattern != g.Pattern ||
-			cur.Priority != g.Priority || cur.Enabled != g.IsEnabled() {
+			cur.Priority != g.Priority || cur.Enabled != g.IsEnabled() || readsOrRequest(cur.Direction) != g.Reads() {
 			g := g
+			if readsOrRequest(cur.Direction) != g.Reads() {
+				g.Direction = g.Reads() // left out would leave the stored one
+			}
 			changes = append(changes, Change{
 				Kind: KindGuardrail, Op: OpUpdate, Target: g.Name,
 				Detail:    guardrailDiff(cur, g),
@@ -634,7 +671,18 @@ func guardrailDiff(cur ServerGuardrail, want GuardrailSpec) string {
 	if cur.Enabled != want.IsEnabled() {
 		parts = append(parts, fmt.Sprintf("enabled %v -> %v", cur.Enabled, want.IsEnabled()))
 	}
+	if from := readsOrRequest(cur.Direction); from != want.Reads() {
+		parts = append(parts, fmt.Sprintf("direction %s -> %s", from, want.Reads()))
+	}
 	return strings.Join(parts, ", ")
+}
+
+// directionNote names what a new rule reads when that is not the request.
+func directionNote(g GuardrailSpec) string {
+	if g.Reads() == "request" {
+		return ""
+	}
+	return ", direction " + g.Reads()
 }
 
 // Mutating reports whether the plan actually changes anything on the server.
@@ -700,10 +748,14 @@ func Export(org string, server ServerState, providerCatalog []string) ([]byte, e
 	sort.Strings(names)
 	for _, name := range names {
 		g := server.Guardrails[name]
-		pf.Spec.Guardrails = append(pf.Spec.Guardrails, GuardrailSpec{
+		spec := GuardrailSpec{
 			Name: name, RuleType: g.RuleType, Action: g.Action,
 			Pattern: g.Pattern, Priority: g.Priority, Enabled: boolPtr(g.Enabled),
-		})
+		}
+		if g.Direction != "request" {
+			spec.Direction = g.Direction
+		}
+		pf.Spec.Guardrails = append(pf.Spec.Guardrails, spec)
 	}
 
 	body, err := yaml.Marshal(pf)

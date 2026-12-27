@@ -51,6 +51,7 @@ func TestAiFirewallSelfHostedRequests(t *testing.T) {
 		{"policy logs --decision block --provider openai --model gpt", "logs", `{"decision":"block","provider":"openai","model":"gpt"}`},
 		{"policy guardrail Costly --rule-type expression --action block --when model=='x'", "guardrail",
 			`{"name":"Costly","ruleType":"expression","action":"block","when":"model=='x'"}`},
+		{"policy guardrail Keys --uuid u-1 --direction request", "guardrail", `{"uuid":"u-1","name":"Keys","direction":"request"}`},
 		// A provider of the org's own: the API knows it, this binary does not.
 		{"key set lab --from-env LAB_KEY", "key", `{"provider":"lab","apiKey":"sk-lab"}`},
 	} {
@@ -85,12 +86,15 @@ func TestAiFirewallSelfHostedRender(t *testing.T) {
 	out := renderAifwPolicy(ctx, parse(`{"settings":{"logsEnabled":true,"holdUnknown":false},
 		"providers":[{"slug":"lab","action":"","enabled":true,"custom":true,"hasKey":true,"baseUrl":"http://10.0.0.5:11434"},{"slug":"openai","action":"deny","enabled":true}],
 		"models":[{"provider":"openai","slug":"gpt-4o","action":"deny"}],
-		"rules":[{"uuid":"u-1","name":"No shells","ruleType":"tool_deny","action":"block","pattern":"Bash","when":"model == 'x'","priority":100,"enabled":true,"owner":"AiFirewallPolicy/default"}],
+		"rules":[{"uuid":"u-1","name":"No shells","ruleType":"tool_deny","action":"block","pattern":"Bash","when":"model == 'x'","direction":"request","priority":100,"enabled":true,"owner":"AiFirewallPolicy/default"}],
 		"fromFile":["logsEnabled","provider openai"]}`))
 	for _, want := range []string{"lab (yours)", "usable", "openai/gpt-4o", "Bash when", "u-1"} {
 		assert.Contains(t, out, want)
 	}
 	assert.Equal(t, 3, strings.Count(out, "policy file"), out)
+
+	out = renderAifwPolicy(ctx, parse(`{"rules":[{"uuid":"u-2","name":"Keys","ruleType":"pii_redact","action":"redact","direction":"answer","enabled":true}]}`))
+	assert.Contains(t, out, "pii_redact (answer)")
 
 	// Names in a hold and in the log come from whoever sent the request.
 	assert.NotContains(t, renderAifwHolds(ctx, parse(`{"holds":[{"heldAt":1793875200000,"state":"held","kind":"tool","identity":"x\u001b[2Jy"}]}`)), "\x1b[2J")
@@ -99,4 +103,19 @@ func TestAiFirewallSelfHostedRender(t *testing.T) {
 	assert.Contains(t, out, "7/0")
 	assert.Contains(t, renderAifwStats(ctx, parse(`{"since":1793270400000,"promptTokens":9,"decisions":[{"name":"block","count":12}]}`)), "12")
 	assert.Contains(t, renderAifwStats(ctx, parse(`{"since":1793270400000}`)), "No requests")
+}
+
+// A server that does not know directions stores a rule for requests. Saying "updated" would leave a
+// rule that blocks prompts where one for answers was asked for.
+func TestAiFirewallDirectionNeedsAServerThatKnowsIt(t *testing.T) {
+	args := strings.Fields("policy guardrail Keys --rule-type blocked_pattern --action block --pattern x --direction answer")
+	_, payload, err := runAifw(t, 200, `{"meta":{},"data":{"uuid":"u-1","name":"Keys","direction":"answer"}}`, args...)
+	require.NoError(t, err)
+	assert.Equal(t, "answer", payload["direction"])
+	_, _, err = runAifw(t, 200, `{"meta":{},"data":{"uuid":"u-1","name":"Keys"}}`, args...)
+	require.ErrorContains(t, err, "cannot check answers yet")
+	_, _, err = runAifw(t, 200, `{"meta":{},"data":{"uuid":"u-1","name":"Keys"}}`, strings.Fields("policy guardrail Keys --uuid u-1 --direction request")...)
+	require.NoError(t, err)
+	_, _, err = runAifw(t, 200, `{"planLocked":true,"feature":"ai-firewall-guardrails"}`, args...)
+	require.ErrorContains(t, err, "plan")
 }
