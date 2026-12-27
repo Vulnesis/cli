@@ -292,7 +292,7 @@ func serverStateFrom(state vdb.CliAiFirewallState) aifw.ServerState {
 	for _, g := range state.Guardrails {
 		out.Guardrails[g.Name] = aifw.ServerGuardrail{
 			UUID: g.UUID, RuleType: g.RuleType, Action: g.Action,
-			Pattern: g.Pattern, Priority: g.Priority, Enabled: g.Enabled,
+			Pattern: g.Pattern, Priority: g.Priority, Enabled: g.Enabled, Direction: g.Direction,
 		}
 	}
 	return out
@@ -349,7 +349,27 @@ func applyGuardrail(client *vdb.Client, env vdb.CliEnv, c aifw.Change) error {
 		Priority: &g.Priority,
 		Enabled:  &enabled,
 	}
-	return errOf(client.CliAiFirewallGuardrail(env, req))
+	if g.Direction != "" {
+		req.Direction = &g.Direction
+	}
+	resp, err := client.CliAiFirewallGuardrail(env, req)
+	if err != nil {
+		return err
+	}
+	return checkGuardrailDirection(req, resp.Data)
+}
+
+// checkGuardrailDirection refuses to call a rule for answers saved when the
+// server is older than that: it leaves out what it does not know, and the rule
+// it stored reads requests.
+func checkGuardrailDirection(req vdb.CliAiFirewallGuardrailRequest, saved map[string]any) error {
+	if req.Direction == nil || *req.Direction == "request" {
+		return nil
+	}
+	if got, _ := saved["direction"].(string); got != *req.Direction {
+		return fmt.Errorf("this server cannot check answers yet: %q (%v) is saved as a rule for requests. Delete it, or update the server", *req.Name, saved["uuid"])
+	}
+	return nil
 }
 
 // applyKey resolves the key from the source the file names. The file itself

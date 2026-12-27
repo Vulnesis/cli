@@ -199,6 +199,10 @@ mcp__github__* covers one MCP server:
   skill_allow   skill_deny     named skills
   client_allow  client_deny    the calling agent, from its headers
 
+A blocked_pattern or pii_redact rule reads the request. With --direction answer
+it reads what the model answers instead (its text and the arguments of its tool
+calls, never its reasoning), and with --direction both it reads the two.
+
 A self-hosted gateway also takes --when, a CEL condition over the request, on any
 rule, and the type expression, which has only the condition.
 
@@ -217,6 +221,7 @@ require Pro. Update or delete an existing guardrail by --uuid.`,
 	cmd.Flags().String("action", "", "Action on match: block, redact, strip, flag")
 	cmd.Flags().String("pattern", "", "Regex for content rules, integer for max_messages, or a glob for capability rules")
 	cmd.Flags().String("when", "", "A condition (CEL) under which the rule applies, e.g. \"model == 'gpt-4o'\" (self-hosted gateway)")
+	cmd.Flags().String("direction", "", "What the rule reads: request (the default), answer or both (blocked_pattern and pii_redact only)")
 	cmd.Flags().Int("priority", 0, "Evaluation order, lowest first (default 100)")
 	cmd.Flags().Bool("enable", false, "Enable the guardrail")
 	cmd.Flags().Bool("disable", false, "Disable the guardrail")
@@ -228,6 +233,7 @@ require Pro. Update or delete an existing guardrail by --uuid.`,
 		"skill_allow", "skill_deny", "client_allow", "client_deny", "expression",
 	}, cobra.ShellCompDirectiveNoFileComp))
 	_ = cmd.RegisterFlagCompletionFunc("action", cobra.FixedCompletions([]string{"block", "redact", "strip", "flag"}, cobra.ShellCompDirectiveNoFileComp))
+	_ = cmd.RegisterFlagCompletionFunc("direction", cobra.FixedCompletions([]string{"request", "answer", "both"}, cobra.ShellCompDirectiveNoFileComp))
 	return cmd
 }
 
@@ -260,6 +266,10 @@ func runConfigSetAiFirewallGuardrail(cmd *cobra.Command, args []string) error {
 		v, _ := cmd.Flags().GetString("when")
 		req.When = &v
 	}
+	if changed(cmd, "direction") {
+		v, _ := cmd.Flags().GetString("direction")
+		req.Direction = &v
+	}
 	if changed(cmd, "priority") {
 		v, _ := cmd.Flags().GetInt("priority")
 		req.Priority = &v
@@ -285,6 +295,11 @@ func runConfigSetAiFirewallGuardrail(cmd *cobra.Command, args []string) error {
 	resp, err := client.CliAiFirewallGuardrail(envForCli(), req)
 	if err != nil {
 		return err
+	}
+	if !req.Delete {
+		if err := checkGuardrailDirection(req, resp.Data); err != nil {
+			return err
+		}
 	}
 	if ctx.IsJSON() {
 		return ctx.Logger.ResultJSON(resp.Data)

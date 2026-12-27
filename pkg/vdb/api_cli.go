@@ -784,9 +784,12 @@ type CliAiFirewallGuardrailRequest struct {
 	Action   *string `json:"action,omitempty"`   // "block" | "redact" | "strip" | "flag"
 	Pattern  *string `json:"pattern,omitempty"`
 	When     *string `json:"when,omitempty"` // CEL; self-hosted only
-	Priority *int    `json:"priority,omitempty"`
-	Enabled  *bool   `json:"enabled,omitempty"`
-	Delete   bool    `json:"delete,omitempty"`
+	// Direction is "request" | "answer" | "both". A server that does not know it
+	// stores a rule for requests and leaves direction out of its answer.
+	Direction *string `json:"direction,omitempty"`
+	Priority  *int    `json:"priority,omitempty"`
+	Enabled   *bool   `json:"enabled,omitempty"`
+	Delete    bool    `json:"delete,omitempty"`
 }
 
 // CliAiFirewallKeyRequest sets or removes the org's BYOK provider key. The key
@@ -893,6 +896,9 @@ type AiFirewallGuardrail struct {
 	Pattern  string `json:"pattern"`
 	Enabled  bool   `json:"enabled"`
 	Priority int    `json:"priority"`
+	// Direction is what the rule reads: "request" | "answer" | "both", or empty
+	// from an older server.
+	Direction string `json:"direction,omitempty"`
 }
 
 // AiFirewallGateway advertises what the gateway can actually serve. WireAPIs

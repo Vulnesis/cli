@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"runtime"
@@ -346,12 +347,12 @@ func renderAiFirewallStatus(ctx *display.Context, fwctx *aiFirewallContext, dete
 	} else {
 		cols := []display.Column{
 			{Header: "Priority", Align: display.AlignRight}, {Header: "Name"},
-			{Header: "Rule"}, {Header: "Action"}, {Header: "Enabled"},
+			{Header: "Rule"}, {Header: "Action"}, {Header: "Reads"}, {Header: "Enabled"},
 		}
 		rows := make([][]string, 0, len(fwctx.State.Guardrails))
 		for _, g := range fwctx.State.Guardrails {
 			rows = append(rows, []string{
-				fmt.Sprint(g.Priority), g.Name, g.RuleType, g.Action, fmt.Sprint(g.Enabled),
+				fmt.Sprint(g.Priority), g.Name, g.RuleType, g.Action, cmp.Or(g.Direction, "request"), fmt.Sprint(g.Enabled),
 			})
 		}
 		b.WriteString(display.Table(t, cols, rows))

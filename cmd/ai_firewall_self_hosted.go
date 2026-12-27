@@ -273,11 +273,15 @@ func renderAifwPolicy(ctx *display.Context, data map[string]any) string {
 		if when := pfwString(r, "when"); when != "" {
 			matches = strings.TrimPrefix(matches+" when "+pfwText(r, "when"), "- ")
 		}
+		ruleType := pfwText(r, "ruleType")
+		if reads := pfwString(r, "direction"); reads != "" && reads != "request" {
+			ruleType += " (" + pfwText(r, "direction") + ")"
+		}
 		by := pfwString(r, "owner")
 		if by != "" {
 			by = "policy file"
 		}
-		rows = append(rows, []string{pfwInt(r, "priority"), pfwText(r, "name"), pfwText(r, "ruleType"), pfwText(r, "action"), pfwBool(r, "enabled"), matches, by, pfwText(r, "uuid")})
+		rows = append(rows, []string{pfwInt(r, "priority"), pfwText(r, "name"), ruleType, pfwText(r, "action"), pfwBool(r, "enabled"), matches, by, pfwText(r, "uuid")})
 	}
 	part("Rules", "No rules.", []string{"Priority", "Name", "Type", "Action", "On", "Matches", "Set by", "ID"}, rows)
 	return b.String()
