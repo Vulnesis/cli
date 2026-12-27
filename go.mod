@@ -12,7 +12,7 @@ require (
 	github.com/alecthomas/chroma/v2 v2.27.0
 	github.com/charmbracelet/bubbles v1.0.0
 	github.com/charmbracelet/bubbletea v1.3.10
-	github.com/charmbracelet/lipgloss v1.1.0
+	github.com/charmbracelet/lipgloss v1.1.1
 	github.com/cilium/ebpf v0.22.0
 	github.com/corazawaf/coraza/v3 v3.8.1
 	github.com/glaslos/ssdeep v1.0.0
@@ -28,13 +28,13 @@ require (
 	github.com/open-policy-agent/opa v1.18.2
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	github.com/smacker/go-tree-sitter v0.0.0-20240827094217-dd81d9e9be82
-	github.com/sourcegraph/jsonrpc2 v0.2.1
+	github.com/sourcegraph/jsonrpc2 v0.2.5
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.10
 	github.com/stretchr/testify v1.12.1
 	github.com/vulnesis/malscan-engine v0.11.1
 	github.com/zalando/go-keyring v0.2.8
-	golang.org/x/net v0.64.0
+	golang.org/x/net v0.65.0
 	golang.org/x/sync v0.25.0
 	golang.org/x/sys v0.51.0
 	golang.org/x/term v0.49.0
@@ -42,10 +42,7 @@ require (
 	rsc.io/binaryregexp v0.2.0
 )
 
-require (
-	github.com/gorilla/websocket v1.5.3 // indirect
-	go.opentelemetry.io/otel v1.47.0 // indirect
-)
+require go.opentelemetry.io/otel v1.47.0 // indirect
 
 require (
 	dario.cat/mergo v1.0.2 // indirect

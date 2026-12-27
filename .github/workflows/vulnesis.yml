@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: Vulnesis/cli/secrets@v0.2.7
+      - uses: Vulnesis/cli/secrets@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
@@ -51,7 +51,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: Vulnesis/cli/sast@v0.2.7
+      - uses: Vulnesis/cli/sast@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
@@ -76,7 +76,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: Vulnesis/cli/sca/go@v0.2.7
+      - uses: Vulnesis/cli/sca/go@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
@@ -84,7 +84,7 @@ jobs:
           fail-on-findings: false
           github-code-scanning: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) }}
           github-token: ${{ github.event_name != 'pull_request' && github.token || '' }}
-      - uses: Vulnesis/cli/sca@v0.2.7
+      - uses: Vulnesis/cli/sca@v0.3.0
         if: ${{ !cancelled() }}
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
@@ -104,7 +104,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: Vulnesis/cli/iac@v0.2.7
+      - uses: Vulnesis/cli/iac@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
@@ -130,7 +130,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: Vulnesis/cli/containers@v0.2.7
+      - uses: Vulnesis/cli/containers@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
@@ -162,7 +162,7 @@ jobs:
           go-version-file: go.mod
           cache: false
       - run: "go mod download || echo \"::warning::go mod download failed; the licence scan continues with the modules fetched\""
-      - uses: Vulnesis/cli/license@v0.2.7
+      - uses: Vulnesis/cli/license@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
@@ -177,7 +177,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: Vulnesis/cli/cbom@v0.2.7
+      - uses: Vulnesis/cli/cbom@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
@@ -191,7 +191,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: Vulnesis/cli/aibom@v0.2.7
+      - uses: Vulnesis/cli/aibom@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
@@ -214,7 +214,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: Vulnesis/cli/analyze@v0.2.7
+      - uses: Vulnesis/cli/analyze@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
@@ -233,7 +233,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: Vulnesis/cli/sbom@v0.2.7
+      - uses: Vulnesis/cli/sbom@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
@@ -249,7 +249,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: Vulnesis/cli/gha-status@v0.2.7
+      - uses: Vulnesis/cli/gha-status@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
@@ -261,13 +261,13 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: Vulnesis/cli/sast@v0.2.7
+      - uses: Vulnesis/cli/sast@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
           fail-on-findings: false
           github-token: ""
-      - uses: Vulnesis/cli/github-advisories@v0.2.7
+      - uses: Vulnesis/cli/github-advisories@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
@@ -280,13 +280,13 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: Vulnesis/cli/sbom@v0.2.7
+      - uses: Vulnesis/cli/sbom@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
           fail-on-findings: false
           github-token: ""
-      - uses: Vulnesis/cli/bom-validate@v0.2.7
+      - uses: Vulnesis/cli/bom-validate@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
@@ -299,9 +299,9 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: Vulnesis/cli/setup@v0.2.7
+      - uses: Vulnesis/cli/setup@v0.3.0
       - run: vulnesis license policy init --no-banner
-      - uses: Vulnesis/cli/license-policy-validate@v0.2.7
+      - uses: Vulnesis/cli/license-policy-validate@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
@@ -313,9 +313,9 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: Vulnesis/cli/setup@v0.2.7
+      - uses: Vulnesis/cli/setup@v0.3.0
       - run: vulnesis license exceptions add --no-banner --license MPL-2.0 --reason dogfood --approver security@vulnetix.com --expires 2030-01-01
-      - uses: Vulnesis/cli/license-exceptions-check@v0.2.7
+      - uses: Vulnesis/cli/license-exceptions-check@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
@@ -327,7 +327,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: Vulnesis/cli/ai-firewall-apply@v0.2.7
+      - uses: Vulnesis/cli/ai-firewall-apply@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
@@ -342,7 +342,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: Vulnesis/cli/image@v0.2.7
+      - uses: Vulnesis/cli/image@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
@@ -357,7 +357,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: Vulnesis/cli/vex@v0.2.7
+      - uses: Vulnesis/cli/vex@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
@@ -373,7 +373,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: Vulnesis/cli/jail@v0.2.7
+      - uses: Vulnesis/cli/jail@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
@@ -385,7 +385,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: Vulnesis/cli/setup@v0.2.7
+      - uses: Vulnesis/cli/setup@v0.3.0
       - run: vulnesis version --no-banner
       - run: "vulnesis auth verify --no-banner || true"
 
@@ -395,13 +395,13 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: Vulnesis/cli/sbom@v0.2.7
+      - uses: Vulnesis/cli/sbom@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
           fail-on-findings: false
           github-token: ""
-      - uses: Vulnesis/cli/upload@v0.2.7
+      - uses: Vulnesis/cli/upload@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
@@ -417,7 +417,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: Vulnesis/cli/config-plan@v0.2.7
+      - uses: Vulnesis/cli/config-plan@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
@@ -435,7 +435,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: Vulnesis/cli/gha-upload@v0.2.7
+      - uses: Vulnesis/cli/gha-upload@v0.3.0
         with:
           org-id: ${{ secrets.VULNESIS_ORG_ID }}
           api-key: ${{ secrets.VULNESIS_API_KEY }}
