@@ -783,6 +783,7 @@ type CliAiFirewallGuardrailRequest struct {
 	RuleType *string `json:"ruleType,omitempty"` // content: blocked_pattern|max_messages|pii_redact; capability: tool_/mcp_/skill_/client_ allow|deny
 	Action   *string `json:"action,omitempty"`   // "block" | "redact" | "strip" | "flag"
 	Pattern  *string `json:"pattern,omitempty"`
+	When     *string `json:"when,omitempty"` // CEL; self-hosted only
 	Priority *int    `json:"priority,omitempty"`
 	Enabled  *bool   `json:"enabled,omitempty"`
 	Delete   bool    `json:"delete,omitempty"`

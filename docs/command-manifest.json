@@ -343,9 +343,71 @@
         "verbose"
       ],
       "subcommands": [
+        "custom-provider",
         "guardrail",
+        "holds",
+        "logs",
         "model",
-        "provider"
+        "provider",
+        "review",
+        "set",
+        "show",
+        "stats"
+      ]
+    },
+    "ai-firewall policy custom-provider": {
+      "short": "Add, change or remove a model server of your own",
+      "flags": [
+        "api-url",
+        "artifact-manifest",
+        "disable-memory",
+        "no-analytics",
+        "no-banner",
+        "no-progress",
+        "org-id",
+        "silent",
+        "verbose"
+      ],
+      "subcommands": [
+        "add",
+        "remove"
+      ]
+    },
+    "ai-firewall policy custom-provider add": {
+      "short": "Add a model server of your own, or change it",
+      "flags": [
+        "api-url",
+        "artifact-manifest",
+        "auth",
+        "base-url",
+        "disable-memory",
+        "kind",
+        "model",
+        "no-analytics",
+        "no-banner",
+        "no-progress",
+        "org-id",
+        "output",
+        "protocol",
+        "silent",
+        "title",
+        "verbose"
+      ]
+    },
+    "ai-firewall policy custom-provider remove": {
+      "short": "Remove a model server of your own, with its key and models",
+      "flags": [
+        "api-url",
+        "artifact-manifest",
+        "base-url",
+        "disable-memory",
+        "no-analytics",
+        "no-banner",
+        "no-progress",
+        "org-id",
+        "output",
+        "silent",
+        "verbose"
       ]
     },
     "ai-firewall policy guardrail": {
@@ -369,6 +431,46 @@
         "rule-type",
         "silent",
         "uuid",
+        "verbose",
+        "when"
+      ]
+    },
+    "ai-firewall policy holds": {
+      "short": "List what was held for review, newest first",
+      "flags": [
+        "api-url",
+        "artifact-manifest",
+        "base-url",
+        "disable-memory",
+        "limit",
+        "no-analytics",
+        "no-banner",
+        "no-progress",
+        "org-id",
+        "output",
+        "silent",
+        "state",
+        "verbose"
+      ]
+    },
+    "ai-firewall policy logs": {
+      "short": "Show the requests, newest first",
+      "flags": [
+        "api-url",
+        "artifact-manifest",
+        "base-url",
+        "decision",
+        "disable-memory",
+        "limit",
+        "model",
+        "no-analytics",
+        "no-banner",
+        "no-progress",
+        "org-id",
+        "output",
+        "provider",
+        "silent",
+        "since",
         "verbose"
       ]
     },
@@ -409,6 +511,71 @@
         "org-id",
         "output",
         "silent",
+        "verbose"
+      ]
+    },
+    "ai-firewall policy review": {
+      "short": "Allow or deny a tool, MCP server, skill or client",
+      "flags": [
+        "api-url",
+        "artifact-manifest",
+        "base-url",
+        "disable-memory",
+        "no-analytics",
+        "no-banner",
+        "no-progress",
+        "org-id",
+        "output",
+        "silent",
+        "verbose"
+      ]
+    },
+    "ai-firewall policy set": {
+      "short": "Change settings",
+      "flags": [
+        "api-url",
+        "artifact-manifest",
+        "base-url",
+        "disable-memory",
+        "no-analytics",
+        "no-banner",
+        "no-progress",
+        "org-id",
+        "output",
+        "silent",
+        "verbose"
+      ]
+    },
+    "ai-firewall policy show": {
+      "short": "Show the whole policy, and what a policy file sets",
+      "flags": [
+        "api-url",
+        "artifact-manifest",
+        "base-url",
+        "disable-memory",
+        "no-analytics",
+        "no-banner",
+        "no-progress",
+        "org-id",
+        "output",
+        "silent",
+        "verbose"
+      ]
+    },
+    "ai-firewall policy stats": {
+      "short": "Count the requests by decision, provider, model and client",
+      "flags": [
+        "api-url",
+        "artifact-manifest",
+        "base-url",
+        "disable-memory",
+        "no-analytics",
+        "no-banner",
+        "no-progress",
+        "org-id",
+        "output",
+        "silent",
+        "since",
         "verbose"
       ]
     },
@@ -1366,7 +1533,8 @@
         "rule-type",
         "silent",
         "uuid",
-        "verbose"
+        "verbose",
+        "when"
       ]
     },
     "config set ai-firewall model": {

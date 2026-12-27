@@ -28,6 +28,14 @@ This documentation has moved to **[docs.vulnes.is/cli](https://docs.vulnes.is/cl
 | `vulnesis package-firewall policy remove allow\|deny <package>` | Take a package off a list |
 | `vulnesis package-firewall policy logs` | Show what the firewall decided (`--action`, `--since`, `--ecosystem`, `--package`) |
 | `vulnesis package-firewall policy stats` | Count the decisions (`--since`, 7 days by default) |
+| `vulnesis ai-firewall policy show` | Self-hosted gateway: show the whole policy, and what a policy file sets |
+| `vulnesis ai-firewall policy set <name>=<value>...` | Self-hosted gateway: change `logsEnabled`, `holdUnknown`, `holdTimeoutMinutes`, `holdTimeoutAction` |
+| `vulnesis ai-firewall policy custom-provider add <name> <url>` | Self-hosted gateway: add a model server of your own (`--model`, `--kind`, `--protocol`, `--auth`) |
+| `vulnesis ai-firewall policy custom-provider remove <name>` | Self-hosted gateway: remove it, with its key and models |
+| `vulnesis ai-firewall policy holds` | Self-hosted gateway: list what was held for review (`--state`) |
+| `vulnesis ai-firewall policy review allow\|deny <kind> <name>` | Self-hosted gateway: decide about a `tool`, `mcp_server`, `skill` or `client` |
+| `vulnesis ai-firewall policy logs` | Self-hosted gateway: show the requests (`--decision`, `--provider`, `--model`, `--since`) |
+| `vulnesis ai-firewall policy stats` | Self-hosted gateway: count the requests (`--since`, 7 days by default) |
 | `vulnesis vdb <subcommand>` | Vulnerability Database queries |
 | `vulnesis version` | Print version and check for updates |
 | `vulnesis update` | Update CLI to latest release |
