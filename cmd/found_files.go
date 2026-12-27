@@ -8,7 +8,6 @@ import (
 	"errors"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -16,6 +15,7 @@ import (
 	"time"
 
 	"github.com/vulnesis/cli/internal/gitctx"
+	"github.com/vulnesis/cli/internal/hostexec"
 	"github.com/vulnesis/cli/internal/scan"
 	"github.com/vulnesis/cli/pkg/vdb"
 )
@@ -100,7 +100,7 @@ func committedManifests(repoRoot string, found []string) (others []string, ok bo
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	git := func(args ...string) ([]byte, bool) {
-		out, err := exec.CommandContext(ctx, "git", append([]string{"-C", repoRoot}, args...)...).Output()
+		out, err := hostexec.Git(ctx, repoRoot, args...).Output()
 		return out, err == nil
 	}
 	if gone, ok := git("diff-index", "-z", "--name-only", "--no-renames", "--diff-filter=D", "HEAD"); !ok || len(gone) > 0 {
