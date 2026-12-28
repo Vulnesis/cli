@@ -29,7 +29,8 @@ if ! diff -q "$tmp/full" "$tmp/legs" >/dev/null; then
 fi
 
 cd "$sca_dir" || exit 2
-list() { vulnesis sca --no-banner --disable-memory --no-progress --depth 6 --dry-run --show-detected "$@" 2>&1 | grep -E '^  [^ ]+ +[a-z]' | awk '{print $1}' | sort -u; }
+# A message of the CLI ("  note: ...") has the form of a row; no manifest name ends in a colon.
+list() { vulnesis sca --no-banner --disable-memory --no-progress --depth 6 --dry-run --show-detected "$@" 2>&1 | grep -E '^  [^ ]+ +[a-z]' | awk '$1 !~ /:$/ {print $1}' | sort -u; }
 list >"$tmp/sca-full"
 managers=(bun bundler cargo cocoapods composer go gradle hex maven npm nuget pip pipenv pnpm poetry pub swift uv yarn)
 for m in "${managers[@]}"; do list --package-manager "$m" >>"$tmp/sca-legs"; done
