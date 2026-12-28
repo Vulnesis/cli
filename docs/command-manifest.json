@@ -2903,6 +2903,25 @@
         "silent",
         "system-root",
         "verbose"
+      ],
+      "subcommands": [
+        "submit"
+      ]
+    },
+    "malscan submit": {
+      "short": "Send one file to Malscan to be checked",
+      "flags": [
+        "api-url",
+        "artifact-manifest",
+        "disable-memory",
+        "no-analytics",
+        "no-banner",
+        "no-progress",
+        "note",
+        "org-id",
+        "output",
+        "silent",
+        "verbose"
       ]
     },
     "package-firewall": {
