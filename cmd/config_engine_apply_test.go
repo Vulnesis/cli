@@ -4,6 +4,7 @@ import (
 	"bytes"
 	configschemas "github.com/vulnetix/config-schemas"
 	"gopkg.in/yaml.v3"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -122,4 +123,81 @@ func TestConfigPlanSendsOrganizationDriftProtection(t *testing.T) {
 	if spec["driftProtection"] != true {
 		t.Fatalf("spec %v", spec)
 	}
+}
+
+// The server gives a new service account's key once, in the apply's answer.
+func TestConfigApplyHandsOverServiceAccountCredentials(t *testing.T) {
+	engine := func(t *testing.T) {
+		f := newFakeEngine(t)
+		f.applyItems = []any{map[string]any{"kind": "ServiceAccount", "name": "ci", "action": "create",
+			"status": map[string]any{"phase": "Applied", "objectUuid": "11111111-2222-4333-8444-555555555555", "principal": "acme:ci", "apiKey": "the-api-key", "secret": "the-secret"}}}
+	}
+	terminal := func(t *testing.T, yes bool) {
+		old := configStdoutIsTerminal
+		configStdoutIsTerminal = func() bool { return yes }
+		t.Cleanup(func() { configStdoutIsTerminal = old })
+	}
+	t.Run("a terminal shows them", func(t *testing.T) {
+		engine(t)
+		terminal(t, true)
+		out, _, err := runCmd(t, newConfigApplyCommand(), "", applyArgs(t)...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{"the-api-key", "the-secret", "11111111-2222-4333-8444-555555555555"} {
+			if !strings.Contains(out, want) {
+				t.Errorf("%q is not shown:\n%s", want, out)
+			}
+		}
+	})
+	t.Run("a log does not keep them", func(t *testing.T) {
+		engine(t)
+		terminal(t, false)
+		out, errOut, err := runCmd(t, newConfigApplyCommand(), "", applyArgs(t)...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(out+errOut, "the-api-key") || strings.Contains(out+errOut, "the-secret") {
+			t.Fatalf("a credential went to a log:\n%s%s", out, errOut)
+		}
+		if !strings.Contains(errOut, "--credentials-file") {
+			t.Fatalf("no word on how to get them:\n%s", errOut)
+		}
+	})
+	t.Run("a file holds them", func(t *testing.T) {
+		engine(t)
+		terminal(t, true)
+		file := filepath.Join(t.TempDir(), "keys.json")
+		out, _, err := runCmd(t, newConfigApplyCommand(), "", append(applyArgs(t), "--credentials-file", file)...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(out, "the-api-key") {
+			t.Fatalf("also shown on the terminal:\n%s", out)
+		}
+		b, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(b), `"apiKey": "the-api-key"`) || !strings.Contains(string(b), `"secret": "the-secret"`) {
+			t.Fatalf("file: %s", b)
+		}
+		if st, _ := os.Stat(file); st.Mode().Perm() != 0o600 {
+			t.Fatalf("mode %v, want 0600", st.Mode().Perm())
+		}
+	})
+	t.Run("an existing file stops it before the apply", func(t *testing.T) {
+		engine(t)
+		file := filepath.Join(t.TempDir(), "keys.json")
+		if err := os.WriteFile(file, []byte("mine"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		out, _, err := runCmd(t, newConfigApplyCommand(), "", append(applyArgs(t), "--credentials-file", file)...)
+		if err == nil || strings.Contains(out, "Applied:") {
+			t.Fatalf("applied over an existing file: %v\n%s", err, out)
+		}
+		if b, _ := os.ReadFile(file); string(b) != "mine" {
+			t.Fatalf("the file was changed: %s", b)
+		}
+	})
 }
