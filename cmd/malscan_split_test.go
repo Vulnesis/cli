@@ -95,12 +95,12 @@ func TestIOCScanSplitDeclinesWhatItCannotReproduce(t *testing.T) {
 	require.False(t, ok, "one directory is one walk either way")
 }
 
-// malscanTierSegments copies the directory names malscan-engine v0.10.1
+// malscanTierSegments copies the directory names malscan-engine v0.12.0
 // classifies paths by. A different engine may classify by others, which would
 // make a split walk classify a file differently from the whole walk.
 func TestMalscanEnginePinnedForSplit(t *testing.T) {
 	mod, err := os.ReadFile(filepath.Join("..", "go.mod"))
 	require.NoError(t, err)
-	require.Contains(t, string(mod), "github.com/vulnesis/malscan-engine v0.11.1",
+	require.Contains(t, string(mod), "github.com/vulnesis/malscan-engine v0.12.0",
 		"malscan-engine changed: check malscanTierSegments (cmd/malscan_split.go) against its iocFileTier, then update this pin")
 }
