@@ -122,7 +122,7 @@ The `task` input takes:
 | `iac` | Scan infrastructure as code |
 | `containers` | Scan container files and images |
 | `license` | Evaluate dependency licences against the licence policy |
-| `malscan` | Scan installed dependencies for malicious code |
+| `malscan` | Scan installed dependencies for malicious code; `malscan submit <file>` checks one file |
 | `analyze` | Report the repository's tech stack, ownership and risk |
 | `sbom` | Write a CycloneDX SBOM |
 | `cbom` | Write a cryptography bill of materials |
