@@ -18,6 +18,15 @@ type WalkOptions struct {
 	// .gitignore files (accumulated top-down). The sca path leaves this false
 	// because dependency manifests routinely live in gitignored install dirs.
 	RespectGitignore bool
+	// Report, when set, is filled with what the walk found and what it left out.
+	Report *WalkReport
+}
+
+// WalkReport is what a walk found, for a statement about files that are not there.
+type WalkReport struct {
+	Manifests  []string // absolute paths, supported or not
+	Pruned     []string // install and build folders left out because of their content, absolute
+	Unreadable bool     // a part could not be read
 }
 
 // WalkForScanFiles walks the filesystem from root, up to maxDepth, looking for
@@ -49,11 +58,16 @@ func WalkForScanFiles(opts WalkOptions) ([]DetectedFile, error) {
 	}
 
 	excludes := ignore.Globs(opts.Excludes)
+	report := opts.Report
+	if report == nil {
+		report = &WalkReport{}
+	}
 
 	var detected []DetectedFile
 
 	err = filepath.WalkDir(rootPath, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
+			report.Unreadable = true
 			return nil // skip inaccessible paths
 		}
 
@@ -87,6 +101,7 @@ func WalkForScanFiles(opts WalkOptions) ([]DetectedFile, error) {
 			// never picked up. Matched by absolute path so nested specs (e.g.
 			// .yarn/cache) and manifest-gated dirs resolve correctly.
 			if pruneDirs[path] {
+				report.Pruned = append(report.Pruned, path)
 				return filepath.SkipDir
 			}
 
@@ -128,6 +143,7 @@ func WalkForScanFiles(opts WalkOptions) ([]DetectedFile, error) {
 
 		// Check if it's a known manifest
 		if info, ok := DetectManifest(path); ok {
+			report.Manifests = append(report.Manifests, path)
 			supported := SupportedManifestTypes[info.Type]
 			detected = append(detected, DetectedFile{
 				Path:         path,

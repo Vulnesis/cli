@@ -1,6 +1,9 @@
 package license
 
-import "time"
+import (
+	"fmt"
+	"time"
+)
 
 // Category classifies a license by its copyleft characteristics.
 type Category string
@@ -159,4 +162,10 @@ type EvalConfig struct {
 	// SelfRepo is the scanned repository as owner/name, "" when unknown. A
 	// GitHub Actions reference to it is the project itself, not a dependency.
 	SelfRepo string
+}
+
+// Purl names the package in the licence findings and in the package list of the scan. The two have
+// to be written alike: the server looks one up in the other.
+func (p PackageLicense) Purl() string {
+	return fmt.Sprintf("pkg:%s/%s@%s", p.Ecosystem, p.PackageName, p.PackageVersion)
 }

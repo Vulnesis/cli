@@ -257,6 +257,7 @@ func TestOptionsFieldsAreReachable(t *testing.T) {
 	// Fields with no single flag behind them, each set from elsewhere.
 	for _, field := range []string{
 		"Files",                       // manifest detection
+		"Walk",                        // how Files were searched for, set beside it
 		"NoSCA",                       // feature booleans, from --evaluate-*/--no-*
 		"NoSASTRules",                 //
 		"NoSecrets",                   //

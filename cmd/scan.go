@@ -868,12 +868,14 @@ func runScanWithFeatures(ctx context.Context, cmd *cobra.Command, noSAST, noSCA,
 	printScanStart(scanPath, depth, gitCtx)
 
 	// ── 2. Discover files ──────────────────────────────────────────────
-	files, err := discoverScanFiles(scan.WalkOptions{
+	walk := scan.WalkOptions{
 		RootPath:         scanPath,
 		MaxDepth:         depth,
 		Excludes:         excludes,
 		RespectGitignore: respectGitignoreManifest,
-	}, opts.ManagerScope)
+		Report:           &scan.WalkReport{},
+	}
+	files, err := discoverScanFiles(walk, opts.ManagerScope)
 	if err != nil {
 		return err
 	}
@@ -950,6 +952,7 @@ func runScanWithFeatures(ctx context.Context, cmd *cobra.Command, noSAST, noSCA,
 	// collected context, the feature booleans, and the gate values as org
 	// policy may have rewritten them since.
 	opts.Files = supportedFiles
+	opts.Walk = &walk
 	opts.GitCtx = gitCtx
 	opts.SysInfo = sysInfo
 	opts.SeedBOM = seedBOM
@@ -1375,6 +1378,7 @@ func runLocalScan(
 				Reachability: opts.Reachability,
 				Ephemeral:    explaining,
 				DryRun:       dryRun,
+				Walk:         opts.Walk,
 			}
 			scaToolName := ""
 			if containerOnly {

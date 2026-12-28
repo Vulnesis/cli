@@ -86,7 +86,7 @@ func BuildSARIFFromAnalysis(result *AnalysisResult) ([]SARIFFinding, []SARIFRule
 		addRule(ruleID, f.Title, f.Severity, []string{"license", "policy", f.Category})
 		purl := ""
 		if f.Package.PackageName != "" {
-			purl = fmt.Sprintf("pkg:%s/%s@%s", f.Package.Ecosystem, f.Package.PackageName, f.Package.PackageVersion)
+			purl = f.Package.Purl()
 		}
 		findings = append(findings, SARIFFinding{
 			RuleID:      ruleID,
