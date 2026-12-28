@@ -101,6 +101,9 @@ func StepSummary(r Report) string {
 		if len(r.Meta.NotCompared) > 0 && r.Meta.CheckedPackages() > 0 {
 			fmt.Fprintf(&b, "\nNot compared: %s.\n", NotComparedText(r.Meta.NotCompared))
 		}
+		if text := LeftOutText(r.Meta.LeftOut); text != "" {
+			fmt.Fprintf(&b, "\n%s.\n", text)
+		}
 		return b.String()
 	}
 	fmt.Fprintf(&b, "**%s** &middot; %d need action &middot; %d can wait", advisoriesIn(c),
@@ -125,6 +128,9 @@ func StepSummary(r Report) string {
 	}
 	if len(r.Meta.NotCompared) > 0 {
 		fmt.Fprintf(&b, " &middot; not compared: %s", NotComparedText(r.Meta.NotCompared))
+	}
+	if text := LeftOutText(r.Meta.LeftOut); text != "" {
+		fmt.Fprintf(&b, " &middot; %s", text)
 	}
 	b.WriteString("\n\n| Group | Severity | Package | Fix | Advisory | Signals |\n|---|---|---|---|---|---|\n")
 	for _, g := range groupOrder {

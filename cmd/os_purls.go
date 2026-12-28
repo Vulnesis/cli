@@ -159,6 +159,10 @@ func notMatchedIn(asked []string, list []vdb.CliNotMatched) []vdb.CliNotMatched 
 // with any advisory, and why.
 var lastSCANotCompared []report.NotCompared
 
+// lastSCALeftOut has the packages of the last SCA round-trip with more advisories than one lookup
+// compares, by purl, and how many were left out.
+var lastSCALeftOut map[string]int
+
 // notComparedFrom is the server's list with one entry for each package.
 func notComparedFrom(in []vdb.CliNotMatched) []report.NotCompared {
 	seen := map[string]bool{}

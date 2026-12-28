@@ -48,6 +48,7 @@ func LoadFromMemory(rootPath string, freshExploits, freshAdvisories, freshVulns 
 		Kinds:           []string{"sca"},
 		Unresolved:      storedUnresolved(&bom),
 		NotCompared:     storedNotCompared(&bom),
+		LeftOut:         storedLeftOut(&bom),
 	}
 
 	if len(bom.Vulnerabilities) == 0 {
@@ -119,7 +120,7 @@ func LoadFromMemory(rootPath string, freshExploits, freshAdvisories, freshVulns 
 	shown := printScanReport(report.Build(report.Input{
 		Vulns:  enrichedVulns,
 		Groups: manifestGroups,
-		Meta:   report.Meta{ScannedPackages: len(countUniqueMap(allPackages)), Kinds: []string{"sca"}, Unresolved: storedMeta.Unresolved, NotCompared: storedMeta.NotCompared},
+		Meta:   report.Meta{ScannedPackages: len(countUniqueMap(allPackages)), Kinds: []string{"sca"}, Unresolved: storedMeta.Unresolved, NotCompared: storedMeta.NotCompared, LeftOut: storedMeta.LeftOut},
 	}), activeSurface)
 	// printScanReport returns false only when --explain matched nothing; a
 	// replay said nothing and exited 0, where a scan says so and fails.
@@ -141,7 +142,7 @@ func LoadFromMemory(rootPath string, freshExploits, freshAdvisories, freshVulns 
 // that left packages unresolved replays NOT CHECKED, as it said when it ran.
 // Otherwise the note goes to stderr, as before.
 func replayEmpty(meta report.Meta, note string) error {
-	if strings.EqualFold(activeSurface.Display.View, report.ViewJSON) || len(meta.Unresolved)+len(meta.NotCompared) > 0 {
+	if strings.EqualFold(activeSurface.Display.View, report.ViewJSON) || len(meta.Unresolved)+len(meta.NotCompared)+len(meta.LeftOut) > 0 {
 		printScanReport(report.Build(report.Input{Meta: meta}), activeSurface)
 		return nil
 	}

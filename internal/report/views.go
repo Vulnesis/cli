@@ -54,6 +54,9 @@ func RenderPlain(r Report, o Options, t *display.Terminal) string {
 		if len(r.Meta.NotCompared) > 0 && r.Meta.CheckedPackages() > 0 {
 			fmt.Fprintf(&b, ", not compared: %s", NotComparedText(r.Meta.NotCompared))
 		}
+		if text := LeftOutText(r.Meta.LeftOut); text != "" {
+			fmt.Fprintf(&b, ", %s", text)
+		}
 		if n := c.ByGroup[GroupNotAffected]; n > 0 {
 			fmt.Fprintf(&b, ", %d ruled out by version", n)
 		}
@@ -87,6 +90,9 @@ func RenderPlain(r Report, o Options, t *display.Terminal) string {
 	}
 	if len(r.Meta.NotCompared) > 0 {
 		parts = append(parts, "not compared: "+NotComparedText(r.Meta.NotCompared))
+	}
+	if text := LeftOutText(r.Meta.LeftOut); text != "" {
+		parts = append(parts, text)
 	}
 	fmt.Fprintf(&b, "vulnesis %s: FINDINGS  %s\n", cmd, strings.Join(parts, ", "))
 	for _, g := range groupOrder {

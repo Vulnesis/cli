@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"strconv"
 	"strings"
@@ -77,6 +78,7 @@ func buildScanReport(ctx context.Context, in scanReportInput) report.Report {
 		Unchecked:       append([]string(nil), lastSCAUnchecked...),
 		Unresolved:      append([]string(nil), lastSCAUnresolved...),
 		NotCompared:     append([]report.NotCompared(nil), lastSCANotCompared...),
+		LeftOut:         maps.Clone(lastSCALeftOut),
 	}
 	for _, g := range in.Groups {
 		meta.Manifests += len(g.Files)
@@ -540,6 +542,46 @@ func storedNotCompared(bom *cdx.BOM) []report.NotCompared {
 		var pkgs []report.NotCompared
 		if p.Name == notComparedProperty && json.Unmarshal([]byte(p.Value), &pkgs) == nil {
 			return pkgs
+		}
+	}
+	return nil
+}
+
+// leftOutProperty carries the packages with more advisories than one lookup compares: a JSON object
+// of purl and how many were left out.
+const leftOutProperty = "vulnetix:sca/unchecked-advisories"
+
+// stampLeftOut records the packages, replacing the previous run's value.
+func stampLeftOut(bom *cdx.BOM, left map[string]int) {
+	if bom == nil || bom.Metadata == nil && len(left) == 0 {
+		return
+	}
+	if bom.Metadata == nil {
+		bom.Metadata = &cdx.Metadata{}
+	}
+	props := bom.Metadata.Properties[:0:0]
+	for _, p := range bom.Metadata.Properties {
+		if p.Name != leftOutProperty {
+			props = append(props, p)
+		}
+	}
+	if len(left) > 0 {
+		if data, err := json.Marshal(left); err == nil {
+			props = append(props, cdx.Property{Name: leftOutProperty, Value: string(data)})
+		}
+	}
+	bom.Metadata.Properties = props
+}
+
+// storedLeftOut reads leftOutProperty back.
+func storedLeftOut(bom *cdx.BOM) map[string]int {
+	if bom == nil || bom.Metadata == nil {
+		return nil
+	}
+	for _, p := range bom.Metadata.Properties {
+		var left map[string]int
+		if p.Name == leftOutProperty && json.Unmarshal([]byte(p.Value), &left) == nil {
+			return left
 		}
 	}
 	return nil

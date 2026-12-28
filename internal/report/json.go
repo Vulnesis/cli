@@ -122,6 +122,9 @@ func RenderRunJSON(r Report, code *CodeReport) ([]byte, error) {
 	if len(r.Meta.NotCompared) > 0 {
 		out.Meta["notCompared"] = r.Meta.NotCompared
 	}
+	if len(r.Meta.LeftOut) > 0 {
+		out.Meta["uncheckedAdvisories"] = r.Meta.LeftOut
+	}
 	for g, n := range c.ByGroup {
 		out.Counts.ByGroup[string(g)] = n
 	}

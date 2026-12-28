@@ -201,6 +201,9 @@ type Meta struct {
 	// NotCompared are packages the server knows no advisories to compare with, for
 	// example an OS package whose distribution is not known. Not "clean" either.
 	NotCompared []NotCompared
+	// LeftOut has the packages with more advisories than one lookup compares, by purl, and how many
+	// were left out. The rest of such a package was compared, so it counts as checked.
+	LeftOut map[string]int
 	// Strict records that not-affected findings were counted anyway.
 	Strict bool
 }

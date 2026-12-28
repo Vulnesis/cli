@@ -352,6 +352,10 @@ type CliSCAResponse struct {
 	// NotMatched lists the packages the server compared with no advisory. It is nil when the
 	// answer has no such list: the server is then too old to know the addresses of OS packages.
 	NotMatched []CliNotMatched `json:"notMatched"`
+
+	// UncheckedAdvisories has the packages with more advisories than one lookup compares, by purl, and
+	// how many were left out. The rest of such a package was compared.
+	UncheckedAdvisories map[string]int `json:"uncheckedAdvisories,omitempty"`
 }
 
 // CliNotMatched is one package that was not compared, and why: unknown_distribution,

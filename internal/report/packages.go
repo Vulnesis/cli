@@ -70,6 +70,10 @@ func renderHeader(r Report, c Counts, s *Style) string {
 		if len(r.Meta.NotCompared) > 0 {
 			notCompared = s.Sentence("   ", "not compared: "+NotComparedText(r.Meta.NotCompared), s.Warn)
 		}
+		leftOut := ""
+		if text := LeftOutText(r.Meta.LeftOut); text != "" {
+			leftOut = s.Sentence("   ", text, s.Warn)
+		}
 		if notCompared != "" && r.Meta.CheckedPackages() == 0 {
 			b.WriteString(fmt.Sprintf(" %s %s\n", s.Warn(s.G.Unknown), s.Bold("Not checked: no package could be compared with an advisory")))
 			b.WriteString(notCompared)
@@ -90,7 +94,7 @@ func renderHeader(r Report, c Counts, s *Style) string {
 		if elapsed != "" {
 			line += s.Dim(" " + s.G.Sep + " " + elapsed)
 		}
-		b.WriteString(line + "\n" + notCompared)
+		b.WriteString(line + "\n" + notCompared + leftOut)
 		if r.Meta.VEXSuppressed > 0 {
 			b.WriteString(s.Dim(fmt.Sprintf("   %d hidden as VEX not affected", r.Meta.VEXSuppressed)) + "\n")
 		}
@@ -152,6 +156,9 @@ func renderHeader(r Report, c Counts, s *Style) string {
 	}
 	if len(r.Meta.NotCompared) > 0 {
 		b.WriteString(s.Sentence("   ", "not compared: "+NotComparedText(r.Meta.NotCompared), s.Warn))
+	}
+	if text := LeftOutText(r.Meta.LeftOut); text != "" {
+		b.WriteString(s.Sentence("   ", text, s.Warn))
 	}
 	return b.String()
 }

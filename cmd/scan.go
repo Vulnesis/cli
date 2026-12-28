@@ -1039,7 +1039,7 @@ func runLocalScan(
 	// What the last scan could not look up belongs to that scan. Reset here,
 	// not in the SCA branch, so an in-process run that skips SCA (sast after
 	// sca, the language server) never reports the previous run's packages.
-	lastSCAUnresolved, lastSCAUnchecked, lastSCANotCompared = nil, nil, nil
+	lastSCAUnresolved, lastSCAUnchecked, lastSCANotCompared, lastSCALeftOut = nil, nil, nil, nil
 	incompleteSnapshots.Clear()
 	files := opts.Files
 	rootPath := opts.RootPath
@@ -2224,6 +2224,7 @@ func runLocalScan(
 		if !noSCA {
 			stampUnresolved(bom, lastSCAUnresolved)
 			stampNotCompared(bom, lastSCANotCompared)
+			stampLeftOut(bom, lastSCALeftOut)
 		}
 		finishScanBOM(bom)
 		// After the merge, so a resolution annotates the vulnerability entry the
