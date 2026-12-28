@@ -1287,6 +1287,7 @@
         "api-url",
         "artifact-manifest",
         "auto-approve",
+        "credentials-file",
         "disable-memory",
         "file",
         "manager",

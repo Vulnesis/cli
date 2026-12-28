@@ -89,6 +89,11 @@ type configObjectStatus struct {
 	AppliedAt   int64  `json:"appliedAt,omitempty"`
 	// Message says why an external write failed (phase Failed).
 	Message string `json:"message,omitempty"`
+	// Principal, APIKey and Secret come with a new ServiceAccount. The server
+	// says them in this answer only.
+	Principal string `json:"principal,omitempty"`
+	APIKey    string `json:"apiKey,omitempty"`
+	Secret    string `json:"secret,omitempty"`
 }
 
 type configAppliedItem struct {

@@ -45,6 +45,9 @@ Wiring:
   `license-policy.yaml` and `license-exceptions.yaml` are validated here and never sent (see Local
   kinds). A singleton defined both in a well-known file and in the folder under the same name is a
   duplicate and refused.
+- `config apply` hands over the API key and secret of a new ServiceAccount, which the server gives only
+  once: on a terminal it shows them, `--credentials-file PATH` writes them to a new file (JSON, mode
+  600), and anywhere else, such as in a CI log, it writes a warning without them.
 - Commands that are aliases of the declarative path (engine first; the legacy endpoint stays, with
   a deprecation warning, when the engine refuses the credential): `config set quality-gate`,
   `config set eol-policy`, `config set package-firewall` (policy form), `ai-firewall apply` and

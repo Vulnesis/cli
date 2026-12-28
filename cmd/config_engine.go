@@ -72,6 +72,9 @@ func configUsage(format string, a ...any) error {
 // configStdinIsTerminal is replaced by tests.
 var configStdinIsTerminal = func() bool { return term.IsTerminal(int(os.Stdin.Fd())) }
 
+// configStdoutIsTerminal is replaced by tests.
+var configStdoutIsTerminal = func() bool { return term.IsTerminal(int(os.Stdout.Fd())) }
+
 // configInput is what plan and apply send: the decoded documents with their
 // secrets resolved, and the secret values so output can be masked.
 type configInput struct {
@@ -434,9 +437,10 @@ conditions, 2 for a usage error, 1 for anything else.`,
 
 func newConfigApplyCommand() *cobra.Command {
 	var (
-		c           configCommon
-		autoApprove bool
-		planHash    string
+		c               configCommon
+		autoApprove     bool
+		planHash        string
+		credentialsFile string
 	)
 	cmd := &cobra.Command{
 		Use:   "apply",
@@ -457,8 +461,13 @@ Exit status: 0 when applied (or nothing to do), 3 when the plan has blocking
 conditions, 2 for a usage error, 1 for anything else, including a 409 and an
 apply the server answered with 207: everything was applied except the objects
 whose write failed (phase Failed), which are listed. Plan again to see what is
-left.`,
+left.
+
+A new ServiceAccount gets an API key and a secret, which the server gives only
+once. They are shown on a terminal. Elsewhere, such as in a CI log, they are not:
+name a new file for them with --credentials-file.`,
 		Example: `  vulnesis config apply
+  vulnesis config apply --auto-approve --credentials-file ./service-accounts.json
   vulnesis config apply --auto-approve
   vulnesis config apply --plan-hash 3f1c...`,
 		Args: cobra.NoArgs,
@@ -489,13 +498,27 @@ left.`,
 					return err
 				}
 			}
+			// Made before the apply: a file that cannot be written must not cost the keys.
+			var credentials *os.File
+			if credentialsFile != "" {
+				if credentials, err = os.OpenFile(credentialsFile, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600); err != nil {
+					return configUsage("--credentials-file needs a new file: %v", err)
+				}
+				defer credentials.Close()
+			}
 			req := s.req
 			req.PlanHash = p.PlanHash
 			res, err := s.client.Apply(cmd.Context(), req)
 			if err != nil {
+				if credentials != nil {
+					_ = os.Remove(credentialsFile)
+				}
 				return explainConfigApplyError(err, s.client.Auth)
 			}
 			fmt.Fprint(out, renderConfigApplyResult(res))
+			if err := giveConfigCredentials(out, cmd.ErrOrStderr(), res, credentials); err != nil {
+				return err
+			}
 			if res.incomplete() {
 				return &configApplyIncompleteError{failed: len(res.failedItems()), partial: res.Partial, counted: res.Failed}
 			}
@@ -505,7 +528,53 @@ left.`,
 	c.bind(cmd)
 	cmd.Flags().BoolVar(&autoApprove, "auto-approve", false, "apply without asking")
 	cmd.Flags().StringVar(&planHash, "plan-hash", "", "apply only if the plan still has this planHash (implies approval)")
+	cmd.Flags().StringVar(&credentialsFile, "credentials-file", "", "write the API keys and secrets of new service accounts to this new file (JSON, mode 600)")
 	return cmd
+}
+
+// configCredential is one entry of --credentials-file.
+type configCredential struct {
+	Kind          string `json:"kind"`
+	Name          string `json:"name"`
+	Principal     string `json:"principal,omitempty"`
+	PrincipalUUID string `json:"principalUuid,omitempty"`
+	APIKey        string `json:"apiKey"`
+	Secret        string `json:"secret,omitempty"`
+}
+
+// giveConfigCredentials hands over the credentials the server made in this
+// apply. It says them once, so they go to the file, or to a terminal. A log
+// keeps what it is given: without either, only a warning is written.
+func giveConfigCredentials(out, errOut io.Writer, r *configApplyResult, file *os.File) error {
+	creds := []configCredential{}
+	for _, it := range r.Items {
+		if it.Status.APIKey != "" {
+			creds = append(creds, configCredential{it.Kind, it.Name, it.Status.Principal, it.Status.ObjectUUID, it.Status.APIKey, it.Status.Secret})
+		}
+	}
+	if file != nil {
+		enc := json.NewEncoder(file)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(creds); err != nil {
+			return fmt.Errorf("the plan was applied, but its credentials could not be written: %w", err)
+		}
+		if len(creds) > 0 {
+			fmt.Fprintf(out, "\nCredentials of %d new service account(s) written to %s\n", len(creds), file.Name())
+		}
+		return nil
+	}
+	if len(creds) == 0 {
+		return nil
+	}
+	if !configStdoutIsTerminal() {
+		fmt.Fprintf(errOut, "warning: %d new service account(s) got an API key that is not shown here, because this is not a terminal. Rotate it in the console to get a new one, and pass --credentials-file next time.\n", len(creds))
+		return nil
+	}
+	fmt.Fprint(out, "\nCredentials, shown only now:\n")
+	for _, c := range creds {
+		fmt.Fprintf(out, "  %s/%s\n    organization  %s\n    api key       %s\n    secret        %s\n", c.Kind, c.Name, c.PrincipalUUID, c.APIKey, c.Secret)
+	}
+	return nil
 }
 
 // confirmConfigApply asks on the terminal. Documents read from stdin leave no
