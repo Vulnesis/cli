@@ -138,6 +138,9 @@ func lookupNotifications(m Meta) []string {
 		}
 		notes = append(notes, fmt.Sprintf("not compared: %s: %s", NotComparedText(m.NotCompared), nameList(purls)))
 	}
+	if text := LeftOutText(m.LeftOut); text != "" {
+		notes = append(notes, text+": "+nameList(leftOutNames(m.LeftOut)))
+	}
 	if len(m.Unchecked) > 0 {
 		notes = append(notes, fmt.Sprintf("%s could not be checked (the advisory lookup failed after retries): %s",
 			plural(len(m.Unchecked), "package"), nameList(m.Unchecked)))

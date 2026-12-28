@@ -16,6 +16,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
@@ -211,6 +212,7 @@ func tryCliSCA(allPackages []scan.ScopedPackage, manifestGroups []scan.ManifestG
 	var snapshot *vdb.CliIngestionSnapshot
 	var persistedFindings []vdb.CliFindingResult
 	var notMatched []vdb.CliNotMatched
+	leftOut := map[string]int{}
 
 	// Seed the self-healing job queue. The first PURL chunk is the primary job —
 	// it carries the metadata manifests + full package list and creates the
@@ -312,6 +314,7 @@ func tryCliSCA(allPackages []scan.ScopedPackage, manifestGroups []scan.ManifestG
 			mergedInsights = append(mergedInsights, in)
 		}
 		notMatched = append(notMatched, notMatchedIn(job.purls, resp.Data.NotMatched)...)
+		maps.Copy(leftOut, resp.Data.UncheckedAdvisories)
 		// Only the primary job's snapshot counts. Adopting one from any job made a
 		// server-side chunk-0 persistence failure look like success: every other
 		// batch then opened its own orphan run, and the first to answer supplied a
@@ -328,6 +331,7 @@ func tryCliSCA(allPackages []scan.ScopedPackage, manifestGroups []scan.ManifestG
 	unservable, anyOK, firstErr := runSCAJobs(client, jobs, buildReq, onResult, w)
 	lastSCAUnchecked = append([]string(nil), unservable...)
 	lastSCANotCompared = notComparedFrom(notMatched)
+	lastSCALeftOut = leftOut
 
 	// The v2 endpoint is the only path now: there is no legacy fallback. A total
 	// failure means the API is genuinely unusable (auth/config/network), which

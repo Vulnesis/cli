@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -91,11 +92,12 @@ func TestScanReportsWhatTheServerDidNotCompare(t *testing.T) {
 			"components":[{"bom-ref":"c","name":"curl","version":"7.88.1-10","purl":"%[1]s"}],
 			"vulnerabilities":[{"id":"CVE-2026-1","affects":[{"ref":"c"}]}]},
 			"packageInsights":[{"purl":"%[1]s","isEol":true}],
-			"notMatched":[{"purl":"pkg:deb/git@1","reason":"%[2]s"}]}}`, curl, reason)
+			"notMatched":[{"purl":"pkg:deb/git@1","reason":"%[2]s"}],
+			"uncheckedAdvisories":{"%[1]s":5}}}`, curl, reason)
 	}))
 	defer srv.Close()
 	t.Setenv("VULNESIS_API_URL", srv.URL)
-	t.Cleanup(func() { lastSCANotCompared = nil })
+	t.Cleanup(func() { lastSCANotCompared, lastSCALeftOut = nil, nil })
 
 	root := t.TempDir()
 	if err := os.WriteFile(filepath.Join(root, "Dockerfile"), []byte("FROM debian:12\nRUN apt install curl=7.88.1-10\nFROM python:3\nRUN apt install git=1\n"), 0o600); err != nil {
@@ -119,14 +121,25 @@ func TestScanReportsWhatTheServerDidNotCompare(t *testing.T) {
 	if want := []report.NotCompared{{Purl: "pkg:deb/git@1", Reason: reason}}; !slices.Equal(lastSCANotCompared, want) {
 		t.Errorf("not compared %v, want %v", lastSCANotCompared, want)
 	}
+	left := map[string]int{curl: 5}
+	if !maps.Equal(lastSCALeftOut, left) {
+		t.Errorf("left out %v, want %v", lastSCALeftOut, left)
+	}
 
 	// The stored document says so too, and only for the last run.
 	bom := &cdx.BOM{BOMFormat: "CycloneDX", SpecVersion: "1.6"}
 	stampNotCompared(bom, lastSCANotCompared)
+	stampLeftOut(bom, lastSCALeftOut)
 	data, _ := json.Marshal(bom)
 	var read cdx.BOM
 	if err := json.Unmarshal(data, &read); err != nil || !slices.Equal(storedNotCompared(&read), lastSCANotCompared) {
 		t.Errorf("read back %v, %v", storedNotCompared(&read), err)
+	}
+	if !maps.Equal(storedLeftOut(&read), left) {
+		t.Errorf("left out, read back: %v", storedLeftOut(&read))
+	}
+	if stampLeftOut(&read, nil); storedLeftOut(&read) != nil {
+		t.Error("an old left-out value stays")
 	}
 	if stampNotCompared(&read, nil); storedNotCompared(&read) != nil {
 		t.Error("an old value stays")
