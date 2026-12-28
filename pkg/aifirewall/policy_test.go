@@ -60,6 +60,13 @@ func TestPolicyValidation(t *testing.T) {
 			wantErr: "duplicate name",
 		},
 		{
+			name: "a condition that cannot be saved",
+			mutate: func(p *PolicyFile) {
+				p.Spec.Guardrails = []GuardrailSpec{{Name: "g", RuleType: "tool_deny", Action: "block", Pattern: "Bash", When: "model == 'x'"}}
+			},
+			wantErr: "guardrails[g]: `when` needs",
+		},
+		{
 			name: "unknown rule type",
 			mutate: func(p *PolicyFile) {
 				p.Spec.Guardrails = []GuardrailSpec{{Name: "g", RuleType: "regex", Action: "block", Pattern: "x"}}

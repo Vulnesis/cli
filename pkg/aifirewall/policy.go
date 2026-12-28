@@ -117,6 +117,9 @@ type GuardrailSpec struct {
 	// Direction is what the rule reads: request (also when it is left out),
 	// answer or both.
 	Direction string `yaml:"direction,omitempty"`
+	// When is read only to refuse it: the endpoints this package plans for
+	// cannot store a condition, and the rule would apply to every request.
+	When string `yaml:"when,omitempty"`
 }
 
 // Reads is the rule's direction with the default written out.
@@ -243,6 +246,9 @@ func (pf *PolicyFile) Validate() error {
 			return fmt.Errorf("guardrails[%s]: duplicate name — guardrails are reconciled by name, so names must be unique", g.Name)
 		}
 		seen[g.Name] = true
+		if g.When != "" {
+			return fmt.Errorf("guardrails[%s]: `when` needs an owner or admin sign-in or an admin service account; saved with this credential the rule would apply to every request", g.Name)
+		}
 		if err := ValidateGuardrail(g.Name, g.RuleType, g.Action, g.Pattern); err != nil {
 			return err
 		}
