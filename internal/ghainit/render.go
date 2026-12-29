@@ -23,6 +23,15 @@ var usesRef = regexp.MustCompile(`(?m)^(\s*(?:- )?uses: [^@\s]+)@\S+.*$`)
 // locked workflow still compares equal to what this command renders.
 func Normalize(content string) string { return usesRef.ReplaceAllString(content, "$1") }
 
+// concurrency keeps one scan of a branch running and one waiting, so that quick pushes do
+// not fill the runners. A newer commit ends the scan of a pull request, but not that of a
+// branch: a busy one would never be scanned. A release has its own tag, so nothing ends it.
+const concurrency = `concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+`
+
 // Options are the values a render needs beyond the policy.
 type Options struct {
 	// Ref is the action ref, v0 by default.
@@ -396,7 +405,7 @@ func (r *renderer) write(jobs []job) string {
 	if r.p.Triggers != TriggerPush {
 		b.WriteString("  pull_request:\n    branches: [main]\n")
 	}
-	b.WriteString("  release:\n    types: [published]\n  workflow_dispatch:\n\npermissions:\n  contents: read\n\njobs:\n")
+	b.WriteString("  release:\n    types: [published]\n  workflow_dispatch:\n\npermissions:\n  contents: read\n\n" + concurrency + "jobs:\n")
 	for i, j := range jobs {
 		if i > 0 {
 			b.WriteString("\n")
