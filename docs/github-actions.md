@@ -75,6 +75,10 @@ report declares what it did not fetch. The workflow `vulnesis gha init` writes p
 run (`workflow_dispatch`) reads the full `--window-days` window from GitHub. The git history
 window stays at 365 days in every case.
 
+The workflow `vulnesis gha init` writes runs one scan of a branch at a time. A newer commit ends
+the scan of a pull request that is still running. On a branch, the running scan finishes and only
+the newest commit waits behind it.
+
 With `publish: true` in `.vulnesis/workflow.yaml`, that workflow uploads SARIF to code scanning,
 submits the dependency graph and attests the SBOM on a push to the default branch and on a manual
 run started from the default branch. Dispatching the workflow on `main` therefore refreshes the

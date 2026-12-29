@@ -449,3 +449,22 @@ func TestDispatchFromTheDefaultBranchPublishes(t *testing.T) {
 		t.Errorf("expected code scanning, dependency graph and attest inputs, saw %d:\n%s", seen, out)
 	}
 }
+
+func TestOneScanOfABranchRunsAtATime(t *testing.T) {
+	var got struct {
+		Concurrency struct {
+			Group  string `yaml:"group"`
+			Cancel string `yaml:"cancel-in-progress"`
+		} `yaml:"concurrency"`
+		Jobs map[string]any `yaml:"jobs"`
+	}
+	if err := yaml.Unmarshal([]byte(Render(DefaultPolicy(), &Signals{Languages: []string{"go"}}, Options{})), &got); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(got.Concurrency.Group, "github.ref ") || !strings.Contains(got.Concurrency.Group, "github.event_name") || len(got.Jobs) == 0 {
+		t.Errorf("the group must be for one branch and event: %+v", got.Concurrency)
+	}
+	if got.Concurrency.Cancel != "${{ github.event_name == 'pull_request' }}" {
+		t.Errorf("only a pull request's scan may be ended by a newer one, got %q", got.Concurrency.Cancel)
+	}
+}
