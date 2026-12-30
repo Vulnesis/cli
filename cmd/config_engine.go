@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	configschemas "github.com/vulnetix/config-schemas"
+
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
@@ -138,6 +140,17 @@ func loadConfigInput(cmd *cobra.Command, files []string, resolve bool) (*configI
 		if err != nil {
 			return nil, fmt.Errorf("%s (document %d): %w", d.Path, d.Index, err)
 		}
+		meta, err := configschemas.KindMeta(d.Kind)
+		if err != nil {
+			return nil, err
+		}
+		for _, field := range meta.Secrets {
+			value, err := resolveSecretAt(v, strings.Split(field, "."), "")
+			if err != nil {
+				return nil, fmt.Errorf("%s (document %d): %w", d.Path, d.Index, err)
+			}
+			secrets = append(secrets, value...)
+		}
 		in.Values = append(in.Values, v)
 		in.secrets = append(in.secrets, secrets...)
 	}
@@ -185,6 +198,45 @@ func resolveValueFrom(v any, path string) (any, []string, error) {
 	default:
 		return v, nil, nil
 	}
+}
+
+// resolveSecretAt replaces {env: X} or {file: p} at one of the secret fields a
+// kind's schema lists with the value it names. That is how a secret is written
+// (secret: {env: X}); the field takes no valueFrom key around it. path is the
+// field's dotted path, where "name[]" is every item of an array. v is changed in
+// place.
+func resolveSecretAt(v any, path []string, at string) ([]string, error) {
+	object, ok := v.(map[string]any)
+	if !ok || len(path) == 0 {
+		return nil, nil
+	}
+	name, list := strings.CutSuffix(path[0], "[]")
+	here := strings.TrimPrefix(at+"."+name, ".")
+	if list {
+		items, _ := object[name].([]any)
+		var secrets []string
+		for i, item := range items {
+			found, err := resolveSecretAt(item, path[1:], fmt.Sprintf("%s[%d]", here, i))
+			if err != nil {
+				return nil, err
+			}
+			secrets = append(secrets, found...)
+		}
+		return secrets, nil
+	}
+	if len(path) > 1 {
+		return resolveSecretAt(object[name], path[1:], here)
+	}
+	ref, ok := object[name].(map[string]any)
+	if !ok || len(ref) != 1 || (ref["env"] == nil && ref["file"] == nil) {
+		return nil, nil
+	}
+	value, err := readValueFrom(ref)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", here, err)
+	}
+	object[name] = value
+	return []string{value}, nil
 }
 
 // retiredEnvPrefix is the variable prefix from before the rename to Vulnesis.
