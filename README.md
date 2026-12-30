@@ -6,11 +6,13 @@
 
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/Vulnesis/cli)
 
-Vulnesis scans a repository for vulnerable dependencies, code flaws, secrets, IaC and container
+Vulnesis scans a repository for vulnerable dependencies (software composition analysis, SCA), code flaws, secrets, IaC and container
 misconfigurations, licence conflicts and malware, then tells you which findings affect the
 version you run and the lowest version that fixes them. It is for developers who want that
 answer on their own machine, and for teams who run the same scan in CI and track the results in
 the Resolve Platform.
+
+Vulnesis was formerly called Vulnetix.
 
 ## Contents
 
