@@ -519,3 +519,22 @@ func TestQualityGateAliasUnsetGoesStraightToLegacy(t *testing.T) {
 		t.Fatalf("calls %v stderr %q", f.calls, stderr)
 	}
 }
+
+// A secret is written as the schemas say, {env: X}, and the engine gets its
+// value: it used to get the reference and refuse the document.
+func TestResolveSecretAt(t *testing.T) {
+	t.Setenv("VX_TEST_SECRET", "s3cret")
+	doc := map[string]any{"spec": map[string]any{"secret": map[string]any{"env": "VX_TEST_SECRET"}, "url": "registry.example.com"}}
+	secrets, err := resolveSecretAt(doc, []string{"spec", "secret"}, "")
+	if err != nil || len(secrets) != 1 || secrets[0] != "s3cret" || doc["spec"].(map[string]any)["secret"] != "s3cret" {
+		t.Fatalf("secrets %v, err %v, doc %v", secrets, err, doc)
+	}
+	// A field that is a plain string stays.
+	if secrets, err = resolveSecretAt(doc, []string{"spec", "url"}, ""); err != nil || secrets != nil {
+		t.Fatalf("plain string: %v %v", secrets, err)
+	}
+	list := map[string]any{"spec": map[string]any{"items": []any{map[string]any{"key": map[string]any{"env": "VX_TEST_UNSET_SECRET"}}}}}
+	if _, err = resolveSecretAt(list, []string{"spec", "items[]", "key"}, ""); err == nil || !strings.Contains(err.Error(), "spec.items[0].key: valueFrom.env: VX_TEST_UNSET_SECRET is not set") {
+		t.Fatalf("err %v", err)
+	}
+}
