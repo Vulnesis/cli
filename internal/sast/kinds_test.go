@@ -2,6 +2,8 @@ package sast
 
 import (
 	"io"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -188,5 +190,45 @@ func TestRuleSourcesNamesThePackARuleCameFrom(t *testing.T) {
 		if got[id] != pack {
 			t.Errorf("%s: got %q, want %q", id, got[id], pack)
 		}
+	}
+}
+
+// Turning a kind off must not drop the shared helpers the other kinds import:
+// OPA compiles all modules together, so `scan --only containers` lost every
+// container rule to "undefined function data.vulnetix.helpers.is_test_path"
+// and still exited 0.
+func TestFilterModulesByKindKeepsLibraries(t *testing.T) {
+	got := FilterModulesByKind(sampleModules(), true, true, true, true)
+	require.Contains(t, got, "rules/lib.rego", "shared libraries are retained")
+}
+
+func TestEmbeddedRulesCompileWithOneKindOnly(t *testing.T) {
+	modules, err := LoadAllModules(DefaultRulesFS, false, nil, "", io.Discard)
+	require.NoError(t, err)
+
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "Dockerfile"), []byte("FROM ubuntu:latest\nUSER root\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "main.tf"),
+		[]byte("resource \"aws_s3_bucket\" \"b\" {\n  acl = \"public-read\"\n}\n"), 0o600))
+
+	for _, tc := range []struct {
+		name                           string
+		noSecrets, noContainers, noIAC bool
+		want                           string
+	}{
+		{"containers", true, false, true, "VNX-DOCKER-001"},
+		{"iac", true, true, false, "VNX-TF-001"},
+		{"containers and iac", true, false, false, "VNX-DOCKER-001"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			eng := NewEngine(FilterModulesByKind(modules, true, tc.noSecrets, tc.noContainers, tc.noIAC), dir)
+			rep, err := eng.Evaluate(EvalOptions{MaxDepth: 3, IgnoreGit: true, IgnoreBinaries: true})
+			require.NoError(t, err)
+			var ids []string
+			for _, f := range rep.Findings {
+				ids = append(ids, f.RuleID)
+			}
+			require.Contains(t, ids, tc.want)
+		})
 	}
 }
