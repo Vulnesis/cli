@@ -71,7 +71,7 @@ func parseFunction(name string) (function, bool) {
 	f.last = parts[len(parts)-1]
 	if len(parts) > 1 {
 		// The owner is a class when it starts with a capital; a lower-case one is a module or the package.
-		if owner := parts[len(parts)-2]; owner != "" && unicode.IsUpper([]rune(owner)[0]) {
+		if owner := parts[len(parts)-2]; strings.Trim(owner, "_") != "" && unicode.IsUpper([]rune(strings.TrimLeft(owner, "_"))[0]) {
 			f.owner = owner
 		}
 	}

@@ -19,15 +19,24 @@ type imported struct {
 }
 
 type call struct {
+	method   bool // value.name(), where the language tells it from module::name()
 	receiver string
 	name     string
 	line     int
+}
+
+// value is a variable that holds something of a class, or what a function gave: new Class(), module.Class(), a parameter of that type.
+type value struct {
+	name   string
+	module string // "" when the class was imported by name
+	class  string
 }
 
 type fileFacts struct {
 	path, family string
 	imports      []imported
 	calls        []call
+	values       []value
 }
 
 // language is how the imports and calls of one language are read. The queries give @spec with
@@ -54,12 +63,19 @@ var js = &language{familyJS, []string{
 	`(call_expression function: (member_expression object: (_) @receiver property: (property_identifier) @call))`,
 	`(new_expression constructor: (identifier) @call)`,
 	`(new_expression constructor: (member_expression object: (_) @receiver property: (property_identifier) @call))`,
+	`(variable_declarator name: (identifier) @var value: (new_expression constructor: (identifier) @class))`,
+	`(variable_declarator name: (identifier) @var value: (new_expression constructor: (member_expression object: (identifier) @module property: (property_identifier) @class)))`,
+	`(assignment_expression left: (identifier) @var right: (new_expression constructor: (identifier) @class))`,
 }}
+
+// ts also has the types of parameters.
+var ts = &language{familyJS, append(append([]string{}, js.queries...),
+	`(required_parameter pattern: (identifier) @var type: (type_annotation (type_identifier) @class))`)}
 
 var languages = map[treesitter.LanguageID]*language{
 	treesitter.LangJavaScript: js,
-	treesitter.LangTypeScript: js,
-	treesitter.LangTSX:        js,
+	treesitter.LangTypeScript: ts,
+	treesitter.LangTSX:        ts,
 	treesitter.LangPython: {familyPython, []string{
 		`(import_statement name: (dotted_name) @spec)`,
 		`(import_statement name: (aliased_import name: (dotted_name) @spec alias: (identifier) @local))`,
@@ -68,24 +84,69 @@ var languages = map[treesitter.LanguageID]*language{
 		`(import_from_statement module_name: (dotted_name) @spec name: (aliased_import name: (dotted_name) @name alias: (identifier) @local))`,
 		`(call function: (identifier) @call)`,
 		`(call function: (attribute object: (_) @receiver attribute: (identifier) @call))`,
+		`(assignment left: (identifier) @var right: (call function: (identifier) @class))`,
+		`(assignment left: (identifier) @var right: (call function: (attribute object: (identifier) @module attribute: (identifier) @class)))`,
+		`(typed_parameter (identifier) @var type: (type (identifier) @class))`,
 	}},
 	treesitter.LangGo: {familyGo, []string{
 		`(import_spec !name path: (interpreted_string_literal) @spec)`,
 		`(import_spec name: (_) @local path: (interpreted_string_literal) @spec)`,
 		`(call_expression function: (identifier) @call)`,
 		`(call_expression function: (selector_expression operand: (_) @receiver field: (field_identifier) @call))`,
+		`(parameter_declaration name: (identifier) @var type: (qualified_type package: (package_identifier) @module name: (type_identifier) @class))`,
+		`(parameter_declaration name: (identifier) @var type: (pointer_type (qualified_type package: (package_identifier) @module name: (type_identifier) @class)))`,
+		`(var_spec name: (identifier) @var type: (qualified_type package: (package_identifier) @module name: (type_identifier) @class))`,
+		`(short_var_declaration left: (expression_list . (identifier) @var) right: (expression_list (composite_literal type: (qualified_type package: (package_identifier) @module name: (type_identifier) @class))))`,
+		`(short_var_declaration left: (expression_list . (identifier) @var) right: (expression_list (unary_expression operand: (composite_literal type: (qualified_type package: (package_identifier) @module name: (type_identifier) @class)))))`,
 	}},
 	treesitter.LangRust: {familyRust, []string{
 		`(use_declaration argument: (_) @use)`,
+		`(scoped_type_identifier path: (_) @typepath)`,
+		`(generic_function function: (scoped_identifier path: (_) @typepath))`,
+		`(generic_type type: (scoped_identifier path: (_) @typepath))`,
 		`(call_expression function: (identifier) @call)`,
 		`(call_expression function: (scoped_identifier path: (_) @receiver name: (identifier) @call))`,
-		`(call_expression function: (field_expression value: (_) @receiver field: (field_identifier) @call))`,
+		`(call_expression function: (field_expression value: (_) @method field: (field_identifier) @call))`,
+		`(let_declaration pattern: (identifier) @var value: (call_expression function: (scoped_identifier path: (scoped_identifier path: (_) @module name: (identifier) @class))))`,
+		`(let_declaration pattern: (identifier) @var value: (try_expression (call_expression function: (scoped_identifier path: (scoped_identifier path: (_) @module name: (identifier) @class)))))`,
+		`(let_declaration pattern: (identifier) @var value: (call_expression function: (scoped_identifier path: (identifier) @class)))`,
+		`(let_declaration pattern: (identifier) @var value: (try_expression (call_expression function: (scoped_identifier path: (identifier) @class))))`,
 	}},
 	treesitter.LangJava: {familyJava, []string{
 		`(import_declaration (scoped_identifier) @spec)`,
 		`(method_invocation !object name: (identifier) @call)`,
 		`(method_invocation object: (_) @receiver name: (identifier) @call)`,
 		`(object_creation_expression type: (type_identifier) @call)`,
+		`(local_variable_declaration type: (type_identifier) @class declarator: (variable_declarator name: (identifier) @var))`,
+		`(field_declaration type: (type_identifier) @class declarator: (variable_declarator name: (identifier) @var))`,
+		`(formal_parameter type: (type_identifier) @class name: (identifier) @var)`,
+	}},
+	treesitter.LangPHP: {familyPHP, []string{
+		`(namespace_use_declaration) @phpuse`,
+		`(function_call_expression function: (name) @call)`,
+		`(scoped_call_expression scope: (name) @receiver name: (name) @call)`,
+		`(member_call_expression object: (_) @receiver name: (name) @call)`,
+		`(object_creation_expression (name) @call)`,
+		`(assignment_expression left: (variable_name) @var right: (object_creation_expression (name) @class))`,
+		`(simple_parameter type: (named_type (name) @class) name: (variable_name) @var)`,
+	}},
+	treesitter.LangRuby: {familyRuby, []string{
+		`(call !receiver method: (identifier) @require arguments: (argument_list . (string (string_content) @spec)))`,
+		`(call receiver: (constant) @constant method: (identifier) @call)`,
+		`(call receiver: (scope_resolution) @constant method: (identifier) @call)`,
+		`(call receiver: (_) @receiver method: (identifier) @call)`,
+		`(superclass (scope_resolution) @constant)`,
+		`(superclass (constant) @constant)`,
+		`(assignment left: (identifier) @var right: (call receiver: (constant) @class method: (identifier) @new))`,
+	}},
+	treesitter.LangCSharp: {familyDotNet, []string{
+		`(using_directive (qualified_name) @spec)`,
+		`(using_directive (identifier) @spec)`,
+		`(invocation_expression function: (identifier) @call)`,
+		`(invocation_expression function: (member_access_expression expression: (_) @receiver name: (identifier) @call))`,
+		`(object_creation_expression type: (identifier) @call)`,
+		`(variable_declaration type: (identifier) @class (variable_declarator name: (identifier) @var))`,
+		`(parameter type: (identifier) @class name: (identifier) @var)`,
 	}},
 }
 
@@ -112,6 +173,7 @@ func readFile(ctx context.Context, engine *reachability.Engine, id treesitter.La
 	}
 	matches, errs := engine.RunAll(ctx, id, src, l.queries)
 	f, ran := &fileFacts{family: l.family}, false
+	constants := map[string]bool{}
 	for i, found := range matches {
 		if errs[i] != nil {
 			continue
@@ -119,16 +181,31 @@ func readFile(ctx context.Context, engine *reachability.Engine, id treesitter.La
 		ran = true
 		for _, m := range found {
 			c := m.Captures
-			if r := c["require"]; r != "" && r != "require" {
+			if r := c["require"]; r != "" && r != "require" || c["new"] != "" && c["new"] != "new" {
 				continue
 			}
+			if v := c["var"]; v != "" {
+				f.values = append(f.values, value{name: v, module: strings.Split(c["module"], "::")[0], class: c["class"]})
+				continue
+			}
+			if constant := c["constant"]; constant != "" { // Ruby loads gems by itself, so a use of its constant is the import
+				constant = strings.TrimPrefix(constant, "::")
+				root, _, _ := strings.Cut(constant, "::")
+				if !constants[constant] {
+					constants[constant] = true
+					f.imports = append(f.imports, imported{spec: constant, local: root, line: m.StartLine})
+				}
+				if c["call"] == "" {
+					continue
+				}
+			}
 			if name := c["call"]; name != "" {
-				receiver := c["receiver"]
+				receiver := c["receiver"] + c["constant"] + c["method"]
 				if len(receiver) > 200 {
 					receiver = receiver[:200]
 				}
-				f.calls = append(f.calls, call{receiver: strings.TrimSpace(receiver), name: name, line: m.StartLine})
-				if l.family == familyRust && receiver != "" && !strings.ContainsAny(receiver, ".( \n") {
+				f.calls = append(f.calls, call{receiver: strings.TrimSpace(receiver), name: name, line: m.StartLine, method: c["method"] != ""})
+				if l.family == familyRust && receiver != "" && c["method"] == "" && !strings.ContainsAny(receiver, ".( \n") {
 					// a path from the crate, without a use
 					crate, _, _ := strings.Cut(receiver, "::")
 					f.imports = append(f.imports, imported{spec: receiver, local: crate, line: m.StartLine})
@@ -137,6 +214,18 @@ func readFile(ctx context.Context, engine *reachability.Engine, id treesitter.La
 			}
 			if use := c["use"]; use != "" {
 				for _, im := range rustUses("", use) {
+					im.line = m.StartLine
+					f.imports = append(f.imports, im)
+				}
+				continue
+			}
+			if path := c["typepath"]; path != "" { // lru::LruCache<K, V>, without a use
+				crate, _, _ := strings.Cut(strings.TrimPrefix(path, "::"), "::")
+				f.imports = append(f.imports, imported{spec: crate, local: crate, line: m.StartLine})
+				continue
+			}
+			if use := c["phpuse"]; use != "" {
+				for _, im := range phpUses(use) {
 					im.line = m.StartLine
 					f.imports = append(f.imports, im)
 				}
@@ -164,6 +253,20 @@ func readFile(ctx context.Context, engine *reachability.Engine, id treesitter.La
 		return nil
 	}
 	return f
+}
+
+// phpUses takes `use A\{B, C as D}, E;` apart. It has the form of a Rust use, with another separator.
+func phpUses(use string) []imported {
+	use = strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(use), "use"), ";"))
+	for _, kind := range []string{"function ", "const "} {
+		use = strings.TrimPrefix(use, kind)
+	}
+	out := rustUses("", "{"+strings.ReplaceAll(use, "\\", "::")+"}")
+	for i := range out {
+		out[i].name = lastPart(out[i].spec, "::")
+		out[i].spec = strings.ReplaceAll(out[i].spec, "::", "\\")
+	}
+	return out
 }
 
 // rustUses takes `a::{b, c::d as e}` apart.

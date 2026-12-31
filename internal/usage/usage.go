@@ -15,6 +15,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"unicode"
 
 	"github.com/vulnesis/cli/internal/reachability"
 	"github.com/vulnesis/cli/internal/treesitter"
@@ -71,7 +72,7 @@ const maxFileSize = 1 << 20
 // skipped are folders that hold other people's code or build output.
 var skipped = map[string]bool{
 	".git": true, "node_modules": true, "vendor": true, ".venv": true, "venv": true, "env": true, "__pycache__": true,
-	".tox": true, "dist": true, "build": true, "target": true, ".gradle": true, ".idea": true, ".vscode": true,
+	".tox": true, ".gradle": true, ".idea": true, ".vscode": true,
 	".next": true, ".nuxt": true, "coverage": true, ".cache": true, "bower_components": true, "site-packages": true,
 }
 
@@ -81,7 +82,7 @@ func Analyze(ctx context.Context, root string, targets []Target) (map[string]Res
 	if err != nil {
 		return nil, err
 	}
-	facts := readAll(ctx, root, files)
+	facts, namespaces := readAll(ctx, root, files), composerNamespaces(root)
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -93,9 +94,26 @@ func Analyze(ctx context.Context, root string, targets []Target) (map[string]Res
 	}
 	out := make(map[string]Result, len(targets))
 	for _, t := range targets {
-		out[t.ID] = judge(t, facts, read)
+		out[t.ID] = judge(t, facts, read, namespaces)
 	}
 	return out, nil
+}
+
+// isBuildOutput: target, build and dist are ordinary names of source folders too, unless a build file stands beside them.
+func isBuildOutput(dir string) bool {
+	var by []string
+	switch filepath.Base(dir) {
+	case "target":
+		by = []string{"Cargo.toml", "pom.xml", "build.sbt"}
+	case "build", "dist":
+		by = []string{"package.json", "build.gradle", "build.gradle.kts", "pyproject.toml", "setup.py", "composer.json"}
+	}
+	for _, name := range by {
+		if _, err := os.Stat(filepath.Join(filepath.Dir(dir), name)); err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 func sourceFiles(ctx context.Context, root string) ([]string, error) {
@@ -108,7 +126,7 @@ func sourceFiles(ctx context.Context, root string) ([]string, error) {
 			return nil // what cannot be read is left out
 		}
 		if d.IsDir() {
-			if p != root && skipped[d.Name()] {
+			if p != root && (skipped[d.Name()] || isBuildOutput(p)) {
 				return filepath.SkipDir
 			}
 			return nil
@@ -158,13 +176,25 @@ func readAll(ctx context.Context, root string, files []string) []*fileFacts {
 	return facts
 }
 
-func judge(t Target, facts []*fileFacts, read map[string]bool) Result {
-	family, match := matcher(t.Ecosystem, t.Package)
+func judge(t Target, facts []*fileFacts, read map[string]bool, namespaces map[string][]string) Result {
+	family, match, known := matcher(t.Ecosystem, t.Package, namespaces)
 	if match == nil || !read[family] {
 		return Result{Level: NotChecked}
 	}
 	functions := parseFunctions(t.Functions)
+	answers := map[string]bool{} // the same few imports stand in thousands of files
+	matches := func(spec string) bool {
+		yes, asked := answers[spec]
+		if !asked {
+			yes = match(spec)
+			answers[spec] = yes
+		}
+		return yes
+	}
 	best := Result{Level: NoImport}
+	if !known {
+		best.Level = NotChecked
+	}
 	add := func(l Level, s Site) {
 		if l > best.Level {
 			best = Result{Level: l}
@@ -177,10 +207,10 @@ func judge(t Target, facts []*fileFacts, read map[string]bool) Result {
 		if f == nil || f.family != family {
 			continue
 		}
-		modules, names := map[string]bool{}, map[string]string{}
+		modules, names, values := map[string]bool{}, map[string]string{}, map[string]string{}
 		first := 0
 		for _, im := range f.imports {
-			if !match(im.spec) {
+			if !matches(im.spec) {
 				continue
 			}
 			if first == 0 {
@@ -197,9 +227,21 @@ func judge(t Target, facts []*fileFacts, read map[string]bool) Result {
 			continue
 		}
 		add(Imported, Site{File: f.path, Line: first, Name: t.Package})
+		for _, v := range f.values {
+			switch from, named := names[v.class]; {
+			case v.module != "" && modules[v.module]:
+				values[v.name] = v.class
+			case v.module == "" && named:
+				values[v.name] = from
+			case family == familyDotNet:
+				values[v.name] = v.class
+			case v.module == "" && modules[v.class]:
+				values[v.name] = "" // the package is the class: new AdmZip()
+			}
+		}
 		for _, c := range f.calls {
 			for _, fn := range functions {
-				if l := called(c, fn, modules, names); l > Imported {
+				if l := called(c, fn, modules, names, values, family == familyDotNet); l > Imported {
 					add(l, Site{File: f.path, Line: c.line, Name: fn.full})
 					break
 				}
@@ -209,15 +251,25 @@ func judge(t Target, facts []*fileFacts, read map[string]bool) Result {
 	return best
 }
 
+// otherClass says that a.B is called on, and that B is a class but not the owner.
+func otherClass(receiver, owner string) bool {
+	at := strings.LastIndexAny(receiver, ".:")
+	if owner == "" || at < 0 {
+		return false
+	}
+	last := receiver[at+1:]
+	return last != "" && last != owner && unicode.IsUpper([]rune(last)[0]) && !strings.ContainsAny(last, "([")
+}
+
 // called says how sure it is that a call in a file that imports the package is one of fn.
-func called(c call, fn function, modules map[string]bool, names map[string]string) Level {
+func called(c call, fn function, modules map[string]bool, names, values map[string]string, namespaced bool) Level {
 	root := c.receiver
-	if i := strings.IndexAny(root, ".:("); i >= 0 {
+	if i := strings.IndexAny(root, ".:([-"); i >= 0 {
 		root = root[:i]
 	}
 	if root == "" {
 		// foo() where foo, or a class that is made with it, was imported by that name.
-		if from, ok := names[c.name]; ok && (from == fn.last || from == fn.owner && fn.isConstructor()) {
+		if from, ok := names[c.name]; ok && (from == fn.last && fn.owner == "" || from == fn.owner && fn.isConstructor()) {
 			return FunctionCalled
 		}
 		// lodash() itself, when the record names the package as the function.
@@ -233,11 +285,19 @@ func called(c call, fn function, modules map[string]bool, names map[string]strin
 		}
 		return NotChecked
 	}
-	if modules[root] {
+	if modules[root] && !c.method && !otherClass(c.receiver, fn.owner) {
 		return FunctionCalled
 	}
-	if from, ok := names[root]; ok && (fn.owner == from || fn.owner == "" && !common[fn.last]) {
+	if from, ok := names[root]; ok && (fn.owner == from || fn.owner == "" && !common[fn.last] && !fn.isConstructor()) {
 		return FunctionCalled // Class.method() of an imported class
+	}
+	// Class.Method() in .NET: a using brings in all classes of the package without naming them.
+	if namespaced && root == c.receiver && fn.owner != "" && (root == fn.owner || values[root] == fn.owner) {
+		return FunctionCalled
+	}
+	// zip.extractAllTo() where zip was made with the package
+	if class, ok := values[root]; ok && root == c.receiver && (class == "" || fn.owner == "" || class == fn.owner) && (fn.owner != "" || !common[fn.last]) {
+		return FunctionCalled
 	}
 	// value.method(): not for names that everything has, or short ones, or a constructor: every super() calls one.
 	if !common[fn.last] && !fn.isConstructor() && (fn.owner != "" || len(fn.last) >= 6) {

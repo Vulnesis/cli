@@ -37,11 +37,41 @@ func TestLevels(t *testing.T) {
 		{"python relative import", "a.py", "from .yaml import load\nload(x)", "pypi", "PyYAML", wrapped("load"), NoImport},
 		{"go", "a.go", "package a\nimport \"golang.org/x/net/html\"\nfunc f() { html.Parse(nil) }", "golang", "golang.org/x/net", wrapped("html.Parse"), FunctionCalled},
 		{"go with a version", "a.go", "package a\nimport \"github.com/golang-jwt/jwt/v5\"\nfunc f() { jwt.ParseUnverified() }", "golang", "github.com/golang-jwt/jwt/v5", wrapped("ParseUnverified"), FunctionCalled},
-		{"go method", "a.go", "package a\nimport \"github.com/gin-gonic/gin\"\nfunc f(c *gin.Context) { c.ClientIP() }", "golang", "github.com/gin-gonic/gin", wrapped("Context.ClientIP"), MethodNamed},
+		{"go method", "a.go", "package a\nimport \"github.com/gin-gonic/gin\"\nfunc f(c *gin.Context) { c.ClientIP() }", "golang", "github.com/gin-gonic/gin", wrapped("Engine.ClientIP"), MethodNamed},
 		{"rust use", "a.rs", "use tokio::{io, time::{sleep as nap}};\nfn f() { nap(1); }", "cargo", "tokio", wrapped("sleep"), FunctionCalled},
 		{"rust path", "a.rs", "fn f() { serde_json::from_str(x); }", "cargo", "serde-json", wrapped("from_str"), FunctionCalled},
 		{"java", "A.java", "import org.apache.commons.lang3.StringUtils;\nclass A { void f() { StringUtils.stripAccents(x); } }", "maven", "org.apache.commons:commons-lang3", wrapped("StringUtils.stripAccents"), FunctionCalled},
-		{"ruby is not read", "a.rb", "require 'rack'", "rubygems", "rack", nil, NotChecked},
+		{"rust type", "a.rs", "struct A { b: Mutex<lru::LruCache<String, u8>> }", "cargo", "lru", nil, Imported},
+		{"rust result", "a.rs", "fn f() -> anyhow::Result<u8> { g() }", "cargo", "anyhow", nil, Imported},
+		{"rust generic", "a.rs", "fn f() { let b = heapless::Vec::<u8, 50>::new(); }", "cargo", "heapless", nil, Imported},
+		{"rust value", "a.rs", "fn f() { let mut zip = zip::read::ZipArchive::new(c)?; zip.extract(d); }", "cargo", "zip", wrapped("ZipArchive::extract"), FunctionCalled},
+		{"rust variable with the name of the crate", "a.rs", "fn f() { let mut zip = zip::read::ZipArchive::new(c)?; zip.extract(d); }", "cargo", "zip", wrapped("ZipStreamReader::extract"), MethodNamed},
+		{"another class of the module", "a.py", "import jwt\njwt.algorithms.RSAAlgorithm.from_jwk(x)", "pypi", "pyjwt", wrapped("HMACAlgorithm.from_jwk"), MethodNamed},
+		{"a function with the name of a method", "a.py", "from django.core.serializers import deserialize\ndeserialize(x)", "pypi", "django", wrapped("BaseGeometryWidget.deserialize"), Imported},
+		{"constructor of another class", "a.py", "from rest_framework.serializers import Serializer\nSerializer.__init__(self)", "pypi", "djangorestframework", wrapped("_MediaType.__init__"), Imported},
+		{"another ruby class", "a.rb", "Nokogiri::HTML::DocumentFragment.parse(x)", "rubygems", "nokogiri", wrapped("CSS::Parser#parse"), Imported},
+		{"a value of the package", "a.js", "const AdmZip = require('adm-zip')\nconst zip = new AdmZip(x)\nzip.extractAllTo(y)", "npm", "adm-zip", wrapped("extractAllTo"), FunctionCalled},
+		{"a value of another class", "a.js", "import {A, B} from 'x'\nconst b = new B()\nb.doThing()", "npm", "x", wrapped("A.doThing"), MethodNamed},
+		{"a value of something else", "a.js", "import {A} from 'x'\nconst b = new Map()\nb.get()", "npm", "x", wrapped("A.get"), Imported},
+		{"python value", "a.py", "from jinja2 import Environment\ne = Environment()\ne.from_string(x)", "pypi", "Jinja2", wrapped("Environment.from_string"), FunctionCalled},
+		{"go parameter", "a.go", "package a\nimport \"github.com/gin-gonic/gin\"\nfunc f(c *gin.Context) { c.ClientIP() }", "golang", "github.com/gin-gonic/gin", wrapped("Context.ClientIP"), FunctionCalled},
+		{"java variable", "A.java", "import com.fasterxml.jackson.databind.ObjectMapper;\nclass A { ObjectMapper m; void f() { m.readValue(x); } }", "maven", "com.fasterxml.jackson.core:jackson-databind", wrapped("ObjectMapper.readValue"), FunctionCalled},
+		{"php without a lock file", "a.php", "<?php\nuse Twig\\Environment;", "composer", "twig/twig", nil, NotChecked},
+		{"ruby require", "a.rb", "require 'nokogiri'\nNokogiri.parse(x)", "rubygems", "nokogiri", wrapped("Nokogiri.scrub"), Imported},
+		{"ruby constant", "a.rb", "Loofah.scrub_fragment(x)", "rubygems", "loofah", wrapped("Loofah.scrub_fragment"), FunctionCalled},
+		{"rails", "a.rb", "class A < ActionController::Base\nend", "rubygems", "actionpack", nil, Imported},
+		{"gem with a dash", "a.rb", "Rack::Session::Cookie.new(x)", "rubygems", "rack-session", nil, Imported},
+		{"rack is not rack-session", "a.rb", "Rack::Utils.parse_query(x)", "rubygems", "rack-session", nil, NoImport},
+		{"gem with another name", "a.rb", "Concurrent::Map.new", "rubygems", "concurrent-ruby", nil, Imported},
+		{"used through a method of Rails", "a.rb", "class A < B\nhas_one_attached :x\nend", "rubygems", "activestorage", nil, NotChecked},
+		{"a guessed gem name", "a.rb", "Foo.bar(x)", "rubygems", "foo-thing", nil, NotChecked},
+		{"a guessed python name", "a.py", "import foo", "pypi", "foo-client", nil, NotChecked},
+		{"a guessed .NET name", "a.cs", "using Foo;", "nuget", "Foo.Extensions", nil, NotChecked},
+		{"rack is not Racket", "a.rb", "Racket.new", "rubygems", "rack", nil, NoImport},
+		{"another gem", "a.rb", "Foo.scrub_fragment(x)", "rubygems", "loofah", wrapped("Loofah.scrub_fragment"), NoImport},
+		{"dotnet", "a.cs", "using Newtonsoft.Json;\nclass A { void F() { JsonConvert.DeserializeObject(x); } }", "nuget", "Newtonsoft.Json", wrapped("JsonConvert.DeserializeObject"), FunctionCalled},
+		{"dotnet variable", "a.cs", "using RestSharp;\nclass A { void F(RestClient c) { c.Execute(x); } }", "nuget", "RestSharp", wrapped("RestClient.Execute"), FunctionCalled},
+		{"dotnet, another class", "a.cs", "using RestSharp;\nclass A { void F(Runner c) { c.Execute(x); } }", "nuget", "RestSharp", wrapped("RestClient.Execute"), MethodNamed},
 	}
 	for _, tt := range tests {
 		t.Run(tt.what, func(t *testing.T) {
@@ -60,6 +90,25 @@ func TestLevels(t *testing.T) {
 	}
 }
 
+func TestPHPReadsTheLockFile(t *testing.T) {
+	dir := t.TempDir()
+	for name, text := range map[string]string{
+		"composer.lock": `{"packages":[{"name":"twig/twig","autoload":{"psr-4":{"Twig\\\\":"src/"}}},{"name":"a/b","autoload":{"psr-4":[]}}]}`,
+		"a.php":         "<?php\nuse Twig\\{Loader\\ArrayLoader, Environment as Env};\n$t = new Env($l);\n$t->createTemplate($x);",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := Analyze(context.Background(), dir, []Target{
+		{ID: "called", Ecosystem: "composer", Package: "twig/twig", Functions: []string{"Environment::createTemplate"}},
+		{ID: "unknown", Ecosystem: "composer", Package: "a/b"},
+	})
+	if err != nil || got["called"].Level != FunctionCalled || got["unknown"].Level != NotChecked {
+		t.Errorf("%v %v", got, err)
+	}
+}
+
 // A query that a grammar does not know finds nothing and says nothing, so each one is tried.
 func TestQueriesCompile(t *testing.T) {
 	for id, l := range languages {
@@ -69,6 +118,26 @@ func TestQueriesCompile(t *testing.T) {
 				t.Errorf("%s: %s: %v", id, l.queries[i], err)
 			}
 		}
+	}
+}
+
+func TestSourceFolderCalledTarget(t *testing.T) {
+	dir := t.TempDir()
+	for p, code := range map[string]string{
+		"event/target/a.go": "package target\nimport \"example.com/m/mqtt\"\nvar _ = mqtt.X",
+		"rust/Cargo.toml":   "", "rust/target/b.go": "package b\nimport \"example.com/m/built\"\nvar _ = built.X",
+	} {
+		p = filepath.Join(dir, filepath.FromSlash(p))
+		if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(code), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := Analyze(context.Background(), dir, []Target{{ID: "source", Ecosystem: "golang", Package: "example.com/m/mqtt"}, {ID: "built", Ecosystem: "golang", Package: "example.com/m/built"}})
+	if err != nil || got["source"].Level != Imported || got["built"].Level != NoImport {
+		t.Errorf("%v %v", got, err)
 	}
 }
 
