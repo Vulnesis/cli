@@ -43,12 +43,15 @@ func (m Mode) Includes(other Mode) bool {
 
 // Match is one tree-sitter query hit recorded against a file.
 type Match struct {
-	File      string            `json:"file"`
-	StartLine int               `json:"start_line"`
-	EndLine   int               `json:"end_line"`
-	Query     string            `json:"query,omitempty"`
-	Language  string            `json:"language,omitempty"`
-	Captures  map[string]string `json:"captures,omitempty"`
+	File      string `json:"file"`
+	StartLine int    `json:"start_line"`
+	EndLine   int    `json:"end_line"`
+	Query     string `json:"query,omitempty"`
+	// Key is the QueryKey of the query that matched. Names are not unique, so
+	// this is what ties a match back to its CVEs.
+	Key      string            `json:"-"`
+	Language string            `json:"language,omitempty"`
+	Captures map[string]string `json:"captures,omitempty"`
 }
 
 // Range renders StartLine:EndLine using the "n:n" convention used in
