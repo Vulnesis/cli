@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
@@ -158,6 +159,36 @@ func dropUnpinned(pkgs []ScopedPackage) []ScopedPackage {
 			continue
 		}
 		out = append(out, p)
+	}
+	return out
+}
+
+// exactVersionRe matches a complete version, "1.2.3" or longer. "1.2" is left
+// out: npm and others read it as 1.2.x.
+var exactVersionRe = regexp.MustCompile(`^[0-9]+(\.[0-9]+){2,}([-+][0-9A-Za-z.+-]+)?$`)
+
+// isExactPin reports whether a manifest entry names one version and nothing
+// else. It is stricter than IsVersionSpecPinned, which takes any spec without a
+// range operator in front. A bare version in Cargo.toml is a caret range.
+func isExactPin(eco string, p ScopedPackage) bool {
+	spec := strings.TrimSpace(p.VersionSpec)
+	bare := strings.TrimSpace(strings.TrimLeft(spec, "="))
+	return p.Version == bare && exactVersionRe.MatchString(bare) && (eco != "cargo" || bare != spec)
+}
+
+// UnresolvedDependencies returns what a manifest declares when no lock file and
+// no installed environment says which versions are in use. A package pinned to
+// one exact version keeps it. Every other package keeps its name and the range
+// it was declared with, but no version: a range is not a version, so the
+// package is listed and reported as not checked, never matched against an
+// advisory.
+func UnresolvedDependencies(eco string, declared []ScopedPackage) []ScopedPackage {
+	out := make([]ScopedPackage, len(declared))
+	for i, p := range declared {
+		if !isExactPin(eco, p) {
+			p.Version = ""
+		}
+		out[i] = p
 	}
 	return out
 }

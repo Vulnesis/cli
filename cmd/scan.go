@@ -1243,12 +1243,17 @@ func runLocalScan(
 					// scan was already over. Two mechanisms reported the same
 					// condition and the cruder one won.
 					//
-					// The manifest is dropped from SCA, which is what being
-					// unresolvable means, and the SAST rule reports it as a
-					// finding with the same remediation text.
-					fmt.Fprintf(os.Stderr, "Note: %v — scanning continues; SCA skips this manifest\n", gerr)
-					continue
+					// Its dependencies stay in the results. One pinned to an exact
+					// version is checked; the others have no version, so they are
+					// listed and counted as not checked. Dropping them
+					// made a project without a lock file read as CLEAN. The SAST
+					// rule reports the manifest as a finding with the same
+					// remediation text.
+					fmt.Fprintf(os.Stderr, "Note: %v — scanning continues\n", gerr)
+					resolved, gerr = scan.UnresolvedDependencies(f.ManifestInfo.Ecosystem, declared), nil
 				}
+			}
+			if gerr != nil {
 				continue // tentative + unconfirmed → not a real manifest
 			}
 			pkgs = resolved
@@ -1807,6 +1812,10 @@ func runLocalScan(
 	}
 
 	var sastReport *sast.SASTReport
+	// rulesErr is set when the rules could not be loaded or run. The rest of the
+	// scan still reports, but the run ends as a failure: "--only containers" once
+	// lost every rule to a compile error, warned, and exited 0.
+	var rulesErr error
 	if !disableAllSAST {
 		rep.Stage(fmt.Sprintf("Loading %s rules", strings.ToLower(analysisLabel)))
 		modules := opts.PreloadedModules
@@ -1815,6 +1824,9 @@ func runLocalScan(
 			modules, merr = sast.LoadAllModules(sast.DefaultRulesFS, disableDefaultRules, ruleRefs, ruleRegistry, progressStderr)
 			if merr != nil {
 				notice.Warnf(progressStderr, "could not load SAST rules: %v", merr)
+				if len(modules) == 0 {
+					rulesErr = merr
+				}
 			}
 		}
 		// Which pack supplied each rule, before any filter drops one, so every
@@ -1867,6 +1879,7 @@ func runLocalScan(
 			})
 			if eerr != nil {
 				notice.Warnf(progressStderr, "SAST evaluation failed: %v", eerr)
+				rulesErr = eerr
 			}
 			if sastReport != nil {
 				sastReport.RulesTotal = totalLoaded
@@ -2793,6 +2806,9 @@ func runLocalScan(
 	// a policy breach (which is more actionable) still wins the exit code.
 	var outputWriteErr error
 	defer func() {
+		if retErr == nil && rulesErr != nil && !explaining {
+			retErr = rulesNotRunError(analysisLabel, rulesErr)
+		}
 		if retErr == nil && outputWriteErr != nil {
 			retErr = outputWriteErr
 		}
@@ -2829,7 +2845,10 @@ func runLocalScan(
 	// Publish into GitHub (--github-publish). Independent of the Vulnetix
 	// upload above: a failure here warns and never fails the scan.
 	if len(opts.GitHubPublish) > 0 && !explaining && !opts.DryRun {
-		publishScanToGitHub(ctx, opts, rootPath, sastReport, scaPublishableKinds(githubPublishKinds(noSASTRules, noSecrets, noIAC, noContainers, noSCA), scanReport, progressStderr), progressStderr)
+		// A kind published without results closes its open alerts, so kinds whose
+		// rules did not run are left out.
+		rulesFailed := rulesErr != nil
+		publishScanToGitHub(ctx, opts, rootPath, sastReport, scaPublishableKinds(githubPublishKinds(noSASTRules || rulesFailed, noSecrets || rulesFailed, noIAC || rulesFailed, noContainers || rulesFailed, noSCA), scanReport, progressStderr), progressStderr)
 	}
 
 	if outCfg.stdoutFmt != "" && autofixReportPlans != nil {
@@ -2973,6 +2992,10 @@ func runLocalScan(
 			sast.PrintPrettySummaryWithTitle(sastReport, resultsOnly, analysisTitle)
 		} else {
 			printCodeReport(sastReport, analysisLabel, rootPath, activeSurface, resultsOnly)
+		}
+		if rulesErr != nil {
+			fmt.Fprintf(os.Stdout, "\nvulnesis %s: INCOMPLETE  the %s rules did not run, so nothing they look for was checked\n",
+				cmp.Or(activeSurface.Display.Command, "scan"), strings.ToLower(analysisLabel))
 		}
 	}
 

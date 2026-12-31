@@ -187,6 +187,10 @@ func BuildFromLocalScan(results []LocalScanResult, specVersion string, scanCtx *
 			if directKeys[compKey] {
 				comp.Properties = append(comp.Properties, Property{Name: cyclonedx.PropSBOMDirect, Value: "true"})
 			}
+			// Without a version, the range the manifest asks for is all that is known.
+			if pkg.Version == "" && pkg.VersionSpec != "" {
+				comp.Properties = append(comp.Properties, Property{Name: "vulnetix:version-range", Value: pkg.VersionSpec})
+			}
 			if pkg.SourceFile != "" {
 				comp.Properties = append(comp.Properties, Property{
 					Name:  "vulnetix:source-file",
