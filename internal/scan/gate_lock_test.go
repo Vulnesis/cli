@@ -79,13 +79,30 @@ func TestSwiftFromRangeNeedsPackageResolved(t *testing.T) {
 	}
 }
 
-func TestUnresolvedDependenciesKeepTheRangeOnly(t *testing.T) {
-	declared := []ScopedPackage{{Name: "left-pad", Version: "1.3.0", VersionSpec: "^1.3.0", IsDirect: true}}
-	got := UnresolvedDependencies(declared)
-	if len(got) != 1 || got[0].Version != "" || got[0].VersionSpec != "^1.3.0" || !got[0].IsDirect {
-		t.Errorf("want the name and range without a version, got %+v", got)
-	}
-	if declared[0].Version != "1.3.0" {
-		t.Error("the parsed manifest must not be changed")
+func TestUnresolvedDependenciesKeepExactPinsOnly(t *testing.T) {
+	for _, c := range []struct{ eco, version, spec, want string }{
+		{"npm", "1.3.0", "^1.3.0", ""},
+		{"npm", "1.3", "1.3", ""},
+		{"npm", "1.3.x", "1.3.x", ""},
+		{"npm", "1.3.0", "1.3.0 || 2.0.0", ""},
+		{"npm", "1.3.0", ">=1.3.0", ""},
+		{"npm", "latest", "latest", ""},
+		{"npm", "", "", ""},
+		{"npm", "1.3.0", "1.3.0", "1.3.0"},
+		{"npm", "1.3.0-rc.1", "1.3.0-rc.1", "1.3.0-rc.1"},
+		{"pypi", "1.3.0", "==1.3.0", "1.3.0"},
+		{"pypi", "1.3.*", "==1.3.*", ""},
+		{"composer", "1.3.0", "1.3.0", "1.3.0"},
+		{"cargo", "1.3.0", "1.3.0", ""},
+		{"cargo", "1.3.0", "=1.3.0", "1.3.0"},
+	} {
+		declared := []ScopedPackage{{Name: "left-pad", Version: c.version, VersionSpec: c.spec, IsDirect: true}}
+		got := UnresolvedDependencies(c.eco, declared)
+		if len(got) != 1 || got[0].Version != c.want || got[0].VersionSpec != c.spec || !got[0].IsDirect {
+			t.Errorf("%s %q: want version %q, got %+v", c.eco, c.spec, c.want, got)
+		}
+		if declared[0].Version != c.version {
+			t.Error("the parsed manifest must not be changed")
+		}
 	}
 }

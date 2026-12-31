@@ -1243,13 +1243,14 @@ func runLocalScan(
 					// scan was already over. Two mechanisms reported the same
 					// condition and the cruder one won.
 					//
-					// Its dependencies stay in the results without a version, so
-					// they are listed and counted as not checked. Dropping them
+					// Its dependencies stay in the results. One pinned to an exact
+					// version is checked; the others have no version, so they are
+					// listed and counted as not checked. Dropping them
 					// made a project without a lock file read as CLEAN. The SAST
 					// rule reports the manifest as a finding with the same
 					// remediation text.
 					fmt.Fprintf(os.Stderr, "Note: %v — scanning continues\n", gerr)
-					resolved, gerr = scan.UnresolvedDependencies(declared), nil
+					resolved, gerr = scan.UnresolvedDependencies(f.ManifestInfo.Ecosystem, declared), nil
 				}
 			}
 			if gerr != nil {
