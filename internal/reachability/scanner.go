@@ -281,6 +281,7 @@ func runFileQueries(ctx context.Context, engine *Engine, path string, lang trees
 				StartLine: m.StartLine,
 				EndLine:   m.EndLine,
 				Query:     q.Name,
+				Key:       QueryKey(q),
 				Language:  string(lang),
 				Captures:  m.Captures,
 			})

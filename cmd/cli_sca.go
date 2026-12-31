@@ -1003,11 +1003,19 @@ func runReachabilityForFindings(hits []vdb.CliReachabilityHit, enriched []scan.E
 		cves  map[string]bool
 		purls map[string]bool
 	}
+	purlsByCVE := make(map[string][]string, len(enriched))
+	for _, ev := range enriched {
+		if ev.Ecosystem != "" && ev.PackageName != "" {
+			purlsByCVE[ev.CveID] = append(purlsByCVE[ev.CveID], "pkg:"+ev.Ecosystem+"/"+ev.PackageName)
+		}
+	}
+
 	byHash := make(map[string]*queryEntry, len(hits))
 	for _, h := range hits {
 		hash := h.QueryHash
 		if hash == "" {
-			hash = h.Name + ":" + h.Language
+			// The same key a match carries, or the match finds no CVE.
+			hash = reachability.QueryKey(vdb.TreeSitterQuery{Name: h.Name, Language: h.Language})
 		}
 		entry, ok := byHash[hash]
 		if !ok {
@@ -1028,6 +1036,12 @@ func runReachabilityForFindings(hits []vdb.CliReachabilityHit, enriched []scan.E
 		entry.cves[h.VulnID] = true
 		if h.Purl != "" {
 			entry.purls[h.Purl] = true
+			continue
+		}
+		// The server names the CVE of a query and not its package, so the
+		// packages are those this scan found the CVE in.
+		for _, purl := range purlsByCVE[h.VulnID] {
+			entry.purls[purl] = true
 		}
 	}
 
@@ -1111,7 +1125,7 @@ func runReachabilityForFindings(hits []vdb.CliReachabilityHit, enriched []scan.E
 	reachableCVEs := map[string]bool{}
 	directCVEs := map[string]bool{}
 	for _, m := range res.Transitive {
-		entry, ok := byHash[m.Query]
+		entry, ok := byHash[m.Key]
 		if !ok {
 			continue
 		}
@@ -1120,7 +1134,7 @@ func runReachabilityForFindings(hits []vdb.CliReachabilityHit, enriched []scan.E
 		}
 	}
 	for _, m := range res.Direct {
-		entry, ok := byHash[m.Query]
+		entry, ok := byHash[m.Key]
 		if !ok {
 			continue
 		}
