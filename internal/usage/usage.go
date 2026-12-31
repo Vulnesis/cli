@@ -1,0 +1,247 @@
+// Package usage says how far a project's own code goes towards the vulnerable part of a package:
+// whether a source file imports the package, and whether such a file calls the vulnerable function.
+//
+// It does not follow a path from an entry point, so it never says that code can be reached. And it
+// never says that a finding does not matter: a package can be loaded by a framework, by
+// configuration or by another package, and none of those are imports in this project.
+package usage
+
+import (
+	"context"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"runtime"
+	"sort"
+	"strings"
+	"sync"
+
+	"github.com/vulnesis/cli/internal/reachability"
+	"github.com/vulnesis/cli/internal/treesitter"
+)
+
+// Level is how far the project's own code goes. A higher one is stronger.
+type Level int
+
+const (
+	// NotChecked: imports of this ecosystem cannot be tied to packages, or no source file of it was read.
+	NotChecked Level = iota
+	// NoImport: source files were read, and none imports the package.
+	NoImport
+	// Imported: a source file imports the package.
+	Imported
+	// MethodNamed: a file that imports the package calls a method with the name of the vulnerable
+	// one, on a value whose type is not known.
+	MethodNamed
+	// FunctionCalled: the vulnerable function is called on the package itself, or imported from it by name.
+	FunctionCalled
+)
+
+func (l Level) String() string {
+	return [...]string{"not-checked", "no-import", "imported", "method-named", "function-called"}[l]
+}
+
+// Site is a place in the project's code.
+type Site struct {
+	File string `json:"file"`
+	Line int    `json:"line"`
+	Name string `json:"name"`
+}
+
+// Target is one package with the functions that a record names as vulnerable.
+type Target struct {
+	ID        string
+	Ecosystem string
+	Package   string
+	Functions []string
+}
+
+// Result is what was found for one target.
+type Result struct {
+	Level Level  `json:"-"`
+	Sites []Site `json:"sites,omitempty"`
+}
+
+// maxSites bounds the places that one result names.
+const maxSites = 5
+
+// maxFileSize leaves out generated and bundled files.
+const maxFileSize = 1 << 20
+
+// skipped are folders that hold other people's code or build output.
+var skipped = map[string]bool{
+	".git": true, "node_modules": true, "vendor": true, ".venv": true, "venv": true, "env": true, "__pycache__": true,
+	".tox": true, "dist": true, "build": true, "target": true, ".gradle": true, ".idea": true, ".vscode": true,
+	".next": true, ".nuxt": true, "coverage": true, ".cache": true, "bower_components": true, "site-packages": true,
+}
+
+// Analyze reads the source files under root once and answers every target, by its ID.
+func Analyze(ctx context.Context, root string, targets []Target) (map[string]Result, error) {
+	files, err := sourceFiles(ctx, root)
+	if err != nil {
+		return nil, err
+	}
+	facts := readAll(ctx, root, files)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	read := map[string]bool{}
+	for _, f := range facts {
+		if f != nil {
+			read[f.family] = true
+		}
+	}
+	out := make(map[string]Result, len(targets))
+	for _, t := range targets {
+		out[t.ID] = judge(t, facts, read)
+	}
+	return out, nil
+}
+
+func sourceFiles(ctx context.Context, root string) ([]string, error) {
+	var files []string
+	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if err != nil {
+			return nil // what cannot be read is left out
+		}
+		if d.IsDir() {
+			if p != root && skipped[d.Name()] {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !d.Type().IsRegular() || languages[treesitter.LanguageForPath(p)] == nil || strings.HasSuffix(p, ".min.js") {
+			return nil
+		}
+		if info, err := d.Info(); err != nil || info.Size() == 0 || info.Size() > maxFileSize {
+			return nil
+		}
+		files = append(files, p)
+		return nil
+	})
+	sort.Strings(files)
+	return files, err
+}
+
+func readAll(ctx context.Context, root string, files []string) []*fileFacts {
+	engine, facts := reachability.NewEngine(), make([]*fileFacts, len(files))
+	next := make(chan int)
+	var wg sync.WaitGroup
+	for range max(1, min(runtime.GOMAXPROCS(0), 8)) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := range next {
+				src, err := os.ReadFile(files[i]) // #nosec G304 -- a file of the project that is scanned
+				if err != nil {
+					continue
+				}
+				f := readFile(ctx, engine, treesitter.LanguageForPath(files[i]), src)
+				if rel, err := filepath.Rel(root, files[i]); err == nil && f != nil {
+					f.path = filepath.ToSlash(rel)
+				}
+				facts[i] = f
+			}
+		}()
+	}
+	for i := range files {
+		if ctx.Err() != nil {
+			break
+		}
+		next <- i
+	}
+	close(next)
+	wg.Wait()
+	return facts
+}
+
+func judge(t Target, facts []*fileFacts, read map[string]bool) Result {
+	family, match := matcher(t.Ecosystem, t.Package)
+	if match == nil || !read[family] {
+		return Result{Level: NotChecked}
+	}
+	functions := parseFunctions(t.Functions)
+	best := Result{Level: NoImport}
+	add := func(l Level, s Site) {
+		if l > best.Level {
+			best = Result{Level: l}
+		}
+		if l == best.Level && len(best.Sites) < maxSites {
+			best.Sites = append(best.Sites, s)
+		}
+	}
+	for _, f := range facts {
+		if f == nil || f.family != family {
+			continue
+		}
+		modules, names := map[string]bool{}, map[string]string{}
+		first := 0
+		for _, im := range f.imports {
+			if !match(im.spec) {
+				continue
+			}
+			if first == 0 {
+				first = im.line
+			}
+			switch {
+			case im.name != "": // `import {name as local}`: the function itself, or a class of the package
+				names[im.local] = im.name
+			case im.local != "":
+				modules[im.local] = true
+			}
+		}
+		if first == 0 {
+			continue
+		}
+		add(Imported, Site{File: f.path, Line: first, Name: t.Package})
+		for _, c := range f.calls {
+			for _, fn := range functions {
+				if l := called(c, fn, modules, names); l > Imported {
+					add(l, Site{File: f.path, Line: c.line, Name: fn.full})
+					break
+				}
+			}
+		}
+	}
+	return best
+}
+
+// called says how sure it is that a call in a file that imports the package is one of fn.
+func called(c call, fn function, modules map[string]bool, names map[string]string) Level {
+	root := c.receiver
+	if i := strings.IndexAny(root, ".:("); i >= 0 {
+		root = root[:i]
+	}
+	if root == "" {
+		// foo() where foo, or a class that is made with it, was imported by that name.
+		if from, ok := names[c.name]; ok && (from == fn.last || from == fn.owner && fn.isConstructor()) {
+			return FunctionCalled
+		}
+		// lodash() itself, when the record names the package as the function.
+		if modules[c.name] && fn.owner == "" && fn.last == c.name {
+			return FunctionCalled
+		}
+		return NotChecked
+	}
+	if c.name != fn.last {
+		// new pkg.Class()
+		if modules[root] && fn.isConstructor() && c.name == fn.owner {
+			return FunctionCalled
+		}
+		return NotChecked
+	}
+	if modules[root] {
+		return FunctionCalled
+	}
+	if from, ok := names[root]; ok && (fn.owner == from || fn.owner == "" && !common[fn.last]) {
+		return FunctionCalled // Class.method() of an imported class
+	}
+	// value.method(): not for names that everything has, or short ones, or a constructor: every super() calls one.
+	if !common[fn.last] && !fn.isConstructor() && (fn.owner != "" || len(fn.last) >= 6) {
+		return MethodNamed
+	}
+	return NotChecked
+}
