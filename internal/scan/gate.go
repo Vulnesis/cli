@@ -161,3 +161,17 @@ func dropUnpinned(pkgs []ScopedPackage) []ScopedPackage {
 	}
 	return out
 }
+
+// UnresolvedDependencies returns what a manifest declares when no lock file and
+// no installed environment says which versions are in use. Each package keeps
+// its name and the range it was declared with, but no version: a range is not a
+// version, so the package is listed and reported as not checked, never matched
+// against an advisory.
+func UnresolvedDependencies(declared []ScopedPackage) []ScopedPackage {
+	out := make([]ScopedPackage, len(declared))
+	for i, p := range declared {
+		p.Version = ""
+		out[i] = p
+	}
+	return out
+}

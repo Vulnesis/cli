@@ -78,3 +78,14 @@ func TestSwiftFromRangeNeedsPackageResolved(t *testing.T) {
 		t.Fatalf("an exact: pin is scannable, got %v drop=%v err=%v", got, drop, err)
 	}
 }
+
+func TestUnresolvedDependenciesKeepTheRangeOnly(t *testing.T) {
+	declared := []ScopedPackage{{Name: "left-pad", Version: "1.3.0", VersionSpec: "^1.3.0", IsDirect: true}}
+	got := UnresolvedDependencies(declared)
+	if len(got) != 1 || got[0].Version != "" || got[0].VersionSpec != "^1.3.0" || !got[0].IsDirect {
+		t.Errorf("want the name and range without a version, got %+v", got)
+	}
+	if declared[0].Version != "1.3.0" {
+		t.Error("the parsed manifest must not be changed")
+	}
+}

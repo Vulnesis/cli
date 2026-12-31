@@ -586,3 +586,10 @@ func storedLeftOut(bom *cdx.BOM) map[string]int {
 	}
 	return nil
 }
+
+// rulesNotRunError ends a scan whose rules could not be loaded or run. It is a
+// plain failure (exit 1), not the jail's "could not decide" (exit 3), which
+// pipelines are told they may ignore.
+func rulesNotRunError(label string, err error) error {
+	return fmt.Errorf("scan incomplete: the %s rules did not run: %w", strings.ToLower(label), err)
+}
