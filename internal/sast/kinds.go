@@ -96,13 +96,17 @@ func FilterModulesToKinds(modules map[string]string, kinds []string) map[string]
 // FilterModulesByKind removes embedded modules whose kind matches a disabled
 // feature. Externally imported rules (anything not under the embedded "rules/"
 // prefix) bypass the filter: the user asked for them explicitly.
+//
+// Shared libraries are retained, as in FilterModulesToKinds. They declare no
+// kind, so they read as sast, and turning sast off dropped the helpers that the
+// container and iac rules import.
 func FilterModulesByKind(modules map[string]string, noSAST, noSecrets, noContainers, noIAC bool) map[string]string {
 	if !noSAST && !noSecrets && !noContainers && !noIAC {
 		return modules
 	}
 	filtered := make(map[string]string, len(modules))
 	for name, src := range modules {
-		if !strings.HasPrefix(name, "rules/") {
+		if !strings.HasPrefix(name, "rules/") || !IsRuleModule(src) {
 			filtered[name] = src
 			continue
 		}
