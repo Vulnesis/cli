@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -425,6 +426,41 @@ func TestProgramInARepository(t *testing.T) {
 	wantProps(t, p, map[string]string{PropCommit: commit, PropSignature: SignaturePresent, PropHashOf: "file"})
 	if v := refs(p, "vcs"); len(v) != 1 || v[0] != "https://github.com/acme/tool.git" {
 		t.Errorf("vcs %v", v)
+	}
+}
+
+// A Go program names its source: the module path and the commit of the build. A
+// checkout around it does not change that.
+func TestGoProgramNamesItsSource(t *testing.T) {
+	src, root := t.TempDir(), t.TempDir()
+	put(t, src, "go.mod", "module github.com/acme/tool/v2\n\ngo 1.24\n")
+	put(t, src, "main.go", "package main\n\nfunc main() {}\n")
+	put(t, root, "etc/os-release", archRelease)
+	run := func(name string, args ...string) string {
+		cmd := exec.Command(name, args...)
+		cmd.Dir = src
+		cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null")
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Skipf("%s is not usable here: %v: %s", name, err, out)
+		}
+
+		return strings.TrimSpace(string(out))
+	}
+	run("git", "init", "-q")
+	run("git", "add", ".")
+	run("git", "-c", "user.name=a", "-c", "user.email=a@example.com", "-c", "commit.gpgsign=false", "commit", "-qm", "one")
+	commit := run("git", "rev-parse", "HEAD")
+	run("go", "build", "-buildvcs=true", "-o", filepath.Join(root, "usr/local/bin/tool"), ".")
+	run("go", "build", "-buildvcs=true", "-o", filepath.Join(root, "opt/other/bin/inside"), ".")
+	put(t, root, "opt/other/.git/HEAD", strings.Repeat("e", 40)+"\n")
+	put(t, root, "opt/other/.git/config", "[remote \"origin\"]\n\turl = https://github.com/other/thing\n")
+	got := named(Collect(Options{Root: root}).Inventory.Packages)
+	for _, name := range []string{"tool", "inside"} {
+		wantProps(t, got[name], map[string]string{PropCommit: commit})
+		if v := refs(got[name], "vcs"); len(v) != 1 || v[0] != "https://github.com/acme/tool" {
+			t.Errorf("%s: vcs %v", name, v)
+		}
 	}
 }
 

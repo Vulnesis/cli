@@ -41,6 +41,7 @@ type Program struct {
 	SHA256  string           `json:"sha256,omitempty"`
 	Version string           `json:"version,omitempty"`
 	Commit  string           `json:"commit,omitempty"`
+	Source  string           `json:"source,omitempty"`  // address of the source repository
 	Package string           `json:"package,omitempty"` // purl of the package in its container
 	Name    string           `json:"name,omitempty"`
 	Parts   []binpkg.Package `json:"parts,omitempty"`
@@ -229,7 +230,6 @@ func isProgram(full string, scripts bool) bool {
 
 // component describes the program and the packages built into it.
 func (p Program) component(root string, hashes *HashCache) (cyclonedx.SBOMPackage, []cyclonedx.SBOMPackage, bool) {
-	repo := ""
 	if p.RunsFrom == "" {
 		full := under(root, p.File)
 		sum, err := hashes.Sum(full)
@@ -238,9 +238,13 @@ func (p Program) component(root string, hashes *HashCache) (cyclonedx.SBOMPackag
 		}
 		p.SHA256 = sum
 		p.read(full)
+		// What the build recorded is about this file. The checkout that the file
+		// lies in may have moved on since.
 		if r, commit := repositoryAbove(root, p.File); r != "" {
-			repo = r
-			p.Commit = firstOf(p.Commit, commit)
+			if p.Commit == "" {
+				p.Source, p.Commit = r, commit
+			}
+			p.Source = firstOf(p.Source, r)
 		}
 	}
 	name := firstOf(p.Name, programName(firstOf(p.File, p.Path)))
@@ -275,7 +279,7 @@ func (p Program) component(root string, hashes *HashCache) (cyclonedx.SBOMPackag
 		c.Hashes = []cyclonedx.SBOMHash{{Alg: "SHA-256", Content: p.SHA256}}
 		setProp(&c, PropHashOf, "file")
 	}
-	addRef(&c, "vcs", repo)
+	addRef(&c, "vcs", p.Source)
 	if p.RunsFrom == "" {
 		c.Signatures = signaturesBeside(root, p.File)
 		if len(c.Signatures) > 0 {
@@ -383,6 +387,8 @@ func (p *Program) read(full string) {
 		}
 	}
 	p.Commit = firstOf(p.Commit, r.Attributes["go-build/vcs.revision"])
+	// A Go module is named for the repository it is in.
+	p.Source = firstOf(p.Source, repositoryOf("https://"+r.Attributes["go-main-module"]))
 }
 
 // partPurl spells a namespace with "/", as the package URL specification does.
