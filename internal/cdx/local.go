@@ -389,6 +389,12 @@ func BuildFromLocalScan(results []LocalScanResult, specVersion string, scanCtx *
 				if ev.Reachability != "" {
 					vuln.Properties = append(vuln.Properties, Property{Name: "vulnetix:reachability", Value: ev.Reachability})
 				}
+				if ev.CodeUsage != "" {
+					vuln.Properties = append(vuln.Properties, Property{Name: "vulnetix:code-usage", Value: ev.CodeUsage})
+				}
+				if ev.CodeUsageAt != "" {
+					vuln.Properties = append(vuln.Properties, Property{Name: "vulnetix:code-usage-at", Value: ev.CodeUsageAt})
+				}
 				if ev.IsMalicious {
 					vuln.Analysis = &Analysis{State: "exploitable"}
 					vuln.Properties = append(vuln.Properties, Property{

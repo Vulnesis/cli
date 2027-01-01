@@ -404,6 +404,11 @@ func tryCliSCA(allPackages []scan.ScopedPackage, manifestGroups []scan.ManifestG
 	// didn't verdict, grep local source for affectedRoutines/Files/Modules.
 	runSymbolFallback(enriched, scanPath, w)
 
+	// What the project's own code does with each package. Information only.
+	if reachMode != reachability.ModeOff {
+		runCodeUsage(enriched, scanPath, w)
+	}
+
 	// Post reachability evidence back to the server when persistence
 	// succeeded. Best-effort: a failure here doesn't break the local scan.
 	if snapshot != nil {
@@ -723,8 +728,8 @@ func introducedViaChain(p scan.ScopedPackage, key string, manifestGroups []scan.
 // postReachabilityToSnapshot sends the local tree-sitter + grep-symbol
 // reachability evidence to /v2/cli.sca-reachability so the server can:
 //   - persist CliReachabilityResult rows
-//   - update Triage automatically (UNREACHABLE → not_affected/code_not_reachable;
-//     reachable → affected)
+//   - update Triage automatically (reachable → affected; UNREACHABLE stays
+//     under investigation, because no match is not proof)
 //   - upsert OpenVex + VexAnalysis records
 //   - merge reachability properties into the S3-stored SBOM
 //   - emit a CycloneDX VEX artefact alongside the SBOM
@@ -828,7 +833,9 @@ func postReachabilityToSnapshot(client *vdb.Client, env vdb.CliEnv, snapshot *vd
 	memRecords := loadMemoryRecords(gitCtx)
 	payloads := buildReachabilityPayloads(enriched, findingByKey, memRecords)
 
-	if len(payloads) == 0 {
+	usagePayloads := codeUsagePayloads(enriched, findingByKey)
+
+	if len(payloads) == 0 && len(usagePayloads) == 0 {
 		return
 	}
 
@@ -840,6 +847,7 @@ func postReachabilityToSnapshot(client *vdb.Client, env vdb.CliEnv, snapshot *vd
 		resp, err := client.CliSCAReachabilityDeferred(env, vdb.CliSCAReachabilityRequest{
 			IngestionSnapshotUuid: snapshotUuid,
 			Results:               payloads,
+			Usage:                 usagePayloads,
 		})
 		if err != nil {
 			if verbose {

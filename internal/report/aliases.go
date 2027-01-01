@@ -94,7 +94,11 @@ func foldAliases(in []Advisory) []Advisory {
 				keep.CVSS = o.CVSS
 			}
 			keep.AnyUpgrade = keep.AnyUpgrade || o.AnyUpgrade
-			keep.Signals = mergeSignals(keep.Signals, o.Signals)
+			keep.Signals = strongestUsage(mergeSignals(keep.Signals, o.Signals))
+			if usageRank(o.Ev.CodeUsage) > usageRank(keep.Ev.CodeUsage) { // one record may name the function, and another not
+				keep.Ev.CodeUsage, keep.Ev.CodeUsageAt = o.Ev.CodeUsage, o.Ev.CodeUsageAt
+				keep.ReachAt = firstNonEmpty(o.Ev.CodeUsageAt, keep.ReachAt)
+			}
 			if keep.Fix == "" {
 				keep.Fix, keep.FixSource = o.Fix, o.FixSource
 			}
