@@ -502,6 +502,15 @@ type CliIntroducedViaPath struct {
 type CliSCAReachabilityRequest struct {
 	IngestionSnapshotUuid string                   `json:"ingestionSnapshotUuid"`
 	Results               []CliReachabilityPayload `json:"results"`
+	Usage                 []CliCodeUsagePayload    `json:"usage,omitempty"`
+}
+
+// CliCodeUsagePayload is how far the project's own code goes with the package of one finding. The server keeps it
+// with the finding, and it changes no status.
+type CliCodeUsagePayload struct {
+	FindingUuid string `json:"findingUuid"`
+	Level       string `json:"level"` // function_used, imported, no_import or not_checked
+	At          string `json:"at,omitempty"`
 }
 
 // CliReachabilityPayload is one local reachability hit (tree-sitter OR grep-symbol).

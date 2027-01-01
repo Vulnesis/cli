@@ -28,6 +28,10 @@ type jsonAdvisory struct {
 	CVSS          float64  `json:"cvss,omitempty"`
 	Aliases       []string `json:"aliases,omitempty"`
 	Signals       []string `json:"signals,omitempty"`
+	// CodeUsage is what the project's own code does with the package: function_used, imported or no_import. It is not
+	// a reachability verdict. Absent when it was not checked.
+	CodeUsage   string `json:"codeUsage,omitempty"`
+	CodeUsageAt string `json:"codeUsageAt,omitempty"`
 }
 
 type jsonPackage struct {
@@ -171,7 +175,7 @@ func toJSONAdvisory(a Advisory) jsonAdvisory {
 		Confidence: a.Verdict.Confidence, Range: a.Verdict.Range, FixedIn: a.Verdict.FixedIn,
 		FixedInSource: a.Verdict.FixedInSource, MatchedBy: a.Verdict.MatchedBy, Detail: a.Verdict.Detail,
 		Fix: a.Fix, FixSource: a.FixSource, KEV: a.KEV, Exploits: a.Exploits, CVSS: a.CVSS,
-		Aliases: a.AlsoKnownAs,
+		Aliases: a.AlsoKnownAs, CodeUsage: a.Ev.CodeUsage, CodeUsageAt: a.Ev.CodeUsageAt,
 	}
 	for _, s := range a.Signals {
 		ja.Signals = append(ja.Signals, s.Label)

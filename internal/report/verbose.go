@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/vulnesis/cli/internal/display"
+	"github.com/vulnesis/cli/internal/scan"
 	"github.com/vulnesis/cli/internal/scaview"
 	"github.com/vulnesis/cli/internal/versions"
 )
@@ -65,6 +66,9 @@ func renderAdvisoryDetail(p Package, o Options, s *Style, indent string) string 
 		}
 		if reach := reachLine(a); reach != "" {
 			kv("reach", s.hang(reach, len(indent)+12))
+		}
+		if use := usageLine(a); use != "" {
+			kv("in code", s.hang(use, len(indent)+12))
 		}
 		if o.Verbosity >= 2 {
 			kv("matched", a.Verdict.MatchedBy)
@@ -152,6 +156,23 @@ func reachLine(a Advisory) string {
 		return "symbol match in your source (lower confidence)"
 	case "unreachable":
 		return "analysed, nothing calls it"
+	}
+	return ""
+}
+
+// usageLine says what the project's own code does with the package.
+func usageLine(a Advisory) string {
+	at := ""
+	if a.Ev.CodeUsageAt != "" {
+		at = ", first at " + display.ShortPath(a.Ev.CodeUsageAt)
+	}
+	switch a.Ev.CodeUsage {
+	case scan.UsageFunction:
+		return "your code calls a function that the advisory names" + at
+	case scan.UsageImported:
+		return "your code imports the package" + at
+	case scan.UsageNone:
+		return "no import seen in your own code; another package may still use it"
 	}
 	return ""
 }

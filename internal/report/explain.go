@@ -130,6 +130,9 @@ func explainAdvisory(p Package, a Advisory, o Options, s *Style) string {
 		if re := reachLine(a); re != "" {
 			kv("reach", s.hang(re, 20))
 		}
+		if use := usageLine(a); use != "" {
+			kv("in code", s.hang(use, 20))
+		}
 		switch {
 		case p.Fix.State == FixAvailable && p.Fix.Target != "":
 			kv("upgrade to", s.Good(p.Fix.Target))

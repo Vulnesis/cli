@@ -92,6 +92,32 @@ type EnrichedVuln struct {
 	// reachability pass — one entry per (file, line, symbol). Empty when
 	// Reachability != "semantic".
 	SemanticMatches []SemanticMatch
+
+	// CodeUsage is how far the project's own code goes with the package: UsageFunction, UsageImported, UsageNone,
+	// or empty when it was not checked. It is not a reachability verdict, and nothing decides on it.
+	CodeUsage string
+	// CodeUsageAt is the first place of that use, as path:line.
+	CodeUsageAt string
+}
+
+// The values of EnrichedVuln.CodeUsage, as the server stores them.
+const (
+	UsageFunction = "function_used"
+	UsageImported = "imported"
+	UsageNone     = "no_import"
+)
+
+// UsageWords is a CodeUsage for people, or "" for none.
+func UsageWords(usage string) string {
+	switch usage {
+	case UsageFunction:
+		return "function used"
+	case UsageImported:
+		return "imported"
+	case UsageNone:
+		return "no import seen"
+	}
+	return ""
 }
 
 // SemanticMatch is one source hit produced by the semantic reachability

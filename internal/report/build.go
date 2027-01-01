@@ -1,6 +1,7 @@
 package report
 
 import (
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -127,6 +128,9 @@ func newAdvisory(ev scan.EnrichedVuln) Advisory {
 			a.ReachAt = m.File + ":" + strconv.Itoa(m.Line)
 		}
 	}
+	if a.ReachAt == "" {
+		a.ReachAt = ev.CodeUsageAt
+	}
 	if ev.Remediation != nil {
 		a.Fix = strings.TrimSpace(ev.Remediation.FixVersion)
 		a.FixAvailability = ev.Remediation.FixAvailability
@@ -172,10 +176,29 @@ func advisorySignals(ev scan.EnrichedVuln, a Advisory) []Signal {
 		// is not enough on its own to call something urgent.
 		s = append(s, Signal{"referenced", false})
 	}
+	// Never strong: a use of the package does not say that the vulnerable code is reached. That no import was seen is
+	// the normal case for a dependency of a dependency, so finish adds it only for a direct one.
+	if ev.CodeUsage == scan.UsageFunction || ev.CodeUsage == scan.UsageImported {
+		s = append(s, Signal{scan.UsageWords(ev.CodeUsage), false})
+	}
 	if strings.EqualFold(ev.SSVCDecision, "Act") {
 		s = append(s, Signal{"SSVC act", true})
 	}
 	return s
+}
+
+func usageRank(usage string) int {
+	return slices.Index([]string{"", scan.UsageNone, scan.UsageImported, scan.UsageFunction}, usage)
+}
+
+// strongestUsage drops "imported" beside "function used", which says more.
+func strongestUsage(signals []Signal) []Signal {
+	used := Signal{scan.UsageWords(scan.UsageFunction), false}
+	if !slices.Contains(signals, used) {
+		return signals
+	}
+	imported := Signal{scan.UsageWords(scan.UsageImported), false}
+	return slices.DeleteFunc(signals, func(s Signal) bool { return s == imported })
 }
 
 // finish derives everything that depends on the package's full advisory set.
@@ -190,6 +213,13 @@ func finish(p *Package, controls defences.ControlSet, now time.Time) {
 		}
 	}
 	p.Fix = computeFix(*p)
+	if p.Direct {
+		for i, a := range p.Advisories {
+			if a.Ev.CodeUsage == scan.UsageNone {
+				p.Advisories[i].Signals = append(a.Signals, Signal{scan.UsageWords(scan.UsageNone), false})
+			}
+		}
+	}
 
 	// Only advisories established as affecting this version raise the package's
 	// urgency. When none is established the signals are still collected, for
@@ -210,6 +240,7 @@ func finish(p *Package, controls defences.ControlSet, now time.Time) {
 			p.threat = t
 		}
 	}
+	p.Signals = strongestUsage(p.Signals)
 	if p.Malicious {
 		p.threat += 1e6
 	}

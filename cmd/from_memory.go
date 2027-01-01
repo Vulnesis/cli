@@ -215,6 +215,10 @@ func cdxToEnrichedVuln(bv *cdx.Vulnerability, compLookup map[string]cdx.Componen
 			ev.VersionStatus = p.Value
 		case "vulnetix:reachability":
 			ev.Reachability = p.Value
+		case "vulnetix:code-usage":
+			ev.CodeUsage = p.Value
+		case "vulnetix:code-usage-at":
+			ev.CodeUsageAt = p.Value
 		}
 	}
 
