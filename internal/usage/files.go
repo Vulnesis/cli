@@ -37,6 +37,7 @@ type fileFacts struct {
 	imports      []imported
 	calls        []call
 	values       []value
+	unparsed     bool // only searched for names: see mentions
 }
 
 // language is how the imports and calls of one language are read. The queries give @spec with
