@@ -25,6 +25,7 @@ type site struct {
 	stored   map[string][]byte
 	posts    []uplink.BomReport
 	asked    int
+	first    time.Time
 	err      error
 	firmware []uplink.FirmwareStatus
 }
@@ -41,10 +42,10 @@ func (p *site) PostBom(_ context.Context, r uplink.BomReport) (uplink.BomResult,
 	return uplink.BomResult{Version: len(p.posts), Changed: true}, nil
 }
 
-func (p *site) CurrentBom(_ context.Context, _, kind string) ([]byte, error) {
+func (p *site) CurrentBom(_ context.Context, _, kind string) ([]byte, time.Time, error) {
 	p.asked++
 
-	return p.stored[kind], p.err
+	return p.stored[kind], p.first, p.err
 }
 
 func (p *site) FirmwareFeed(context.Context, string) ([]uplink.FirmwareStatus, error) {

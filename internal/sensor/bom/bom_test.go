@@ -393,14 +393,15 @@ func TestFolderPrograms(t *testing.T) {
 // An update and a new temporary file are not new software.
 func TestSteadyPaths(t *testing.T) {
 	for in, want := range map[string]string{
-		"/opt/tool/2.1.358/tool":                "/opt/tool/*/tool",
-		"/opt/node/v20.11.0-linux-x64/bin/node": "/opt/node/*/bin/node",
-		"/opt/python3.12/bin/python":            "/opt/python3.12/bin/python",
-		"/opt/jdk-21.0.2/bin/java":              "/opt/jdk-*/bin/java",
-		"/opt/2048/game":                        "/opt/2048/game",
-		"/tmp/go-build3141592/b001/exe/main":    "/tmp/go-build*",
-		"/tmp/upload-8841/x":                    "/tmp/upload-*/x",
-		"/srv/app-20270101/app":                 "/srv/app-20270101/app",
+		"/opt/tool/2.1.358/tool":                            "/opt/tool/*/tool",
+		"/opt/node/v20.11.0-linux-x64/bin/node":             "/opt/node/*/bin/node",
+		"/opt/python3.12/bin/python":                        "/opt/python3.12/bin/python",
+		"/opt/jdk-21.0.2/bin/java":                          "/opt/jdk-*/bin/java",
+		"/opt/2048/game":                                    "/opt/2048/game",
+		"/tmp/go-build3141592/b001/exe/main":                "/tmp/go-build*",
+		"/tmp/upload-8841/x":                                "/tmp/upload-*/x",
+		"/srv/app-20270101/app":                             "/srv/app-20270101/app",
+		"/home/a/x/target/debug/deps/ring-eae70ea60116f9cb": "/home/a/x/target/debug/deps/ring-*",
 	} {
 		if got := steady(in); got != want {
 			t.Errorf("%s: %s, want %s", in, got, want)

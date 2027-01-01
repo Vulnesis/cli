@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"time"
 )
 
 // The kinds of bill of materials a sensor sends.
@@ -53,17 +54,22 @@ func (c *Client) PostBom(ctx context.Context, r BomReport) (BomResult, error) {
 // maxStoredBom is above the largest document the site stores.
 const maxStoredBom = 40 << 20
 
-// CurrentBom is the document the site has for this sensor, nil when it has none.
-func (c *Client) CurrentBom(ctx context.Context, sensorKey, kind string) ([]byte, error) {
+// CurrentBom is the document the site has for this sensor, nil when it has none,
+// and when the first list of this host arrived.
+func (c *Client) CurrentBom(ctx context.Context, sensorKey, kind string) (doc []byte, first time.Time, err error) {
 	var out struct {
 		Document json.RawMessage `json:"document"`
+		FirstAt  int64           `json:"firstAt"`
 	}
 	q := url.Values{"sensorKey": {sensorKey}, "kind": {kind}}
 	if err := c.doLimit(ctx, http.MethodGet, "/v1/runtime/bom/current?"+q.Encode(), nil, &out, maxStoredBom); err != nil {
-		return nil, err
+		return nil, time.Time{}, err
+	}
+	if out.FirstAt > 0 {
+		first = time.UnixMilli(out.FirstAt)
 	}
 
-	return out.Document, nil
+	return out.Document, first, nil
 }
 
 // FirmwareStatus is what the site knows about one firmware of this host.

@@ -183,7 +183,7 @@ it changes, and at least once a day:
 
 | List | What it holds |
 |---|---|
-| SBOM | Installed packages (deb, rpm, apk, pacman, Flatpak, Snap, Homebrew, Nix, Portage), system-wide Python, Node, Ruby, PHP and .NET packages, programs in `/opt`, `/srv` and `/usr/local`, programs in people's own program folders, and every running program that no package installed: from `/tmp`, from memory, deleted, or in a container |
+| SBOM | Installed packages (deb, rpm, apk, pacman, Flatpak, Snap, Homebrew, Nix, Portage), system-wide Python, Node, Ruby, PHP and .NET packages, programs in `/opt`, `/srv` and `/usr/local`, programs in people's own program folders, compiled programs of language version managers (rustup, nvm, fnm, Volta, pyenv, uv, rbenv, SDKMAN!, asdf, mise), and every running program that no package installed: from `/tmp`, from memory, deleted, or in a container |
 | HBOM | The computer, mainboard, BIOS, embedded controller, processor, TPM, management controller, disks, and PCI and USB devices, with driver and firmware versions |
 
 The site keeps one version of each list a day, watches the newest for
@@ -194,6 +194,9 @@ that was never on this host counts: an update, a removal and a reinstall do not.
 The first list is the baseline and announces nothing. A sensor that lost its
 copy asks the site for the last list first, so a reinstall does not report a
 whole host as new.
+A program whose file was on the disk before the first list is not new either, when
+it is started for the first time or when a newer sensor reads its folder: it is
+listed with `vulnesis:host/role` `existing`.
 
 **Newer firmware** is announced when the vendor has published a newer stable
 release for a device in the list. A device that the catalogue does not know is

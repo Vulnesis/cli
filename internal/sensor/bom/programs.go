@@ -93,6 +93,13 @@ func homeDirs(root string) []string {
 var (
 	flatFolders = []string{"/usr/local/bin", "/usr/local/sbin", "/usr/local/games"}
 	homeFolders = []string{".local/bin", "bin", "go/bin", ".cargo/bin", ".bun/bin", ".deno/bin", ".npm-global/bin", "Applications", ".krew/bin", ".dotnet/tools"}
+	// toolFolders are where the version managers of languages keep what they installed.
+	// The scripts there are parts of it and not programs of their own.
+	toolFolders = []string{
+		".rustup/toolchains/*/bin", ".nvm/versions/node/*/bin", ".local/share/fnm/node-versions/*/installation/bin", ".volta/tools/image/*/*/bin",
+		".pyenv/versions/*/bin", ".local/share/uv/python/*/bin", ".rbenv/versions/*/bin", ".sdkman/candidates/*/*/bin",
+		".asdf/installs/*/*/bin", ".local/share/mise/installs/*/*/bin",
+	}
 	treeFolders = []string{"/opt", "/srv", "/usr/local/lib", "/usr/local/libexec"}
 	// managedFolders belong to a package manager that is read elsewhere.
 	managedFolders = []string{"/snap/", "/var/lib/snapd/", "/var/lib/flatpak/", "/nix/store/", "/gnu/store/", "/home/linuxbrew/.linuxbrew/", "/opt/homebrew/"}
@@ -116,7 +123,16 @@ func folderPrograms(root string, homes []string) []Program {
 			flat = append(flat, h+"/"+f)
 		}
 	}
-	read := map[string]bool{}
+	read, tools := map[string]bool{}, map[string]bool{}
+	for _, h := range homes {
+		for _, f := range toolFolders {
+			found, _ := filepath.Glob(under(root, h+"/"+f))
+			for _, d := range found {
+				dir := "/" + binpkg.RelativePath(root, d)
+				flat, tools[dir] = append(flat, dir), true
+			}
+		}
+	}
 	for _, dir := range flat {
 		// Fedora links /usr/local/sbin to bin.
 		id := identity(under(root, dir))
@@ -134,7 +150,7 @@ func folderPrograms(root string, homes []string) []Program {
 			if target == "" || managed(target) || e.Name() == ownPrevious {
 				continue
 			}
-			if isProgram(under(root, target), true) {
+			if isProgram(under(root, target), !tools[dir]) {
 				// Named by where it really is, as a running one is: else the first
 				// start of a linked program would look like new software.
 				out = append(out, Program{Path: steady(target), File: target, Name: e.Name()})
@@ -319,6 +335,8 @@ var (
 	versionFolder = regexp.MustCompile(`^v?(\d+(?:\.\d+)+)(?:[-_+].*)?$`)
 	versionedName = regexp.MustCompile(`^(.*[-_])?v?(\d+(?:\.\d+)+)(?:[-_+].*)?$`)
 	randomPart    = regexp.MustCompile(`\d{4,}|[0-9a-f]{12,}`)
+	// buildHash is what Cargo ends the name of a built file or folder with.
+	buildHash = regexp.MustCompile(`-[0-9a-f]{16}$`)
 )
 
 // steady is a path without the parts that change with each version or each run,
@@ -336,6 +354,8 @@ func steady(p string) string {
 			segs[i] = m[1] + "*"
 		} else if temporary {
 			segs[i] = randomPart.ReplaceAllString(s, "*")
+		} else {
+			segs[i] = buildHash.ReplaceAllString(s, "-*")
 		}
 	}
 

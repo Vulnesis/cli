@@ -22,6 +22,10 @@ type state struct {
 	Known bool `json:"known"`
 	// Seen is the key of all software that was ever on this host, sorted.
 	Seen []string `json:"seen"`
+	// FirstAt is when the first list of this host was read, in ms. Existing is the key
+	// of the programs that were there by then and that only a later list has, sorted.
+	FirstAt  int64    `json:"firstAt,omitempty"`
+	Existing []string `json:"existing,omitempty"`
 	// Programs are the programs seen running that no folder read holds.
 	Programs map[string]bom.Program  `json:"programs,omitempty"`
 	Hashes   map[string]bom.FileHash `json:"hashes,omitempty"`
@@ -84,6 +88,7 @@ func readState(dir string) state {
 		return state{}
 	}
 	slices.Sort(s.Seen)
+	slices.Sort(s.Existing)
 
 	return s
 }

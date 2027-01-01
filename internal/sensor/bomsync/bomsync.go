@@ -9,6 +9,8 @@
 //     a reinstalled sensor does not report a whole host as new, and it reports
 //     nothing as new until it has an answer;
 //   - software that was removed and comes back was there before;
+//   - a program whose file is older than the first list was there before, also when
+//     the list did not have it;
 //   - a list that could not be read in full replaces nothing on the device.
 package bomsync
 
@@ -35,7 +37,7 @@ import (
 // Platform is what the lists are sent to. uplink.Client is one.
 type Platform interface {
 	PostBom(ctx context.Context, r uplink.BomReport) (uplink.BomResult, error)
-	CurrentBom(ctx context.Context, sensorKey, kind string) ([]byte, error)
+	CurrentBom(ctx context.Context, sensorKey, kind string) (doc []byte, first time.Time, err error)
 	FirmwareFeed(ctx context.Context, sensorKey string) ([]uplink.FirmwareStatus, error)
 }
 
@@ -140,6 +142,7 @@ func (s *Syncer) Software(ctx context.Context) error {
 	s.observe(now, s.watch.Scan(now))
 
 	res := s.cfg.software(bom.Options{Root: s.cfg.Root, UserPrograms: s.cfg.UserPrograms, Hashes: s.hashes, Checks: s.state.Checks, Programs: s.state.programs()})
+	res.MarkExisting(s.existing)
 	doc, err := render(&res, s.cfg.Hostname, s.cfg.Version, now.UTC().Format(time.RFC3339), maxDocument)
 	if err != nil {
 		return err
@@ -157,6 +160,9 @@ func (s *Syncer) Software(ctx context.Context) error {
 		// Only an accepted list makes the baseline.
 		s.state.see(list)
 		s.state.Known = true
+		if baseline {
+			s.state.FirstAt = now.UnixMilli()
+		}
 	}
 
 	return errors.Join(err, s.state.write(s.cfg.Dir))
@@ -168,7 +174,7 @@ func (s *Syncer) recallSoftware(ctx context.Context) (baseline bool, err error) 
 	if s.state.Known {
 		return false, nil
 	}
-	doc, err := s.cfg.Platform.CurrentBom(ctx, s.cfg.SensorKey, uplink.BomSoftware)
+	doc, first, err := s.cfg.Platform.CurrentBom(ctx, s.cfg.SensorKey, uplink.BomSoftware)
 	if err != nil {
 		return false, unsupported(err)
 	}
@@ -181,6 +187,9 @@ func (s *Syncer) recallSoftware(ctx context.Context) (baseline bool, err error) 
 	}
 	s.state.see(list)
 	s.state.Known = true
+	if !first.IsZero() {
+		s.state.FirstAt = first.UnixMilli()
+	}
 	s.cfg.Logf("sensor: the software list on this device is missing; going on from the %d entries the site has", len(list))
 
 	return false, nil
@@ -209,7 +218,11 @@ func (s *Syncer) Started(ctx context.Context, pids ...int) bool {
 		if name == "" {
 			name = filepath.Base(p.Path)
 		}
-		list = append(list, cyclonedx.HostSoftware{Key: p.Key(), Name: name, Version: p.Version, Purl: p.Package, BOMRef: p.Path})
+		sw := cyclonedx.HostSoftware{Key: p.Key(), Name: name, Version: p.Version, Purl: p.Package, BOMRef: p.Path}
+		if s.existing(sw.Key, p.File) {
+			sw.Role = bom.RoleExisting
+		}
+		list = append(list, sw)
 	}
 	if fresh := s.unseen(list); len(fresh) > 0 {
 		s.announce(ctx, now, fresh)
@@ -247,13 +260,27 @@ func (s *Syncer) observe(now time.Time, found []bom.Program) bool {
 	return changed
 }
 
+// existing reports that a program nobody listed before was on the host all along:
+// its file is older than the first list. It stays so, whatever happens to the file.
+func (s *Syncer) existing(key, file string) bool {
+	if i, ok := slices.BinarySearch(s.state.Existing, key); ok {
+		return true
+	} else if s.state.FirstAt > 0 && !s.state.seen(key) && bom.OnDiskBefore(s.cfg.Root, file, time.UnixMilli(s.state.FirstAt)) {
+		s.state.Existing = slices.Insert(s.state.Existing, i, key)
+
+		return true
+	}
+
+	return false
+}
+
 // unseen is the software that was never on this host. A library inside a program
 // is not announced, because its program is.
 func (s *Syncer) unseen(list []cyclonedx.HostSoftware) []cyclonedx.HostSoftware {
 	var out []cyclonedx.HostSoftware
 	have := map[string]bool{}
 	for _, p := range list {
-		if p.Key == "" || p.Role == cyclonedx.HostRolePart || s.state.seen(p.Key) || have[p.Key] {
+		if p.Key == "" || p.Role == cyclonedx.HostRolePart || p.Role == bom.RoleExisting || s.state.seen(p.Key) || have[p.Key] {
 			continue
 		}
 		have[p.Key] = true
