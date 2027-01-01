@@ -81,8 +81,11 @@ func main() {
 	execguard.MaybeChild()
 
 	// ~/.vulnetix moved to ~/.vulnesis (internal/dirmigrate); the sensor reads
-	// only the new name, so it migrates its own home first, once per host.
-	if notes, err := dirmigrate.Run(dirmigrate.Options{Version: version}); err != nil {
+	// only the new name, so it migrates its own home first, once per host. As a
+	// service it has no home and nothing to migrate; the guard runs every minute
+	// and would say so each time.
+	if home, _ := os.UserHomeDir(); home == "" {
+	} else if notes, err := dirmigrate.Run(dirmigrate.Options{Version: version}); err != nil {
 		log.Printf("state directory migration incomplete, retrying next start: %v", err)
 	} else {
 		for _, n := range notes {
