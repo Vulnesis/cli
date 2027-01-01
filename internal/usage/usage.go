@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -69,6 +70,9 @@ const maxSites = 5
 // maxFileSize leaves out generated and bundled files.
 const maxFileSize = 1 << 20
 
+// maxSearchedSize is for files that are only searched: a notebook also holds its pictures.
+const maxSearchedSize = 16 << 20
+
 // skipped are folders that hold other people's code or build output.
 var skipped = map[string]bool{
 	".git": true, "node_modules": true, "vendor": true, ".venv": true, "venv": true, "env": true, "__pycache__": true,
@@ -88,7 +92,7 @@ func Analyze(ctx context.Context, root string, targets []Target) (map[string]Res
 	}
 	read := map[string]bool{}
 	for _, f := range facts {
-		if f != nil {
+		if f != nil && !f.unparsed {
 			read[f.family] = true
 		}
 	}
@@ -131,10 +135,17 @@ func sourceFiles(ctx context.Context, root string) ([]string, error) {
 			}
 			return nil
 		}
-		if !d.Type().IsRegular() || languages[treesitter.LanguageForPath(p)] == nil || strings.HasSuffix(p, ".min.js") {
+		limit := int64(maxFileSize)
+		if languages[treesitter.LanguageForPath(p)] == nil && !isComponent(p) {
+			if _, ok := mentionOf(p); !ok {
+				return nil
+			}
+			limit = maxSearchedSize
+		}
+		if !d.Type().IsRegular() || strings.HasSuffix(p, ".min.js") {
 			return nil
 		}
-		if info, err := d.Info(); err != nil || info.Size() == 0 || info.Size() > maxFileSize {
+		if info, err := d.Info(); err != nil || info.Size() == 0 || info.Size() > limit {
 			return nil
 		}
 		files = append(files, p)
@@ -142,6 +153,16 @@ func sourceFiles(ctx context.Context, root string) ([]string, error) {
 	})
 	sort.Strings(files)
 	return files, err
+}
+
+func readAny(ctx context.Context, engine *reachability.Engine, path string, src []byte) *fileFacts {
+	id := treesitter.LanguageForPath(path)
+	if isComponent(path) {
+		id, src = componentCode(path, src)
+	} else if m, ok := mentionOf(path); ok && languages[id] == nil {
+		return readMentions(m, src)
+	}
+	return readFile(ctx, engine, id, src)
 }
 
 func readAll(ctx context.Context, root string, files []string) []*fileFacts {
@@ -157,7 +178,7 @@ func readAll(ctx context.Context, root string, files []string) []*fileFacts {
 				if err != nil {
 					continue
 				}
-				f := readFile(ctx, engine, treesitter.LanguageForPath(files[i]), src)
+				f := readAny(ctx, engine, files[i], src)
 				if rel, err := filepath.Rel(root, files[i]); err == nil && f != nil {
 					f.path = filepath.ToSlash(rel)
 				}
@@ -203,8 +224,13 @@ func judge(t Target, facts []*fileFacts, read map[string]bool, namespaces map[st
 			best.Sites = append(best.Sites, s)
 		}
 	}
+	mentioned := false
 	for _, f := range facts {
 		if f == nil || f.family != family {
+			continue
+		}
+		if f.unparsed {
+			mentioned = mentioned || slices.ContainsFunc(f.imports, func(im imported) bool { return matches(im.spec) })
 			continue
 		}
 		modules, names, values := map[string]bool{}, map[string]string{}, map[string]string{}
@@ -247,6 +273,9 @@ func judge(t Target, facts []*fileFacts, read map[string]bool, namespaces map[st
 				}
 			}
 		}
+	}
+	if mentioned && best.Level == NoImport {
+		best.Level = NotChecked
 	}
 	return best
 }

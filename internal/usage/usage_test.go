@@ -157,3 +157,43 @@ func TestVendoredCodeIsNotTheProjects(t *testing.T) {
 		t.Errorf("%v %v", got, err)
 	}
 }
+
+// A project often has files beside the ones that are parsed. An import that stands only there is an import.
+func TestFilesOfOtherKinds(t *testing.T) {
+	tests := []struct {
+		file, code, beside, eco, pkg string
+		want                         Level
+		line                         int
+	}{
+		{"App.vue", "<template>\n <p/>\n</template>\n<script setup lang=\"ts\">\nimport axios from 'axios'\naxios.get(1)\n</script>", "m.ts", "npm", "axios", FunctionCalled, 6},
+		{"App.svelte", "<script>\n import axios from 'axios'\n</script>\n<p>it's</p>", "m.ts", "npm", "axios", Imported, 2},
+		{"page.astro", "---\nimport axios from 'axios'\n---\n<p>don't</p>", "m.ts", "npm", "axios", Imported, 2},
+		{"App.vue", "<template>import axios from 'axios'</template>", "m.ts", "npm", "axios", NoImport, 0},
+		{"page.mdx", "import x from 'axios'", "m.ts", "npm", "axios", NotChecked, 0},
+		{"page.mdx", "import x from 'axios-retry'", "m.ts", "npm", "axios", NoImport, 0},
+		{"a.ipynb", `{"source": ["import os, yaml\\n"]}`, "m.py", "pypi", "PyYAML", NotChecked, 0},
+		{"a.ipynb", `{"source": ["import os\\n"]}`, "m.py", "pypi", "PyYAML", NoImport, 0},
+		{"A.kt", "import org.apache.logging.log4j.core.Logger", "B.java", "maven", "org.apache.logging.log4j:log4j-core", NotChecked, 0},
+		{"a.html.erb", "<%= Loofah.fragment(x) %>", "b.rb", "rubygems", "loofah", NotChecked, 0},
+		{"a.html.erb", "<%= Other.fragment(x) %>", "b.rb", "rubygems", "loofah", NoImport, 0},
+		{"a.templ", `import "github.com/a/b/c"`, "b.go", "golang", "github.com/a/b", NotChecked, 0},
+	}
+	beside := map[string]string{"m.ts": "f()", "m.py": "f()", "B.java": "class B { void f() { g(); } }", "b.rb": "f(1)", "b.go": "package b\nfunc f() { g() }"}
+	for _, tt := range tests {
+		t.Run(tt.file+" "+tt.pkg, func(t *testing.T) {
+			dir := t.TempDir()
+			for name, code := range map[string]string{tt.file: tt.code, tt.beside: beside[tt.beside]} {
+				if err := os.WriteFile(filepath.Join(dir, name), []byte(code), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			got, err := Analyze(context.Background(), dir, []Target{{ID: "x", Ecosystem: tt.eco, Package: tt.pkg, Functions: []string{"axios.get"}}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if r := got["x"]; r.Level != tt.want || tt.line > 0 && r.Sites[0].Line != tt.line {
+				t.Errorf("%s %+v, want %s in line %d", r.Level, r.Sites, tt.want, tt.line)
+			}
+		})
+	}
+}
