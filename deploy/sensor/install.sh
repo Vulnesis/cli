@@ -103,7 +103,7 @@ StateDirectory=vulnesis-sensor
 DynamicUser=yes
 NoNewPrivileges=yes
 ProtectSystem=strict
-ProtectHome=yes
+ProtectHome=read-only
 PrivateTmp=yes
 MemoryMax=256M
 

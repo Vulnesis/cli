@@ -93,6 +93,7 @@ func Scan(root string, idx binpkg.OwnerIndex) Result {
 	// own root: the same path on the host may belong to another package or to
 	// none, so it is counted, not matched against the host's packages.
 	hostNS := mountNS(root, "1")
+	beside := newSiblings(root)
 	for _, e := range entries {
 		pid, err := strconv.Atoi(e.Name())
 		if err != nil || !e.IsDir() {
@@ -143,7 +144,7 @@ func Scan(root string, idx binpkg.OwnerIndex) Result {
 				// libssl.so.3.0.15) leaves the old name nowhere in the package
 				// database: the package that now owns its sibling is the one
 				// the process needs restarted.
-				owner, owned = lookupSibling(root, idx, file)
+				owner, owned = beside.owner(idx, file)
 			}
 			if !owned {
 				if strings.Contains(perms, "x") && !stale {
@@ -280,6 +281,7 @@ func hasPID(list []Process, pid int) bool {
 // only what Scan will ask about.
 func MappedPaths(root string) map[string]bool {
 	want := map[string]bool{}
+	beside := newSiblings(root)
 	entries, err := os.ReadDir(filepath.Join(root, "proc"))
 	if err != nil {
 		return want
@@ -301,7 +303,7 @@ func MappedPaths(root string) map[string]bool {
 			}
 			if strings.HasSuffix(path, " (deleted)") {
 				path = strings.TrimSuffix(path, " (deleted)")
-				for _, sib := range librarySiblings(root, path) {
+				for _, sib := range beside.of(path) {
 					want[sib] = true
 				}
 			}
@@ -332,33 +334,51 @@ func mountNS(root, pid string) string {
 	return ns
 }
 
-// librarySiblings are the files beside a deleted shared library that share its
-// soname stem: for /usr/lib/libssl.so.3.0.11, every /usr/lib/libssl.so* on disk
-// now. A path that is not a shared library has none.
-func librarySiblings(root, path string) []string {
+// siblings finds the files beside a deleted shared library. One upgrade leaves
+// hundreds of processes with the same deleted libraries, and /usr/lib can hold
+// tens of thousands of files, so each folder is listed once for a pass.
+type siblings struct {
+	root  string
+	names map[string][]string // folder -> its file names, sorted
+}
+
+func newSiblings(root string) *siblings {
+	return &siblings{root: root, names: map[string][]string{}}
+}
+
+// of is the files that share the soname stem of a deleted library: for
+// /usr/lib/libssl.so.3.0.11, every /usr/lib/libssl.so* on disk now. A path that
+// is not a shared library has none.
+func (s *siblings) of(path string) []string {
 	dir, base := filepath.Dir(path), filepath.Base(path)
 	i := strings.Index(base, ".so")
 	if i <= 0 {
 		return nil
 	}
-	matches, _ := filepath.Glob(filepath.Join(root, dir, base[:i+3]+"*"))
-	out := make([]string, 0, len(matches))
-	for _, m := range matches {
-		rel, err := filepath.Rel(root, m)
-		if err != nil {
-			continue
+	names, ok := s.names[dir]
+	if !ok {
+		entries, _ := os.ReadDir(filepath.Join(s.root, dir)) // sorted by name
+		names = make([]string, 0, len(entries))
+		for _, e := range entries {
+			names = append(names, e.Name())
 		}
-		out = append(out, "/"+filepath.ToSlash(rel))
+		s.names[dir] = names
 	}
-	sort.Strings(out)
+	stem := base[:i+3]
+	var out []string
+	for _, n := range names[sort.SearchStrings(names, stem):] {
+		if !strings.HasPrefix(n, stem) {
+			break
+		}
+		out = append(out, filepath.ToSlash(filepath.Join(dir, n)))
+	}
 
 	return out
 }
 
-// lookupSibling is the owner of the first sibling of a deleted library that
-// a package owns.
-func lookupSibling(root string, idx binpkg.OwnerIndex, path string) (binpkg.Owner, bool) {
-	for _, sib := range librarySiblings(root, path) {
+// owner is the owner of the first sibling of a deleted library that a package owns.
+func (s *siblings) owner(idx binpkg.OwnerIndex, path string) (binpkg.Owner, bool) {
+	for _, sib := range s.of(path) {
 		if o, ok := lookup(idx, sib); ok {
 			return o, true
 		}

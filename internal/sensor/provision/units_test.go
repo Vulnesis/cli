@@ -114,3 +114,21 @@ func TestUserMayStop(t *testing.T) {
 		t.Fatal("an unknown level is standard")
 	}
 }
+
+func TestUnitReadsHomesOnlyWhenTheProfileAllowsIt(t *testing.T) {
+	off := false
+	for _, c := range []struct {
+		name string
+		cfg  Config
+		want string
+	}{
+		{"default", Config{}, "ProtectHome=read-only\n"},
+		{"homes off", Config{ReadHomes: &off}, "ProtectHome=yes\n"},
+		{"no software list", Config{SBOM: &off}, "ProtectHome=yes\n"},
+		{"no hardware list", Config{HBOM: &off}, "ProtectHome=read-only\n"},
+	} {
+		if unit := RenderUnits(c.cfg, "")[0].Content; !strings.Contains(unit, c.want) {
+			t.Errorf("%s: no %q", c.name, c.want)
+		}
+	}
+}

@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/vulnesis/cli/internal/sensor/addongate"
@@ -57,6 +58,11 @@ func applySnapshot(fs *flag.FlagSet, explicit map[string]bool, cfg provision.Con
 			return err
 		}
 	}
+	for name, v := range bomSettings(cfg) {
+		if err := set(name, strconv.FormatBool(v)); err != nil {
+			return err
+		}
+	}
 	// "" keeps the key pinned at build.
 	if cfg.FeedKey != "" {
 		if err := set("feed-key", cfg.FeedKey); err != nil {
@@ -88,6 +94,14 @@ func applySnapshot(fs *flag.FlagSet, explicit map[string]bool, cfg provision.Con
 	return nil
 }
 
+// bomSettings is the profile's choice for each flag about the software and
+// hardware lists.
+func bomSettings(cfg provision.Config) map[string]bool {
+	return map[string]bool{
+		"sbom": provision.On(cfg.SBOM), "hbom": provision.On(cfg.HBOM), "read-homes": provision.On(cfg.ReadHomes), "serial-numbers": cfg.SerialNumbers,
+	}
+}
+
 // explicitCredentialEnv is whether the environment names credentials, which
 // win over an enrolled device's.
 func explicitCredentialEnv() bool {
@@ -111,7 +125,7 @@ func shortEtag(etag string) string {
 type liveChange struct {
 	Mode, Hold, Feeds bool
 	// Restart is a change the sensor cannot make while it runs: a listener,
-	// forwarding or the inventory interval.
+	// forwarding, the inventory interval or the software and hardware lists.
 	Restart bool
 }
 
@@ -128,6 +142,10 @@ func diffConfig(old, cur provision.Config, explicit map[string]bool) liveChange 
 		(!explicit["dns-listen"] && old.DNSListen != cur.DNSListen) ||
 		(!explicit["forward"] && !slices.Equal(old.Forward, cur.Forward)) ||
 		(!explicit["inventory-every"] && old.InventoryEvery != cur.InventoryEvery)
+	was := bomSettings(old)
+	for name, v := range bomSettings(cur) {
+		c.Restart = c.Restart || (!explicit[name] && was[name] != v)
+	}
 
 	return c
 }

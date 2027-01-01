@@ -93,6 +93,9 @@ type Config struct {
 	// HostRoot/proc and reported. Zero turns it off.
 	InventoryEvery time.Duration
 
+	// Bom is which bills of materials are kept and reported.
+	Bom BomConfig
+
 	// SIEM, when set, gets a copy of every DNS and egress decision, matched
 	// or not, for Guardian (--forward siem). Nil forwards nothing.
 	SIEM *siem.Forwarder
@@ -149,6 +152,13 @@ type Agent struct {
 	// asks Run for a config poll now.
 	configEtag string
 	configNow  chan struct{}
+
+	// heavy is held by a pass that reads the whole host, so that two of them never
+	// need their memory at the same time.
+	heavy sync.Mutex
+
+	// started4bom carries the processes that Tetragon saw start.
+	started4bom chan int
 
 	mu      sync.Mutex
 	queue   []uplink.Event
@@ -208,6 +218,8 @@ func New(cfg Config) *Agent {
 		started:    time.Now(),
 		configEtag: cfg.ConfigEtag,
 		configNow:  make(chan struct{}, 1),
+
+		started4bom: make(chan int, 1024),
 	}
 	if cfg.Reverse != nil {
 		cfg.Reverse.Rules, cfg.Reverse.Verdicts, cfg.Reverse.Report = a.Rules, a.Verdicts, a.Enqueue
@@ -376,6 +388,10 @@ func (a *Agent) Run(ctx context.Context) error {
 	if a.cfg.InventoryEvery > 0 && a.cfg.Uplink != nil {
 		go a.inventoryLoop(ctx)
 	}
+	bom := (a.cfg.Bom.Software || a.cfg.Bom.Hardware) && a.cfg.Uplink != nil
+	if bom {
+		go a.bomLoop(ctx)
+	}
 
 	if a.cfg.DNSListen != "" {
 		pc, err := net.ListenPacket("udp", a.cfg.DNSListen)
@@ -396,8 +412,15 @@ func (a *Agent) Run(ctx context.Context) error {
 
 	if a.cfg.TetragonExport != "" {
 		w := &execwatch.Watcher{Root: a.cfg.HostRoot, Rules: a.Rules.Load, Verdicts: a.Verdicts, Report: a.Enqueue}
+		check := w.Check
+		if bom && a.cfg.Bom.Software {
+			check = func(e execwatch.Exec) {
+				w.Check(e)
+				a.processStarted(e)
+			}
+		}
 		go func() {
-			if err := execwatch.Follow(ctx, a.cfg.TetragonExport, w.Check); err != nil {
+			if err := execwatch.Follow(ctx, a.cfg.TetragonExport, check); err != nil {
 				a.cfg.Logf("sensor: stopped reading %s: %v", a.cfg.TetragonExport, err)
 			}
 		}()
@@ -869,10 +892,12 @@ func (a *Agent) ReportInventory(ctx context.Context) error {
 	if root == "" {
 		root = "/"
 	}
+	a.heavy.Lock()
+	report, err := BuildInventoryReport(root)
 	// The package databases are read in full each pass; hand what that
 	// allocated back to the OS now rather than holding it for six hours.
-	defer debug.FreeOSMemory()
-	report, err := BuildInventoryReport(root)
+	debug.FreeOSMemory()
+	a.heavy.Unlock()
 	if err != nil {
 		return err
 	}

@@ -37,17 +37,25 @@ const (
 
 // Config is a profile's sensor configuration, as the site sends it.
 type Config struct {
-	Mode                  string   `json:"mode"`
-	Hold                  string   `json:"hold,omitempty"`
-	Feeds                 []string `json:"feeds"`
-	FeedKey               string   `json:"feedKey"`
-	EgressListen          string   `json:"egressListen"`
-	DNSListen             string   `json:"dnsListen"`
-	Forward               []string `json:"forward"`
-	InventoryEvery        string   `json:"inventoryEvery,omitempty"`
-	Protection            string   `json:"protection"`
-	AllowUserStop         bool     `json:"allowUserStop"`
-	HeartbeatAlertMinutes int      `json:"heartbeatAlertMinutes,omitempty"`
+	Mode           string   `json:"mode"`
+	Hold           string   `json:"hold,omitempty"`
+	Feeds          []string `json:"feeds"`
+	FeedKey        string   `json:"feedKey"`
+	EgressListen   string   `json:"egressListen"`
+	DNSListen      string   `json:"dnsListen"`
+	Forward        []string `json:"forward"`
+	InventoryEvery string   `json:"inventoryEvery,omitempty"`
+	// SBOM and HBOM are the lists of the host's software and hardware. Absent
+	// means on. ReadHomes lets the sensor read the program folders of the people
+	// on the host (absent means on); SerialNumbers puts the serial numbers of
+	// devices in the hardware list (absent means off).
+	SBOM                  *bool  `json:"sbom,omitempty"`
+	HBOM                  *bool  `json:"hbom,omitempty"`
+	ReadHomes             *bool  `json:"readHomes,omitempty"`
+	SerialNumbers         bool   `json:"serialNumbers,omitempty"`
+	Protection            string `json:"protection"`
+	AllowUserStop         bool   `json:"allowUserStop"`
+	HeartbeatAlertMinutes int    `json:"heartbeatAlertMinutes,omitempty"`
 	// AutoUpdate lets the guard replace the sensor with the latest release.
 	// Absent means on; false pins the fleet to the installed version.
 	AutoUpdate *bool `json:"autoUpdate,omitempty"`
@@ -70,6 +78,13 @@ func (c Config) Level() string {
 
 	return Standard
 }
+
+// ReadsHomes is whether the sensor may read the program folders in /home and
+// /root. Without the software list it has no use for them.
+func (c Config) ReadsHomes() bool { return On(c.SBOM) && On(c.ReadHomes) }
+
+// On reads a setting that is on unless the profile turns it off.
+func On(v *bool) bool { return v == nil || *v }
 
 // UserMayStop is whether a manual stop is allowed. A locked sensor never
 // allows one, whatever allowUserStop says.
