@@ -20,15 +20,13 @@ import (
 )
 
 // failureBackoff is how long the guard waits after a failed update check
-// before it tries again: 10 minutes, then 30, then 2 hours, then the usual
-// six. A success goes back to updateEvery.
+// before it tries again: 15 minutes, then 30, then 2 hours, then 6. A failed
+// download counts too, so a broken release is not downloaded every 15 minutes. A
+// success goes back to updateEvery.
 func failureBackoff(failures int) time.Duration {
-	steps := []time.Duration{10 * time.Minute, 30 * time.Minute, 2 * time.Hour}
-	if failures >= 1 && failures <= len(steps) {
-		return steps[failures-1]
-	}
+	steps := []time.Duration{updateEvery, 30 * time.Minute, 2 * time.Hour, 6 * time.Hour}
 
-	return updateEvery
+	return steps[min(max(failures, 1), len(steps))-1]
 }
 
 // staleUpdateAge is how old a leftover download or swap file must be before

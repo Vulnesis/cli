@@ -176,6 +176,69 @@ A running sensor reports the same inventory every `--inventory-every` (default
 6h) from `--host-root`, so a finding page can say whether the vulnerable
 package is loaded, and where.
 
+## Software and hardware lists (SBOM and HBOM)
+
+A running sensor keeps two CycloneDX lists of its host and sends each one when
+it changes, and at least once a day:
+
+| List | What it holds |
+|---|---|
+| SBOM | Installed packages (deb, rpm, apk, pacman, Flatpak, Snap, Homebrew, Nix, Portage), system-wide Python, Node, Ruby, PHP and .NET packages, programs in `/opt`, `/srv` and `/usr/local`, programs in people's own program folders, compiled programs of language version managers (rustup, nvm, fnm, Volta, pyenv, uv, rbenv, SDKMAN!, asdf, mise), and every running program that no package installed: from `/tmp`, from memory, deleted, or in a container |
+| HBOM | The computer, mainboard, BIOS, embedded controller, processor, TPM, management controller, disks, and PCI and USB devices, with driver and firmware versions |
+
+The site keeps one version of each list a day, watches the newest for
+vulnerabilities, and archives the ones before it.
+
+**New software** is announced at once and appears as a finding. Only software
+that was never on this host counts: an update, a removal and a reinstall do not.
+The first list is the baseline and announces nothing. A sensor that lost its
+copy asks the site for the last list first, so a reinstall does not report a
+whole host as new.
+A program whose file was on the disk before the first list is not new either, when
+it is started for the first time or when a newer sensor reads its folder: it is
+listed with `vulnesis:host/role` `existing`.
+
+**Newer firmware** is announced when the vendor has published a newer stable
+release for a device in the list. A device that the catalogue does not know is
+shown as "latest version unknown", never as up to date. Virtual machines are
+marked as such and get no firmware entries. Lambda and Fargate send no HBOM.
+
+For each package the SBOM says what the host's own files state about its origin:
+the repository, its address, the source repository, hashes, and whether the
+package manager checked a signature. What the host does not state is left out. A
+program that runs is compared with the hash its package recorded, as
+`vulnesis:host/running-files`.
+
+| Setting | Flag | Profile | Default |
+|---|---|---|---|
+| Keep an SBOM | `--sbom` | `sbom` | on |
+| Keep an HBOM | `--hbom` | `hbom` | on |
+| Read program folders in home folders (`~/.local/bin`, `~/go/bin`, `~/.cache/yay`, ...) | `--read-homes` | `readHomes` | on |
+| Put serial numbers in the HBOM | `--serial-numbers` | `serialNumbers` | off |
+
+With `readHomes` on, the unit has `ProtectHome=read-only`; with it off,
+`ProtectHome=yes`. Documents and project folders are never read: a repository
+scan covers those.
+
+See what a host would send, or what the site accepted last:
+
+```sh
+sudo vulnesis-sensor bom                # the SBOM, read now
+sudo vulnesis-sensor bom --kind hbom    # the HBOM, read now
+sudo vulnesis-sensor bom --sent         # the last one the site accepted
+```
+
+Package changes are read about 12 seconds after the package manager is done.
+Started programs are noticed at once with `--tetragon-export`; without it the
+sensor looks at `/proc` every minute, so a program that runs for less than that
+can be missed. What `go run` and `go test` build under `/tmp/go-build*` is one
+entry, not one for each build. The lists are in `/var/lib/vulnesis-sensor/bom`,
+readable by the sensor and root only, and are read at the lowest processor and
+disk priority.
+
+A site that does not store these lists is noticed once in the log, and the
+package inventory goes on as before.
+
 ## Feed references
 
 `--feed` and the profile's `config.feeds` take three forms:

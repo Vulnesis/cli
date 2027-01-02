@@ -14,6 +14,8 @@ package sysinv
 
 import (
 	"bufio"
+	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -65,7 +67,10 @@ var (
 // reported as unchecked by the site.
 func (d Distro) base() (string, string) {
 	switch d.ID {
-	case "debian", "ubuntu", "alpine", "arch", "amzn", "rhel", "centos", "rocky", "almalinux", "fedora",
+	case "arch":
+		// A rolling release. Its container image puts the day it was built here.
+		return d.ID, ""
+	case "debian", "ubuntu", "alpine", "amzn", "rhel", "centos", "rocky", "almalinux", "fedora",
 		"ol", "sles", "sled", "sle-micro", "opensuse-leap", "opensuse-tumbleweed", "opensuse",
 		"wolfi", "chainguard", "photon", "mariner", "azurelinux":
 		return d.ID, d.VersionID
@@ -150,6 +155,27 @@ type Package struct {
 	// database records them (rpm). The dpkg, apk and pacman file lists are
 	// read by binpkg directly.
 	Files []string
+
+	// Homepage is the project's address, and Packager who built the package
+	// (dpkg Maintainer, pacman %PACKAGER%, the rpm vendor).
+	Homepage, Packager string
+	// Dependency is true when the package manager added the package for another
+	// one, as far as its own database says so.
+	Dependency bool
+	// Repository is the repository the database itself names (pacman).
+	Repository string
+	// Commit is the commit of the packaging repository it was built from (apk).
+	Commit string
+	// Validation is how the package manager checked the package when it
+	// installed it: pacman's %VALIDATION%, or the rpm header's signature. "none"
+	// is an rpm without one; "" is not known.
+	Validation string
+	// Checksum is the database's own checksum of the package, as
+	// "ALG:value" (apk's C: field, rpm's SIGMD5).
+	Checksum string
+	// HeaderSHA256 is the SHA-256 of an rpm's header, which names the digest of
+	// its content. It is not that of the package file.
+	HeaderSHA256 string
 }
 
 // Purl renders the package URL with the qualifiers a distro advisory match
@@ -340,6 +366,7 @@ func parseDpkg(data []byte, db string) []Package {
 		out = append(out, Package{
 			Name: f["Package"], Version: f["Version"], Arch: f["Architecture"],
 			Ecosystem: "deb", SourceName: src, DB: db,
+			Homepage: f["Homepage"], Packager: f["Maintainer"],
 		})
 	}
 	return out
@@ -377,6 +404,15 @@ func readAPK(root string) ([]Package, []string) {
 	return nil, warnings
 }
 
+// apkChecksum reads apk's "Q1<base64 SHA-1>", the checksum of the package's
+// control part. Another form is left out.
+func apkChecksum(v string) string {
+	if raw, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(v, "Q1")); err == nil && strings.HasPrefix(v, "Q1") && len(raw) == 20 {
+		return "SHA-1:" + hex.EncodeToString(raw)
+	}
+	return ""
+}
+
 func parseAPK(data []byte, db string) []Package {
 	var out []Package
 	for _, block := range strings.Split(string(data), "\n\n") {
@@ -397,6 +433,14 @@ func parseAPK(data []byte, db string) []Package {
 				p.SourceName = v
 			case 'L':
 				p.License = v
+			case 'U':
+				p.Homepage = v
+			case 'm':
+				p.Packager = v
+			case 'c':
+				p.Commit = v
+			case 'C':
+				p.Checksum = apkChecksum(v)
 			}
 		}
 		if p.Name == "" {
@@ -450,6 +494,16 @@ func parsePacmanDesc(data []byte, db string) (Package, bool) {
 			p.SourceName = v
 		case "%LICENSE%":
 			p.License = v
+		case "%URL%":
+			p.Homepage = v
+		case "%PACKAGER%":
+			p.Packager = v
+		case "%REASON%":
+			p.Dependency = v == "1"
+		case "%INSTALLED_DB%":
+			p.Repository = v
+		case "%VALIDATION%":
+			p.Validation = v
 		}
 	}
 	return p, p.Name != ""
@@ -477,7 +531,17 @@ func readRPM(root string) ([]Package, []string) {
 		if info, err := os.Stat(full); err != nil || info.IsDir() {
 			continue
 		}
-		infos, err := listRPM(full)
+		var infos []*rpmdb.PackageInfo
+		var signed map[string]rpmSigned
+		err := withRPM(full, func(path string) (err error) {
+			if infos, err = openAndList(path); err != nil {
+				return err
+			}
+			// What cannot be read here stays unknown; the packages are still listed.
+			signed, _ = rpmSignatures(path)
+
+			return nil
+		})
 		if err != nil {
 			warnings = append(warnings, fmt.Sprintf("%s: %v", rel, err))
 			continue
@@ -488,7 +552,14 @@ func readRPM(root string) ([]Package, []string) {
 			if pi.Name == "gpg-pubkey" {
 				continue
 			}
-			out = append(out, rpmPackage(pi, rel))
+			p := rpmPackage(pi, rel)
+			if s, ok := signed[rpmKey(pi.Name, pi.Version, pi.Release, pi.Arch)]; ok {
+				p.HeaderSHA256 = s.sha256
+				if p.Validation = s.signature; s.signature == "" {
+					p.Validation = "none"
+				}
+			}
+			out = append(out, p)
 		}
 		// One database per system; a sysimage path and its /var/lib/rpm
 		// symlink are the same file.
@@ -497,27 +568,34 @@ func readRPM(root string) ([]Package, []string) {
 	return nil, warnings
 }
 
-// listRPM opens an rpm database. SQLite needs to create its -shm/-wal side
+// withRPM reads an rpm database. SQLite needs to create its -shm/-wal side
 // files next to the database, which a read-only mount or someone else's
-// /proc/<pid>/root refuses, so a failed open is retried on a private copy.
-func listRPM(path string) ([]*rpmdb.PackageInfo, error) {
-	if infos, err := openAndList(path); err == nil {
-		return infos, nil
-	} else if !strings.HasSuffix(path, ".sqlite") {
-		return nil, err
+// /proc/<pid>/root refuses, so a failed read is retried on a private copy.
+func withRPM(path string, read func(path string) error) error {
+	err := read(path)
+	if err == nil || !strings.HasSuffix(path, ".sqlite") {
+		return err
 	}
 	dir, err := os.MkdirTemp("", "vulnetix-rpmdb-")
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer os.RemoveAll(dir)
 	dst := filepath.Join(dir, filepath.Base(path))
 	if err := copyFile(path, dst); err != nil {
-		return nil, err
+		return err
 	}
 	// A database mid-transaction keeps recent rows in its WAL.
 	_ = copyFile(path+"-wal", dst+"-wal")
-	return openAndList(dst)
+	return read(dst)
+}
+
+func listRPM(path string) (infos []*rpmdb.PackageInfo, err error) {
+	err = withRPM(path, func(path string) (err error) {
+		infos, err = openAndList(path)
+		return err
+	})
+	return infos, err
 }
 
 func openAndList(path string) ([]*rpmdb.PackageInfo, error) {
@@ -537,6 +615,10 @@ func rpmPackage(pi *rpmdb.PackageInfo, db string) Package {
 	p := Package{
 		Name: pi.Name, Version: version, Epoch: pi.Epoch, Arch: pi.Arch,
 		Ecosystem: "rpm", SourceName: srpmName(pi.SourceRpm), License: pi.License, DB: db,
+		Packager: pi.Vendor, Validation: pi.PGP,
+	}
+	if pi.SigMD5 != "" {
+		p.Checksum = "MD5:" + pi.SigMD5
 	}
 	if files, err := pi.InstalledFileNames(); err == nil {
 		p.Files = files
@@ -581,4 +663,34 @@ func relSlash(root, path string) string {
 		return filepath.ToSlash(rel)
 	}
 	return filepath.ToSlash(path)
+}
+
+// RPMDigests is the digest the rpm database recorded for each wanted file that is
+// a packaged one, as lower-case hex. The configuration files that a package
+// expects to be changed are left out.
+func RPMDigests(root string, want map[string]bool) map[string]string {
+	out := map[string]string{}
+	for _, rel := range rpmDBPaths {
+		full := filepath.Join(root, filepath.FromSlash(rel))
+		if info, err := os.Stat(full); err != nil || info.IsDir() {
+			continue
+		}
+		infos, err := listRPM(full)
+		if err != nil {
+			continue
+		}
+		for _, pi := range infos {
+			files, err := pi.InstalledFiles()
+			if err != nil {
+				continue
+			}
+			for _, f := range files {
+				if want[f.Path] && f.Digest != "" && int32(f.Flags)&rpmdb.RPMFILE_CONFIG == 0 {
+					out[f.Path] = strings.ToLower(f.Digest)
+				}
+			}
+		}
+		return out
+	}
+	return out
 }

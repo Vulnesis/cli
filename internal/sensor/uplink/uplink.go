@@ -225,7 +225,29 @@ func (c *Client) PollDecisionPage(ctx context.Context, sensorKey string, since i
 	return out, nil
 }
 
+// StatusError is an answer other than 200.
+type StatusError struct {
+	Method, Path string
+	Status       int
+	Message      string
+}
+
+func (e *StatusError) Error() string {
+	if e.Message != "" {
+		return fmt.Sprintf("%s %s: HTTP %d: %s", e.Method, e.Path, e.Status, e.Message)
+	}
+
+	return fmt.Sprintf("%s %s: HTTP %d", e.Method, e.Path, e.Status)
+}
+
+// maxAnswer bounds an answer. Only a stored bill of materials is larger.
+const maxAnswer = 8 << 20
+
 func (c *Client) do(ctx context.Context, method, path string, body []byte, out any) error {
+	return c.doLimit(ctx, method, path, body, out, maxAnswer)
+}
+
+func (c *Client) doLimit(ctx context.Context, method, path string, body []byte, out any, limit int64) error {
 	if c.Stopped() {
 		return ErrStopped
 	}
@@ -272,7 +294,7 @@ func (c *Client) do(ctx context.Context, method, path string, body []byte, out a
 		return err
 	}
 	defer func() { _ = resp.Body.Close() }()
-	data, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	data, _ := io.ReadAll(io.LimitReader(resp.Body, limit))
 	// A missing add-on is a denial, whether the site said 402 or the soft 200
 	// marker. It must never be read as an answer: a 200 planLocked parsed as
 	// success makes PostEvents report the batch sent and the caller drop it.
@@ -286,11 +308,9 @@ func (c *Client) do(ctx context.Context, method, path string, body []byte, out a
 		var e struct {
 			Error string `json:"error"`
 		}
-		if json.Unmarshal(data, &e) == nil && e.Error != "" {
-			return fmt.Errorf("%s %s: HTTP %d: %s", method, path, resp.StatusCode, e.Error)
-		}
+		_ = json.Unmarshal(data, &e)
 
-		return fmt.Errorf("%s %s: HTTP %d", method, path, resp.StatusCode)
+		return &StatusError{Method: method, Path: path, Status: resp.StatusCode, Message: e.Error}
 	}
 	if out == nil {
 		return nil

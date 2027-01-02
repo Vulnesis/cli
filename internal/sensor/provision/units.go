@@ -115,6 +115,12 @@ func RenderUnits(cfg Config, binPath string, opts ...UnitOptions) []File {
 	fmt.Fprintf(&svc, "EnvironmentFile=-%s\n", LegacyEnvFile)
 	fmt.Fprintf(&svc, "LoadCredential=credential:%s\n", filepath.Join(o.ConfigDir, credentialFile))
 	fmt.Fprintf(&svc, "ExecStart=%s --config-dir %s\n", binPath, o.ConfigDir)
+	// Read-only is enough to list the programs that people installed for
+	// themselves; the sensor reads no documents.
+	homes := "yes"
+	if cfg.ReadsHomes() {
+		homes = "read-only"
+	}
 	svc.WriteString(`Restart=always
 RestartSec=5
 StateDirectory=vulnesis-sensor
@@ -126,7 +132,7 @@ AmbientCapabilities=` + unitCapabilities + `
 CapabilityBoundingSet=` + unitCapabilities + `
 NoNewPrivileges=yes
 ProtectSystem=strict
-ProtectHome=yes
+ProtectHome=` + homes + `
 PrivateTmp=yes
 MemoryMax=256M
 

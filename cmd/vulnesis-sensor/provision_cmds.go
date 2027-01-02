@@ -941,6 +941,7 @@ func subcommandFlagSets() []*flag.FlagSet {
 	mk("goodbye", func(fs *flag.FlagSet) { defineGoodbyeFlags(fs) })
 	mk("status", func(fs *flag.FlagSet) { defineStatusFlags(fs) })
 	mk("inventory", func(fs *flag.FlagSet) { defineInventoryFlags(fs) })
+	mk("bom", func(fs *flag.FlagSet) { defineBomFlags(fs) })
 
 	return out
 }

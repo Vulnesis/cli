@@ -25,7 +25,7 @@
 //	vulnesis-sensor status
 //
 // Subcommands: enroll, status, config, uninstall, goodbye, guard-check,
-// inventory, run, tetragon-policy, lambda-extension.
+// inventory, bom, run, tetragon-policy, lambda-extension.
 package main
 
 import (
@@ -81,8 +81,11 @@ func main() {
 	execguard.MaybeChild()
 
 	// ~/.vulnetix moved to ~/.vulnesis (internal/dirmigrate); the sensor reads
-	// only the new name, so it migrates its own home first, once per host.
-	if notes, err := dirmigrate.Run(dirmigrate.Options{Version: version}); err != nil {
+	// only the new name, so it migrates its own home first, once per host. As a
+	// service it has no home and nothing to migrate; the guard runs every minute
+	// and would say so each time.
+	if home, _ := os.UserHomeDir(); home == "" {
+	} else if notes, err := dirmigrate.Run(dirmigrate.Options{Version: version}); err != nil {
 		log.Printf("state directory migration incomplete, retrying next start: %v", err)
 	} else {
 		for _, n := range notes {
@@ -109,6 +112,8 @@ func main() {
 		switch args[0] {
 		case "inventory":
 			run, args = inventoryCmd, args[1:]
+		case "bom":
+			run, args = bomCmd, args[1:]
 		case "lambda-extension":
 			run, args = lambdaExtensionCmd, args[1:]
 		case "run":
@@ -185,6 +190,7 @@ type options struct {
 	siemToken, siemURL                                                *string
 	hold, inventoryEvery                                              *time.Duration
 	offline, showVersion, bpfLSM                                      *bool
+	sbom, hbom, readHomes, serials                                    *bool
 	feeds, healthPaths, forward                                       multi
 }
 
@@ -208,6 +214,10 @@ func defineFlags(fs *flag.FlagSet) *options {
 			"Tetragon JSON export file (e.g. "+execwatch.DefaultExport+"); every process start is checked against the feeds' file hashes"),
 		inventoryEvery: fs.Duration("inventory-every", 6*time.Hour,
 			"how often to report which installed packages running processes map (0 turns it off)"),
+		sbom:        fs.Bool("sbom", true, "keep a list of all software on the host (SBOM), report changes, and say when new software appears"),
+		hbom:        fs.Bool("hbom", true, "keep a list of the host's hardware and firmware (HBOM), and say when newer firmware is available"),
+		readHomes:   fs.Bool("read-homes", true, "read the program folders in people's home folders (~/.local/bin, ~/go/bin, ~/.cache/yay) for the software list; documents are never read"),
+		serials:     fs.Bool("serial-numbers", false, "put the serial numbers of devices in the hardware list"),
 		hostRoot:    fs.String("host-root", "/", "where the host filesystem is mounted, for hashing what a process ran"),
 		bpfLSM:      fs.Bool("bpf-lsm", false, "refuse execs of the exact paths block-mode rules name in the kernel, with a BPF LSM program (needs root and the bpf LSM; untested on a live kernel)"),
 		dnsListen:   fs.String("dns-listen", "", "UDP address the DNS guard answers on, e.g. 127.0.0.1:53; point the workload's resolver at it"),
@@ -515,6 +525,7 @@ func configureListeners(cfg *agent.Config, o *options) error {
 		cfg.EgressListen = *o.egressListen
 	}
 	cfg.TetragonExport, cfg.HostRoot, cfg.InventoryEvery = *o.tetragonExport, *o.hostRoot, *o.inventoryEvery
+	cfg.Bom = agent.BomConfig{Software: *o.sbom, Hardware: *o.hbom, ReadHomes: *o.readHomes, Serials: *o.serials, Dir: filepath.Join(*o.stateDir, "bom")}
 	cfg.BPFLSM = *o.bpfLSM
 	if *o.dnsListen != "" {
 		upstreamDNS := *o.dnsUpstream
