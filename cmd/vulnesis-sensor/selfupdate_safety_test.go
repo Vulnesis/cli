@@ -16,8 +16,8 @@ import (
 	"github.com/vulnesis/cli/internal/sensor/provision"
 )
 
-func TestFailureBackoffGrowsToTheUsualInterval(t *testing.T) {
-	want := []time.Duration{updateEvery, 10 * time.Minute, 30 * time.Minute, 2 * time.Hour, updateEvery, updateEvery}
+func TestFailureBackoffGrows(t *testing.T) {
+	want := []time.Duration{15 * time.Minute, 15 * time.Minute, 30 * time.Minute, 2 * time.Hour, 6 * time.Hour, 6 * time.Hour}
 	for n, w := range want {
 		if got := failureBackoff(n); got != w {
 			t.Errorf("failureBackoff(%d) = %v, want %v", n, got, w)
