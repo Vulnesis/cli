@@ -34,7 +34,8 @@ const (
 	// PropSignature says what is known about the signature: see the Signature
 	// constants.
 	PropSignature = "vulnesis:host/signature"
-	// PropHashOf says what the component's hash is taken of: "archive" or "file".
+	// PropHashOf says what the component's hash is taken of: "archive", "file", or
+	// "package-header" (rpm), which names the digest of the package's content.
 	PropHashOf = "vulnesis:host/hash-of"
 	// PropCommit is the source commit the software was built from.
 	PropCommit = "vulnesis:host/commit"
@@ -250,6 +251,9 @@ func osPackages(root string, sys sysinv.Result, homes []string) []cyclonedx.SBOM
 		} else if alg, sum, ok := strings.Cut(p.Checksum, ":"); ok {
 			c.Hashes = append(c.Hashes, cyclonedx.SBOMHash{Alg: alg, Content: sum})
 			setProp(&c, PropHashOf, "archive")
+		} else if p.HeaderSHA256 != "" {
+			c.Hashes = append(c.Hashes, cyclonedx.SBOMHash{Alg: "SHA-256", Content: p.HeaderSHA256})
+			setProp(&c, PropHashOf, "package-header")
 		}
 		signed := o.signed
 		if signed == "" {
@@ -259,7 +263,7 @@ func osPackages(root string, sys sysinv.Result, homes []string) []cyclonedx.SBOM
 		switch {
 		case o.signature != "":
 			c.Signatures = []cyclonedx.SBOMSignature{{Algorithm: "pgp", Value: o.signature, SourceFile: o.list}}
-		case p.Ecosystem == "rpm" && p.Validation != "":
+		case p.Ecosystem == "rpm" && p.Validation != "" && p.Validation != "none":
 			c.Signatures = []cyclonedx.SBOMSignature{{Algorithm: p.Validation, SourceFile: p.DB}}
 		}
 		if o.list != "" {
@@ -282,11 +286,13 @@ func signatureOf(p sysinv.Package) string {
 			return SignatureNone
 		}
 	case "rpm":
-		if p.Validation != "" {
+		switch p.Validation {
+		case "":
+		case "none":
+			return SignatureNone
+		default:
 			return SignaturePresent
 		}
-		// rpm 6 files signatures under a tag that is not read here, so nothing
-		// found does not mean unsigned.
 	}
 
 	return ""

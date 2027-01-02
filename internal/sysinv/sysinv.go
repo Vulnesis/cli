@@ -167,11 +167,15 @@ type Package struct {
 	// Commit is the commit of the packaging repository it was built from (apk).
 	Commit string
 	// Validation is how the package manager checked the package when it
-	// installed it: pacman's %VALIDATION%, or the rpm header's signature.
+	// installed it: pacman's %VALIDATION%, or the rpm header's signature. "none"
+	// is an rpm without one; "" is not known.
 	Validation string
 	// Checksum is the database's own checksum of the package, as
 	// "ALG:value" (apk's C: field, rpm's SIGMD5).
 	Checksum string
+	// HeaderSHA256 is the SHA-256 of an rpm's header, which names the digest of
+	// its content. It is not that of the package file.
+	HeaderSHA256 string
 }
 
 // Purl renders the package URL with the qualifiers a distro advisory match
@@ -527,7 +531,17 @@ func readRPM(root string) ([]Package, []string) {
 		if info, err := os.Stat(full); err != nil || info.IsDir() {
 			continue
 		}
-		infos, err := listRPM(full)
+		var infos []*rpmdb.PackageInfo
+		var signed map[string]rpmSigned
+		err := withRPM(full, func(path string) (err error) {
+			if infos, err = openAndList(path); err != nil {
+				return err
+			}
+			// What cannot be read here stays unknown; the packages are still listed.
+			signed, _ = rpmSignatures(path)
+
+			return nil
+		})
 		if err != nil {
 			warnings = append(warnings, fmt.Sprintf("%s: %v", rel, err))
 			continue
@@ -538,7 +552,14 @@ func readRPM(root string) ([]Package, []string) {
 			if pi.Name == "gpg-pubkey" {
 				continue
 			}
-			out = append(out, rpmPackage(pi, rel))
+			p := rpmPackage(pi, rel)
+			if s, ok := signed[rpmKey(pi.Name, pi.Version, pi.Release, pi.Arch)]; ok {
+				p.HeaderSHA256 = s.sha256
+				if p.Validation = s.signature; s.signature == "" {
+					p.Validation = "none"
+				}
+			}
+			out = append(out, p)
 		}
 		// One database per system; a sysimage path and its /var/lib/rpm
 		// symlink are the same file.
@@ -547,27 +568,34 @@ func readRPM(root string) ([]Package, []string) {
 	return nil, warnings
 }
 
-// listRPM opens an rpm database. SQLite needs to create its -shm/-wal side
+// withRPM reads an rpm database. SQLite needs to create its -shm/-wal side
 // files next to the database, which a read-only mount or someone else's
-// /proc/<pid>/root refuses, so a failed open is retried on a private copy.
-func listRPM(path string) ([]*rpmdb.PackageInfo, error) {
-	if infos, err := openAndList(path); err == nil {
-		return infos, nil
-	} else if !strings.HasSuffix(path, ".sqlite") {
-		return nil, err
+// /proc/<pid>/root refuses, so a failed read is retried on a private copy.
+func withRPM(path string, read func(path string) error) error {
+	err := read(path)
+	if err == nil || !strings.HasSuffix(path, ".sqlite") {
+		return err
 	}
 	dir, err := os.MkdirTemp("", "vulnetix-rpmdb-")
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer os.RemoveAll(dir)
 	dst := filepath.Join(dir, filepath.Base(path))
 	if err := copyFile(path, dst); err != nil {
-		return nil, err
+		return err
 	}
 	// A database mid-transaction keeps recent rows in its WAL.
 	_ = copyFile(path+"-wal", dst+"-wal")
-	return openAndList(dst)
+	return read(dst)
+}
+
+func listRPM(path string) (infos []*rpmdb.PackageInfo, err error) {
+	err = withRPM(path, func(path string) (err error) {
+		infos, err = openAndList(path)
+		return err
+	})
+	return infos, err
 }
 
 func openAndList(path string) ([]*rpmdb.PackageInfo, error) {
