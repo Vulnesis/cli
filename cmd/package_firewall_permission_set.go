@@ -510,7 +510,7 @@ func renderPermissionSets(ctx *display.Context, data map[string]any) string {
 		}
 		rows[i] = []string{name, pfwText(s, "id"), pfwInt(s, "members"), pfwText(s, "supportName")}
 	}
-	return strings.TrimRight(display.Table(ctx.Term, []display.Column{{Header: "Name"}, {Header: "UUID"}, {Header: "Members", Align: display.AlignRight}, {Header: "Support person"}}, rows), "\n")
+	return strings.TrimRight(display.Table(ctx.Term, []display.Column{{Header: "Name"}, {Header: "UUID", Width: 36}, {Header: "Members", Align: display.AlignRight}, {Header: "Support person"}}, rows), "\n")
 }
 
 func newPackageFirewallRequestCommand() *cobra.Command {

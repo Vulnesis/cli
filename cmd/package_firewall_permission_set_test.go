@@ -12,6 +12,8 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/vulnesis/cli/internal/display"
 )
 
 const testSet = "5f0c2d3e-0000-4000-8000-000000000001"
@@ -136,4 +138,14 @@ func TestPermissionSetRefusals(t *testing.T) {
 	writes, _, err := runSet(t, policy(), "remove deny npm/nope --permission-set "+testSet)
 	assert.ErrorContains(t, err, "is not on the deny list")
 	assert.Empty(t, writes)
+}
+
+// People copy the UUID from the table, so it is whole in a narrow terminal too.
+func TestPermissionSetsTableKeepsUUID(t *testing.T) {
+	for _, width := range []int{40, 80, 200} {
+		got := renderPermissionSets(&display.Context{Term: &display.Terminal{Width: width}}, map[string]any{"sets": []any{
+			map[string]any{"id": testSet, "name": "The release pipeline of the web shop", "members": 12.0, "supportName": "somebody.with.a.long.name@example.com", "isMember": true},
+		}})
+		assert.Contains(t, got, testSet, width)
+	}
 }
