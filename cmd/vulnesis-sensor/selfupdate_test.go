@@ -26,6 +26,9 @@ func TestNewerVersion(t *testing.T) {
 		{"dev", "v3.164.0", false},
 		{"v3.158.0", "v3.165.0-rc.1", false},
 		{"v3.158.0", "garbage", false},
+		// A trial build has the number of the release it is made after.
+		{"v3.158.99-trial", "v3.158.1", false},
+		{"v3.158.99-trial", "v3.159.0", true},
 	}
 	for _, c := range cases {
 		if got := newerVersion(c.cur, c.latest); got != c.want {
@@ -83,8 +86,43 @@ func TestSelfUpdateReplacesTheBinary(t *testing.T) {
 		t.Fatal("previous binary was not kept for rollback")
 	}
 	// Checked just now: the next call within the interval does nothing.
-	if tag, err := maybeSelfUpdate(context.Background(), true, false, "v3.158.0", target, dir, now.Add(time.Hour)); tag != "" || err != nil {
+	if tag, err := maybeSelfUpdate(context.Background(), true, false, "v3.158.0", target, dir, now.Add(14*time.Minute)); tag != "" || err != nil {
 		t.Fatalf("rechecked inside the interval: %q %v", tag, err)
+	}
+}
+
+// The guard runs every minute. While there is nothing new, a day has one HEAD
+// request every 15 minutes, and a release is taken at the next one.
+func TestSelfUpdateChecksAreFewAndSmall(t *testing.T) {
+	tag, asked := "v3.158.0", 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if asked++; r.Method != http.MethodHead || r.URL.Path != "/latest" {
+			t.Errorf("%s %s", r.Method, r.URL.Path)
+		}
+		http.Redirect(w, r, "/tag/"+tag, http.StatusFound)
+	}))
+	t.Cleanup(srv.Close)
+	releaseBaseURL = srv.URL
+	t.Cleanup(func() { releaseBaseURL = releaseBase })
+	dir, start := t.TempDir(), time.Now()
+	target := filepath.Join(dir, "vulnesis-sensor")
+	minute := func(n int) string {
+		got, err := maybeSelfUpdate(context.Background(), true, false, "v3.158.0", target, dir, start.Add(time.Duration(n)*time.Minute))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return got
+	}
+	for n := range 24 * 60 {
+		minute(n)
+	}
+	if asked != 96 {
+		t.Errorf("%d requests in a day, want 96", asked)
+	}
+	releaseBaseURL = fakeRelease(t, "v3.159.0", false).URL
+	if got := minute(24 * 60); got != "v3.159.0" {
+		t.Errorf("the new release was not taken at the next check: %q", got)
 	}
 }
 
