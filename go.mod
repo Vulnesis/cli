@@ -28,7 +28,7 @@ require (
 	github.com/open-policy-agent/opa v1.18.2
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	github.com/smacker/go-tree-sitter v0.0.0-20240827094217-dd81d9e9be82
-	github.com/sourcegraph/jsonrpc2 v0.2.1
+	github.com/sourcegraph/jsonrpc2 v0.2.5
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.10
 	github.com/stretchr/testify v1.12.1
@@ -42,10 +42,7 @@ require (
 	rsc.io/binaryregexp v0.2.0
 )
 
-require (
-	github.com/gorilla/websocket v1.5.3 // indirect
-	go.opentelemetry.io/otel v1.47.0 // indirect
-)
+require go.opentelemetry.io/otel v1.47.0 // indirect
 
 require (
 	dario.cat/mergo v1.0.2 // indirect
