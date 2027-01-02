@@ -29,7 +29,7 @@ import (
 // A profile can opt out with config autoUpdate=false (a pinned fleet).
 
 const (
-	updateEvery   = 6 * time.Hour
+	updateEvery   = 15 * time.Minute // one request without a body, see latestTag
 	releaseBase   = "https://github.com/Vulnesis/cli/releases"
 	updateStamp   = "update.json"
 	updateMaxSize = 200 << 20
@@ -323,8 +323,8 @@ func maybeSelfUpdate(ctx context.Context, enabled, allowMajor bool, current, tar
 	if st.Pending != nil {
 		return "", nil // the last update has not proved itself yet
 	}
-	// A failed check is retried sooner than a good one, backing off to the usual
-	// six hours.
+	// A check that fails again and again is made less often: many hosts can share
+	// one address, and the server may be refusing it.
 	gap := updateEvery
 	if st.Failed != "" {
 		gap = failureBackoff(st.FailCount)
