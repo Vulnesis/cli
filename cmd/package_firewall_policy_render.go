@@ -86,7 +86,7 @@ func renderPfwPolicy(ctx *display.Context, data map[string]any) string {
 	b.WriteString(display.Table(t, []display.Column{{Header: "Setting"}, {Header: "Value"}, {Header: "Set by"}}, rows))
 	b.WriteString("\n" + display.Subheader(t, "Mirrors") + "\n")
 	rows = rows[:0:0]
-	for _, m := range pfwMirrors(data["mirrors"]) {
+	for _, m := range pfwObjects(data["mirrors"]) {
 		rows = append(rows, []string{pfwText(m, "ecosystem"), pfwInt(m, "priority"), pfwBool(m, "active"), pfwText(m, "url"), from("mirrors")})
 	}
 	if len(rows) == 0 {
@@ -98,7 +98,7 @@ func renderPfwPolicy(ctx *display.Context, data map[string]any) string {
 }
 
 func renderPfwEntries(ctx *display.Context, data map[string]any) string {
-	entries := pfwMirrors(data["entries"])
+	entries := pfwObjects(data["entries"])
 	if len(entries) == 0 {
 		return "No entries."
 	}
@@ -137,7 +137,7 @@ func renderPfwPut(ctx *display.Context, data map[string]any) string {
 }
 
 func renderPfwDecisions(ctx *display.Context, data map[string]any) string {
-	decisions := pfwMirrors(data["decisions"])
+	decisions := pfwObjects(data["decisions"])
 	if len(decisions) == 0 {
 		return "No decisions."
 	}
@@ -159,7 +159,7 @@ func renderPfwStats(ctx *display.Context, data map[string]any) string {
 		{"actions", "Decisions", "Action"}, {"ecosystems", "By ecosystem", "Ecosystem"},
 		{"reasons", "Why blocked or warned", "Reason"}, {"blocked", "Blocked most", "Package"},
 	} {
-		counts := pfwMirrors(data[part.key])
+		counts := pfwObjects(data[part.key])
 		if len(counts) == 0 {
 			if part.key == "actions" {
 				b.WriteString("No decisions.\n")

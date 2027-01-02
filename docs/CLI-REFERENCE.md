@@ -28,6 +28,9 @@ This documentation has moved to **[docs.vulnes.is/cli](https://docs.vulnes.is/cl
 | `vulnesis package-firewall policy remove allow\|deny <package>` | Take a package off a list |
 | `vulnesis package-firewall policy logs` | Show what the firewall decided (`--action`, `--since`, `--ecosystem`, `--package`) |
 | `vulnesis package-firewall policy stats` | Count the decisions (`--since`, 7 days by default) |
+| `vulnesis package-firewall policy … --permission-set <uuid>` | Do the same (`show`, `set`, `mirror`, `list`, `allow`, `deny`, `remove`) for one permission set; `<name>=inherit` gives a setting back to the organization |
+| `vulnesis package-firewall request <package>` | Ask the support person of your permission set to allow a package (`--reason`) |
+| `vulnesis config get permission-sets` | List the permission sets with their UUIDs |
 | `vulnesis ai-firewall policy show` | Self-hosted gateway: show the whole policy, and what a policy file sets |
 | `vulnesis ai-firewall policy set <name>=<value>...` | Self-hosted gateway: change `logsEnabled`, `holdUnknown`, `holdTimeoutMinutes`, `holdTimeoutAction` |
 | `vulnesis ai-firewall policy custom-provider add <name> <url>` | Self-hosted gateway: add a model server of your own (`--model`, `--kind`, `--protocol`, `--auth`) |

@@ -31,7 +31,12 @@ A package is a purl (pkg:npm/lodash@4.17.21) or ecosystem/name[@version]
 waives the policy, never known malware, and a deny entry always wins. A running
 firewall follows a change within 15 seconds.
 
-What a policy file sets is refused here: change it in the file and apply the file.`,
+What a policy file sets is refused here: change it in the file and apply the file.
+
+--permission-set UUID does the same for one permission set: a group of people and
+service accounts with settings and lists of its own. "inherit" as a value gives a
+setting back to the organization. The entries of both lists count, and a deny entry
+of either wins.`,
 	}
 	add := func(parent, c *cobra.Command) *cobra.Command {
 		c.Flags().String("base-url", "", baseURLFlagHelp)
@@ -41,15 +46,15 @@ What a policy file sets is refused here: change it in the file and apply the fil
 		return c
 	}
 
-	add(root, &cobra.Command{
+	onPermissionSet(add(root, &cobra.Command{
 		Use:   "show",
 		Short: "Show every setting, the mirrors, and what a policy file sets",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return runPfwPolicy(cmd, (*vdb.Client).CliPackageFirewallPolicyGet, renderPfwPolicy)
 		},
-	})
-	add(root, &cobra.Command{
+	}), func(cmd *cobra.Command, _ []string, s *pfwSet) error { return s.show(cmd) })
+	onPermissionSet(add(root, &cobra.Command{
 		Use:   "set NAME=VALUE...",
 		Short: "Change settings",
 		Long: `Change the settings named; the others keep their value. All are saved, or none.
@@ -60,7 +65,8 @@ block.active, block.poc, block.badActors, cooldownDays, versionLag,
 review.staleDecisionDays, review.staleUsageDays, and ecosystems.<ecosystem> for a
 mode of its own ("inherit" takes it away again).`,
 		Example: `  vulnesis package-firewall policy set block.kev=true thresholds.cvss=7.5
-  vulnesis package-firewall policy set ecosystems.npm=warn`,
+  vulnesis package-firewall policy set ecosystems.npm=warn
+  vulnesis package-firewall policy set cooldownDays=inherit --permission-set 5f0c…`,
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			req, err := parsePfwSettings(args)
@@ -71,35 +77,40 @@ mode of its own ("inherit" takes it away again).`,
 				return c.CliPackageFirewallPolicySet(env, req)
 			}, renderPfwPolicy)
 		},
+	}), func(cmd *cobra.Command, args []string, s *pfwSet) error {
+		req, err := parsePfwSettings(args)
+		if err != nil {
+			return err
+		}
+		if err := s.set(cmd.Context(), req); err != nil {
+			return err
+		}
+		return s.show(cmd)
 	})
 
 	mirror := &cobra.Command{Use: "mirror", Short: "Add, change or remove an upstream mirror"}
 	root.AddCommand(mirror)
-	mirrorAdd := add(mirror, &cobra.Command{
+	mirrorAdd := onPermissionSet(add(mirror, &cobra.Command{
 		Use:   "add ECOSYSTEM URL",
 		Short: "Add a mirror, or change the one with this address",
 		Args:  cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			req := vdb.CliPackageFirewallMirrorRequest{Ecosystem: args[0], URL: args[1]}
-			// Only what was given: a mirror that is there keeps the rest.
-			if cmd.Flags().Changed("priority") {
-				n, _ := cmd.Flags().GetInt("priority")
-				req.Priority = &n
-			}
-			if cmd.Flags().Changed("active") {
-				on, _ := cmd.Flags().GetBool("active")
-				req.IsActive = &on
-			}
+			req := pfwMirrorRequest(cmd, args)
 			return runPfwPolicy(cmd, func(c *vdb.Client, env vdb.CliEnv) (*vdb.CliResponse[map[string]any], error) {
 				return c.CliPackageFirewallMirror(env, req)
 			}, func(ctx *display.Context, _ map[string]any) string {
 				return display.CheckMark(ctx.Term) + " The " + req.Ecosystem + " mirror is saved"
 			})
 		},
+	}), func(cmd *cobra.Command, args []string, s *pfwSet) error {
+		if err := s.putMirror(cmd.Context(), pfwMirrorRequest(cmd, args)); err != nil {
+			return err
+		}
+		return s.show(cmd)
 	})
 	mirrorAdd.Flags().Int("priority", 0, "Order among the ecosystem's mirrors, lowest first (a new one goes last)")
 	mirrorAdd.Flags().Bool("active", true, "Whether the mirror is used")
-	add(mirror, &cobra.Command{
+	onPermissionSet(add(mirror, &cobra.Command{
 		Use:   "remove ECOSYSTEM URL | ID",
 		Short: "Remove a mirror by its address, or by its id (show -o json)",
 		Args:  cobra.RangeArgs(1, 2),
@@ -112,6 +123,11 @@ mode of its own ("inherit" takes it away again).`,
 				return c.CliPackageFirewallMirrorRemove(env, req)
 			}, renderPfwPolicy)
 		},
+	}), func(cmd *cobra.Command, args []string, s *pfwSet) error {
+		if err := s.removeMirror(cmd.Context(), args); err != nil {
+			return err
+		}
+		return s.show(cmd)
 	})
 
 	list := add(root, &cobra.Command{
@@ -133,6 +149,7 @@ mode of its own ("inherit" takes it away again).`,
 			}, renderPfwEntries)
 		},
 	})
+	onPermissionSet(list, func(cmd *cobra.Command, args []string, s *pfwSet) error { return s.showList(cmd, args) })
 	pfwFilterFlags(list)
 	list.Flags().Int("offset", 0, "How many entries to skip")
 
@@ -154,6 +171,7 @@ mode of its own ("inherit" takes it away again).`,
 				}, renderPfwPut)
 			},
 		})
+		onPermissionSet(c, func(cmd *cobra.Command, args []string, s *pfwSet) error { return s.putEntry(cmd, name, args[0]) })
 		c.Flags().String("reason", "", "Why, for the people who review the list")
 		c.Flags().String("when", "", "A condition (CEL) under which the entry applies, e.g. 'ageDays < 30'")
 		if name == "allow" {
@@ -174,6 +192,7 @@ mode of its own ("inherit" takes it away again).`,
 			})
 		},
 	})
+	onPermissionSet(remove, func(cmd *cobra.Command, args []string, s *pfwSet) error { return s.removeEntry(cmd, args[0], args[1]) })
 	remove.Flags().String("reason", "", "Why, for the history")
 
 	logs := add(root, &cobra.Command{
@@ -218,6 +237,21 @@ mode of its own ("inherit" takes it away again).`,
 }
 
 func init() { packageFirewallCmd.AddCommand(newPackageFirewallPolicyCommand()) }
+
+// pfwMirrorRequest is a mirror as the flags give it. What they do not name is left out: a mirror
+// that is there keeps it.
+func pfwMirrorRequest(cmd *cobra.Command, args []string) vdb.CliPackageFirewallMirrorRequest {
+	req := vdb.CliPackageFirewallMirrorRequest{Ecosystem: args[0], URL: args[1]}
+	if cmd.Flags().Changed("priority") {
+		n, _ := cmd.Flags().GetInt("priority")
+		req.Priority = &n
+	}
+	if cmd.Flags().Changed("active") {
+		on, _ := cmd.Flags().GetBool("active")
+		req.IsActive = &on
+	}
+	return req
+}
 
 func pfwFilterFlags(c *cobra.Command) {
 	c.Flags().String("ecosystem", "", "Only this ecosystem")
