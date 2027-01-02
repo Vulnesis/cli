@@ -1339,6 +1339,7 @@
         "eol-policy",
         "jail",
         "package-firewall",
+        "permission-sets",
         "quality-gate"
       ]
     },
@@ -1402,6 +1403,22 @@
         "api-url",
         "artifact-manifest",
         "base-url",
+        "disable-memory",
+        "no-analytics",
+        "no-banner",
+        "no-progress",
+        "org-id",
+        "output",
+        "permission-set",
+        "silent",
+        "verbose"
+      ]
+    },
+    "config get permission-sets": {
+      "short": "List the permission sets of the Package Firewall, with their UUIDs",
+      "flags": [
+        "api-url",
+        "artifact-manifest",
         "disable-memory",
         "no-analytics",
         "no-banner",
@@ -1664,11 +1681,13 @@
         "disable-memory",
         "enable",
         "epss-threshold",
+        "inherit",
         "no-analytics",
         "no-banner",
         "no-progress",
         "org-id",
         "output",
+        "permission-set",
         "priority",
         "silent",
         "verbose",
@@ -2961,6 +2980,7 @@
         "policy",
         "pub",
         "pypi",
+        "request",
         "rpm",
         "status",
         "terraform",
@@ -3345,6 +3365,7 @@
         "no-progress",
         "org-id",
         "output",
+        "permission-set",
         "reason",
         "scope",
         "silent",
@@ -3364,6 +3385,7 @@
         "no-progress",
         "org-id",
         "output",
+        "permission-set",
         "reason",
         "silent",
         "verbose",
@@ -3386,6 +3408,7 @@
         "org-id",
         "output",
         "package",
+        "permission-set",
         "silent",
         "verbose"
       ]
@@ -3442,6 +3465,7 @@
         "no-progress",
         "org-id",
         "output",
+        "permission-set",
         "priority",
         "silent",
         "verbose"
@@ -3459,6 +3483,7 @@
         "no-progress",
         "org-id",
         "output",
+        "permission-set",
         "silent",
         "verbose"
       ]
@@ -3475,6 +3500,7 @@
         "no-progress",
         "org-id",
         "output",
+        "permission-set",
         "reason",
         "silent",
         "verbose"
@@ -3492,6 +3518,7 @@
         "no-progress",
         "org-id",
         "output",
+        "permission-set",
         "silent",
         "verbose"
       ]
@@ -3508,6 +3535,7 @@
         "no-progress",
         "org-id",
         "output",
+        "permission-set",
         "silent",
         "verbose"
       ]
@@ -3559,6 +3587,22 @@
         "no-progress",
         "org-id",
         "proxy-url",
+        "silent",
+        "verbose"
+      ]
+    },
+    "package-firewall request": {
+      "short": "Ask for a package that the firewall blocks",
+      "flags": [
+        "api-url",
+        "artifact-manifest",
+        "disable-memory",
+        "no-analytics",
+        "no-banner",
+        "no-progress",
+        "org-id",
+        "output",
+        "reason",
         "silent",
         "verbose"
       ]

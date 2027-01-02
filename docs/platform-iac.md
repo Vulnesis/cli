@@ -55,6 +55,13 @@ Wiring:
   `config set package-firewall` (mirror form), `config set jail`,
   `config set ai-firewall provider|model|guardrail`, and every `config get`. The declarative path
   is `config plan`, `config apply` and `config export`.
+- With `--permission-set UUID`, `config set package-firewall`, `config get package-firewall` and
+  `package-firewall policy` act on one permission set through the site API
+  (`cmd/package_firewall_permission_set.go`). There is no fallback: every other endpoint knows the
+  organization only, so a fallback would change the policy of everybody. They are refused with
+  `--base-url`, because a self-hosted firewall has no permission sets. `package-firewall request` asks
+  for a package. A set is declared with a `PermissionSet` document, and its lists with
+  `PackageList.spec.permissionSet`.
 - `ai-firewall apply` reads its policy through `LoadSingleton` (`pkg/aifirewall`
   `ParsePolicyValue`) unless `-f` names a file.
 - `license` and `scan --evaluate-licenses` read the licence policy and exceptions through

@@ -92,10 +92,16 @@ Mirror form:
   vulnesis config set package-firewall <ecosystem> <url> [--priority N] [--enable | --disable]
 
 Policy form:
-  vulnesis config set package-firewall --cvss-threshold 7 --block-malware --cooldown-days 3`,
+  vulnesis config set package-firewall --cvss-threshold 7 --block-malware --cooldown-days 3
+
+With --permission-set UUID either form changes one permission set in place of the
+organization, and --inherit gives settings of the set back to the organization:
+  vulnesis config set package-firewall --permission-set UUID --inherit cooldown-days,block-malware`,
 		Args: cobra.RangeArgs(0, 2),
 		RunE: runConfigSetPackageFirewall,
 	}
+	onPermissionSet(cmd, setPermissionSetFirewall)
+	cmd.Flags().StringSlice("inherit", nil, "With --permission-set: settings to take from the organization again, by flag name (cooldown-days,block-malware)")
 
 	cmd.Flags().Float64("cvss-threshold", 0, "CVSS block threshold (0-10)")
 	cmd.Flags().Float64("epss-threshold", 0, "EPSS block threshold (0-1)")
@@ -130,6 +136,9 @@ func runConfigSetPackageFirewall(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("--output must be one of: pretty, json")
 	}
 
+	if changed(cmd, "inherit") {
+		return fmt.Errorf("--inherit goes with --permission-set: the organization has nothing to inherit from")
+	}
 	built, err := buildPackageFirewallRequest(cmd, args)
 	if err != nil {
 		return err
@@ -655,10 +664,12 @@ func newConfigGetPackageFirewallCommand() *cobra.Command {
 		Use:   "package-firewall",
 		Short: "Show Package Firewall policy and mirrors",
 		Long: `Display the org-wide Vulnesis Package Firewall policy and every configured
-mirror across all ecosystems.`,
+mirror across all ecosystems. With --permission-set UUID it shows the set, and for
+each setting whether the set or the organization gives the value.`,
 		Args: cobra.NoArgs,
 		RunE: runConfigGetPackageFirewall,
 	}
+	onPermissionSet(cmd, func(cmd *cobra.Command, _ []string, s *pfwSet) error { return s.show(cmd) })
 	cmd.Flags().String("base-url", "", baseURLFlagHelp)
 	cmd.Flags().StringP("output", "o", "pretty", "Output format (pretty, json)")
 	_ = cmd.RegisterFlagCompletionFunc("output", cobra.FixedCompletions([]string{"pretty", "json"}, cobra.ShellCompDirectiveNoFileComp))
@@ -722,7 +733,7 @@ func renderPackageFirewallGet(ctx *display.Context, data map[string]any) string 
 	}
 
 	b.WriteString("\n" + display.Subheader(t, "Mirrors") + "\n")
-	mirrors := pfwMirrors(data["mirrors"])
+	mirrors := pfwObjects(data["mirrors"])
 	if len(mirrors) == 0 {
 		b.WriteString("  No mirrors configured.\n")
 		return strings.TrimRight(b.String(), "\n")
@@ -818,7 +829,7 @@ func renderEolPolicyGet(ctx *display.Context, data map[string]any) string {
 	return strings.TrimRight(b.String(), "\n")
 }
 
-func pfwMirrors(v any) []map[string]any {
+func pfwObjects(v any) []map[string]any {
 	list, ok := v.([]any)
 	if !ok {
 		return nil
